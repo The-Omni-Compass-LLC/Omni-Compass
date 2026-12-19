@@ -12,7 +12,7 @@ permissions:
   contents: write
 jobs:
   import:
-    if: github.repository_id == '1503601293' && github.repository == 'The-Omni-Compass-LLC/Omni-Compass' && github.event.before == 'd7506631c77fbed0de1a33e3d41c97f699ab5686659117f11cad2b8f74dd52a6' && github.run_attempt == 1
+    if: github.repository_id == '1503601293' && github.repository == 'The-Omni-Compass-LLC/Omni-Compass' && github.event.before == '717adb751ba9c4abb2716db751a2afb105c6c1628af623fc9752eab52495cea0' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -20,21 +20,50 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git init -q
+          git init --object-format=sha256 -q
           git remote add origin https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
           git fetch --no-tags --no-recurse-submodules --depth=2 origin refs/heads/main
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
-          test "$(git rev-parse "$GITHUB_SHA^")" = "d7506631c77fbed0de1a33e3d41c97f699ab5686659117f11cad2b8f74dd52a6"
+          test "$(git rev-parse "$GITHUB_SHA^")" = "717adb751ba9c4abb2716db751a2afb105c6c1628af623fc9752eab52495cea0"
           test -z "$(git ls-tree "$GITHUB_SHA" -- source)"
           git read-tree "$GITHUB_SHA"
           pin=0334c46a0b6fa68e8ab142461f40d7da499761cd
           tree=3953a2944c5874b3e6e75fc2e883c48f06cc651b
-          git fetch --no-tags --no-recurse-submodules --depth=1 https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC.git "$pin"
-          test "$(git rev-parse "FETCH_HEAD^{tree}")" = "$tree"
-          git read-tree --prefix=source/ "$tree"
+          git init -q --bare --object-format=sha1 "$RUNNER_TEMP/original.git"
+          original="$RUNNER_TEMP/original.git"
+          git -C "$original" fetch --no-tags --no-recurse-submodules --depth=1 https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC.git "$pin:refs/heads/input"
+          test "$(git -C "$original" rev-parse "input^{tree}")" = "$tree"
+          git -C "$original" fast-export refs/heads/input | git fast-import --quiet
+          git read-tree --prefix=source/ refs/heads/input
           next=$(git write-tree)
-          test "$(git rev-parse "$next:source")" = "$tree"
-          test "$(git ls-tree -r "$next:source" | wc -l)" -eq 6427
+          test "$(git rev-parse "$next:source")" = "$(git rev-parse 'input^{tree}')"
+          python3 - "$original" "$tree" "$next:source" <<'PY'
+          import hashlib, subprocess as sp, sys
+          path, old_tree, new_tree = sys.argv[1:]
+          def files(root, ref):
+              entries = sp.check_output(['git', '-C', root, 'ls-tree', '-rz', ref]).split(b'\0')
+              for entry in entries[:-1]:
+                  meta, name = entry.split(b'\t', 1)
+                  mode, kind, oid = meta.split()
+                  assert kind == b'blob'
+                  yield name, mode, oid
+          old = list(files(path, old_tree))
+          new = list(files('.', new_tree))
+          assert len(old) == len(new) == 6427
+          with sp.Popen(['git', 'cat-file', '--batch'], stdin=sp.PIPE, stdout=sp.PIPE) as git:
+              for (p, m, sha1), (q, n, sha256) in zip(old, new):
+                  assert (p, m) == (q, n)
+                  git.stdin.write(sha256 + b'\n')
+                  git.stdin.flush()
+                  oid, kind, size = git.stdout.readline().split()
+                  assert oid == sha256 and kind == b'blob'
+                  digest = hashlib.sha1(b'blob ' + size + b'\0')
+                  digest.update(git.stdout.read(int(size)))
+                  assert git.stdout.read(1) == b'\n' and digest.hexdigest().encode() == sha1, p
+              git.stdin.close()
+              assert git.wait() == 0
+          print('Verified all 6427 source paths, modes and file contents across both Git formats.')
+          PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit-tree "$next" -p "$GITHUB_SHA" -m "Import 6,427 files from $pin with original tree $tree under source/ [skip ci]" > "$RUNNER_TEMP/import-commit"
