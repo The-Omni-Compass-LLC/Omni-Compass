@@ -2,6 +2,13 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-19: new working repository, version directory and Azure reporting corrections
+
+- [Working copy](https://github.com/The-Omni-Compass-LLC/Omni-Compass) from [the original source](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/0334c46a0b6fa68e8ab142461f40d7da499761cd); the [raw archive](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/31cd48b2a2f29367781c9819fcc4307879abb691) and original Git history stay there. No paid workloads or deployment are part of this change.
+- [Frozen version directory](../versions/README.md) and the [Azure register](../evidence/azure/README.md) make historical results traceable to their own versions. The engine remains omni-v27.
+- The cloud work-per-dollar gauge measures output. A fall outside the reporting floor is LOSS, while more money spent remains power given. Corrected the uncounted tuning pairs 41745105583 and 42400923213. No numeric inputs, thresholds or measured results changed.
+- Removed the live-engine template's timer and front-page chain. Historical workflow templates inside source/ are inactive. Use the root checks to verify the archive.
+
 ## 2026-11-28: every file mapped, anchored and owned; two paid ways past evaluation; the owners and all their entities in every disclaimer (no engine change; omni-v27 stands; no run started)
 - **The map** (`tools/repo_map.py`, `results/REPO_MAP.json`, `docs/map/README.md`): every tracked file, 6,369 of them, has a map
   ID (OC-<area>-<number>), given once and never changed or reused, an anchor on its area's page, its owner

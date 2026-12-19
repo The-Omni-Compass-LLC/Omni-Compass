@@ -318,8 +318,7 @@ toward GAIN; where Omni-Compass cannot bring a knob a gain, that knob stays nati
 **The console** (chapter 11). Every knob acts on both sides alike: demand, noise σ, sense delay +0 to +6, four faults of 40
 decisions, the dial, the load profile, the frame load, the time, the day, every knob to its start.
 
-**The age of the page** (chapter 8). The status board's Build Freshness tile. The page is rebuilt by GitHub on every change to
-the engine, a model or a result, and every three hours (chapter 24).
+**The age of the page** (chapter 8). The status board's Build Freshness tile. Check the build revision against the source and result revisions (chapter 24). Age alone is not a failed build.
 
 **What the page is not** (chapter 45). It decides nothing. Class S views are models, not proof. The records of authority are
 the result files, the raw files and their SHA-256 lists, the manuals and `DISCLOSURES.md`.
@@ -1447,9 +1446,7 @@ the others). Chapter 44 is what to do with one.
 
 ### 8.5 The age of the page
 
-The last tile, Build Freshness, counts from the build's time to now on the viewer's clock and names the commit. A page older than
-three hours and a few minutes means the rebuild did not run or did not land (chapter 24); the records on it are still true for
-the build they name.
+The last tile, Build Freshness, counts from the build's time to now on the viewer's clock and names the commit. The timestamp describes the build. Check the commit against the inputs (chapter 24). There is no scheduled freshness threshold.
 
 ---
 
@@ -2318,8 +2315,7 @@ This chapter reads the page's section 4g, **CI Pipeline** (`#s-github`).
 
 ### 24.1 When the page is rebuilt
 
-GitHub rebuilds the page (`.github/workflows/live-engine.yml`,
-`docs/engine/build_live_engine.py`) whenever the engine, a model or a result changes, and every three hours. Every record is
+The page builder (`docs/engine/build_live_engine.py`) has a workflow template for selected input changes and manual requests. It is inactive under `source/`. Every record is
 made again by the repository's own code on the engine that stands, checked against the Python and the C++, and committed.
 The page's own file is outside its own push filter, so a rebuild never starts another rebuild; a front-page run that did not
 succeed starts no rebuild (`tests/test_workflow_triggers.py` holds both).
@@ -3654,7 +3650,7 @@ A copy whose page, engine or records differ from what these print is not a copy 
 | The page is slow or stutters | the browser's own loop would draw every chart on every frame | the page's section 5j governs it: charts off screen wait; rest monitors at the breakers; close other tabs; the kill switch shows native's loop for comparison |
 | A tile is grey or AWAITING and says "not yet run" | the record does not exist yet | nothing: an empty slot is a true reading; the board says where it stands |
 | A monitor says "stopped before a result" | a cloud or chip run ended without a measurement | the status board carries it; the run's own log says why (a key cut short, a plan, a quota); fix at the cloud, never on the page |
-| The age of the page is over three hours | the rebuild did not run or did not land | `.github/workflows/live-engine.yml` on GitHub; `python3 docs/engine/build_live_engine.py` locally |
+| The build predates an input change | check whether a later build exists | `.github/workflows/live-engine.yml` on GitHub; `python3 docs/engine/build_live_engine.py` locally |
 | A number on the page differs from a table | the page was built before the table changed | the Build Freshness tile; the table governs; the next build carries it |
 | The two sides are identical on a monitor | the muscle is at its limit on native, or Omni-Compass left it native | STEADY, correct; section 42.4 |
 | The first ticker is empty | the switch is OFF or the kill switch engaged | nothing decides on top of native while it is; turn it ON |
@@ -5035,7 +5031,7 @@ Read at the build from GitHub's own API: a workflow's running runs in solid blue
 
 **Running and Queued Workflows**
 
-The page is rebuilt by GitHub itself (.github/workflows/live-engine.yml, docs/engine/build_live_engine.py) whenever the engine, a model or a result changes, and every three hours. Every record is made again by the repository's own code on the engine that stands, checked against the Python and the C++, and committed. This table is GitHub's own list at that moment.
+The page is rebuilt by GitHub itself (.github/workflows/live-engine.yml, docs/engine/build_live_engine.py) on selected input changes or by manual request when enabled. Every record is made again by the repository's own code on the engine that stands, checked against the Python and the C++, and committed. This table is GitHub's own list at that moment.
 
 **Its monitors.**
 
@@ -5755,7 +5751,7 @@ What every word on this page means, written from the repository's own pages (eac
 
 THIS PAGE IS A LIVE TUNING ENGINE. THE BENCHMARKS ARE ONE TUNED ENGINE. Every knob, button and monitor on this page can be turned in real time: the heartbeat at 10, 15, 20, 30, 60, 90 or 120 s, the dial between the max and the tune-down, the pedal, each muscle driven or left native, up or down, in or out, minus or plus, to see and produce the variations of the mechanism of action with native alone, with Omni-Compass on top of native, or both side by side. Like any engine, where turning the mixture, the intake, the exhaust, the firing or the pistons changes what it delivers, turning any knob can change every metric, either way, in any direction a tuner chooses: that range is the engine's versatility, one engine for many vessels, tuned many ways, for many outputs. What the page shows at any setting other than the factory tune demonstrates that range and is never a benchmark result. Every benchmark result is one engine at its one factory tune: the engine its table names, every benchmark run again on the engine that stands (section L.26). From omni-v17 the factory tune is chosen by a declared rule: of the tunes that harm no gauge against native, the one against which no other tried tune reads GAIN on one service gauge and LOSS on none, searched on development seeds and read again on untouched ones (`docs/THE_TUNE.md`; `DISCLOSURES.md`, section 3). A tune other than the factory tune is the tuner's own, and its results are its own. The factory profile is locked as the main engine: the page opens on it, every link opens on it, and only a person pressing a knob moves it off. A turned knob never breaks the engine; it changes its mechanism of action, how its muscles and the organism share the work, toward the purpose the new setting asks for. Reading every knob against the factory profile, one at a time, is the standing work of the sweeps, and a profile they find that reads GAIN against the factory profile on a judged gauge, with no LOSS on any, lands as the next engine version (`docs/FACTORY_PROFILE.md`).
 
-DISCLOSURE: REAL RUNS, A REAL ENGINE, NOTHING HARDWIRED. Every run played back on this page (sections L.20 and L.21) is read from the raw files of benchmark runs executed on GitHub's own machines, each file checked against its run's SHA-256 list before a single number is drawn; every three-run table is read as the repository holds it, each naming its runs, and the raw branch holds their folders as they are archived (the status board, section L.8, marks each run whose raw files are archived). Every model view runs the engine's own code (the compass law, the brain, the verdict) live in this page, linked through software to the repository's Python and C++ and checked against them on every build. GitHub rebuilds the page from the repository whenever the engine, a model or a result changes, and every three hours: no number on it is typed in by hand, and when the repository changes, the page changes with it.
+DISCLOSURE: REAL RUNS, A REAL ENGINE, NOTHING HARDWIRED. Every run played back on this page (sections L.20 and L.21) is read from the raw files of benchmark runs executed on GitHub's own machines, each file checked against its run's SHA-256 list before a single number is drawn; every three-run table is read as the repository holds it, each naming its runs, and the raw branch holds their folders as they are archived (the status board, section L.8, marks each run whose raw files are archived). Every model view runs the engine's own code (the compass law, the brain, the verdict) live in this page, linked through software to the repository's Python and C++ and checked against them on every build. GitHub rebuilds the page from the repository on selected input changes or by manual request when enabled: no number on it is typed in by hand, and when the repository changes, the page changes with it.
 
 **Engine Lineage**
 

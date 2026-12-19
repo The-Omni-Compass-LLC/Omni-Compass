@@ -7,6 +7,8 @@ This appendix is the live benchmark engine page itself, written from `docs/engin
 
 Each part below is one section of the page, in the page's order and under its number: what the page says it is, its controls, its panels, and every monitor in it under its own number, with what it shows, its evidence and state, the feed that would carry it live, its knobs, how to read it and what to do with it.
 
+> **Archived transcript.** The clock and front-page triggers described in this historical build are retired. The template under `source/` does not run. This transcript preserves the shipped page, not current scheduling.
+
 ## 0 Monitor Wall
 
 **Controls.** Click a tile to open its monitor. Every tile is read four times a second.

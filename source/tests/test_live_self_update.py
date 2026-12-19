@@ -4,7 +4,7 @@
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 """The live engine keeps itself current wherever it is shown (the founder's order of 1 November): the page is rebuilt on
-GitHub every three hours and after every result, and every copy of it, the company's website's included, reads the newest
+relevant source changes or manual request when the template is active. Each connected copy reads the newest
 build's stamp from the repository when it opens and every 24 hours after, and loads the newer build in place
 (docs/engine/build_live_engine.py self_update, write_version; docs/engine/LIVE_ENGINE_VERSION.json)."""
 import hashlib
@@ -82,7 +82,12 @@ class SelfUpdate(unittest.TestCase):
     def test_the_stamp_is_committed_with_every_rebuild(self):
         wf = (ROOT / ".github" / "workflows" / "live-engine.yml").read_text()
         self.assertIn("docs/engine/LIVE_ENGINE_VERSION.json", wf)
-        self.assertRegex(wf, r'cron: "41 \*/3 \* \* \*"')                         # rebuilt every three hours on GitHub
+        # A clock or a front-page chain repeatedly commits the large generated HTML.
+        self.assertNotRegex(wf, r"(?m)^\s*(?:schedule|workflow_run)\s*:")
+        self.assertIn("  workflow_dispatch:", wf)
+        self.assertIn("  push:", wf)
+        self.assertIn('"OMNI_V*.json"', wf)
+        self.assertIn('"results/live/V*_*.json"', wf)
         stamp = json.loads((ROOT / "docs" / "engine" / "LIVE_ENGINE_VERSION.json").read_text())
         self.assertEqual(stamp["built_at"], ble.embedded(PAGE, "build")["built_at"])
 

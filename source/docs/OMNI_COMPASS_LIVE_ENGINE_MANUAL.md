@@ -423,8 +423,7 @@ toward GAIN; where Omni-Compass cannot bring a knob a gain, that knob stays nati
 **The console** (chapter 11). Every knob acts on both sides alike: demand, noise σ, sense delay +0 to +6, four faults of 40
 decisions, the dial, the load profile, the frame load, the time, the day, every knob to its start.
 
-**The age of the page** (chapter 8). The status board's Build Freshness tile. The page is rebuilt by GitHub on every change to
-the engine, a model or a result, and every three hours (chapter 24).
+**The age of the page** (chapter 8). The status board's Build Freshness tile. Check the build revision against the source and result revisions (chapter 24). Age alone is not a failed build.
 
 **What the page is not** (chapter 45). It decides nothing. Class S views are models, not proof. The records of authority are
 the result files, the raw files and their SHA-256 lists, the manuals and `DISCLOSURES.md`.
@@ -1542,9 +1541,7 @@ the others). Chapter 44 is what to do with one.
 
 ### 8.5 The age of the page
 
-The last tile, Build Freshness, counts from the build's time to now on the viewer's clock and names the commit. A page older than
-three hours and a few minutes means the rebuild did not run or did not land (chapter 24); the records on it are still true for
-the build they name.
+The last tile, Build Freshness, counts from the build's time to now on the viewer's clock and names the commit. The timestamp describes the build. Check the commit against the inputs (chapter 24). There is no scheduled freshness threshold.
 
 ---
 
@@ -2377,8 +2374,7 @@ This chapter reads the page's section 4g, **CI Pipeline** (`#s-github`).
 
 ### 24.1 When the page is rebuilt
 
-GitHub rebuilds the page (`.github/workflows/live-engine.yml`,
-`docs/engine/build_live_engine.py`) whenever the engine, a model or a result changes, and every three hours. Every record is
+The page builder (`docs/engine/build_live_engine.py`) has a workflow template for selected input changes and manual requests. It is inactive under `source/`. Every record is
 made again by the repository's own code on the engine that stands, checked against the Python and the C++, and committed.
 The page's own file is outside its own push filter, so a rebuild never starts another rebuild; a front-page run that did not
 succeed starts no rebuild (`tests/test_workflow_triggers.py` holds both).
@@ -3644,7 +3640,7 @@ A copy whose page, engine or records differ from what these print is not a copy 
 | The page is slow or stutters | the browser's own loop would draw every chart on every frame | the page's section 5j governs it: charts off screen wait; rest monitors at the breakers; close other tabs; the kill switch shows native's loop for comparison |
 | A tile is grey or AWAITING and says "not yet run" | the record does not exist yet | nothing: an empty slot is a true reading; the board says where it stands |
 | A monitor says "stopped before a result" | a cloud or chip run ended without a measurement | the status board carries it; the run's own log says why (a key cut short, a plan, a quota); fix at the cloud, never on the page |
-| The age of the page is over three hours | the rebuild did not run or did not land | `.github/workflows/live-engine.yml` on GitHub; `python3 docs/engine/build_live_engine.py` locally |
+| The build predates an input change | check whether a later build exists | `.github/workflows/live-engine.yml` on GitHub; `python3 docs/engine/build_live_engine.py` locally |
 | A number on the page differs from a table | the page was built before the table changed | the Build Freshness tile; the table governs; the next build carries it |
 | The two sides are identical on a monitor | the muscle is at its limit on native, or Omni-Compass left it native | STEADY, correct; section 42.4 |
 | The first ticker is empty | the switch is OFF or the kill switch engaged | nothing decides on top of native while it is; turn it ON |

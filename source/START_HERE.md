@@ -8,10 +8,12 @@
 
 **Website → engineering synchronization:** [Website/GitHub alignment contract](docs/WEBSITE_GITHUB_ALIGNMENT_CONTRACT.md) maps the homepage, tour, ticker, guides, carousels, visuals, benchmark claims and publication checks to their evidence; [proposed commercial terms](docs/COMMERCIAL_TERMS_PROPOSAL.md) separates the 25% verified-savings participation, possible 5% hardware-embedding royalty and extra goodput in the same time. These are documentation and proposed commercial terms, not confirmation of a production website deployment.
 
+[New working repository](https://github.com/The-Omni-Compass-LLC/Omni-Compass) · [Evidence guide](../EVIDENCE.md) · [Archive](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/0334c46a0b6fa68e8ab142461f40d7da499761cd)
+
 ## A. Identity, ownership and standing engine
 
 1. [README and project orientation](README.md), [license](LICENSE), [notice](NOTICE), [disclosures](DISCLOSURES.md), and [agent rules](AGENTS.md).
-2. [Frozen engine fingerprint: V26](OMNI_V26.json) and [V26 change explanation](docs/OMNI_V26.md). **V26 is the standing engine**; it fixes Kubernetes control behavior. Its SHA-256 program manifest is not, by itself, an experimental certificate.
+2. [Frozen engine fingerprint: V27](OMNI_V27.json) and [V27 change explanation](docs/OMNI_V27.md). **V27 is the standing engine**. [Earlier versions, code and receipts](../versions/README.md) retain their own evidence. A fingerprint identifies files, not a measured outcome.
 3. [Release manifest](RELEASE_MANIFEST.json) and [last stored verification receipt](results/VERIFY_RECEIPT.txt). Inspect the receipt's commit and date before treating it as evidence for current `main`; a previous passing verifier cannot certify a subsequent commit.
 4. [Change and version boundary](docs/REFEREE_VERSION_AND_BENCHMARK_STANDARD.md), including the conditions for functional inheritance and when physical reruns are necessary.
 
@@ -23,12 +25,13 @@ Read [mechanism of action](docs/MECHANISM_OF_ACTION.md), [canonical engine](docs
 
 | Stage and claim | Source | Version / boundary |
 |---|---|---|
-| Current real-software composite index | [human-readable table](results/OMNI_INDEX.md), [JSON](results/OMNI_INDEX.json) | **V25** results; the composite is not a total-bill gain or a single throughput improvement. |
+| Current real-software composite index | [human-readable table](results/OMNI_INDEX.md), [JSON](results/OMNI_INDEX.json) | **V26** results; the composite is not a total-bill gain or a single throughput improvement. |
 | Kubernetes and real software workloads | [index JSON](results/OMNI_INDEX.json), [how to interpret results](docs/HOW_TO_READ_THE_RESULTS.md) | Each test names its source and engine; adverse rows are part of the record. |
 | Physical NVIDIA GPU | [A10 full-load paired receipt](results/gpu/V23_A10_CAP_FULL_ABC.md) and [chip interpretation](docs/THE_CHIPS.md) | **V23** A10 card; its work-per-dollar paired deltas include both gains and a loss. Older GPU receipts remain historical. |
 | Linux CPU power | [run ledger](docs/RUN_LEDGER.md) | The ledger dated 27 October reports that bare-metal CPU power metering had **not** run; software CPU and Kubernetes checks do not replace a hardware power meter. |
-| Azure AKS | [97 valid paired repetitions](results/live/AKS_STEADY_100_OMNI_V18.md) | **V18** cloud receipt; cloud work-per-dollar was not counted. |
-| Amazon EKS and Google GKE | [run ledger](docs/RUN_LEDGER.md), [AWS queue](scripts/amazon_queue.txt), [AWS workflow](.github/workflows/eks-metered.yml), [GCP workflow](.github/workflows/gke-metered.yml) | Both queue files are now `switch=on`; historical preflight failures do **not** prove a new successful paid run. Check GitHub Actions and its raw artifacts. |
+| Azure AKS, v26 work meter | [Three sets of 10 pairs](results/live/V26_AKS_WORK_METER.md) · [Every run](results/live/AZURE_RECORD.md) | **+30.4% useful work per list-price compute dollar** (mean of +28.3%, +34.2%, +28.8% using unrounded inputs); compute spend +24.7%. More unschedulable pods and longer startup waits. No equivalent v27 three-run result. |
+| Azure AKS, older machine-only test | [97 valid paired repetitions](results/live/AKS_STEADY_100_OMNI_V18.md) | **V18** cloud receipt; cloud work-per-dollar was not counted. |
+| Amazon EKS and Google GKE | [run ledger](docs/RUN_LEDGER.md), [AWS queue](scripts/amazon_queue.txt), [AWS workflow](.github/workflows/eks-metered.yml), [GCP workflow](.github/workflows/gke-metered.yml) | The [Google queue](scripts/google_queue.txt) and Amazon queue both say `switch=off` in this snapshot; historical preflight failures do **not** prove a new successful paid run. Check GitHub Actions and its raw artifacts. |
 | Losses and limitations | [loss ledger](docs/LOSS_LEDGER.md), [claims register](docs/CLAIMS_REGISTER.md) | Disclose every adverse outcome and every still-open engineering or physical claim. |
 
 **Never pool different versions or measurements into an invented “whole-system gain.”** Retain the underlying pairs, sample counts, confidence intervals, environments, cost boundaries and rejected/invalid attempts. Sign follows each metric's objective: lower latency is favorable, higher failed requests unfavorable. A policy deadband is not a statistical confidence interval.

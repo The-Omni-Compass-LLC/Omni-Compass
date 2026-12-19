@@ -14,9 +14,9 @@ page's records are rebuilt from the engine that stands and the repository's own 
 `docs/engine/build_live_engine.py`) on every push to main; each record names the commit and the engine it was made on, and
 `python3 docs/engine/build_live_engine.py --check` fails when any record differs from what the files give.
 
-**Wired to the engine.** The page is rebuilt by GitHub itself (`.github/workflows/live-engine.yml`,
-`docs/engine/build_live_engine.py`) on every change to the engine, a model, a harness or a result on main, after every
-front-page refresh and every three hours: every record is made again by the repository's own code on the engine that
+**Wired to the engine.** The page builder (`docs/engine/build_live_engine.py`) has a workflow template for
+selected engine, model, harness and result changes or a manual request. The template is inactive under `source/`.
+There is no timer or front-page chain. During a build, every record is made again by the repository's own code on the engine that
 stands, the page's engine is checked against the Python and the C++, every record against the repository's own runs, and
 the page carries the commit, the time and GitHub's own list of the runs running and queued. The build stamps the engine
 `tools/omni_version.py` reads on the page and rebuilds every record on it; `--check` fails a page whose engine differs.

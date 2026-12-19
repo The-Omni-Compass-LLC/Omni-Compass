@@ -333,6 +333,18 @@ def _switch(name: str) -> str:
 NOT_RENTED = "not yet run; every rental on the founder's word"
 
 
+def cloud_receipt(cl):
+    """Summarise the measured per-dollar row, not the ratio of arm means."""
+    runs = cl.get("per_run") or []
+    if not runs or any(not r.get("per_dollar") or not r["per_dollar"][0] for r in runs):
+        return ""
+    ratios = [r["per_dollar"][1] / r["per_dollar"][0] - 1 for r in runs]
+    return (f"[{cl['engine']} Azure work meter]({cl['page']}): "
+            f"**{sum(ratios) / len(ratios):+.1%} work per list-price compute dollar** "
+            f"(equal mean of {len(ratios)} run changes, {cl['repetitions']} paired repetitions; "
+            "see cost, scheduling and startup waits in the table)")
+
+
 def work_for_the_bill() -> list:
     """The one number the receipts must prove (the founder's words of 2 November: "we get more work for the bill"), as
     docs/WORK_PER_BILL.md writes it from results/WORK_PER_BILL.json (tools/work_per_bill.py): the equation, then each place's G."""
@@ -358,8 +370,8 @@ def work_for_the_bill() -> list:
     if cl:
         bw = "power given" if cl['b'] >= 0.005 else "GAIN, a cut" if cl['b'] <= -0.005 else "STEADY"   # the bill is a resource spent: a rise power given, never a LOSS
         items.append(f"through the cloud, {cl['engine']} at the tune-down on the machines alone ({cl['repetitions']} paired repetitions): the bill {bw}, {way(cl['b'])} (raw {pct(cl['b'])}), inside the noise, the work not counted in that set, so G(cloud) not yet read"
-                     if cl.get("G") is None else f"through the cloud, {cl['engine']}: G {pct(cl['G'])}")
-    items.append("both places together: read only for an owner's own spend in each, once the cloud's G is read")
+                     if cl.get("G") is None else f"through the cloud, {cl['engine']}: G {pct(cl['G'])} (mean of ratios formed from each run's arm means, distinct from the mean of the per-dollar row)")
+    items.append("no combined deployment measured; a model across places needs the owner's spend in each")
     L += ["Today: " + "; ".join(items) + ".", ""]
     return L
 
@@ -434,6 +446,13 @@ def places_block(m) -> list:
         cread = (f"the bill {'up' if pct > 0 else 'down'} {abs(pct):.2f}%, **{word}**, {noise}; work per dollar waits for the set on {stands} "
                  f"(the cloud's work meter came after 31 October), Azure's sets at the max queued (`scripts/azure_queue.txt`, its switch "
                  f"{_switch('azure')}); Google and Amazon wired, Google's switch {_switch('google')}, Amazon's {_switch('amazon')}")
+        measured = cloud_receipt(cl)
+        if measured:
+            work = (cl.get("work") or {}).get(cl.get("work_key"))
+            if work:
+                cnat = cnat.split("; the work done")[0] + f"; work inside the line {work[0]:.3f} requests/s"
+                con += f"; work inside the line {work[1]:.3f} requests/s"
+            cread = (f"{measured}; ratio of mean bills {pct:+.2f}%, **{word}**")
         if ce != stands:
             cread += f"; a set of {ce}, never read as {stands}'s"
     else:
@@ -665,6 +684,10 @@ def markdown(m) -> str:
     cloud = (f"read in [`{m['azure'][-1].relative_to(ROOT).as_posix()}`]({m['azure'][-1].relative_to(ROOT).as_posix()})" if m["azure"]
              else f"**unresolved**: the cloud's bill not yet read from a three-run table on {m['stands']}; {az_txt}; Google, Amazon "
                   "and the clouds a tester builds are wired and not yet run")
+    tb = ROOT / "results" / "TWO_BILLS.json"
+    prior = cloud_receipt(json.loads(tb.read_text(encoding="utf-8")).get("cloud") or {}) if tb.exists() else ""
+    if prior and not m["azure"]:
+        cloud = f"{prior}. **Current version:** {cloud}"
     L.append(f"| **Through the cloud**: the cloud's build, its bare metal at the back end, the software | {cloud} | the software end's, as on-site; "
              f"the provider's energy is not metered to the tenant |")
     w = m["whole"]

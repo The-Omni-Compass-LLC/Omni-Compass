@@ -538,7 +538,7 @@ the founder overrides one in the conversation.
   its runs land.
 - **The live engine keeps itself current wherever it is shown** (the founder's words: "Somewhere this engine needs to know to
   update itself every 24 hours to the GitHub. And stay in line with all new versions and updates and add-ons"): the page is
-  rebuilt on GitHub every three hours and after every result, and every copy of it, the company's website's included, reads the
+  rebuilt only on relevant changes or request when the workflow is enabled. The template under source/ is inactive. A connected copy reads the
   newest build's stamp from the repository when it opens and every 24 hours after, and loads the newer build in place
   (`docs/engine/build_live_engine.py`, `docs/engine/LIVE_ENGINE_VERSION.json`, `tests/test_live_self_update.py`).
 - **The new version engine** (the founder's words: "update, push, build, wire, and give me my new version engine and

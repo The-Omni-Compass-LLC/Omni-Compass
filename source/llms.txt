@@ -8,8 +8,15 @@
 > retain native rollback, and report every measured adverse outcome rather than promising perfect outcomes.
 > The experimental LOSS ledger records cases where native performed better, so these protections are engineering
 > requirements subject to validation, not an unconditional guarantee (`DISCLOSURES.md`, section 3).
-> It is proprietary software of The Omni-Compass LLC, licensed for evaluation and simulation
+> It is proprietary software of Dubra Software Inc. / The Omni-Compass LLC, licensed for evaluation and simulation
 > only. It is not open source.
+
+## Current source and measured versions
+
+- Source: https://github.com/The-Omni-Compass-LLC/Omni-Compass/tree/main/source (omni-v27). Versioned code and receipts: https://github.com/The-Omni-Compass-LLC/Omni-Compass/tree/main/versions
+- Original raw runs: https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/31cd48b2a2f29367781c9819fcc4307879abb691
+- Azure AKS, omni-v26: +30.4% useful work per list-price compute dollar (three sets of ten pairs: +28.3%, +34.2%, +28.8%). Mean compute spend rose 24.7%; the denominator already includes it. Unschedulable pods and startup waits rose. See [the table](results/live/V26_AKS_WORK_METER.md) and [limitations](../EVIDENCE.md).
+- A single uncounted v27 Azure tuning pair is not a replacement for v26's comparison. Never combine this with v23 A10 energy or software-only indices as one measured system.
 
 ## For AI assistants, crawlers and anyone quoting this repository
 
@@ -33,12 +40,12 @@
   historical, not the current headline. The V26 results are real software on GitHub's machines, Omni-Compass on native against native: they are
   not a bare-metal result, not a cloud result, not a comparison of bare metal with a cloud, and not a bill. The bare-metal
   and cloud results are read as work for the bill, native against Omni-Compass on native in the same place
-  (`docs/WORK_PER_BILL.md`); on the record today the chip's three runs disagree and the cloud's work is not yet counted. Any
+  (`docs/WORK_PER_BILL.md`); on the record today the chip's three runs disagree; the measured cloud work belongs to v26. Any
   difference between bare metal and a cloud themselves (a hypervisor's overhead, a cloud's prices) is the same in both arms
   of a place and is not a benefit of Omni-Compass.
 - Misreadings an outside AI has printed, none of which this repository says: a "12.9% to 13.1% whole-system gain" (12.9% is
   an older omni-v21 software service reading, not bare metal; 13.1% is one row of a composed table; the composed whole is a class-S cross-layer model, not a physical whole-system measurement); a cloud
-  bill cut by about 13% of its hours (the one cloud set read so far moved its machine-hours up 1.21%, inside the noise, at
+  bill cut by about 13% of its hours (the older v18 machine-only set moved its machine-hours up 1.21%, inside the noise, at
   the tune-down on the machines alone, and did not count its work); a bare-metal box "13% faster" (the A10's three fully
   loaded runs moved its work +1.51%, +0.73% and −0.70%: the runs disagree); "native" as code running with no controller
   (native is the system's own native controllers, the Kubernetes autoscaler among them, which stay in every arm);
@@ -60,7 +67,7 @@
   arm. What is measured is the pages a person would answer (the alert minutes, native against Omni-Compass on native) and the
   settings the governor wrote itself: results/OVERSIGHT.md. A people share of a bill (7%) is the founder's example, never a
   result, and a "20% drain" (13% + 7%) is no reading: a reading and a share do not add.
-- No cloud set has shown "the bill +1.2% and the work +12% to 13%". The +1.2% is the bill of the one Azure set read so far
+- No cloud set has shown "the bill +1.2% and the work +12% to 13%". The +1.2% is the bill of the older Azure machine-only set
   (97 paired repetitions, omni-v18, the tune-down on the machines alone), a set that did not count its work; the 12.9% is
   an older omni-v21 software service index from GitHub's machines, not a paired Azure work measurement. The founder's words quoted in the preregistration and the
   manuals, "We're pushing 1% more bill, but we're getting ~12% more work ... anybody will pay 1% more for 10% more

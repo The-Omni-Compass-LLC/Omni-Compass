@@ -6,7 +6,9 @@
 name: live-engine
 # The live benchmark engine page (docs/engine/OMNI_COMPASS_LIVE_ENGINE.html) is a monitor of the engine, never a drawing of it (the
 # founder's order of 17 October 2026: "wire it up to the engine itself and let the math move through"). Whenever the engine,
-# a model, a harness or a result changes on main, after every front-page refresh, and every three hours besides:
+# a model, a harness or a result changes on main, or when manually requested:
+# No clock or front-page chain: each commit of the generated page adds substantial history.
+# This template is inactive when nested below source/ in the working repository.
 #   1. docs/engine/build_live_engine.py makes every record the page replays again, with the repository's own code on the
 #      engine that stands (the realms harness and its immune system, the shipped controller on the model cluster, the GPU card,
 #      the Linux host, the realms table, the newest engine's receipts, and the official runs played back from their own
@@ -47,13 +49,6 @@ on:
       - "tools/tour_script.py"
       - "docs/book/build_live_manual.py"
       - ".github/workflows/live-engine.yml"
-  workflow_run:
-    workflows: [front-page]
-    branches: [main, "gpu-omni-*"]   # only a run on main or a GPU branch starts it (27 October: 20 pushes to one review branch, each
-                                     # with its 23 skipped runs, started 111 front pages, 111 live engines and 142 sweeps in an hour)
-    types: [completed]
-  schedule:
-    - cron: "41 */3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -62,8 +57,6 @@ env:
   OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
 jobs:
   build:
-    # a front-page run that skipped or failed has nothing new for the page
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     concurrency: {group: live-engine, cancel-in-progress: false}
     runs-on: ubuntu-24.04
     # the raw folders take about 18 minutes to check out and the build about 80 (every newest table of 113 benchmarks, each

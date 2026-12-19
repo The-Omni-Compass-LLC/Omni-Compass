@@ -8,14 +8,16 @@ run, the package's metadata) reads it here, so a rename is one line, not a searc
 the repository moved from The-Omni-Compass-LLC/The-Omni-Compass to The-Omni-Compass-LLC/The-Omni-Compass-LLC, and
 eleven tools still named the old one).
 
-  HOME   the repository's name; every link a page prints is built on it, so a page reads the same wherever it is built
-  NAME   the repository an API call goes to: on GitHub's machines the run's own (GITHUB_REPOSITORY), elsewhere HOME"""
+  HOME   historical home of published runs and the already-built browser application
+  WORKING   clean working repository; the source files are under source/
+  NAME   GitHub API target: the running workflow's repository, elsewhere WORKING"""
 from __future__ import annotations
 
 import os
 
 HOME = "The-Omni-Compass-LLC/The-Omni-Compass-LLC"
-NAME = os.environ.get("GITHUB_REPOSITORY") or HOME
+WORKING = "The-Omni-Compass-LLC/Omni-Compass"
+NAME = os.environ.get("GITHUB_REPOSITORY") or WORKING
 URL = f"https://github.com/{HOME}"
 RUNS = f"{URL}/actions/runs/"
 RAW = f"{URL}/blob/raw/"
