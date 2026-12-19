@@ -1,15 +1,48 @@
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-# Omni-Compass · Source and evidence
+# Omni-Compass
 
-**Dubra Software Inc. / The Omni-Compass LLC** · Evaluation and simulation only.
+Omni-Compass is supervisory software. It reads how a system is performing and adjusts settings its existing controllers accept. **The question is how much useful work gets done, what it costs, and what gets worse.**
 
-This repository is the new working location. The original repository holds the evidence and historical revisions. The migration starts from one fixed source revision, without replaying the original Git history or running its operational workflows.
+[**Inspect the benchmarks**](EVIDENCE.md) · [**Choose an engine version**](versions/README.md) · [**Open the software**](source/) · [**Website**](https://www.omni-compass.com/)
 
-- [Original source and reading guide](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/0334c46a0b6fa68e8ab142461f40d7da499761cd) · [History through this source revision](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/commits/0334c46a0b6fa68e8ab142461f40d7da499761cd/)
-- [Frozen engine manifest](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/blob/0334c46a0b6fa68e8ab142461f40d7da499761cd/OMNI_V27.json) · [Published cloud results](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/blob/0334c46a0b6fa68e8ab142461f40d7da499761cd/results/live/V26_AKS_WORK_METER.md) · [Archived run files](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/31cd48b2a2f29367781c9819fcc4307879abb691)
-- [LICENSE](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/blob/0334c46a0b6fa68e8ab142461f40d7da499761cd/LICENSE) · [NOTICE](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/blob/0334c46a0b6fa68e8ab142461f40d7da499761cd/NOTICE) · [DISCLOSURES.md](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/blob/0334c46a0b6fa68e8ab142461f40d7da499761cd/DISCLOSURES.md) · [PATENTS.md](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/blob/0334c46a0b6fa68e8ab142461f40d7da499761cd/PATENTS.md) · [TRADEMARKS.md](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/blob/0334c46a0b6fa68e8ab142461f40d7da499761cd/TRADEMARKS.md)
+## What the measurements show
 
-Source commit: `0334c46a0b6fa68e8ab142461f40d7da499761cd`. Source tree: `3953a2944c5874b3e6e75fc2e883c48f06cc651b`. Until the import is verified, use the pinned original for the complete snapshot. This link is one way; no write, refresh or deployment in the original is required.
+**Azure AKS, v26: 30.4% more useful work per list-price compute dollar.** Across three sets of ten pairs, requests served within the response target rose **64.1%** per second and estimated compute spending rose **24.7%**. The bill is already in the ratio. The slowest 1% boundary (P99) fell **60.6%**. More pods could not immediately be scheduled, and startup waits grew. [All 27 rows and paired intervals](source/results/live/V26_AKS_WORK_METER.md) · [Original aggregate files](evidence/azure/).
+
+| Evidence | What it supports | Boundary |
+|---|---|---|
+| [v27 · Current source](source/OMNI_V27.json) | [65 fingerprinted files](versions/v27/) · [benchmark register](source/results/THE_BENCHMARK.md) | [One Azure tuning pair](source/results/live/AZURE_RECORD.md#run-45500458659), excluded from the counted work meter. |
+| [v26 · Azure](versions/v26/) | [Work per dollar](source/results/live/V26_AKS_WORK_METER.md): +28.3%, +34.2%, +28.8%. | Compute bill rose, not a customer invoice saving. |
+| [v26 · Software](source/results/OMNI_INDEX.md) | +20.0% composite; +96.5% service-only; Kubernetes +22.2%. | Indices on GitHub machines. Four of six broad categories declined. |
+| [v25 · Azure](versions/v25/) | [Full-control burst](source/results/live/V25_AKS_FULL_BURST.md), including losses. | A different workload from the v26 work meter. |
+| [v23 · Physical GPUs](versions/v23/) | [Capped A10](source/results/gpu/V23_A10_CAP_FULL_ABC.md): 1.3% less GPU energy per served request. [Eight A100s](source/results/gpu/V23_A100_8CARD_STACKS_ABC.md). | A10 run C served fewer requests and had higher latency. |
+| [v21 · Physical GPUs](versions/v21/) | [A100](source/results/gpu/V21_A100_CAP_FULL_ABC.md) · [A10 stacks](source/results/gpu/V21_STACKS_A10_ABC.md). | Hardware and workloads are specific to each receipt. |
+| [v18 · Azure](versions/v18/) | [97 completed pairs and 3 failures](source/results/live/AKS_STEADY_100_OMNI_V18.md). | Machine-only trial; no work-per-dollar result. |
+
+These company-produced tests are separate. No single trial establishes a combined whole-system benefit, universal capacity increase or customer bill reduction. [Loss ledger](source/docs/LOSS_LEDGER.md) · [Independent reproduction status](source/docs/REFEREE_CHECKLIST.md).
+
+## Read the source and verify the record
+
+- [Start here](source/START_HERE.md) · [Mechanism](source/docs/MECHANISM_OF_ACTION.md) · [Operating manual](source/docs/OMNI_COMPASS_MANUAL.md) · [C++ and Python seal](source/results/SEAL.json) · [Latest changes](source/CHANGELOG.md)
+- [Browser engine](source/docs/engine/) · [Build identity](source/docs/engine/LIVE_ENGINE_VERSION.json). A saved experiment is playback. Live model calculations are not a new physical test.
+- [All 26 frozen manifests and their files](versions/README.md) · [All results](source/results/) · [Full technical README](source/README.md)
+
+```sh
+git clone https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
+cd Omni-Compass
+python3 verify_archive.py
+cd source
+python3 tools/omni_version.py
+python3 tools/azure_record.py --check
+```
+
+## Where the history lives
+
+This is the working repository. The project is in **source/**. Historical workflow definitions under that folder are inactive; they cannot schedule cloud jobs or repeatedly save large pages here. The original import was [verified file by file](https://github.com/The-Omni-Compass-LLC/Omni-Compass/actions/runs/50542305405) before the reporting changes.
+
+[Original source at 0334c46a0b](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/0334c46a0b6fa68e8ab142461f40d7da499761cd) · [Original history](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/commits/0334c46a0b6fa68e8ab142461f40d7da499761cd/) · [Raw runs at 31cd48b2a2](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/31cd48b2a2f29367781c9819fcc4307879abb691) · [Unmodified import](https://github.com/The-Omni-Compass-LLC/Omni-Compass/tree/61bb97cae061baa3b5b5313308d3b03c021c45441650bcf5e95e41b7e8962dc9/source) · [Migration notes](MIGRATION.md)
+
+[LICENSE](LICENSE) · [NOTICE](NOTICE) · [DISCLOSURES.md](DISCLOSURES.md) · [PATENTS.md](PATENTS.md) · [TRADEMARKS.md](TRADEMARKS.md)
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

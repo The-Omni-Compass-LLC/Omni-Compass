@@ -64,11 +64,14 @@ def engine_files(commit: str | None = None) -> dict[str, str]:
     outside = set() if commit else {line[2:] for line in subprocess.run(
         ["git", "ls-files", "-t", "--", *SCOPE], cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
         if line.startswith("S ")}
+    # Git's object paths start at the repository root; the engine may live under source/.
+    prefix = subprocess.run(["git", "rev-parse", "--show-prefix"], cwd=ROOT,
+                            text=True, capture_output=True, check=True).stdout.rstrip("\n")
     out = {}
     for n in sorted(names):
         if not n.endswith((".py", ".csv")) or "__pycache__" in n:
             continue
-        data = (subprocess.run(["git", "show", f"{ref}:{n}" if commit else f":{n}"], cwd=ROOT, capture_output=True,
+        data = (subprocess.run(["git", "show", f"{ref}:{prefix}{n}" if commit else f":{prefix}{n}"], cwd=ROOT, capture_output=True,
                                check=True).stdout
                 if commit or n in outside else (ROOT / n).read_bytes())
         out[n] = hashlib.sha256(data).hexdigest()
