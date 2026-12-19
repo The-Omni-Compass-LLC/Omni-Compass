@@ -1,0 +1,44 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+name: Verify source and receipts
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Read the triggering snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify 26 versions, receipt integrity and headline arithmetic
+        run: python3 -B verify_archive.py
+      - name: Check the reporting rules and browser stamp without starting any benchmark
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/omni_version.py
+          python3 -B tools/azure_record.py --check
+          python3 -B tests/test_azure_record.py
+          python3 -B tools/site_surface_contract.py --check
+          python3 -B -m unittest discover -s tests -p test_site_surface_contract.py
+          python3 -B tests/test_live_self_update.py
+      - name: Verify publisher and license notices
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B tools/company_attribution.py --check
+          python3 -B tools/legal.py --check
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
