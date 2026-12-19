@@ -53,7 +53,7 @@ ALERT = "alert minutes (whole minutes whose 95th percentile, failed requests cou
 # the gauges a row shows, each with its short name and its aim (what it is for); every gauge of the receipt is in its own table
 GAUGES = (
     (WORK, "work inside the line", K.HIGHER),
-    (WORK_DOLLAR, "work per dollar", K.WORK_PER),
+    (WORK_DOLLAR, "work per dollar", K.HIGHER),  # This is output, not the bill.
     ("compute bill at list price ($)", "the bill", K.SPENT),
     ("machines billed, machine-hours", "machine-hours", K.SPENT),
     ("response time (ms), 95th percentile", "95th percentile", K.LOWER),
@@ -67,9 +67,9 @@ ROW = ("work inside the line", "the bill", "95th percentile", "99th percentile",
 SHOWN = {"CPU used (cores), mean", "utilisation (used / allocatable)", "Omni's own CPU (cores), mean", "CPU used with Omni's own (cores), mean",
          "energy per core-hour (Wh)", "pending pods, pod-minutes", "settings commands the governor wrote on its own (no person touched either arm)",
          "HPA replicas, mean", "pods started"}
+WORK_DOLLAR_WHY = "work bought with each dollar of the bill: more is more work for the bill"
 WHY = {
     K.HIGHER: "work done: more work is more output from the same organism",
-    K.WORK_PER: "work bought with each dollar of the bill: more is more work for the bill",
     K.SPENT: "a resource the bill pays for: a fall is a cut, a rise is power given beside what it bought, never a loss",
     K.LOWER: "time waited, missed or failed: less helps the system, more hurts it",
     K.NEVER_MORE: "a count that must never rise: any rise hurts the system and reads LOSS, with no floor",
@@ -182,12 +182,21 @@ def reading(g, aim_, reps: int) -> dict:
 
 
 def build(check: bool = False) -> dict:
-    meta = read_runs(check)
+    # The migrated checkout carries the original aggregate files without Git history.
+    # Use their pinned metadata, never a mixture of old run IDs and a new project's Actions.
+    archive = ROOT.parent / "evidence" / "azure"
+    bundled = (archive / "README.md").is_file()
+    meta = read_runs(check or bundled)
     engines = dict(meta.get("engines") or {})
-    ref, pre = raw_ref()
+    ref, pre = ("refs/remotes/origin/raw", "") if bundled else raw_ref()
     out = []
     for r in sorted(meta["runs"], key=lambda x: x["id"]):
-        txt = git("show", f"{ref}:{pre}run-{r['id']}/{RECEIPT}")
+        path = f"run-{int(r['id'])}/{RECEIPT}"
+        if bundled:
+            receipt = archive / path
+            txt = receipt.read_text(encoding="utf-8") if receipt.is_file() else ""
+        else:
+            txt = git("show", f"{ref}:{pre}{path}")
         if not txt:
             continue
         try:
@@ -201,12 +210,14 @@ def build(check: bool = False) -> dict:
         reps_by = lr.get("repetitions") or {}
         base = key.split("|")[-1] if "|" in key else "native"
         paired = len(set(reps_by.get(key.split("|")[0]) or []) & set(reps_by.get(base) or []))
-        eng = engine_of(r["sha"], engines, check)
+        eng = engine_of(r["sha"], engines, check or bundled)
         the_set, counts = kind(r["title"])
         gauges = {}
         for g, short, aim_ in GAUGES:
             if g in arm:
                 gauges[short] = reading(arm[g], aim_, paired)
+                if g == WORK_DOLLAR and "why" in gauges[short]:
+                    gauges[short]["why"] = WORK_DOLLAR_WHY
         every = []
         for g, v in arm.items():
             a = next((x[2] for x in GAUGES if x[0] == g), None)
@@ -221,7 +232,7 @@ def build(check: bool = False) -> dict:
                     "paired_repetitions": paired, "arm": key, "receipt": f"raw:run-{r['id']}/{RECEIPT}", "note": NOTES.get(r["id"]),
                     "gauges": gauges, "every_gauge": every})
     with_receipt = {x["id"] for x in out}
-    pending = [{"id": r["id"], "title": r["title"], "engine": engine_of(r["sha"], engines, check), "conclusion": r.get("conclusion"),
+    pending = [{"id": r["id"], "title": r["title"], "engine": engine_of(r["sha"], engines, check or bundled), "conclusion": r.get("conclusion"),
                 "started": r.get("created")} for r in meta["runs"] if r["id"] not in with_receipt and r.get("conclusion") == "success"]
     return {"read_at": meta.get("read_at"), "source": meta.get("source"), "raw": f"{ref}" + (f":{pre}" if pre else ""),
             "runs": out, "finished_without_a_receipt_on_raw": pending, "engines": engines, "meta": meta}
@@ -254,7 +265,7 @@ def markdown(d: dict) -> str:
          "rows read the noise of the same pods. The sets at the max on the work meter start after their tuning cases.", "",
          "How to read a cell: the word first (GAIN, STEADY, LOSS, power given), then the direction and size of the change against "
          "native in words, then whether the run's paired 95% interval stands clear of zero. Why a word reads so: " +
-         "; ".join(f"{WHY[a]}" for a in (K.HIGHER, K.WORK_PER, K.SPENT, K.LOWER, K.NEVER_MORE)) + ".", "",
+         "; ".join((WHY[K.HIGHER], WORK_DOLLAR_WHY, WHY[K.SPENT], WHY[K.LOWER], WHY[K.NEVER_MORE])) + ".", "",
          "## Every run, newest first", "",
          "| Run | Engine | Set | Counts | Paired repetitions | Work inside the line | The bill | 95th percentile | 99th percentile | Failed requests | Time over the line |",
          "|---|---|---|---|---:|---|---|---|---|---|---|"]
@@ -300,7 +311,8 @@ def main(argv=None) -> int:
         print("the Azure record: " + ("in line with every run's own receipt" if not bad else "out of date: " + ", ".join(bad) + " (python3 tools/azure_record.py)"))
         return 1 if bad else 0
     meta = dict(d["meta"], engines=d["engines"])
-    RUNS.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    if not (ROOT.parent / "evidence" / "azure" / "README.md").is_file():
+        RUNS.write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     OUT_JSON.write_text(js, encoding="utf-8")
     OUT_MD.write_text(md, encoding="utf-8")
     print(f"{OUT_MD.relative_to(ROOT)}: {len(d['runs'])} Azure runs with their own receipts, "

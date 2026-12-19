@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
 from pilot.bench_report import gauges, latency, pod_starts
-from tools.readings import word as gel_word, aim as gel_aim, receipt_key, WORK_PER  # noqa: E402  (the words every table uses)
+from tools.readings import word as gel_word, aim as gel_aim, receipt_key  # noqa: E402  (the words every table uses)
 from tools.readings import by_word, interval_by_word  # noqa: E402  (a number beside a word carries the word's sign)
 
 SAME_REL = 1e-9          # "the same" only to nine decimal places of the value (tools/readings.py EXACT_REL; the referee's work order of 25 October)
@@ -98,10 +98,8 @@ def sig_word(k, mean_diff):
     and never judged says only which way it went."""
     if k in NEUTRAL:
         return f"yes, {'up' if mean_diff > 0 else 'down'} (shown, not judged)"
-    if k == WORK:
+    if k in METERED_WORK:  # Work per dollar is output, not dollars spent.
         return f"yes: {gel_word(mean_diff < 0, gel_aim('higher', k))}"
-    if k == WORK_DOLLAR:
-        return f"yes: {gel_word(mean_diff < 0, WORK_PER)}"
     return f"yes: {gel_word(mean_diff < 0, gel_aim('lower', k))}"
 
 

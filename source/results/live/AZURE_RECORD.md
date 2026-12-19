@@ -264,7 +264,7 @@ How to read a cell: the word first (GAIN, STEADY, LOSS, power given), then the d
 | machines billed, machine-hours | 0.8533 | 1.218 | up 42.7% | — to — | power given, up 42.7% (one repetition, no interval) |
 | compute bill at list price ($) | 0.08192 | 0.1169 | up 42.7% | — to — | power given, up 42.7% (one repetition, no interval) |
 | work inside the response line (requests a second; the capacity test's own gauge) | 1.531 | 1.311 | down 14.4% | — to — | LOSS, down 14.4% (one repetition, no interval) |
-| work per dollar of the bill (answers inside the line for each $; the cloud's judged number) | 2.273e+04 | 1.362e+04 | down 40.1% | — to — | power given, down 40.1% (one repetition, no interval) |
+| work per dollar of the bill (answers inside the line for each $; the cloud's judged number) | 2.273e+04 | 1.362e+04 | down 40.1% | — to — | LOSS, down 40.1% (one repetition, no interval) |
 
 ### Run 41914478995
 
@@ -336,7 +336,7 @@ How to read a cell: the word first (GAIN, STEADY, LOSS, power given), then the d
 | machines billed, machine-hours | 1.062 | 1.221 | up 14.9% | — to — | power given, up 14.9% (one repetition, no interval) |
 | compute bill at list price ($) | 0.102 | 0.1172 | up 14.9% | — to — | power given, up 14.9% (one repetition, no interval) |
 | work inside the response line (requests a second; the capacity test's own gauge) | 0.7249 | 0.1381 | down 80.9% | — to — | LOSS, down 80.9% (one repetition, no interval) |
-| work per dollar of the bill (answers inside the line for each $; the cloud's judged number) | 8863 | 1425 | down 83.9% | — to — | power given, down 83.9% (one repetition, no interval) |
+| work per dollar of the bill (answers inside the line for each $; the cloud's judged number) | 8863 | 1425 | down 83.9% | — to — | LOSS, down 83.9% (one repetition, no interval) |
 
 ### Run 40940616527
 

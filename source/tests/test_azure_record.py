@@ -45,6 +45,14 @@ class AzureRecord(unittest.TestCase):
         under = AR.reading({"native": 100.0, "omni": 100.3, "diff": 0.3, "significant": False}, K.LOWER, 5)
         self.assertEqual(under["word"], K.STEADY)
 
+    def test_one_pair_can_lose_efficiency_while_the_bill_rises(self):
+        aims = {name: aim for _, name, aim in AR.GAUGES}
+        g = {"native": 100, "omni": 60, "diff": -40, "significant": False}
+        got = AR.reading(g, aims["work per dollar"], 1)
+        self.assertEqual(got["word"], K.LOSS)
+        self.assertIn("one repetition, no interval", got["text"])
+        self.assertEqual(AR.reading(dict(g, omni=120, diff=20), aims["the bill"], 1)["word"], K.GIVEN)
+
     def test_failed_requests_never_more(self):
         up = AR.reading({"native": 4.4, "omni": 4.43, "diff": 0.03, "significant": False}, K.NEVER_MORE, 97)
         self.assertEqual(up["word"], K.LOSS)        # any rise, with no floor

@@ -6,8 +6,7 @@
 """The cloud judged by its work per dollar (the founder's words of 31 October, evening: "We're pushing 1% more bill, but we're
 getting ~12% more work ... anybody will pay 1% more for 10% more product"). A cloud set reads the work and the bill from the same
 run: the work meter's answers inside the line (LOADGEN=meter, deploy/kind/loadgen-meter.yaml) and the cloud's machines priced at
-list, and their quotient, the work per dollar, read as work bought with each unit of a resource (a rise GAIN, a fall power
-given). The meter runs on every cloud as on kind; every cloud workflow takes the load and the meter's rates as inputs and names
+list. Work per dollar measures output (a rise GAIN, a fall LOSS); extra dollars spent are power given. The meter runs on every cloud as on kind; every cloud workflow takes the load and the meter's rates as inputs and names
 a meter set by its rates, so the conductor never reads it back as a steady or a burst set."""
 import importlib.util
 import json
@@ -20,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import tools.live_reps as LR  # noqa: E402
 import tools.confirm_abc as CA  # noqa: E402
-from tools.readings import WORK_PER, word  # noqa: E402
+from tools.readings import HIGHER, SPENT  # noqa: E402
 
 
 def conductor():
@@ -96,10 +95,13 @@ class CloudWorkMeter(unittest.TestCase):
             self.assertNotIn(LR.WORK, g)
             self.assertNotIn(LR.WORK_DOLLAR, g)
 
-    def test_work_per_dollar_reads_as_work_bought_with_a_resource(self):
-        self.assertEqual(CA.aim_of_row(LR.WORK_DOLLAR), WORK_PER)
-        self.assertEqual(word(False, WORK_PER), "GAIN")           # more work for each dollar
-        self.assertEqual(word(True, WORK_PER), "power given")     # money spent for something other than work, never a LOSS
+    def test_cloud_efficiency_and_billing_are_different_gauges(self):
+        self.assertEqual(CA.aim_of_row(LR.WORK_DOLLAR), HIGHER)
+        self.assertEqual(CA.aim_of_row("compute bill at list price ($)"), SPENT)
+        self.assertTrue(LR.sig_word(LR.WORK_DOLLAR, -5.0).endswith("LOSS"))
+        rows = [{"native": 100., "omni": 90., "diff": -10., "ci95": [-14., -6.]}] * 3
+        self.assertIn("LOSS", CA.verdict(LR.WORK_DOLLAR, rows))
+        self.assertIn("GAIN", CA.verdict("compute bill at list price ($)", rows))
         self.assertIn(LR.WORK, CA.AIM_HIGHER)                     # the work itself aims higher, as in the capacity test
         self.assertTrue(LR.sig_word(LR.WORK_DOLLAR, 5.0).endswith("GAIN"))
         self.assertTrue(LR.sig_word(LR.WORK, -1.0).endswith("LOSS"))
