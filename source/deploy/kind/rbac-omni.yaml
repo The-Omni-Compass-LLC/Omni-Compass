@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# Least-privilege identity for Omni-Compass on the kind benchmark cluster, one identity for every live muscle.
+# Omni-Compass runs as this service account through scripts/kubectl_omni.sh;
+# kind_bench.sh proves with `kubectl auth can-i` what it can and cannot do (rbac_omni.txt) before the run.
+apiVersion: v1
+kind: Namespace
+metadata: {name: omni-compass}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: omni-compass, namespace: omni-compass}
+---
+# Afferent (pull): read-only, cluster-wide.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: omni-compass-sense}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes", "pods"]
+    verbs: ["get", "list"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets", "daemonsets"]
+    verbs: ["get", "list"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list"]
+---
+# Node muscle (push): cordon/uncordon and drain by eviction. No node delete, no pod delete.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: omni-compass-nodes}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["patch"]
+  - apiGroups: [""]
+    resources: ["pods/eviction"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: omni-compass-sense}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: omni-compass-sense}
+subjects: [{kind: ServiceAccount, name: omni-compass, namespace: omni-compass}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: omni-compass-nodes}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: omni-compass-nodes}
+subjects: [{kind: ServiceAccount, name: omni-compass, namespace: omni-compass}]
+---
+# Application muscles (push), namespace "default" only, named objects where Kubernetes allows it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: omni-compass-app, namespace: default}
+rules:
+  - apiGroups: ["autoscaling"]            # HPA muscle: the one demo HPA
+    resources: ["horizontalpodautoscalers"]
+    resourceNames: ["php-apache"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: ["apps"]                   # rollout muscle and power-cap record: the one demo deployment
+    resources: ["deployments"]
+    resourceNames: ["php-apache"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: ["apps"]                   # pod muscle of its own (--own-replicas, omni-v19): the one demo workload's scale
+    resources: ["deployments/scale"]      # subresource, which `kubectl scale` patches; a resource of its own under RBAC, so
+    resourceNames: ["php-apache"]         # the rule above did not grant it, and every solo arm before 31 October had its
+    verbs: ["get", "patch", "update"]     # pod writes refused (docs/SOLO_PREREGISTRATION.md, amendment 1)
+  - apiGroups: ["apps"]                   # omni-v27, the stand-ins (deploy/kind/omni-headroom.yaml): read the one deployment and
+    resources: ["deployments", "deployments/scale"]   # set its count, nothing else; it is made at the install, never by
+    resourceNames: ["omni-headroom"]      # the governor, and holds no work
+    verbs: ["get", "patch", "update"]
+  - apiGroups: ["autoscaling"]            # omni-v23: the hand-back of a knob Omni-Compass cannot move (its scale writes refused
+    resources: ["horizontalpodautoscalers"]   # three times in a row) to native's own pod autoscaler, made from the operator's
+    verbs: ["create"]                     # target and range on the workload (the founder's order of 31 October); create takes
+                                          # no name under RBAC, so this one namespace is its whole reach
+  - apiGroups: [""]                       # make before break: mark the pods that leave first (pod-deletion-cost)
+    resources: ["pods"]
+    verbs: ["patch"]
+  - apiGroups: [""]                       # power-cap muscle: in-place pod resize only (no pod create/delete);
+    resources: ["pods/resize"]            # kubectl reads the subresource before patching it
+    verbs: ["get", "patch"]
+  - apiGroups: [""]                       # security afferent: the one hold ConfigMap, read-only
+    resources: ["configmaps"]
+    resourceNames: ["omni-security"]
+    verbs: ["get"]
+  - apiGroups: ["batch"]                  # batch muscle: admit held jobs
+    resources: ["jobs"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: omni-compass-app, namespace: default}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: omni-compass-app}
+subjects: [{kind: ServiceAccount, name: omni-compass, namespace: omni-compass}]

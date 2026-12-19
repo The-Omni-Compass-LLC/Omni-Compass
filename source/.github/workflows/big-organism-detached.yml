@@ -1,0 +1,1067 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+name: big-organism-detached
+# The organism too big for one GitHub job even on a rented machine: the four stacked at 1,000 copies (1.7 million modelled
+# muscles) with the real cluster inside takes more than GitHub's six-hour job limit per repetition (every attempt in the
+# big-organism workflow was cut off). So the test is detached from the job: "start" rents one Azure machine
+# (Standard_D8s_v4, 8 vCPU, 32 GiB, list price about $0.38 an hour), installs the tools, starts every repetition of every
+# organism in turn under nohup (scripts/kind_paired.sh: native against native with Omni-Compass on top, a fresh
+# six-worker kind cluster per arm, the organism at the asked size with the real cluster inside), and leaves the machine
+# running. The machine is tagged omni-detached=1. "collect" runs every two hours on the clock (or by hand): for each tagged
+# machine it looks whether every repetition has finished; if so it copies every file back, publishes one artifact per
+# cell (six-<organism>-x<size>-<rep>, the same shape as big-organism's), and deletes the machine and its resource group;
+# if not, it reports the progress and leaves the machine alone. A machine older than max_hours is collected as it is
+# and deleted (nothing runs forever on the bill). Uses the AZURE_CREDENTIALS secret; nothing to do by hand. The
+# artifacts are archived with the code by archive-run (results/live/raw/run-<collect run id>/). 1, 10 and 100 copies
+# only (the founder's order of 12 October): no 1,000-copy run is started, the default is 100, and the grid runs every
+# square on GitHub's own machines.
+# The commit the test runs is an input (default: the dispatching commit), so an older engine can be run again on the same
+# machine: the organism names must then be the ones that commit knows (v1: organism_656, stack_1226). A start on the
+# dispatching commit carries "protocol 4" in its name (the test rig as amended on 12, 13 and 18 Oct, scripts/kind_bench.sh and
+# scripts/kind_paired.sh: the model on its own core, the window from the heavier arm's measured step, the served image
+# pulled onto every worker before each arm); the grid's
+# conductor counts only those in its squares with the cluster inside, and bills every machine started.
+run-name: >-
+  ${{ github.event_name == 'schedule' && 'big-organism-detached collect' ||
+      inputs.mode != 'start' && format('big-organism-detached {0} {1}', inputs.mode, inputs.group) ||
+      format('big-organism-detached start {0} {1} x{2} reps {3}+{4} window {5}{6}', inputs.test, inputs.organisms, inputs.size,
+             inputs.rep_first, inputs.reps, inputs.duration_s, inputs.commit == '' && ' protocol 4' || '') }}
+on:
+  workflow_dispatch:
+    inputs:
+      mode: {description: "start (rent and start), collect (look at every running machine now), stop (collect the machine of group now as it stands and delete it) or survey (which 8-vCPU sizes this subscription may rent, region by region, and each region's quota; rents nothing)", default: "start"}
+      organisms: {description: "Organisms, comma separated (start)", default: "stack"}
+      size: {description: "Copies of each organism on one clock (start): 1, 10 or 100", default: "100"}
+      reps: {description: "Paired repetitions per organism (start)", default: "3"}
+      duration_s: {description: "Measured seconds per arm (240 organism steps) (start)", default: "2880"}
+      commit: {description: "The commit to run (start); empty = this one", default: ""}
+      vm_size: {description: "Azure machine size (start); Standard_D8as_v4 is the size eastus granted on 2026-10-05", default: "Standard_D8as_v4"}
+      location: {description: "Azure region (start). Survey of 2026-10-06: eastus allows 32 vCPUs and the v4 sizes; every other region allows 10 vCPUs and only the v5 to v7 sizes (the sizes tried fall back to v7)", default: "eastus"}
+      max_hours: {description: "Collect and delete a machine older than this, finished or not (start: stored on the machine's group; collect: the default for machines without one)", default: "40"}
+      test: {description: "organism (the organisms with the cluster inside, above), scale (the modelled organisms, tools/run_scale.py, on the max with work waiting in line: organisms is a number 1-7 (7 the spine), reps the runs, rep_first the first run, 0-based; for the grid's squares too big for a GitHub machine) or robust (the robustness long scenario, docs/ROBUSTNESS_PREREGISTRATION.md: the governor's memory and decisions over duration_s an arm, the wandering schedule repeated; the 24-hour run) or direct (Omni direct's three arms, native, Omni on native and Omni direct, tools/orchestrator_show.py full form with the busy room rule, no Kubernetes: reps runs from rep_first; organisms, size and duration_s unused)", default: "organism"}
+      rep_first: {description: "The first repetition on this machine (1-based; scale: the first run, 0-based), so many machines fill one square without two running the same repetition", default: "1"}
+      group: {description: "collect: look at this resource group only (omni-detached-<run id>); empty = every tagged machine", default: ""}
+  schedule:
+    - cron: "41 */2 * * *"       # collect: a look at every tagged machine; nothing to do when none is running
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+# the token reads the code and nothing else: this workflow pushes nothing, starts nothing and reads no other run
+# (docs/THREAT_MODEL.md, T9)
+permissions:
+  contents: read
+jobs:
+  survey:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'survey'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Enforce paid cloud organism and repetition ceilings
+        env:
+          PAID_INPUTS: ${{ toJSON(github.event.inputs) }}
+        run: |
+          python3 - <<'PY_LIMITS'
+          import json, os
+          inputs = json.loads(os.environ.get('PAID_INPUTS') or '{}') or {}
+          for key in ('size', 'scale', 'organism_scale'):
+              if inputs.get(key):
+                  assert int(inputs[key]) in (1, 10, 100), f'{key}: paid organism copies must be 1, 10 or 100'
+          if inputs.get('reps'):
+              assert 1 <= int(inputs['reps']) <= 100, 'paid repetitions must be between 1 and 100'
+          PY_LIMITS
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4: the key check alone, read before Azure's login
+        with: {sparse-checkout: "tools/cloud_key_check.py", sparse-checkout-cone-mode: false, path: _keycheck}
+      - name: The Azure key is whole (its shape only; not a character of it is printed; a key in another form never reaches the login, which would quote it)
+        env:
+          AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: python3 _keycheck/tools/cloud_key_check.py azure
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with: {creds: "${{ env.AZ_CREDS }}"}
+      - name: Which sizes may this subscription rent, where
+        run: |
+          # the 8-vCPU sizes the start job tries, in the regions it could use: unrestricted sizes and the regional quota
+          echo "| Region | vCPUs used/allowed | 8-vCPU sizes this subscription may rent |"; echo "|---|---|---|"
+          for loc in eastus eastus2 westus westus2 westus3 centralus southcentralus northcentralus canadacentral westeurope northeurope uksouth swedencentral australiaeast; do
+            q=$(az vm list-usage -l "$loc" --query "[?name.value=='cores'].join('/', [to_string(currentValue), to_string(limit)]) | [0]" -o tsv 2>/dev/null)
+            s=$(az vm list-skus -l "$loc" --resource-type virtualMachines -o tsv 2>/dev/null \
+                  --query "[?(starts_with(name,'Standard_D8') || starts_with(name,'Standard_E4') || starts_with(name,'Standard_B8') || starts_with(name,'Standard_F8')) && length(restrictions)==\`0\`].name" | sort -u | tr '\n' ' ')
+            echo "| $loc | ${q:-?} | ${s:-none} |"
+            echo "::notice::$loc: quota ${q:-?}; may rent: ${s:-none}"
+          done
+      - name: The allowance in eastus, family by family
+        run: |
+          # every machine family with an allowance or vCPUs in use (a fleet run fails on the family, not the region);
+          # ten notices a step is all GitHub shows, so the families with vCPUs in use come first
+          az vm list-usage -l eastus -o json > usage.json
+          python3 - <<'PY'
+          import json
+          rows = [(u["name"]["value"], int(u["currentValue"]), int(u["limit"])) for u in json.load(open("usage.json"))]
+          used = [r for r in rows if r[1] > 0]
+          allowed = [r for r in rows if r[2] > 0 and r[1] == 0 and "Family" in r[0]]
+          print("::notice::eastus, in use: " + "; ".join(f"{n} {c}/{l}" for n, c, l in used))
+          print("::notice::eastus, families allowed and idle: " + "; ".join(f"{n} {l}" for n, c, l in allowed))
+          print("::notice::eastus, families with no allowance: " + ", ".join(n for n, c, l in rows if l == 0 and "Family" in n)[:900])
+          PY
+      - name: List prices of the 2-vCPU worker sizes in eastus (Azure's public price list)
+        run: |
+          # the bill is each pool's machine-hours at its family's list price (aks-metered pool_prices); the prices come
+          # from Azure's own retail price API, Linux, pay as you go, eastus
+          out=""
+          for s in Standard_D2s_v4 Standard_D2as_v4 Standard_D2_v4 Standard_D2ds_v4 Standard_D2d_v4 Standard_D2s_v3 Standard_D2_v2 Standard_D2as_v7 Standard_D2ads_v7 Standard_D2als_v7 Standard_D2alds_v7 Standard_D2s_v7 Standard_D2ds_v7 Standard_D2ls_v7 Standard_D2lds_v7 Standard_D2s_v6 Standard_D2ds_v6 Standard_D2ls_v6 Standard_D2lds_v6 Standard_B2s_v2 Standard_B2als_v2; do
+            p=$(curl -sS --max-time 30 "https://prices.azure.com/api/retail/prices?\$filter=armRegionName%20eq%20'eastus'%20and%20armSkuName%20eq%20'$s'%20and%20priceType%20eq%20'Consumption'" \
+                | python3 -c "import sys,json; d=json.load(sys.stdin); r=[i for i in d.get('Items',[]) if 'Windows' not in i['productName'] and 'Spot' not in i['skuName'] and 'Low Priority' not in i['skuName']]; print(r[0]['retailPrice'] if r else 'none')" 2>/dev/null || echo "?")
+            out="$out $s=$p;"
+          done
+          echo "::notice::eastus list prices, Linux, pay as you go, USD a machine-hour:$out"
+      - name: What of ours still stands
+        run: |
+          # a cluster still being deleted holds its family's vCPUs
+          g=$(az group list -o tsv --query "[?starts_with(name,'omni')].join(' ', [name, properties.provisioningState, location])" | tr '\n' ';')
+          echo "::notice::our resource groups: ${g:-none}"
+          c=$(az aks list -o tsv --query "[].join(' ', [resourceGroup, name, provisioningState])" 2>/dev/null | tr '\n' ';')
+          echo "::notice::our clusters: ${c:-none}"
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+  start:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'start'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RG: omni-detached-${{ github.run_id }}
+      LOC: ${{ github.event.inputs.location || 'eastus' }}
+      SIZE: ${{ github.event.inputs.vm_size || 'Standard_D8as_v4' }}
+      ORGS: ${{ github.event.inputs.organisms || 'stack' }}
+      SCALE: ${{ github.event.inputs.size || '100' }}
+      REPS: ${{ github.event.inputs.reps || '3' }}
+      DUR: ${{ github.event.inputs.duration_s || '2880' }}
+      SHA: ${{ github.event.inputs.commit || github.sha }}
+      TEST: ${{ github.event.inputs.test || 'organism' }}
+      MAXH: ${{ github.event.inputs.max_hours || '40' }}
+      R0: ${{ github.event.inputs.rep_first || '1' }}
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Enforce paid cloud organism and repetition ceilings
+        env:
+          PAID_INPUTS: ${{ toJSON(github.event.inputs) }}
+        run: |
+          python3 - <<'PY_LIMITS'
+          import json, os
+          inputs = json.loads(os.environ.get('PAID_INPUTS') or '{}') or {}
+          for key in ('size', 'scale', 'organism_scale'):
+              if inputs.get(key):
+                  assert int(inputs[key]) in (1, 10, 100), f'{key}: paid organism copies must be 1, 10 or 100'
+          if inputs.get('reps'):
+              assert 1 <= int(inputs['reps']) <= 100, 'paid repetitions must be between 1 and 100'
+          PY_LIMITS
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4: the start writes its own script and the machine clones the code itself; the receipt below reads the engine (tools/omni_version.py), so the tree but the raw runs
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/results/live/raw/*
+      - name: Engine and source receipt
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/omni_version.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The Azure key is whole (its shape only; not a character of it is printed; a key in another form never reaches the login, which would quote it)
+        env:
+          AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: python3 tools/cloud_key_check.py azure
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with: {creds: "${{ env.AZ_CREDS }}"}
+      - name: Rent the machine
+        run: |
+          az group create -n "$RG" -l "$LOC" -o none \
+            --tags omni-detached=1 "organisms=$ORGS" "size=$SCALE" "reps=$REPS" "rep_first=$R0" "sha=$SHA" "started=$(date -u +%s)" "run=${{ github.run_id }}" "test=$TEST" "max_hours=$MAXH"
+          ok=""
+          # the sizes tried after the one asked: 8 vCPUs and 32 GB for the organisms with the cluster inside; 64 GB first where
+          # the test needs it (the modelled tower at 1,000 copies, 15 GB a worker; the four stacked with the cluster inside)
+          # (the families eastus allows this subscription, one 8-vCPU machine each under its 10-vCPU allowance: the survey of
+          # 12 Oct; sizes with 2 GB a vCPU are left out, too small for an organism at 1,000 copies with the cluster inside)
+          more="Standard_D8as_v7 Standard_D8ads_v7 Standard_D8s_v7 Standard_D8ds_v7 Standard_D8as_v6 Standard_D8ads_v6 Standard_D8s_v6 Standard_D8ds_v6 Standard_D8ns_v6 Standard_D8nds_v6 Standard_D8as_v4 Standard_D8s_v4 Standard_D8ds_v4 Standard_D8d_v4 Standard_D8_v4 Standard_D8s_v3 Standard_D8_v3"
+          case "$TEST:$ORGS" in scale:*|organism:stack) more="Standard_E8as_v7 Standard_E8ads_v7 Standard_E8s_v7 Standard_E8ds_v7 Standard_E8s_v6 Standard_E8ds_v6 Standard_E8ns_v6 Standard_E8nds_v6";; esac
+          for sz in "$SIZE" $more; do
+            if az vm create -g "$RG" -n big --image Ubuntu2204 --size "$sz" --admin-username omni \
+                 --generate-ssh-keys --public-ip-sku Standard --os-disk-size-gb 128 -o none 2> err.txt; then
+              ok="$sz"; echo "::notice::rented $sz in $LOC"; break
+            fi
+            # the CLI hides Azure's refusal behind its own "content already consumed" error, so the reason is asked for
+            # separately: the size's restriction in this region for this subscription (none listed means the quota, or a
+            # passing fault)
+            why=$(az vm list-skus -l "$LOC" --size "$sz" --resource-type virtualMachines -o tsv \
+                    --query "[?name=='$sz'].join(',', restrictions[].reasonCode) | [0]" 2>/dev/null)
+            echo "::warning::$sz refused in $LOC: ${why:-no restriction listed for this subscription; the regional quota ($(az vm list-usage -l "$LOC" --query "[?name.value=='cores'].join('/', [to_string(currentValue), to_string(limit)]) | [0]" -o tsv) vCPUs used/allowed), or a passing fault}"
+            az vm delete -g "$RG" -n big --yes -o none 2>/dev/null || true
+          done
+          if [ -z "$ok" ]; then
+            echo "::error::no machine size was granted in $LOC (the survey mode lists, region by region, the sizes this subscription may rent)"
+            az group delete -n "$RG" --yes --no-wait || true; exit 1
+          fi
+          az group update -n "$RG" --set "tags.vm=$ok" -o none
+          ip=$(az vm show -d -g "$RG" -n big --query publicIps -o tsv); echo "IP=$ip" >> "$GITHUB_ENV"
+          for i in $(seq 1 30); do ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10 omni@$ip true && break; sleep 10; done
+      - name: Install the tools on it
+        run: |
+          ssh -o StrictHostKeyChecking=no omni@$IP 'set -e
+            # a fresh machine sometimes gets a stale package list (one attempt lost its machine to "unable to locate package
+            # docker.io"): the update and the install are tried five times
+            for i in 1 2 3 4 5; do
+              if sudo apt-get update -qq && sudo apt-get install -y -qq docker.io jq git python3-pip python3-venv curl >/dev/null; then break; fi
+              [ "$i" = 5 ] && exit 1; sleep 30
+            done
+            sudo usermod -aG docker omni
+            printf "fs.inotify.max_user_watches=524288\nfs.inotify.max_user_instances=512\n" | sudo tee /etc/sysctl.d/99-kind.conf >/dev/null && sudo sysctl -q --system
+            # the code the test runs, not the 82,000 result files or their history: a blobless clone, sparse
+            git clone -q --filter=blob:none --no-checkout https://github.com/${{ github.repository }}.git omni && cd omni \
+              && git sparse-checkout init --cone && git sparse-checkout set deploy scripts tools pilot fleet tuning omni_controller omnicompass realms hardware results/hardware \
+              && git checkout -q '"$SHA"'
+            # kind and kubectl at the same versions as the GitHub runs of the grid (kind v0.31.0: Kubernetes v1.35.0), checksums
+            # checked, a refused download tried again (scripts/kind_install.sh)
+            bash scripts/kind_install.sh v0.31.0 v1.35.0 /usr/local/bin
+            python3 -m venv .v && .v/bin/pip install -q -r requirements.txt'
+      - name: Start every repetition, detached from this job
+        run: |
+          # the runner script: every repetition of every organism in turn, each cell's files moved into cells/<cell>/ when
+          # it ends (bench-<arm>-<rep> carries no organism name), one .exit per cell, ALL_DONE at the end
+          # test=robust runs the robustness long scenario instead (scripts/kind_bench.sh with ROBUST=long, the wandering
+          # schedule repeated to fill the window, no organism): one cell a repetition, robust-long-x<seconds>-<rep>
+          cat > run_all.sh <<EOF
+          #!/bin/bash
+          cd \$HOME/omni
+          export PATH=\$PWD/.v/bin:\$PATH ARMS="native compass" DURATION=$DUR ORGANISM_SCALE=$SCALE LOAD_MAX=6 LOADGEN=open
+          export CLOSURE=tuning/GLOBAL_LEAGUE_PREREGISTRATION.json
+          mkdir -p cells
+          if [ "$TEST" = scale ]; then
+            # the modelled organism: runs R0 .. R0+REPS-1 on the max with work waiting in line, as many workers as the memory
+            # holds (15 GB each for the tower at 1,000 copies), each run kept as it finishes; one cell, part-<organism>-<first>
+            cell="part-$ORGS-$R0"; echo "\$(date -u +%FT%TZ) start \$cell"
+            gb=\$(awk '/MemTotal/ {print int(\$2/1048576)}' /proc/meminfo)
+            w=\$(python3 -c "import os; print(max(1, min(os.cpu_count(), $REPS, int(\$gb * 0.85 / (15.0 * $SCALE / 1000)))))")
+            python3 tools/run_scale.py --runs $REPS --first $R0 --scale $SCALE --organisms $ORGS --out "cells/\$cell" --workers "\$w" \
+              --arm v5 --load line > "run-\$cell.log" 2>&1; code=\$?
+            mv "run-\$cell.log" "cells/\$cell/run.log"; echo "\$code" > "cells/\$cell/run.exit"; echo "\$(date -u +%FT%TZ) end \$cell exit \$code"
+          elif [ "$TEST" = direct ]; then
+            # Omni direct's three arms (tools/orchestrator_show.py, the full form, the busy room rule), one run a cell, as on GitHub
+            for rep in \$(seq $R0 $((R0 + REPS - 1))); do
+              cell="direct-busy-\$rep"; echo "\$(date -u +%FT%TZ) start \$cell"
+              sudo -E env "PATH=\$PATH" python3 tools/orchestrator_show.py --out "cells/\$cell" --room-rule busy > "run-\$cell.log" 2>&1; code=\$?
+              sudo chown -R "\$(id -u):\$(id -g)" cells 2>/dev/null; mkdir -p "cells/\$cell"
+              mv "run-\$cell.log" "cells/\$cell/run.log"; echo "\$code" > "cells/\$cell/run.exit"; echo "\$(date -u +%FT%TZ) end \$cell exit \$code"
+            done
+          elif [ "$TEST" = robust ]; then
+            w="1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1"; s=""
+            for i in \$(seq 1 $((DUR / 900))); do s="\$s \$w"; done
+            export ROBUST=long LOAD_STEPS_IN="\${s# }"
+            for rep in \$(seq $R0 $((R0 + REPS - 1))); do
+              cell="robust-long-x$DUR-\$rep"; echo "\$(date -u +%FT%TZ) start \$cell"
+              REP=\$rep bash scripts/kind_paired.sh > "paired-\$cell.log" 2>&1; code=\$?
+              mkdir -p "cells/\$cell" && mv bench-*-"\$rep" "cells/\$cell/" 2>/dev/null; mv "paired-\$cell.log" "cells/\$cell/paired.log"
+              echo "\$code" > "cells/\$cell/paired.exit"; echo "\$(date -u +%FT%TZ) end \$cell exit \$code"
+            done
+          else
+          for rep in \$(seq $R0 $((R0 + REPS - 1))); do for org in \$(echo "$ORGS" | tr , ' '); do
+            cell="six-\$org-x$SCALE-\$rep"; echo "\$(date -u +%FT%TZ) start \$cell"
+            ORGANISM=\$org REP=\$rep bash scripts/kind_paired.sh > "paired-\$cell.log" 2>&1; code=\$?
+            mkdir -p "cells/\$cell" && mv bench-*-"\$rep" "cells/\$cell/" 2>/dev/null; mv "paired-\$cell.log" "cells/\$cell/paired.log"
+            echo "\$code" > "cells/\$cell/paired.exit"; echo "\$(date -u +%FT%TZ) end \$cell exit \$code"
+          done; done
+          fi
+          touch ALL_DONE
+          EOF
+          scp -o StrictHostKeyChecking=no run_all.sh omni@$IP:omni/run_all.sh
+          # the test is started in the background with every file handle redirected, and nothing else is put in the
+          # background with it (an "a && b &" list would leave a shell holding this ssh session open until the test ends)
+          ssh -o StrictHostKeyChecking=no omni@$IP 'cd omni; nohup setsid sg docker -c "bash run_all.sh" > detached.log 2>&1 < /dev/null & disown; sleep 90; echo "--- detached.log"; cat detached.log; echo "--- paired log"; tail -5 paired-*.log run-*.log 2>/dev/null; pgrep -af "kind_paired|run_scale|orchestrator_show" >/dev/null && echo RUNNING || { echo "::error::the test is not running"; exit 1; }'
+          echo "::notice::$RG in $LOC: test $TEST, $ORGS at $SCALE copies, $REPS repetitions from $R0 (of $DUR s an arm with the cluster inside), commit $SHA, collected and deleted after $MAXH h at the latest; collect looks at it every two hours"
+      - name: A start that failed after renting deletes its machine (nothing bills for a test that is not running)
+        if: failure()
+        run: az group delete -n "$RG" --yes --no-wait || true
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+  collect:
+    if: github.event_name == 'schedule' || github.event.inputs.mode == 'collect' || (github.event.inputs.mode == 'stop' && github.event.inputs.group != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Enforce paid cloud organism and repetition ceilings
+        env:
+          PAID_INPUTS: ${{ toJSON(github.event.inputs) }}
+        run: |
+          python3 - <<'PY_LIMITS'
+          import json, os
+          inputs = json.loads(os.environ.get('PAID_INPUTS') or '{}') or {}
+          for key in ('size', 'scale', 'organism_scale'):
+              if inputs.get(key):
+                  assert int(inputs[key]) in (1, 10, 100), f'{key}: paid organism copies must be 1, 10 or 100'
+          if inputs.get('reps'):
+              assert 1 <= int(inputs['reps']) <= 100, 'paid repetitions must be between 1 and 100'
+          PY_LIMITS
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4: the key check alone, read before Azure's login
+        with: {sparse-checkout: "tools/cloud_key_check.py", sparse-checkout-cone-mode: false, path: _keycheck}
+      - name: The Azure key is whole (its shape only; not a character of it is printed; a key in another form never reaches the login, which would quote it)
+        env:
+          AZURE_CREDENTIALS: ${{ secrets.AZURE_CREDENTIALS }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: python3 _keycheck/tools/cloud_key_check.py azure
+      - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with: {creds: "${{ env.AZ_CREDS }}"}
+      - name: Look at every running machine
+        id: look
+        run: |
+          max_h=${{ github.event.inputs.max_hours || '40' }}
+          groups=$(az group list --tag omni-detached=1 --query "[].name" -o tsv)
+          only="${{ github.event.inputs.group }}"; [ -z "$only" ] || groups=$(echo "$groups" | grep -x "$only" || true)
+          [ -n "$groups" ] || { echo "::notice::no detached machine is running"; echo "any=0" >> "$GITHUB_OUTPUT"; exit 0; }
+          mkdir -p out; any=0
+          for RG in $groups; do
+            tags=$(az group show -n "$RG" --query tags -o json); echo "$RG: $tags"
+            started=$(echo "$tags" | jq -r .started); age_h=$(( ($(date -u +%s) - started) / 3600 ))
+            # a machine started with its own limit (the max_hours tag, e.g. the 24-hour robustness run) keeps it; the input is for the rest
+            own=$(echo "$tags" | jq -r '.max_hours // empty'); max_h_rg=${own:-$max_h}
+            ip=$(az vm show -d -g "$RG" -n big --query publicIps -o tsv 2>/dev/null)
+            if [ -z "$ip" ]; then echo "::warning::$RG has no machine (deleted, or never rented)"; [ "$age_h" -ge 2 ] && az group delete -n "$RG" --yes --no-wait; continue; fi
+            # a fresh key for this job only, placed on the machine by Azure (the start job's key died with its runner)
+            rm -f k k.pub; ssh-keygen -q -N "" -f k
+            az vm user update -g "$RG" -n big -u omni --ssh-key-value "$(cat k.pub)" -o none
+            S="ssh -i k -o StrictHostKeyChecking=no -o ConnectTimeout=20 omni@$ip"
+            # the state, then the progress of the cell under way: which arm the paired script is on, the last line of its
+            # log, and the organism's own log (built, window open, steps done), so a slow machine can be told from a stuck one
+            state=$($S 'cd omni; ls cells 2>/dev/null | tr "\n" " "; echo; test -f ALL_DONE && echo ALL_DONE || echo RUNNING; tail -3 detached.log;
+                        for f in paired-*.log; do [ -f "$f" ] && echo "$f: $(grep -c "^######## ARM" "$f") arm(s) started; last: $(tail -1 "$f" | cut -c1-160)"; done
+                        for d in bench-*-*; do [ -d "$d" ] && echo "$d: $(ls "$d" | tr "\n" " " | cut -c1-200)"; [ -f "$d/organism.log" ] && tail -2 "$d/organism.log" | cut -c1-200; done
+                        uptime; free -g | head -2')
+            echo "$state"
+            # the progress lines as notices too (GitHub shows ten a step), so a slow machine can be told from a stuck one
+            # without the log: the arms started, the paired script's last line, the organism's own last lines, the load
+            echo "$state" | tail -n +3 | grep -v "^$" | head -8 | while IFS= read -r l; do echo "::notice::$RG: ${l:0:300}"; done
+            if ! echo "$state" | grep -q ALL_DONE; then
+              if [ "$age_h" -lt "$max_h_rg" ] && [ "${{ github.event.inputs.mode }}" != stop ]; then
+                echo "::notice::$RG running ${age_h} h (limit ${max_h_rg} h): $(echo "$state" | head -1 | sed 's/^$/no cell finished yet/') finished; left alone"; continue
+              fi
+              echo "::warning::$RG is ${age_h} h old (limit ${max_h_rg} h): collected as it stands and deleted"
+              $S 'cd omni && for d in bench-*-*; do [ -d "$d" ] && { mkdir -p cells/unfinished && mv "$d" cells/unfinished/; }; done; true'
+            fi
+            scp -i k -o StrictHostKeyChecking=no -r "omni@$ip:omni/cells/*" out/ || true
+            scp -i k -o StrictHostKeyChecking=no "omni@$ip:omni/detached.log" "out/detached-$RG.log" || true
+            { $S 'free -g; df -h /'; echo "$tags"; } > "out/machine-$RG.txt" 2>&1 || true
+            for c in out/six-* out/robust-* out/part-* out/direct-*; do [ -d "$c" ] && echo "::notice::$(basename "$c"): exit $(cat "$c/paired.exit" "$c/run.exit" 2>/dev/null || echo missing), $(find "$c" -type f | wc -l) files"; done
+            az group delete -n "$RG" --yes --no-wait || true; any=1
+          done
+          echo "any=$any" >> "$GITHUB_OUTPUT"
+      # one artifact per cell, the same shape as big-organism's (six-<organism>-x<size>-<rep>); up to six cells per look
+      - name: Name the cells collected
+        id: cells
+        if: steps.look.outputs.any == '1'
+        run: |
+          i=0; for c in out/six-* out/robust-* out/part-* out/direct-*; do [ -d "$c" ] || continue; i=$((i + 1)); echo "c$i=$(basename "$c")" >> "$GITHUB_OUTPUT"; done
+          [ "$i" -le 6 ] || echo "::notice::$i cells collected: the first six are also published one by one; every cell is in detached-cells"
+      - name: Attach README, licenses and disclosures to this artifact
+        id: omni_legal_export_1
+        if: "steps.cells.outputs.c1 != ''"
+        env:
+          OMNI_EXPORT_PATHS: |
+            out/${{ steps.cells.outputs.c1 }}
+        shell: python
+        run: |
+          #!/usr/bin/env python3
+          # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+          # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+          # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+          # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+          # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+          """Attach the exact legal bundle inside an artifact without changing its result-file layout."""
+          import glob
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.parse
+          import urllib.request
+          import uuid
+          
+          BUNDLE = ('README.md', 'LICENSE', 'NOTICE', 'DISCLOSURES.md', 'PATENTS.md', 'TRADEMARKS.md')
+          
+          
+          def search_root(pattern, workspace):
+              path = Path(os.path.expanduser(pattern))
+              if not path.is_absolute():
+                  path = workspace / path
+              prefix = Path(path.anchor)
+              for part in path.parts[1:]:
+                  if glob.has_magic(part):
+                      return prefix
+                  prefix /= part
+              return path if path.is_dir() or (not path.exists() and not path.suffix) else path.parent
+          
+          
+          def attach(paths, workspace, loader=None):
+              workspace = Path(workspace).absolute()
+              lines = [p.strip() for p in paths.splitlines() if p.strip()]
+              roots = [search_root(p, workspace) for p in lines if not p.startswith('!')]
+              if not roots:
+                  raise ValueError('artifact has no positive output path')
+              root = Path(os.path.commonpath([str(p) for p in roots]))
+              if root == Path(root.anchor):
+                  raise ValueError('refusing to write an export bundle at a filesystem root')
+              legal = root / '_omni_legal'
+              legal.mkdir(parents=True, exist_ok=True)
+              hashes = {}
+              for name in BUNDLE:
+                  source = workspace / name
+                  data = source.read_bytes() if source.is_file() else loader(name) if loader else None
+                  if data is None:
+                      raise FileNotFoundError('required export legal file is unavailable: ' + name)
+                  target = legal / name
+                  target.write_bytes(data)
+                  hashes[name] = hashlib.sha256(data).hexdigest()
+              (legal / 'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2) + '\n')
+              return '\n'.join([*lines, *(str(legal / n) for n in (*BUNDLE, 'SHA256SUMS.json'))])
+          
+          
+          def main():
+              workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).absolute()
+              def public_source(name):
+                  # Collect-only jobs may not check out source. Fetch only these public legal files, pinned to the run commit.
+                  repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+                  url = f'https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}'
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      return response.read()
+              paths = attach(os.environ['OMNI_EXPORT_PATHS'], workspace, public_source)
+              delimiter = 'OMNI_LEGAL_' + uuid.uuid4().hex
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('paths<<' + delimiter + '\n' + paths + '\n' + delimiter + '\n')
+          
+          
+          if __name__ == '__main__':
+              main()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.cells.outputs.c1 != ''
+        with: {name: "${{ steps.cells.outputs.c1 }}", path: "${{ steps.omni_legal_export_1.outputs.paths }}", if-no-files-found: ignore}
+      - name: Attach README, licenses and disclosures to this artifact
+        id: omni_legal_export_2
+        if: "steps.cells.outputs.c2 != ''"
+        env:
+          OMNI_EXPORT_PATHS: |
+            out/${{ steps.cells.outputs.c2 }}
+        shell: python
+        run: |
+          #!/usr/bin/env python3
+          # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+          # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+          # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+          # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+          # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+          """Attach the exact legal bundle inside an artifact without changing its result-file layout."""
+          import glob
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.parse
+          import urllib.request
+          import uuid
+          
+          BUNDLE = ('README.md', 'LICENSE', 'NOTICE', 'DISCLOSURES.md', 'PATENTS.md', 'TRADEMARKS.md')
+          
+          
+          def search_root(pattern, workspace):
+              path = Path(os.path.expanduser(pattern))
+              if not path.is_absolute():
+                  path = workspace / path
+              prefix = Path(path.anchor)
+              for part in path.parts[1:]:
+                  if glob.has_magic(part):
+                      return prefix
+                  prefix /= part
+              return path if path.is_dir() or (not path.exists() and not path.suffix) else path.parent
+          
+          
+          def attach(paths, workspace, loader=None):
+              workspace = Path(workspace).absolute()
+              lines = [p.strip() for p in paths.splitlines() if p.strip()]
+              roots = [search_root(p, workspace) for p in lines if not p.startswith('!')]
+              if not roots:
+                  raise ValueError('artifact has no positive output path')
+              root = Path(os.path.commonpath([str(p) for p in roots]))
+              if root == Path(root.anchor):
+                  raise ValueError('refusing to write an export bundle at a filesystem root')
+              legal = root / '_omni_legal'
+              legal.mkdir(parents=True, exist_ok=True)
+              hashes = {}
+              for name in BUNDLE:
+                  source = workspace / name
+                  data = source.read_bytes() if source.is_file() else loader(name) if loader else None
+                  if data is None:
+                      raise FileNotFoundError('required export legal file is unavailable: ' + name)
+                  target = legal / name
+                  target.write_bytes(data)
+                  hashes[name] = hashlib.sha256(data).hexdigest()
+              (legal / 'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2) + '\n')
+              return '\n'.join([*lines, *(str(legal / n) for n in (*BUNDLE, 'SHA256SUMS.json'))])
+          
+          
+          def main():
+              workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).absolute()
+              def public_source(name):
+                  # Collect-only jobs may not check out source. Fetch only these public legal files, pinned to the run commit.
+                  repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+                  url = f'https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}'
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      return response.read()
+              paths = attach(os.environ['OMNI_EXPORT_PATHS'], workspace, public_source)
+              delimiter = 'OMNI_LEGAL_' + uuid.uuid4().hex
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('paths<<' + delimiter + '\n' + paths + '\n' + delimiter + '\n')
+          
+          
+          if __name__ == '__main__':
+              main()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.cells.outputs.c2 != ''
+        with: {name: "${{ steps.cells.outputs.c2 }}", path: "${{ steps.omni_legal_export_2.outputs.paths }}", if-no-files-found: ignore}
+      - name: Attach README, licenses and disclosures to this artifact
+        id: omni_legal_export_3
+        if: "steps.cells.outputs.c3 != ''"
+        env:
+          OMNI_EXPORT_PATHS: |
+            out/${{ steps.cells.outputs.c3 }}
+        shell: python
+        run: |
+          #!/usr/bin/env python3
+          # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+          # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+          # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+          # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+          # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+          """Attach the exact legal bundle inside an artifact without changing its result-file layout."""
+          import glob
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.parse
+          import urllib.request
+          import uuid
+          
+          BUNDLE = ('README.md', 'LICENSE', 'NOTICE', 'DISCLOSURES.md', 'PATENTS.md', 'TRADEMARKS.md')
+          
+          
+          def search_root(pattern, workspace):
+              path = Path(os.path.expanduser(pattern))
+              if not path.is_absolute():
+                  path = workspace / path
+              prefix = Path(path.anchor)
+              for part in path.parts[1:]:
+                  if glob.has_magic(part):
+                      return prefix
+                  prefix /= part
+              return path if path.is_dir() or (not path.exists() and not path.suffix) else path.parent
+          
+          
+          def attach(paths, workspace, loader=None):
+              workspace = Path(workspace).absolute()
+              lines = [p.strip() for p in paths.splitlines() if p.strip()]
+              roots = [search_root(p, workspace) for p in lines if not p.startswith('!')]
+              if not roots:
+                  raise ValueError('artifact has no positive output path')
+              root = Path(os.path.commonpath([str(p) for p in roots]))
+              if root == Path(root.anchor):
+                  raise ValueError('refusing to write an export bundle at a filesystem root')
+              legal = root / '_omni_legal'
+              legal.mkdir(parents=True, exist_ok=True)
+              hashes = {}
+              for name in BUNDLE:
+                  source = workspace / name
+                  data = source.read_bytes() if source.is_file() else loader(name) if loader else None
+                  if data is None:
+                      raise FileNotFoundError('required export legal file is unavailable: ' + name)
+                  target = legal / name
+                  target.write_bytes(data)
+                  hashes[name] = hashlib.sha256(data).hexdigest()
+              (legal / 'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2) + '\n')
+              return '\n'.join([*lines, *(str(legal / n) for n in (*BUNDLE, 'SHA256SUMS.json'))])
+          
+          
+          def main():
+              workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).absolute()
+              def public_source(name):
+                  # Collect-only jobs may not check out source. Fetch only these public legal files, pinned to the run commit.
+                  repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+                  url = f'https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}'
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      return response.read()
+              paths = attach(os.environ['OMNI_EXPORT_PATHS'], workspace, public_source)
+              delimiter = 'OMNI_LEGAL_' + uuid.uuid4().hex
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('paths<<' + delimiter + '\n' + paths + '\n' + delimiter + '\n')
+          
+          
+          if __name__ == '__main__':
+              main()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.cells.outputs.c3 != ''
+        with: {name: "${{ steps.cells.outputs.c3 }}", path: "${{ steps.omni_legal_export_3.outputs.paths }}", if-no-files-found: ignore}
+      - name: Attach README, licenses and disclosures to this artifact
+        id: omni_legal_export_4
+        if: "steps.cells.outputs.c4 != ''"
+        env:
+          OMNI_EXPORT_PATHS: |
+            out/${{ steps.cells.outputs.c4 }}
+        shell: python
+        run: |
+          #!/usr/bin/env python3
+          # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+          # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+          # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+          # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+          # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+          """Attach the exact legal bundle inside an artifact without changing its result-file layout."""
+          import glob
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.parse
+          import urllib.request
+          import uuid
+          
+          BUNDLE = ('README.md', 'LICENSE', 'NOTICE', 'DISCLOSURES.md', 'PATENTS.md', 'TRADEMARKS.md')
+          
+          
+          def search_root(pattern, workspace):
+              path = Path(os.path.expanduser(pattern))
+              if not path.is_absolute():
+                  path = workspace / path
+              prefix = Path(path.anchor)
+              for part in path.parts[1:]:
+                  if glob.has_magic(part):
+                      return prefix
+                  prefix /= part
+              return path if path.is_dir() or (not path.exists() and not path.suffix) else path.parent
+          
+          
+          def attach(paths, workspace, loader=None):
+              workspace = Path(workspace).absolute()
+              lines = [p.strip() for p in paths.splitlines() if p.strip()]
+              roots = [search_root(p, workspace) for p in lines if not p.startswith('!')]
+              if not roots:
+                  raise ValueError('artifact has no positive output path')
+              root = Path(os.path.commonpath([str(p) for p in roots]))
+              if root == Path(root.anchor):
+                  raise ValueError('refusing to write an export bundle at a filesystem root')
+              legal = root / '_omni_legal'
+              legal.mkdir(parents=True, exist_ok=True)
+              hashes = {}
+              for name in BUNDLE:
+                  source = workspace / name
+                  data = source.read_bytes() if source.is_file() else loader(name) if loader else None
+                  if data is None:
+                      raise FileNotFoundError('required export legal file is unavailable: ' + name)
+                  target = legal / name
+                  target.write_bytes(data)
+                  hashes[name] = hashlib.sha256(data).hexdigest()
+              (legal / 'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2) + '\n')
+              return '\n'.join([*lines, *(str(legal / n) for n in (*BUNDLE, 'SHA256SUMS.json'))])
+          
+          
+          def main():
+              workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).absolute()
+              def public_source(name):
+                  # Collect-only jobs may not check out source. Fetch only these public legal files, pinned to the run commit.
+                  repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+                  url = f'https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}'
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      return response.read()
+              paths = attach(os.environ['OMNI_EXPORT_PATHS'], workspace, public_source)
+              delimiter = 'OMNI_LEGAL_' + uuid.uuid4().hex
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('paths<<' + delimiter + '\n' + paths + '\n' + delimiter + '\n')
+          
+          
+          if __name__ == '__main__':
+              main()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.cells.outputs.c4 != ''
+        with: {name: "${{ steps.cells.outputs.c4 }}", path: "${{ steps.omni_legal_export_4.outputs.paths }}", if-no-files-found: ignore}
+      - name: Attach README, licenses and disclosures to this artifact
+        id: omni_legal_export_5
+        if: "steps.cells.outputs.c5 != ''"
+        env:
+          OMNI_EXPORT_PATHS: |
+            out/${{ steps.cells.outputs.c5 }}
+        shell: python
+        run: |
+          #!/usr/bin/env python3
+          # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+          # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+          # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+          # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+          # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+          """Attach the exact legal bundle inside an artifact without changing its result-file layout."""
+          import glob
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.parse
+          import urllib.request
+          import uuid
+          
+          BUNDLE = ('README.md', 'LICENSE', 'NOTICE', 'DISCLOSURES.md', 'PATENTS.md', 'TRADEMARKS.md')
+          
+          
+          def search_root(pattern, workspace):
+              path = Path(os.path.expanduser(pattern))
+              if not path.is_absolute():
+                  path = workspace / path
+              prefix = Path(path.anchor)
+              for part in path.parts[1:]:
+                  if glob.has_magic(part):
+                      return prefix
+                  prefix /= part
+              return path if path.is_dir() or (not path.exists() and not path.suffix) else path.parent
+          
+          
+          def attach(paths, workspace, loader=None):
+              workspace = Path(workspace).absolute()
+              lines = [p.strip() for p in paths.splitlines() if p.strip()]
+              roots = [search_root(p, workspace) for p in lines if not p.startswith('!')]
+              if not roots:
+                  raise ValueError('artifact has no positive output path')
+              root = Path(os.path.commonpath([str(p) for p in roots]))
+              if root == Path(root.anchor):
+                  raise ValueError('refusing to write an export bundle at a filesystem root')
+              legal = root / '_omni_legal'
+              legal.mkdir(parents=True, exist_ok=True)
+              hashes = {}
+              for name in BUNDLE:
+                  source = workspace / name
+                  data = source.read_bytes() if source.is_file() else loader(name) if loader else None
+                  if data is None:
+                      raise FileNotFoundError('required export legal file is unavailable: ' + name)
+                  target = legal / name
+                  target.write_bytes(data)
+                  hashes[name] = hashlib.sha256(data).hexdigest()
+              (legal / 'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2) + '\n')
+              return '\n'.join([*lines, *(str(legal / n) for n in (*BUNDLE, 'SHA256SUMS.json'))])
+          
+          
+          def main():
+              workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).absolute()
+              def public_source(name):
+                  # Collect-only jobs may not check out source. Fetch only these public legal files, pinned to the run commit.
+                  repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+                  url = f'https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}'
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      return response.read()
+              paths = attach(os.environ['OMNI_EXPORT_PATHS'], workspace, public_source)
+              delimiter = 'OMNI_LEGAL_' + uuid.uuid4().hex
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('paths<<' + delimiter + '\n' + paths + '\n' + delimiter + '\n')
+          
+          
+          if __name__ == '__main__':
+              main()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.cells.outputs.c5 != ''
+        with: {name: "${{ steps.cells.outputs.c5 }}", path: "${{ steps.omni_legal_export_5.outputs.paths }}", if-no-files-found: ignore}
+      - name: Attach README, licenses and disclosures to this artifact
+        id: omni_legal_export_6
+        if: "steps.cells.outputs.c6 != ''"
+        env:
+          OMNI_EXPORT_PATHS: |
+            out/${{ steps.cells.outputs.c6 }}
+        shell: python
+        run: |
+          #!/usr/bin/env python3
+          # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+          # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+          # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+          # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+          # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+          """Attach the exact legal bundle inside an artifact without changing its result-file layout."""
+          import glob
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.parse
+          import urllib.request
+          import uuid
+          
+          BUNDLE = ('README.md', 'LICENSE', 'NOTICE', 'DISCLOSURES.md', 'PATENTS.md', 'TRADEMARKS.md')
+          
+          
+          def search_root(pattern, workspace):
+              path = Path(os.path.expanduser(pattern))
+              if not path.is_absolute():
+                  path = workspace / path
+              prefix = Path(path.anchor)
+              for part in path.parts[1:]:
+                  if glob.has_magic(part):
+                      return prefix
+                  prefix /= part
+              return path if path.is_dir() or (not path.exists() and not path.suffix) else path.parent
+          
+          
+          def attach(paths, workspace, loader=None):
+              workspace = Path(workspace).absolute()
+              lines = [p.strip() for p in paths.splitlines() if p.strip()]
+              roots = [search_root(p, workspace) for p in lines if not p.startswith('!')]
+              if not roots:
+                  raise ValueError('artifact has no positive output path')
+              root = Path(os.path.commonpath([str(p) for p in roots]))
+              if root == Path(root.anchor):
+                  raise ValueError('refusing to write an export bundle at a filesystem root')
+              legal = root / '_omni_legal'
+              legal.mkdir(parents=True, exist_ok=True)
+              hashes = {}
+              for name in BUNDLE:
+                  source = workspace / name
+                  data = source.read_bytes() if source.is_file() else loader(name) if loader else None
+                  if data is None:
+                      raise FileNotFoundError('required export legal file is unavailable: ' + name)
+                  target = legal / name
+                  target.write_bytes(data)
+                  hashes[name] = hashlib.sha256(data).hexdigest()
+              (legal / 'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2) + '\n')
+              return '\n'.join([*lines, *(str(legal / n) for n in (*BUNDLE, 'SHA256SUMS.json'))])
+          
+          
+          def main():
+              workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).absolute()
+              def public_source(name):
+                  # Collect-only jobs may not check out source. Fetch only these public legal files, pinned to the run commit.
+                  repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+                  url = f'https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}'
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      return response.read()
+              paths = attach(os.environ['OMNI_EXPORT_PATHS'], workspace, public_source)
+              delimiter = 'OMNI_LEGAL_' + uuid.uuid4().hex
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('paths<<' + delimiter + '\n' + paths + '\n' + delimiter + '\n')
+          
+          
+          if __name__ == '__main__':
+              main()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.cells.outputs.c6 != ''
+        with: {name: "${{ steps.cells.outputs.c6 }}", path: "${{ steps.omni_legal_export_6.outputs.paths }}", if-no-files-found: ignore}
+      - name: Attach README, licenses and disclosures to this artifact
+        id: omni_legal_export_7
+        if: "steps.look.outputs.any == '1'"
+        env:
+          OMNI_EXPORT_PATHS: |
+            out/*.log
+            out/*.txt
+            out/unfinished
+            out/six-*[7-9]
+            !out/six-*-[1-6]
+        shell: python
+        run: |
+          #!/usr/bin/env python3
+          # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+          # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+          # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+          # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+          # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+          """Attach the exact legal bundle inside an artifact without changing its result-file layout."""
+          import glob
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.parse
+          import urllib.request
+          import uuid
+          
+          BUNDLE = ('README.md', 'LICENSE', 'NOTICE', 'DISCLOSURES.md', 'PATENTS.md', 'TRADEMARKS.md')
+          
+          
+          def search_root(pattern, workspace):
+              path = Path(os.path.expanduser(pattern))
+              if not path.is_absolute():
+                  path = workspace / path
+              prefix = Path(path.anchor)
+              for part in path.parts[1:]:
+                  if glob.has_magic(part):
+                      return prefix
+                  prefix /= part
+              return path if path.is_dir() or (not path.exists() and not path.suffix) else path.parent
+          
+          
+          def attach(paths, workspace, loader=None):
+              workspace = Path(workspace).absolute()
+              lines = [p.strip() for p in paths.splitlines() if p.strip()]
+              roots = [search_root(p, workspace) for p in lines if not p.startswith('!')]
+              if not roots:
+                  raise ValueError('artifact has no positive output path')
+              root = Path(os.path.commonpath([str(p) for p in roots]))
+              if root == Path(root.anchor):
+                  raise ValueError('refusing to write an export bundle at a filesystem root')
+              legal = root / '_omni_legal'
+              legal.mkdir(parents=True, exist_ok=True)
+              hashes = {}
+              for name in BUNDLE:
+                  source = workspace / name
+                  data = source.read_bytes() if source.is_file() else loader(name) if loader else None
+                  if data is None:
+                      raise FileNotFoundError('required export legal file is unavailable: ' + name)
+                  target = legal / name
+                  target.write_bytes(data)
+                  hashes[name] = hashlib.sha256(data).hexdigest()
+              (legal / 'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2) + '\n')
+              return '\n'.join([*lines, *(str(legal / n) for n in (*BUNDLE, 'SHA256SUMS.json'))])
+          
+          
+          def main():
+              workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).absolute()
+              def public_source(name):
+                  # Collect-only jobs may not check out source. Fetch only these public legal files, pinned to the run commit.
+                  repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+                  url = f'https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}'
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      return response.read()
+              paths = attach(os.environ['OMNI_EXPORT_PATHS'], workspace, public_source)
+              delimiter = 'OMNI_LEGAL_' + uuid.uuid4().hex
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('paths<<' + delimiter + '\n' + paths + '\n' + delimiter + '\n')
+          
+          
+          if __name__ == '__main__':
+              main()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.look.outputs.any == '1'
+        with: {name: "detached-machines", path: "${{ steps.omni_legal_export_7.outputs.paths }}", if-no-files-found: ignore}
+      - name: Attach README, licenses and disclosures to this artifact
+        id: omni_legal_export_8
+        if: "steps.look.outputs.any == '1'"
+        env:
+          OMNI_EXPORT_PATHS: |
+            out/
+        shell: python
+        run: |
+          #!/usr/bin/env python3
+          # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+          # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+          # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+          # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+          # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+          """Attach the exact legal bundle inside an artifact without changing its result-file layout."""
+          import glob
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import urllib.parse
+          import urllib.request
+          import uuid
+          
+          BUNDLE = ('README.md', 'LICENSE', 'NOTICE', 'DISCLOSURES.md', 'PATENTS.md', 'TRADEMARKS.md')
+          
+          
+          def search_root(pattern, workspace):
+              path = Path(os.path.expanduser(pattern))
+              if not path.is_absolute():
+                  path = workspace / path
+              prefix = Path(path.anchor)
+              for part in path.parts[1:]:
+                  if glob.has_magic(part):
+                      return prefix
+                  prefix /= part
+              return path if path.is_dir() or (not path.exists() and not path.suffix) else path.parent
+          
+          
+          def attach(paths, workspace, loader=None):
+              workspace = Path(workspace).absolute()
+              lines = [p.strip() for p in paths.splitlines() if p.strip()]
+              roots = [search_root(p, workspace) for p in lines if not p.startswith('!')]
+              if not roots:
+                  raise ValueError('artifact has no positive output path')
+              root = Path(os.path.commonpath([str(p) for p in roots]))
+              if root == Path(root.anchor):
+                  raise ValueError('refusing to write an export bundle at a filesystem root')
+              legal = root / '_omni_legal'
+              legal.mkdir(parents=True, exist_ok=True)
+              hashes = {}
+              for name in BUNDLE:
+                  source = workspace / name
+                  data = source.read_bytes() if source.is_file() else loader(name) if loader else None
+                  if data is None:
+                      raise FileNotFoundError('required export legal file is unavailable: ' + name)
+                  target = legal / name
+                  target.write_bytes(data)
+                  hashes[name] = hashlib.sha256(data).hexdigest()
+              (legal / 'SHA256SUMS.json').write_text(json.dumps(hashes, indent=2) + '\n')
+              return '\n'.join([*lines, *(str(legal / n) for n in (*BUNDLE, 'SHA256SUMS.json'))])
+          
+          
+          def main():
+              workspace = Path(os.environ.get('GITHUB_WORKSPACE', '.')).absolute()
+              def public_source(name):
+                  # Collect-only jobs may not check out source. Fetch only these public legal files, pinned to the run commit.
+                  repo, sha = os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_SHA']
+                  url = f'https://raw.githubusercontent.com/{repo}/{sha}/{urllib.parse.quote(name)}'
+                  with urllib.request.urlopen(url, timeout=30) as response:
+                      return response.read()
+              paths = attach(os.environ['OMNI_EXPORT_PATHS'], workspace, public_source)
+              delimiter = 'OMNI_LEGAL_' + uuid.uuid4().hex
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  out.write('paths<<' + delimiter + '\n' + paths + '\n' + delimiter + '\n')
+          
+          
+          if __name__ == '__main__':
+              main()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4: every cell collected in one (six-pool and six_kube_report read it whole)
+        if: steps.look.outputs.any == '1'
+        with: {name: "detached-cells", path: "${{ steps.omni_legal_export_8.outputs.paths }}", if-no-files-found: ignore}
+      - name: Legal files beside the files this run hands out
+        if: always()
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: _legal
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            README.md
+            LICENSE
+            NOTICE
+            DISCLOSURES.md
+            PATENTS.md
+            TRADEMARKS.md
+      - name: Legal notice handed out with this run's files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: legal-notice
+          overwrite: true
+          path: |
+            _legal/README.md
+            _legal/LICENSE
+            _legal/NOTICE
+            _legal/DISCLOSURES.md
+            _legal/PATENTS.md
+            _legal/TRADEMARKS.md
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"

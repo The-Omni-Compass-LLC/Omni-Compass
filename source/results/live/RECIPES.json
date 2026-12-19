@@ -1,0 +1,2935 @@
+{
+ "_about": "How each hand-built three-run table of the engine that stands was made: its tool, the tool's arguments before the run folders, and the three archived runs (folders on the branch raw) it read, A, B and C. tools/reproduce.py rebuilds each from these and compares it byte for byte; the data-store tables' recipes are the front page's own (FRONT_PAGE_STATE.json).",
+ "V11_GOLDILOCKS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender"
+  ],
+  "runs": [
+   "goldilocks-run-39171064099",
+   "goldilocks-run-39175675418",
+   "goldilocks-run-39177950720"
+  ]
+ },
+ "V11_KEDA_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "addons-run-39173411511/http",
+   "addons-run-39176842679/http",
+   "addons-run-39180252225/http"
+  ]
+ },
+ "V11_KEDA_CPU_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "addons-run-39173411511/both",
+   "addons-run-39176842679/both",
+   "addons-run-39180252225/both"
+  ]
+ },
+ "V11_CAPACITY": {
+  "tool": "tools/capacity_abc.py",
+  "args": [],
+  "runs": [
+   "capacity-run-39171068872",
+   "capacity-run-39175679247",
+   "capacity-run-39179020367"
+  ]
+ },
+ "V11_CITYLEARN": {
+  "tool": "tools/citylearn_abc.py",
+  "args": [],
+  "runs": [
+   "run-39151678885",
+   "run-39160214971",
+   "run-39169874537"
+  ]
+ },
+ "V11_PANDAPOWER": {
+  "tool": "tools/pandapower_abc.py",
+  "args": [],
+  "runs": [
+   "run-39151675293",
+   "run-39160210556",
+   "run-39169871088"
+  ]
+ },
+ "V11_MUJOCO": {
+  "tool": "tools/mujoco_abc.py",
+  "args": [],
+  "runs": [
+   "run-39150499798",
+   "run-39160206095",
+   "run-39169867462"
+  ]
+ },
+ "V11_SWARM": {
+  "tool": "tools/swarm_abc.py",
+  "args": [],
+  "runs": [
+   "run-39151682521",
+   "run-39160282043",
+   "run-39169877937"
+  ]
+ },
+ "V11_ROBUST_KILL": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Robustness: the governor killed outright mid-run (the lease), real Kubernetes, 10 pairs"
+  ],
+  "runs": [
+   "run-39173416105",
+   "run-39177935888",
+   "run-39182898753"
+  ]
+ },
+ "V11_ROBUST_LONG": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Robustness: the long run, 7,200 s an arm, the governor's memory and decisions watched"
+  ],
+  "runs": [
+   "run-39173420146",
+   "run-39177939062",
+   "run-39182902844"
+  ]
+ },
+ "V12_KAI": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream: Omni-Compass on top of KAI's queues (register row 91)"
+  ],
+  "runs": [
+   "run-39350900880",
+   "run-39350907916",
+   "run-39350915166"
+  ]
+ },
+ "V12_VANILLA": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler as shipped under the batch stream: Omni-Compass on top of the default scheduler alone (register row 88)"
+  ],
+  "runs": [
+   "run-39356571014",
+   "run-39356586356",
+   "run-39356601235"
+  ]
+ },
+ "V12_BINPACK": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream: Omni-Compass on top (register row 88)"
+  ],
+  "runs": [
+   "run-39356578556",
+   "run-39356594135",
+   "run-39356608147"
+  ]
+ },
+ "V12_KOORDINATOR": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream: Omni-Compass on top of its colocation (register row 89)"
+  ],
+  "runs": [
+   "run-39359085965",
+   "run-39359094679",
+   "run-39359103518"
+  ]
+ },
+ "V12_KAI_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on top of KAI against KAI as shipped (register row 91)"
+  ],
+  "runs": [
+   "run-39368344021",
+   "run-39368351097",
+   "run-39368358521"
+  ]
+ },
+ "V12_KAI_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: KAI as shipped against the organism alone (register row 91)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-39368344021",
+   "run-39368351097",
+   "run-39368358521"
+  ]
+ },
+ "V12_KAI_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 91)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-39368344021",
+   "run-39368351097",
+   "run-39368358521"
+  ]
+ },
+ "V12_KAI_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against KAI as shipped (register row 91)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-39368344021",
+   "run-39368351097",
+   "run-39368358521"
+  ]
+ },
+ "V12_KAI_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on top of KAI against the organism alone (register row 91)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-39368344021",
+   "run-39368351097",
+   "run-39368358521"
+  ]
+ },
+ "V12_KOORDINATOR_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream, the four ways: Omni-Compass on top of Koordinator against Koordinator as shipped (register row 89)"
+  ],
+  "runs": [
+   "run-39368366066",
+   "run-39368373713",
+   "run-39368380786"
+  ]
+ },
+ "V12_KOORDINATOR_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream, the four ways: Koordinator as shipped against the organism alone (register row 89)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-39368366066",
+   "run-39368373713",
+   "run-39368380786"
+  ]
+ },
+ "V12_KOORDINATOR_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 89)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-39368366066",
+   "run-39368373713",
+   "run-39368380786"
+  ]
+ },
+ "V12_KOORDINATOR_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream, the four ways: Omni-Compass on the organism alone against Koordinator as shipped (register row 89)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-39368366066",
+   "run-39368373713",
+   "run-39368380786"
+  ]
+ },
+ "V12_KOORDINATOR_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream, the four ways: Omni-Compass on top of Koordinator against the organism alone (register row 89)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-39368366066",
+   "run-39368373713",
+   "run-39368380786"
+  ]
+ },
+ "V12_KUEUE_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on top of Kueue against Kueue as shipped (register row 63)"
+  ],
+  "runs": [
+   "run-39368387821",
+   "run-39368394823",
+   "run-39368401852"
+  ]
+ },
+ "V12_KUEUE_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Kueue as shipped against the organism alone (register row 63)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-39368387821",
+   "run-39368394823",
+   "run-39368401852"
+  ]
+ },
+ "V12_KUEUE_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 63)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-39368387821",
+   "run-39368394823",
+   "run-39368401852"
+  ]
+ },
+ "V12_KUEUE_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on the organism alone against Kueue as shipped (register row 63)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-39368387821",
+   "run-39368394823",
+   "run-39368401852"
+  ]
+ },
+ "V12_KUEUE_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on top of Kueue against the organism alone (register row 63)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-39368387821",
+   "run-39368394823",
+   "run-39368401852"
+  ]
+ },
+ "V12_VOLCANO_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Omni-Compass on top of Volcano against Volcano as shipped (register row 63)"
+  ],
+  "runs": [
+   "run-39368409208",
+   "run-39368415819",
+   "run-39368422189"
+  ]
+ },
+ "V12_VOLCANO_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Volcano as shipped against the organism alone (register row 63)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-39368409208",
+   "run-39368415819",
+   "run-39368422189"
+  ]
+ },
+ "V12_VOLCANO_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 63)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-39368409208",
+   "run-39368415819",
+   "run-39368422189"
+  ]
+ },
+ "V12_VOLCANO_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Omni-Compass on the organism alone against Volcano as shipped (register row 63)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-39368409208",
+   "run-39368415819",
+   "run-39368422189"
+  ]
+ },
+ "V12_VOLCANO_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Omni-Compass on top of Volcano against the organism alone (register row 63)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-39368409208",
+   "run-39368415819",
+   "run-39368422189"
+  ]
+ },
+ "V12_BINPACK_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on top of the bin-packing profile against the bin-packing profile as shipped (register row 88)"
+  ],
+  "runs": [
+   "run-39368428763",
+   "run-39368435483",
+   "run-39368442002"
+  ]
+ },
+ "V12_BINPACK_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: The bin-packing profile as shipped against the organism alone (register row 88)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-39368428763",
+   "run-39368435483",
+   "run-39368442002"
+  ]
+ },
+ "V12_BINPACK_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 88)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-39368428763",
+   "run-39368435483",
+   "run-39368442002"
+  ]
+ },
+ "V12_BINPACK_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on the organism alone against the bin-packing profile as shipped (register row 88)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-39368428763",
+   "run-39368435483",
+   "run-39368442002"
+  ]
+ },
+ "V12_BINPACK_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on top of the bin-packing profile against the organism alone (register row 88)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-39368428763",
+   "run-39368435483",
+   "run-39368442002"
+  ]
+ },
+ "V12_CRANE_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on top of Crane against Crane as shipped (register row 90)"
+  ],
+  "runs": [
+   "run-39438326588",
+   "run-39438344234",
+   "run-39438362894"
+  ]
+ },
+ "V12_CRANE_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Crane as shipped against the organism alone (register row 90)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-39438326588",
+   "run-39438344234",
+   "run-39438362894"
+  ]
+ },
+ "V12_CRANE_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 90)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-39438326588",
+   "run-39438344234",
+   "run-39438362894"
+  ]
+ },
+ "V12_CRANE_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on the organism alone against Crane as shipped (register row 90)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-39438326588",
+   "run-39438344234",
+   "run-39438362894"
+  ]
+ },
+ "V12_CRANE_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on top of Crane against the organism alone (register row 90)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-39438326588",
+   "run-39438344234",
+   "run-39438362894"
+  ]
+ },
+ "V12_KUBERAY_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on top of KubeRay against KubeRay as shipped (register row 92)"
+  ],
+  "runs": [
+   "run-39438462925",
+   "run-39438478652",
+   "run-39438494234"
+  ]
+ },
+ "V12_KUBERAY_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: KubeRay as shipped against the organism alone (register row 92)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-39438462925",
+   "run-39438478652",
+   "run-39438494234"
+  ]
+ },
+ "V12_KUBERAY_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 92)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-39438462925",
+   "run-39438478652",
+   "run-39438494234"
+  ]
+ },
+ "V12_KUBERAY_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on the organism alone against KubeRay as shipped (register row 92)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-39438462925",
+   "run-39438478652",
+   "run-39438494234"
+  ]
+ },
+ "V12_KUBERAY_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on top of KubeRay against the organism alone (register row 92)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-39438462925",
+   "run-39438478652",
+   "run-39438494234"
+  ]
+ },
+ "V12_KARMADA_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Karmada against Karmada as shipped (register row 95)"
+  ],
+  "runs": [
+   "run-39438525862",
+   "run-39438541616",
+   "run-39438559009"
+  ]
+ },
+ "V12_KARMADA_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Karmada as shipped against the organism alone (register row 95)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-39438525862",
+   "run-39438541616",
+   "run-39438559009"
+  ]
+ },
+ "V12_KARMADA_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 95)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-39438525862",
+   "run-39438541616",
+   "run-39438559009"
+  ]
+ },
+ "V12_KARMADA_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against Karmada as shipped (register row 95)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-39438525862",
+   "run-39438541616",
+   "run-39438559009"
+  ]
+ },
+ "V12_KARMADA_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Karmada against the organism alone (register row 95)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-39438525862",
+   "run-39438541616",
+   "run-39438559009"
+  ]
+ },
+ "V21_STEADY": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load: the same fixed-rate work sent to both arms"
+  ],
+  "runs": [
+   "run-40223431219",
+   "run-40246652453",
+   "run-40269968227"
+  ]
+ },
+ "V21_WANDERING": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Wandering demand: load that steps up and down by one (1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1)"
+  ],
+  "runs": [
+   "run-40227141899",
+   "run-40250378687",
+   "run-40271292066"
+  ]
+ },
+ "V21_ALL_FOUR": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "All four in one run: more work, faster, fewer machines, less energy (load rising 1 to 8 and back)"
+  ],
+  "runs": [
+   "run-40227146512",
+   "run-40250382783",
+   "run-40272629580"
+  ]
+ },
+ "V21_FAULTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Faults: a machine down, a spike, a runaway pod, a blind probe"
+  ],
+  "runs": [
+   "run-40229598467",
+   "run-40250391552",
+   "run-40272639170"
+  ]
+ },
+ "V21_FAIRNESS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Fairness: a noisy neighbour on the same workers"
+  ],
+  "runs": [
+   "run-40227151053",
+   "run-40250387280",
+   "run-40272634568"
+  ]
+ },
+ "V21_BATCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Batch queue: 240 CPU jobs and cruise"
+  ],
+  "runs": [
+   "run-40230821800",
+   "run-40251625381",
+   "run-40274018452"
+  ]
+ },
+ "V21_TRACE_GOOGLE2011": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "A public day of demand: the Google cluster trace of 2011 replayed one step at a time (2 3 3 3 3 4 4 3 2 2 2 2 2 3 2 3 4 4 3 4 5 6 5 4)"
+  ],
+  "runs": [
+   "run-40232036723",
+   "run-40252903510",
+   "run-40275448206"
+  ]
+ },
+ "V21_CRUISEKUBE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations"
+  ],
+  "runs": [
+   "cruisekube-run-40220956277",
+   "cruisekube-run-40245486755",
+   "cruisekube-run-40267226299"
+  ]
+ },
+ "V21_GOLDILOCKS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender"
+  ],
+  "runs": [
+   "goldilocks-run-40222183655",
+   "goldilocks-run-40245490699",
+   "goldilocks-run-40267231266"
+  ]
+ },
+ "V21_ROBUST_LONG": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Robustness: the long run, 7,200 s an arm, the governor's memory and decisions watched"
+  ],
+  "runs": [
+   "run-40240697625",
+   "run-40261936964",
+   "run-40286258686"
+  ]
+ },
+ "V21_ROBUST_KILL": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Robustness: the governor killed outright mid-run (the lease), real Kubernetes, 10 pairs"
+  ],
+  "runs": [
+   "run-40240618830",
+   "run-40261931876",
+   "run-40286252440"
+  ]
+ },
+ "V21_KEDA_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "addons-run-40232040937/http",
+   "addons-run-40254201062/http",
+   "addons-run-40276902708/http"
+  ]
+ },
+ "V21_KEDA_CPU_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "addons-run-40232040937/both",
+   "addons-run-40254201062/both",
+   "addons-run-40276902708/both"
+  ]
+ },
+ "V21_CAPACITY": {
+  "tool": "tools/capacity_abc.py",
+  "args": [],
+  "runs": [
+   "capacity-run-40222187614",
+   "capacity-run-40245495359",
+   "capacity-run-40267236639"
+  ]
+ },
+ "V21_PANDAPOWER": {
+  "tool": "tools/pandapower_abc.py",
+  "args": [],
+  "runs": [
+   "run-40239388704",
+   "run-40261915705",
+   "run-40284635572"
+  ]
+ },
+ "V21_CITYLEARN": {
+  "tool": "tools/citylearn_abc.py",
+  "args": [],
+  "runs": [
+   "run-40240610010",
+   "run-40261921344",
+   "run-40286240213"
+  ]
+ },
+ "V21_MUJOCO": {
+  "tool": "tools/mujoco_abc.py",
+  "args": [],
+  "runs": [
+   "run-40239384462",
+   "run-40260624625",
+   "run-40284629923"
+  ]
+ },
+ "V21_SWARM": {
+  "tool": "tools/swarm_abc.py",
+  "args": [],
+  "runs": [
+   "run-40240614517",
+   "run-40261926485",
+   "run-40286246431"
+  ]
+ },
+ "V18_THREE_ARMS_ABC": {
+  "tool": "tools/three_arms_abc.py",
+  "args": [],
+  "runs": [
+   "run-40023524338",
+   "run-40023529155",
+   "run-40023534013"
+  ]
+ },
+ "V21_THREE_ARMS_ABC": {
+  "tool": "tools/three_arms_abc.py",
+  "args": [],
+  "runs": [
+   "run-40474220398",
+   "run-40474223636",
+   "run-40474227699"
+  ]
+ },
+ "V25_ALL_FOUR": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "All four in one run: more work, faster, fewer machines, less energy (load rising 1 to 8 and back)"
+  ],
+  "runs": [
+   "run-41751114338",
+   "run-41768859003",
+   "run-41780376170"
+  ]
+ },
+ "V25_ARMADA_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Armada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 94)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41828277526",
+   "run-41830587387",
+   "run-41830595635"
+  ]
+ },
+ "V25_ARMADA_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Armada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Armada against the organism alone (register row 94)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41828277526",
+   "run-41830587387",
+   "run-41830595635"
+  ]
+ },
+ "V25_ARMADA_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Armada on the group of two clusters under the batch stream, the four ways: Armada as shipped against the organism alone (register row 94)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41828277526",
+   "run-41830587387",
+   "run-41830595635"
+  ]
+ },
+ "V25_ARMADA_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Armada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Armada against Armada as shipped (register row 94)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41828277526",
+   "run-41830587387",
+   "run-41830595635"
+  ]
+ },
+ "V25_ARMADA_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Armada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against Armada as shipped (register row 94)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41828277526",
+   "run-41830587387",
+   "run-41830595635"
+  ]
+ },
+ "V25_BATCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Batch queue: 240 CPU jobs and cruise"
+  ],
+  "runs": [
+   "run-41753030885",
+   "run-41768876462",
+   "run-41781968016"
+  ]
+ },
+ "V25_BINPACK": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream: Omni-Compass on top (register row 88)"
+  ],
+  "runs": [
+   "run-41802308779",
+   "run-41802323140",
+   "run-41804425696"
+  ]
+ },
+ "V25_BINPACK_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 88)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41810750964",
+   "run-41812549051",
+   "run-41814375146"
+  ]
+ },
+ "V25_BINPACK_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on top of the bin-packing profile against the organism alone (register row 88)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41810750964",
+   "run-41812549051",
+   "run-41814375146"
+  ]
+ },
+ "V25_BINPACK_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: The bin-packing profile as shipped against the organism alone (register row 88)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41810750964",
+   "run-41812549051",
+   "run-41814375146"
+  ]
+ },
+ "V25_BINPACK_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on top of the bin-packing profile against the bin-packing profile as shipped (register row 88)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41810750964",
+   "run-41812549051",
+   "run-41814375146"
+  ]
+ },
+ "V25_BINPACK_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on the organism alone against the bin-packing profile as shipped (register row 88)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41810750964",
+   "run-41812549051",
+   "run-41814375146"
+  ]
+ },
+ "V25_CAPACITY": {
+  "tool": "tools/capacity_abc.py",
+  "args": [],
+  "runs": [
+   "capacity-run-41749175286",
+   "capacity-run-41765491555",
+   "capacity-run-41777101479"
+  ]
+ },
+ "V25_CITYLEARN": {
+  "tool": "tools/citylearn_abc.py",
+  "args": [],
+  "runs": [
+   "run-41760285277",
+   "run-41773745164",
+   "run-41787131559"
+  ]
+ },
+ "V25_COST_TO_MATCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The cost to match: native, native tuned harder by its operator (HPA target 40, 30, 20) and native with Omni-Compass on top; this table: Omni-Compass on top against native"
+  ],
+  "runs": [
+   "run-41798197387",
+   "run-41798204788",
+   "run-41798211646"
+  ]
+ },
+ "V25_CRANE_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 90)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41816152588",
+   "run-41821621221",
+   "run-41828241662"
+  ]
+ },
+ "V25_CRANE_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on top of Crane against the organism alone (register row 90)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41816152588",
+   "run-41821621221",
+   "run-41828241662"
+  ]
+ },
+ "V25_CRANE_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Crane as shipped against the organism alone (register row 90)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41816152588",
+   "run-41821621221",
+   "run-41828241662"
+  ]
+ },
+ "V25_CRANE_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on top of Crane against Crane as shipped (register row 90)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41816152588",
+   "run-41821621221",
+   "run-41828241662"
+  ]
+ },
+ "V25_CRANE_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on the organism alone against Crane as shipped (register row 90)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41816152588",
+   "run-41821621221",
+   "run-41828241662"
+  ]
+ },
+ "V25_CRUISEKUBE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations"
+  ],
+  "runs": [
+   "cruisekube-run-41747200129",
+   "cruisekube-run-41765479982",
+   "cruisekube-run-41777088814"
+  ]
+ },
+ "V25_FAIRNESS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Fairness: a noisy neighbour on the same workers"
+  ],
+  "runs": [
+   "run-41751121984",
+   "run-41768864707",
+   "run-41780381804"
+  ]
+ },
+ "V25_FAULTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Faults: a machine down, a spike, a runaway pod, a blind probe"
+  ],
+  "runs": [
+   "run-41753024820",
+   "run-41768870890",
+   "run-41781962156"
+  ]
+ },
+ "V25_FAULTS_EXTENDED": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Faults, extended: the four faults and the two that blind a governor (the API server frozen 30 s, the metrics server gone two minutes) in a 2,500 s window"
+  ],
+  "runs": [
+   "run-41792496184",
+   "run-41794354171",
+   "run-41796185630"
+  ]
+ },
+ "V25_GODEL_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 93)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41816164023",
+   "run-41823813742",
+   "run-41828251636"
+  ]
+ },
+ "V25_GODEL_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: Omni-Compass on top of G\u00f6del against the organism alone (register row 93)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41816164023",
+   "run-41823813742",
+   "run-41828251636"
+  ]
+ },
+ "V25_GODEL_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: G\u00f6del as shipped against the organism alone (register row 93)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41816164023",
+   "run-41823813742",
+   "run-41828251636"
+  ]
+ },
+ "V25_GODEL_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: Omni-Compass on top of G\u00f6del against G\u00f6del as shipped (register row 93)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41816164023",
+   "run-41823813742",
+   "run-41828251636"
+  ]
+ },
+ "V25_GODEL_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against G\u00f6del as shipped (register row 93)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41816164023",
+   "run-41823813742",
+   "run-41828251636"
+  ]
+ },
+ "V25_GOLDILOCKS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender"
+  ],
+  "runs": [
+   "goldilocks-run-41749168920",
+   "goldilocks-run-41765485855",
+   "goldilocks-run-41777095500"
+  ]
+ },
+ "V25_KAFKA": {
+  "tool": "tools/kafka_abc.py",
+  "args": [],
+  "runs": [
+   "run-41756685178",
+   "run-41770452498",
+   "run-41783615016"
+  ]
+ },
+ "V25_KAFKA_SERVICE": {
+  "tool": "tools/kafka_abc.py",
+  "args": [],
+  "runs": [
+   "run-41758475899",
+   "run-41772114283",
+   "run-41785350365"
+  ]
+ },
+ "V25_KAI": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream: Omni-Compass on top of KAI's queues (register row 91)"
+  ],
+  "runs": [
+   "run-41800238758",
+   "run-41800247331",
+   "run-41800254736"
+  ]
+ },
+ "V25_KAI_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 91)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41809041712",
+   "run-41810759693",
+   "run-41812560443"
+  ]
+ },
+ "V25_KAI_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on top of KAI against the organism alone (register row 91)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41809041712",
+   "run-41810759693",
+   "run-41812560443"
+  ]
+ },
+ "V25_KAI_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: KAI as shipped against the organism alone (register row 91)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41809041712",
+   "run-41810759693",
+   "run-41812560443"
+  ]
+ },
+ "V25_KAI_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on top of KAI against KAI as shipped (register row 91)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41809041712",
+   "run-41810759693",
+   "run-41812560443"
+  ]
+ },
+ "V25_KAI_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against KAI as shipped (register row 91)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41809041712",
+   "run-41810759693",
+   "run-41812560443"
+  ]
+ },
+ "V25_KARMADA_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 95)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41816173049",
+   "run-41823821537",
+   "run-41828260509"
+  ]
+ },
+ "V25_KARMADA_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Karmada against the organism alone (register row 95)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41816173049",
+   "run-41823821537",
+   "run-41828260509"
+  ]
+ },
+ "V25_KARMADA_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Karmada as shipped against the organism alone (register row 95)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41816173049",
+   "run-41823821537",
+   "run-41828260509"
+  ]
+ },
+ "V25_KARMADA_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Karmada against Karmada as shipped (register row 95)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41816173049",
+   "run-41823821537",
+   "run-41828260509"
+  ]
+ },
+ "V25_KARMADA_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against Karmada as shipped (register row 95)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41816173049",
+   "run-41823821537",
+   "run-41828260509"
+  ]
+ },
+ "V25_KEDA_CPU_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "addons-run-41753044221/both",
+   "addons-run-41770442526/both",
+   "addons-run-41781979744/both"
+  ]
+ },
+ "V25_KEDA_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "addons-run-41753044221/http",
+   "addons-run-41770442526/http",
+   "addons-run-41781979744/http"
+  ]
+ },
+ "V25_KOORDINATOR": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream: Omni-Compass on top of its colocation (register row 89)"
+  ],
+  "runs": [
+   "run-41800261877",
+   "run-41800269022",
+   "run-41802293120"
+  ]
+ },
+ "V25_KUBERAY_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 92)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41816118654",
+   "run-41821612423",
+   "run-41828233886"
+  ]
+ },
+ "V25_KUBERAY_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on top of KubeRay against the organism alone (register row 92)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41816118654",
+   "run-41821612423",
+   "run-41828233886"
+  ]
+ },
+ "V25_KUBERAY_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: KubeRay as shipped against the organism alone (register row 92)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41816118654",
+   "run-41821612423",
+   "run-41828233886"
+  ]
+ },
+ "V25_KUBERAY_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on top of KubeRay against KubeRay as shipped (register row 92)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41816118654",
+   "run-41821612423",
+   "run-41828233886"
+  ]
+ },
+ "V25_KUBERAY_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on the organism alone against KubeRay as shipped (register row 92)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41816118654",
+   "run-41821612423",
+   "run-41828233886"
+  ]
+ },
+ "V25_KUEUE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream: Omni-Compass on top of Kueue's admission (register row 63)"
+  ],
+  "runs": [
+   "run-41762066634",
+   "run-41775363004",
+   "run-41788859873"
+  ]
+ },
+ "V25_KUEUE_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 63)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41809077335",
+   "run-41810798821",
+   "run-41812580198"
+  ]
+ },
+ "V25_KUEUE_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on top of Kueue against the organism alone (register row 63)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41809077335",
+   "run-41810798821",
+   "run-41812580198"
+  ]
+ },
+ "V25_KUEUE_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Kueue as shipped against the organism alone (register row 63)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41809077335",
+   "run-41810798821",
+   "run-41812580198"
+  ]
+ },
+ "V25_KUEUE_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on top of Kueue against Kueue as shipped (register row 63)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41809077335",
+   "run-41810798821",
+   "run-41812580198"
+  ]
+ },
+ "V25_KUEUE_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on the organism alone against Kueue as shipped (register row 63)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41809077335",
+   "run-41810798821",
+   "run-41812580198"
+  ]
+ },
+ "V25_MUJOCO": {
+  "tool": "tools/mujoco_abc.py",
+  "args": [],
+  "runs": [
+   "run-41758500840",
+   "run-41773732988",
+   "run-41787119041"
+  ]
+ },
+ "V25_OCM_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 96)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41816181570",
+   "run-41823829193",
+   "run-41828268372"
+  ]
+ },
+ "V25_OCM_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Open Cluster Management against the organism alone (register row 96)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41816181570",
+   "run-41823829193",
+   "run-41828268372"
+  ]
+ },
+ "V25_OCM_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Open Cluster Management as shipped against the organism alone (register row 96)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41816181570",
+   "run-41823829193",
+   "run-41828268372"
+  ]
+ },
+ "V25_OCM_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Open Cluster Management against Open Cluster Management as shipped (register row 96)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41816181570",
+   "run-41823829193",
+   "run-41828268372"
+  ]
+ },
+ "V25_OCM_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against Open Cluster Management as shipped (register row 96)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41816181570",
+   "run-41823829193",
+   "run-41828268372"
+  ]
+ },
+ "V25_PANDAPOWER": {
+  "tool": "tools/pandapower_abc.py",
+  "args": [],
+  "runs": [
+   "run-41760278532",
+   "run-41773738984",
+   "run-41787125234"
+  ]
+ },
+ "V25_PGBENCH": {
+  "tool": "tools/pgbench_abc.py",
+  "args": [],
+  "runs": [
+   "run-41756691131",
+   "run-41770457639",
+   "run-41783620506"
+  ]
+ },
+ "V25_PGBENCH_SERVICE": {
+  "tool": "tools/pgbench_abc.py",
+  "args": [],
+  "runs": [
+   "run-41790655143",
+   "run-41792513596",
+   "run-41794373430"
+  ]
+ },
+ "V25_REDIS": {
+  "tool": "tools/redis_abc.py",
+  "args": [],
+  "runs": [
+   "run-41756679520",
+   "run-41770447406",
+   "run-41781985238"
+  ]
+ },
+ "V25_REDIS_SERVICE": {
+  "tool": "tools/redis_abc.py",
+  "args": [],
+  "runs": [
+   "run-41756709406",
+   "run-41772107768",
+   "run-41783637007"
+  ]
+ },
+ "V25_REDIS_SHIPPED": {
+  "tool": "tools/redis_abc.py",
+  "args": [],
+  "runs": [
+   "run-41758488505",
+   "run-41772126598",
+   "run-41785361755"
+  ]
+ },
+ "V25_ROBUST_KILL": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Robustness: the governor killed outright mid-run (the lease), real Kubernetes, 10 pairs"
+  ],
+  "runs": [
+   "run-41760298127",
+   "run-41775351685",
+   "run-41788847807"
+  ]
+ },
+ "V25_ROBUST_LONG": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Robustness: the long run, 7,200 s an arm, the governor's memory and decisions watched"
+  ],
+  "runs": [
+   "run-41762060399",
+   "run-41775357254",
+   "run-41788854067"
+  ]
+ },
+ "V25_SOLO": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself (no pod autoscaler; Omni-Compass's own pod muscle on the workload) against native (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo"
+  ],
+  "runs": [
+   "run-41751093197",
+   "run-41767225693",
+   "run-41780359295"
+  ]
+ },
+ "V25_SOLO_2": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself (no pod autoscaler; Omni-Compass's own pod muscle on the workload) against native, the second three runs (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo"
+  ],
+  "runs": [
+   "run-41832884727",
+   "run-41832892271",
+   "run-41832900683"
+  ]
+ },
+ "V25_SOLO_2_VS_ON_NATIVE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself against Omni-Compass on native, the second three runs (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo|compass"
+  ],
+  "runs": [
+   "run-41832884727",
+   "run-41832892271",
+   "run-41832900683"
+  ]
+ },
+ "V25_SOLO_VS_ON_NATIVE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself against Omni-Compass on native (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo|compass"
+  ],
+  "runs": [
+   "run-41751093197",
+   "run-41767225693",
+   "run-41780359295"
+  ]
+ },
+ "V25_STEADY": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load: the same fixed-rate work sent to both arms"
+  ],
+  "runs": [
+   "run-41751085804",
+   "run-41767220817",
+   "run-41778758086"
+  ]
+ },
+ "V25_SWARM": {
+  "tool": "tools/swarm_abc.py",
+  "args": [],
+  "runs": [
+   "run-41760291699",
+   "run-41773750511",
+   "run-41788841783"
+  ]
+ },
+ "V25_SYSBENCH": {
+  "tool": "tools/sysbench_abc.py",
+  "args": [],
+  "runs": [
+   "run-41756697077",
+   "run-41770463075",
+   "run-41783625994"
+  ]
+ },
+ "V25_SYSBENCH_SERVICE": {
+  "tool": "tools/sysbench_abc.py",
+  "args": [],
+  "runs": [
+   "run-41790642021",
+   "run-41792502265",
+   "run-41794360552"
+  ]
+ },
+ "V25_SYSBENCH_SHIPPED": {
+  "tool": "tools/sysbench_abc.py",
+  "args": [],
+  "runs": [
+   "run-41758482144",
+   "run-41772120161",
+   "run-41785356237"
+  ]
+ },
+ "V25_TRACE_GOOGLE2011": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "A public day of demand: the Google cluster trace of 2011 replayed one step at a time (2 3 3 3 3 4 4 3 2 2 2 2 2 3 2 3 4 4 3 4 5 6 5 4)"
+  ],
+  "runs": [
+   "run-41753037941",
+   "run-41768881626",
+   "run-41781973989"
+  ]
+ },
+ "V25_VANILLA": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler as shipped under the batch stream: Omni-Compass on top of the default scheduler alone (register row 88)"
+  ],
+  "runs": [
+   "run-41802300531",
+   "run-41802315329",
+   "run-41804417539"
+  ]
+ },
+ "V25_VOLCANO": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream: Omni-Compass on top of Volcano's queues (register row 63)"
+  ],
+  "runs": [
+   "run-41762072500",
+   "run-41775368304",
+   "run-41790635305"
+  ]
+ },
+ "V25_VOLCANO_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 63)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-41809087487",
+   "run-41812541481",
+   "run-41814366715"
+  ]
+ },
+ "V25_VOLCANO_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Omni-Compass on top of Volcano against the organism alone (register row 63)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-41809087487",
+   "run-41812541481",
+   "run-41814366715"
+  ]
+ },
+ "V25_VOLCANO_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Volcano as shipped against the organism alone (register row 63)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-41809087487",
+   "run-41812541481",
+   "run-41814366715"
+  ]
+ },
+ "V25_VOLCANO_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Omni-Compass on top of Volcano against Volcano as shipped (register row 63)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-41809087487",
+   "run-41812541481",
+   "run-41814366715"
+  ]
+ },
+ "V25_VOLCANO_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream, the four ways: Omni-Compass on the organism alone against Volcano as shipped (register row 63)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-41809087487",
+   "run-41812541481",
+   "run-41814366715"
+  ]
+ },
+ "V25_WANDERING": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Wandering demand: load that steps up and down by one (1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1)"
+  ],
+  "runs": [
+   "run-41751107237",
+   "run-41768852229",
+   "run-41780370478"
+  ]
+ },
+ "V25_YCSB": {
+  "tool": "tools/ycsb_abc.py",
+  "args": [],
+  "runs": [
+   "run-41756703640",
+   "run-41770468145",
+   "run-41783631371"
+  ]
+ },
+ "V25_YCSB_SERVICE": {
+  "tool": "tools/ycsb_abc.py",
+  "args": [],
+  "runs": [
+   "run-41790648692",
+   "run-41792507887",
+   "run-41794367186"
+  ]
+ },
+ "V25_YCSB_SHIPPED": {
+  "tool": "tools/ycsb_abc.py",
+  "args": [],
+  "runs": [
+   "run-41758494688",
+   "run-41772133244",
+   "run-41785367418"
+  ]
+ },
+ "V25_CRUISEKUBE_RECORDER": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations, the recorder counting a worker held by CruiseKube's own overload mark while it serves as in service"
+  ],
+  "runs": [
+   "cruisekube-run-42173265097",
+   "cruisekube-run-42173285642",
+   "cruisekube-run-42185619972"
+  ]
+ },
+ "V25_KOORDINATOR_CGROUP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream, on the cgroup root its own tests use: Omni-Compass on top of its colocation (register row 89)"
+  ],
+  "runs": [
+   "run-42173258848",
+   "run-42173278954",
+   "run-42185612749"
+  ]
+ },
+ "V26_KAFKA": {
+  "tool": "tools/kafka_abc.py",
+  "args": [],
+  "runs": [
+   "run-42407564542",
+   "run-42419219065",
+   "run-42429039058"
+  ]
+ },
+ "V26_STEADY": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load: the same fixed-rate work sent to both arms"
+  ],
+  "runs": [
+   "run-42406241542",
+   "run-42415400880",
+   "run-42426631088"
+  ]
+ },
+ "V26_SOLO": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself (no pod autoscaler; Omni-Compass's own pod muscle on the workload) against native (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo"
+  ],
+  "runs": [
+   "run-42406245967",
+   "run-42415405827",
+   "run-42426635223"
+  ]
+ },
+ "V26_SOLO_VS_ON_NATIVE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself against Omni-Compass on native (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo|compass"
+  ],
+  "runs": [
+   "run-42406245967",
+   "run-42415405827",
+   "run-42426635223"
+  ]
+ },
+ "V26_SOLO_2": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself (no pod autoscaler; Omni-Compass's own pod muscle on the workload) against native, the second three runs (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo"
+  ],
+  "runs": [
+   "run-42457064085",
+   "run-42457069917",
+   "run-42457074398"
+  ]
+ },
+ "V26_SOLO_2_VS_ON_NATIVE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself against Omni-Compass on native, the second three runs (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo|compass"
+  ],
+  "runs": [
+   "run-42457064085",
+   "run-42457069917",
+   "run-42457074398"
+  ]
+ },
+ "V26_WANDERING": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Wandering demand: load that steps up and down by one (1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1)"
+  ],
+  "runs": [
+   "run-42406254590",
+   "run-42415415600",
+   "run-42426642847"
+  ]
+ },
+ "V26_ALL_FOUR": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "All four in one run: more work, faster, fewer machines, less energy (load rising 1 to 8 and back)"
+  ],
+  "runs": [
+   "run-42406258911",
+   "run-42415420145",
+   "run-42427795427"
+  ]
+ },
+ "V26_FAIRNESS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Fairness: a noisy neighbour on the same workers"
+  ],
+  "runs": [
+   "run-42406263563",
+   "run-42417945882",
+   "run-42427800113"
+  ]
+ },
+ "V26_FAULTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Faults: a machine down, a spike, a runaway pod, a blind probe"
+  ],
+  "runs": [
+   "run-42407542058",
+   "run-42417949915",
+   "run-42427804535"
+  ]
+ },
+ "V26_BATCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Batch queue: 240 CPU jobs and cruise"
+  ],
+  "runs": [
+   "run-42407546216",
+   "run-42417953886",
+   "run-42427808988"
+  ]
+ },
+ "V26_TRACE_GOOGLE2011": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "A public day of demand: the Google cluster trace of 2011 replayed one step at a time (2 3 3 3 3 4 4 3 2 2 2 2 2 3 2 3 4 4 3 4 5 6 5 4)"
+  ],
+  "runs": [
+   "run-42407550879",
+   "run-42417958110",
+   "run-42427813944"
+  ]
+ },
+ "V26_KUEUE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream: Omni-Compass on top of Kueue's admission (register row 63)"
+  ],
+  "runs": [
+   "run-42412690276",
+   "run-42422950496",
+   "run-42432716761"
+  ]
+ },
+ "V26_VOLCANO": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream: Omni-Compass on top of Volcano's queues (register row 63)"
+  ],
+  "runs": [
+   "run-42412695021",
+   "run-42422954360",
+   "run-42432720979"
+  ]
+ },
+ "V26_FAULTS_EXTENDED": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Faults, extended: the four faults and the two that blind a governor (the API server frozen 30 s, the metrics server gone two minutes) in a 2,500 s window"
+  ],
+  "runs": [
+   "run-42433917965",
+   "run-42435068170",
+   "run-42436258993"
+  ]
+ },
+ "V26_COST_TO_MATCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The cost to match: native, native tuned harder by its operator (HPA target 40, 30, 20) and native with Omni-Compass on top; this table: Omni-Compass on top against native"
+  ],
+  "runs": [
+   "run-42437385663",
+   "run-42437389486",
+   "run-42437393561"
+  ]
+ },
+ "V26_ROBUST_KILL": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Robustness: the governor killed outright mid-run (the lease), real Kubernetes, 10 pairs"
+  ],
+  "runs": [
+   "run-42411433795",
+   "run-42421747995",
+   "run-42431521983"
+  ]
+ },
+ "V26_ROBUST_LONG": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Robustness: the long run, 7,200 s an arm, the governor's memory and decisions watched"
+  ],
+  "runs": [
+   "run-42411438422",
+   "run-42422946374",
+   "run-42432712342"
+  ]
+ },
+ "V26_KEDA_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "addons-run-42407555127/http",
+   "addons-run-42417962056/http",
+   "addons-run-42427818792/http"
+  ]
+ },
+ "V26_KEDA_CPU_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "addons-run-42407555127/both",
+   "addons-run-42417962056/both",
+   "addons-run-42427818792/both"
+  ]
+ },
+ "V26_CRUISEKUBE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations"
+  ],
+  "runs": [
+   "cruisekube-run-42403615734",
+   "cruisekube-run-42413970707",
+   "cruisekube-run-42425416413"
+  ]
+ },
+ "V26_CRUISEKUBE_RECORDER": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations, the recorder counting a worker held by CruiseKube's own overload mark while it serves as in service"
+  ],
+  "runs": [
+   "cruisekube-run-42436262163",
+   "cruisekube-run-42436265627",
+   "cruisekube-run-42437381465"
+  ]
+ },
+ "V26_GOLDILOCKS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender"
+  ],
+  "runs": [
+   "goldilocks-run-42404915439",
+   "goldilocks-run-42413975817",
+   "goldilocks-run-42425420205"
+  ]
+ },
+ "V26_CAPACITY": {
+  "tool": "tools/capacity_abc.py",
+  "args": [],
+  "runs": [
+   "capacity-run-42404920491",
+   "capacity-run-42414067930",
+   "capacity-run-42425424063"
+  ]
+ },
+ "V26_KAI": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream: Omni-Compass on top of KAI's queues (register row 91)"
+  ],
+  "runs": [
+   "run-42438540677",
+   "run-42438544638",
+   "run-42438548043"
+  ]
+ },
+ "V26_KOORDINATOR": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream: Omni-Compass on top of its colocation (register row 89)"
+  ],
+  "runs": [
+   "run-42438551739",
+   "run-42439648015",
+   "run-42439651965"
+  ]
+ },
+ "V26_VANILLA": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler as shipped under the batch stream: Omni-Compass on top of the default scheduler alone (register row 88)"
+  ],
+  "runs": [
+   "run-42439656396",
+   "run-42439664303",
+   "run-42440709856"
+  ]
+ },
+ "V26_BINPACK": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream: Omni-Compass on top (register row 88)"
+  ],
+  "runs": [
+   "run-42439660401",
+   "run-42440706098",
+   "run-42440713360"
+  ]
+ },
+ "V26_KOORDINATOR_CGROUP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Koordinator under the batch stream, on the cgroup root its own tests use: Omni-Compass on top of its colocation (register row 89)"
+  ],
+  "runs": [
+   "run-42440716851",
+   "run-42441844056",
+   "run-42441848181"
+  ]
+ },
+ "V26_KAI_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 91)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-42442968048",
+   "run-42444104246",
+   "run-42445176352"
+  ]
+ },
+ "V26_KAI_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on top of KAI against the organism alone (register row 91)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-42442968048",
+   "run-42444104246",
+   "run-42445176352"
+  ]
+ },
+ "V26_KAI_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: KAI as shipped against the organism alone (register row 91)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-42442968048",
+   "run-42444104246",
+   "run-42445176352"
+  ]
+ },
+ "V26_KAI_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on top of KAI against KAI as shipped (register row 91)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-42442968048",
+   "run-42444104246",
+   "run-42445176352"
+  ]
+ },
+ "V26_KAI_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The KAI scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against KAI as shipped (register row 91)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-42442968048",
+   "run-42444104246",
+   "run-42445176352"
+  ]
+ },
+ "V26_KUEUE_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 63)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-42442976725",
+   "run-42445165273",
+   "run-42445184360"
+  ]
+ },
+ "V26_KUEUE_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on top of Kueue against the organism alone (register row 63)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-42442976725",
+   "run-42445165273",
+   "run-42445184360"
+  ]
+ },
+ "V26_KUEUE_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Kueue as shipped against the organism alone (register row 63)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-42442976725",
+   "run-42445165273",
+   "run-42445184360"
+  ]
+ },
+ "V26_KUEUE_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on top of Kueue against Kueue as shipped (register row 63)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-42442976725",
+   "run-42445165273",
+   "run-42445184360"
+  ]
+ },
+ "V26_KUEUE_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream, the four ways: Omni-Compass on the organism alone against Kueue as shipped (register row 63)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-42442976725",
+   "run-42445165273",
+   "run-42445184360"
+  ]
+ },
+ "V26_BINPACK_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 88)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-42444100547",
+   "run-42445172518",
+   "run-42446289715"
+  ]
+ },
+ "V26_BINPACK_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on top of the bin-packing profile against the organism alone (register row 88)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-42444100547",
+   "run-42445172518",
+   "run-42446289715"
+  ]
+ },
+ "V26_BINPACK_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: The bin-packing profile as shipped against the organism alone (register row 88)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-42444100547",
+   "run-42445172518",
+   "run-42446289715"
+  ]
+ },
+ "V26_BINPACK_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on top of the bin-packing profile against the bin-packing profile as shipped (register row 88)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-42444100547",
+   "run-42445172518",
+   "run-42446289715"
+  ]
+ },
+ "V26_BINPACK_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on the organism alone against the bin-packing profile as shipped (register row 88)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-42444100547",
+   "run-42445172518",
+   "run-42446289715"
+  ]
+ },
+ "V26_KUBERAY_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 92)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-42447364135",
+   "run-42450495106",
+   "run-42452536842"
+  ]
+ },
+ "V26_KUBERAY_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on top of KubeRay against the organism alone (register row 92)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-42447364135",
+   "run-42450495106",
+   "run-42452536842"
+  ]
+ },
+ "V26_KUBERAY_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: KubeRay as shipped against the organism alone (register row 92)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-42447364135",
+   "run-42450495106",
+   "run-42452536842"
+  ]
+ },
+ "V26_KUBERAY_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on top of KubeRay against KubeRay as shipped (register row 92)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-42447364135",
+   "run-42450495106",
+   "run-42452536842"
+  ]
+ },
+ "V26_KUBERAY_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on the organism alone against KubeRay as shipped (register row 92)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-42447364135",
+   "run-42450495106",
+   "run-42452536842"
+  ]
+ },
+ "V26_CRANE_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 90)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-42447367322",
+   "run-42450499095",
+   "run-42452540225"
+  ]
+ },
+ "V26_CRANE_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on top of Crane against the organism alone (register row 90)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-42447367322",
+   "run-42450499095",
+   "run-42452540225"
+  ]
+ },
+ "V26_CRANE_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Crane as shipped against the organism alone (register row 90)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-42447367322",
+   "run-42450499095",
+   "run-42452540225"
+  ]
+ },
+ "V26_CRANE_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on top of Crane against Crane as shipped (register row 90)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-42447367322",
+   "run-42450499095",
+   "run-42452540225"
+  ]
+ },
+ "V26_CRANE_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on the organism alone against Crane as shipped (register row 90)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-42447367322",
+   "run-42450499095",
+   "run-42452540225"
+  ]
+ },
+ "V26_GODEL_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 93)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-42447370557",
+   "run-42451531911",
+   "run-42452543740"
+  ]
+ },
+ "V26_GODEL_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: Omni-Compass on top of G\u00f6del against the organism alone (register row 93)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-42447370557",
+   "run-42451531911",
+   "run-42452543740"
+  ]
+ },
+ "V26_GODEL_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: G\u00f6del as shipped against the organism alone (register row 93)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-42447370557",
+   "run-42451531911",
+   "run-42452543740"
+  ]
+ },
+ "V26_GODEL_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: Omni-Compass on top of G\u00f6del against G\u00f6del as shipped (register row 93)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-42447370557",
+   "run-42451531911",
+   "run-42452543740"
+  ]
+ },
+ "V26_GODEL_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "The G\u00f6del scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against G\u00f6del as shipped (register row 93)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-42447370557",
+   "run-42451531911",
+   "run-42452543740"
+  ]
+ },
+ "V26_OCM_4W_BARE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 96)",
+   "--pair",
+   "compassbare|nativebare"
+  ],
+  "runs": [
+   "run-42447377308",
+   "run-42452533513",
+   "run-42453594917"
+  ]
+ },
+ "V26_OCM_4W_BOTH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Open Cluster Management against the organism alone (register row 96)",
+   "--pair",
+   "compass|nativebare"
+  ],
+  "runs": [
+   "run-42447377308",
+   "run-42452533513",
+   "run-42453594917"
+  ]
+ },
+ "V26_OCM_4W_ORCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Open Cluster Management as shipped against the organism alone (register row 96)",
+   "--pair",
+   "native|nativebare"
+  ],
+  "runs": [
+   "run-42447377308",
+   "run-42452533513",
+   "run-42453594917"
+  ]
+ },
+ "V26_OCM_4W_TOP": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Open Cluster Management against Open Cluster Management as shipped (register row 96)",
+   "--pair",
+   "compass"
+  ],
+  "runs": [
+   "run-42447377308",
+   "run-42452533513",
+   "run-42453594917"
+  ]
+ },
+ "V26_OCM_4W_VS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against Open Cluster Management as shipped (register row 96)",
+   "--pair",
+   "compassbare|native"
+  ],
+  "runs": [
+   "run-42447377308",
+   "run-42452533513",
+   "run-42453594917"
+  ]
+ },
+ "V26_MUJOCO": {
+  "tool": "tools/mujoco_abc.py",
+  "args": [],
+  "runs": [
+   "run-42410149346",
+   "run-42420514268",
+   "run-42430268913"
+  ]
+ },
+ "V26_PANDAPOWER": {
+  "tool": "tools/pandapower_abc.py",
+  "args": [],
+  "runs": [
+   "run-42410154179",
+   "run-42421735270",
+   "run-42431510238"
+  ]
+ },
+ "V26_CITYLEARN": {
+  "tool": "tools/citylearn_abc.py",
+  "args": [],
+  "runs": [
+   "run-42410159462",
+   "run-42421739342",
+   "run-42431514191"
+  ]
+ },
+ "V26_SWARM": {
+  "tool": "tools/swarm_abc.py",
+  "args": [],
+  "runs": [
+   "run-42411429024",
+   "run-42421743622",
+   "run-42431518099"
+  ]
+ },
+ "V26_AKS_FULL_BURST": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Azure Kubernetes Service, full control, the six-stage burst 1 4 1 6 1 9 at the tune-down: native against Omni-Compass on top of native, billed machines"
+  ],
+  "runs": [
+   "run-42416651121",
+   "run-42483841896",
+   "run-42651049003"
+  ]
+ },
+ "V26_AKS_WORK_METER": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Azure (AKS, Standard_D2s_v4, eastus): the work meter, the rate stepping 2 4 6 8 10 12 16 20 a second to the cap, under the stopping rule, Omni-Compass at the max on top of Azure's own autoscaler"
+  ],
+  "runs": [
+   "run-43005182097",
+   "run-43177138720",
+   "run-43364393684"
+  ]
+ },
+ "V27_STEADY": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load: the same fixed-rate work sent to both arms"
+  ],
+  "runs": [
+   "run-44664547563",
+   "run-44678596546",
+   "run-44693353493"
+  ]
+ },
+ "V27_SOLO": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself (no pod autoscaler; Omni-Compass's own pod muscle on the workload) against native (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo"
+  ],
+  "runs": [
+   "run-44664553782",
+   "run-44678602353",
+   "run-44693360659"
+  ]
+ },
+ "V27_SOLO_VS_ON_NATIVE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Steady load, Omni-Compass by itself against Omni-Compass on native (docs/SOLO_PREREGISTRATION.md)",
+   "--pair",
+   "solo|compass"
+  ],
+  "runs": [
+   "run-44664553782",
+   "run-44678602353",
+   "run-44693360659"
+  ]
+ },
+ "V27_WANDERING": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Wandering demand: load that steps up and down by one (1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1)"
+  ],
+  "runs": [
+   "run-44664565856",
+   "run-44680359486",
+   "run-44695273057"
+  ]
+ },
+ "V27_ALL_FOUR": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "All four in one run: more work, faster, fewer machines, less energy (load rising 1 to 8 and back)"
+  ],
+  "runs": [
+   "run-44664572156",
+   "run-44680366764",
+   "run-44695279547"
+  ]
+ },
+ "V27_FAIRNESS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Fairness: a noisy neighbour on the same workers"
+  ],
+  "runs": [
+   "run-44664578678",
+   "run-44680373422",
+   "run-44695285715"
+  ]
+ },
+ "V27_FAULTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Faults: a machine down, a spike, a runaway pod, a blind probe"
+  ],
+  "runs": [
+   "run-44666366302",
+   "run-44680380054",
+   "run-44695292827"
+  ]
+ },
+ "V27_BATCH": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Batch queue: 240 CPU jobs and cruise"
+  ],
+  "runs": [
+   "run-44666372071",
+   "run-44680386621",
+   "run-44695299456"
+  ]
+ },
+ "V27_TRACE_GOOGLE2011": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "A public day of demand: the Google cluster trace of 2011 replayed one step at a time (2 3 3 3 3 4 4 3 2 2 2 2 2 3 2 3 4 4 3 4 5 6 5 4)"
+  ],
+  "runs": [
+   "run-44666378039",
+   "run-44680393256",
+   "run-44695306073"
+  ]
+ },
+ "V27_KUEUE": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kueue under the batch stream: Omni-Compass on top of Kueue's admission (register row 63)"
+  ],
+  "runs": [
+   "run-44673401745",
+   "run-44685881054",
+   "run-44697253488"
+  ]
+ },
+ "V27_VOLCANO": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Volcano under the batch stream: Omni-Compass on top of Volcano's queues (register row 63)"
+  ],
+  "runs": [
+   "run-44673408351",
+   "run-44687723958",
+   "run-44697261681"
+  ]
+ }
+}

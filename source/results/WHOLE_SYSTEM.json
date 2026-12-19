@@ -1,0 +1,5588 @@
+{
+ "layers": {
+  "1. the card (the chip), class P": [
+   {
+    "test": "NVIDIA A100 (SXM4, 40 GB) on Lambda, the card's own meter, Omni-Compass on the power limit and the clock ceiling at the factory tune (the dial at the max), native's power cap at 70% of the card's top, 5 paired repetitions in each of three runs",
+    "source": "results/gpu/V21_A100_CAP_ABC.md",
+    "runs": [
+     "40485609401",
+     "40485613546",
+     "40485617318"
+    ],
+    "engine": "omni-v21",
+    "pairs": [
+     5,
+     5,
+     5
+    ],
+    "gauges": {
+     "work": {
+      "row": "requests served",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       0.0,
+       0.0
+      ],
+      "runs": [
+       [
+        2611.0,
+        2611.0
+       ],
+       [
+        2835.0,
+        2835.0
+       ],
+       [
+        2749.0,
+        2749.0
+       ]
+      ]
+     },
+     "speed": {
+      "row": "response time, 95th percentile (ms)",
+      "reading": "the runs disagree",
+      "judged": false,
+      "est": [
+       -0.00025644379807486967,
+       0.005824139275935469
+      ],
+      "runs": [
+       [
+        363.41082,
+        375.06850000000003
+       ],
+       [
+        311.5405,
+        307.7966
+       ],
+       [
+        315.90836,
+        317.11824
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, GPU (J)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.12%)",
+      "judged": false,
+      "est": [
+       -0.0010941918318823018,
+       0.0025812892061268396
+      ],
+      "runs": [
+       [
+        62658.9628308933,
+        62745.317481225764
+       ],
+       [
+        63372.59692697341,
+        63235.81296160697
+       ],
+       [
+        61994.46656582838,
+        62264.194573196684
+       ]
+      ]
+     }
+    },
+    "primary": {
+     "row": "work per energy (served requests per kJ)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.11%)",
+     "est": [
+      -0.0010696420370665616,
+      0.002577404126541408
+     ],
+     "runs": [
+      [
+       41.67226197983872,
+       41.614605662672716
+      ],
+      [
+       44.739336021075616,
+       44.835336873917576
+      ],
+      [
+       44.34479434327538,
+       44.167691426044506
+      ]
+     ]
+    }
+   }
+  ],
+  "3. the cluster (Kubernetes, its add-ons, its governors), class L": [
+   {
+    "test": "Steady same work: the load in steps at a fixed rate, ten pairs, three runs",
+    "source": "results/live/V27_STEADY.json",
+    "runs": [
+     "44664547563",
+     "44678596546",
+     "44693353493"
+    ],
+    "engine": "omni-v27",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       1.0703887235647795,
+       0.1378247295590424
+      ],
+      "runs": [
+       [
+        275.0239999999998,
+        92.39799999999997
+       ],
+       [
+        368.7114999999998,
+        127.71999999999991
+       ],
+       [
+        354.19749999999976,
+        121.14399999999995
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       0.0,
+       1.5974782141252644e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.14%)",
+      "judged": false,
+      "est": [
+       0.001489336551914098,
+       0.000437901818043574
+      ],
+      "runs": [
+       [
+        157.6592083333333,
+        157.60566666666665
+       ],
+       [
+        159.19425,
+        158.93708333333333
+       ],
+       [
+        159.08420833333332,
+        158.718375
+       ]
+      ]
+     },
+     "work": {
+      "row": "the same fixed-rate work sent to both arms",
+      "reading": "the same by design",
+      "judged": false,
+      "est": [
+       0.0,
+       0.0
+      ],
+      "exact": true
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Demand that wanders: up and down one step at a time, ten pairs, three runs",
+    "source": "results/live/V27_WANDERING.json",
+    "runs": [
+     "44664565856",
+     "44680359486",
+     "44695273057"
+    ],
+    "engine": "omni-v27",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.7083180380126265,
+       0.08219802584404305
+      ],
+      "runs": [
+       [
+        718.2694999999997,
+        349.4054999999998
+       ],
+       [
+        713.2289999999997,
+        359.4794999999998
+       ],
+       [
+        793.0204999999999,
+        390.74049999999954
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, under the floor (the three runs' mean 0.03%)",
+      "judged": false,
+      "est": [
+       -1.1102230246251063e-16,
+       6.401019576518596e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        6.000000000000001
+       ],
+       [
+        6.0,
+        5.995127353266889
+       ],
+       [
+        6.0,
+        6.000000000000001
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.12%)",
+      "judged": false,
+      "est": [
+       0.0013770871845226603,
+       0.000635497299913994
+      ],
+      "runs": [
+       [
+        513.438375,
+        512.3161666666666
+       ],
+       [
+        512.1092500000001,
+        511.1928750000001
+       ],
+       [
+        517.9027916666666,
+        518.1069583333333
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "All four in one run: load up and down one step at a time, ten pairs, three runs",
+    "source": "results/live/V27_ALL_FOUR.json",
+    "runs": [
+     "44664572156",
+     "44680366764",
+     "44695279547"
+    ],
+    "engine": "omni-v27",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.6608759818757675,
+       0.065399389707087
+      ],
+      "runs": [
+       [
+        725.3129999999993,
+        318.9159999999996
+       ],
+       [
+        760.0104999999999,
+        342.1324999999997
+       ],
+       [
+        891.0979999999996,
+        514.9459999999997
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       -7.838252183602123e-17,
+       3.7456245948134486e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.000000000000001
+       ],
+       [
+        6.0,
+        6.000000000000001
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.00%)",
+      "judged": false,
+      "est": [
+       -0.00018785420907623925,
+       0.0005662775681208937
+      ],
+      "runs": [
+       [
+        512.8175416666667,
+        512.1774166666667
+       ],
+       [
+        515.8562083333334,
+        516.0987500000001
+       ],
+       [
+        522.0050833333333,
+        522.4095
+       ]
+      ]
+     },
+     "work": {
+      "row": "work inside the response line (requests a second; the capacity test's own gauge)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.3277483547980115,
+       0.018564961730028424
+      ],
+      "runs": [
+       [
+        22.8,
+        31.2
+       ],
+       [
+        21.0,
+        28.8
+       ],
+       [
+        16.8,
+        24.0
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Fairness: a noisy neighbour, ten pairs, three runs",
+    "source": "results/live/V27_FAIRNESS.json",
+    "runs": [
+     "44664578678",
+     "44680373422",
+     "44695285715"
+    ],
+    "engine": "omni-v27",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       -0.07719330883172502,
+       0.0358602903757494
+      ],
+      "runs": [
+       [
+        2183.7504999999974,
+        2229.8519999999985
+       ],
+       [
+        1736.7079999999987,
+        1868.1114999999982
+       ],
+       [
+        1638.8604999999977,
+        1904.1209999999992
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       0.0,
+       2.2340278926113433e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.01%)",
+      "judged": false,
+      "est": [
+       -0.0006849164232791288,
+       0.0012292756214493904
+      ],
+      "runs": [
+       [
+        171.50091666666668,
+        171.6862916666667
+       ],
+       [
+        171.71266666666665,
+        171.12124999999997
+       ],
+       [
+        170.02583333333334,
+        170.49245833333333
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Faults: machine down, spike, runaway pod, blind probe, ten pairs, three runs",
+    "source": "results/live/V27_FAULTS.json",
+    "runs": [
+     "44666366302",
+     "44680380054",
+     "44695292827"
+    ],
+    "engine": "omni-v27",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.720803759429276,
+       0.0729664469247331
+      ],
+      "runs": [
+       [
+        342.4329999999999,
+        166.57899999999998
+       ],
+       [
+        344.23949999999985,
+        165.24299999999985
+       ],
+       [
+        452.2339999999996,
+        221.60200000000006
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, under the floor (the three runs' mean 0.01%)",
+      "judged": false,
+      "est": [
+       -6.4615335807793086e-06,
+       0.0002002379106513627
+      ],
+      "runs": [
+       [
+        5.915106333225229,
+        5.915309021985792
+       ],
+       [
+        5.913786729262261,
+        5.915528998352028
+       ],
+       [
+        5.918471874508169,
+        5.915104113113879
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.04%)",
+      "judged": false,
+      "est": [
+       -0.0017228888135868519,
+       0.0006882281793853925
+      ],
+      "runs": [
+       [
+        162.9523333333333,
+        163.30668055555554
+       ],
+       [
+        163.1801388888889,
+        163.08409722222223
+       ],
+       [
+        164.9279027777778,
+        164.87400000000002
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "A queue of jobs: cruise, then the emergency brake, ten pairs, three runs",
+    "source": "results/live/V27_BATCH.json",
+    "runs": [
+     "44666372071",
+     "44680386621",
+     "44695299456"
+    ],
+    "engine": "omni-v27",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.07232392081907461,
+       0.00782855930947091
+      ],
+      "runs": [
+       [
+        527.8695543786714,
+        492.31868417511595
+       ],
+       [
+        576.435259626354,
+        542.1561517543144
+       ],
+       [
+        576.8832570912069,
+        531.4834795903755
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.19169251943560833,
+       0.030236785178025225
+      ],
+      "runs": [
+       [
+        6.000000000000002,
+        4.805277452730382
+       ],
+       [
+        6.000000000000002,
+        5.021642961074909
+       ],
+       [
+        6.000000000000002,
+        5.013441770199781
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.12850771330371727,
+       0.019132282761668118
+      ],
+      "runs": [
+       [
+        273.94862500000005,
+        236.69287500000004
+       ],
+       [
+        275.5257083333333,
+        244.1078333333333
+       ],
+       [
+        275.5657083333334,
+        243.95208333333338
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "A public day of demand: the Google cluster trace of 2011 replayed one step at a time, ten pairs, three runs",
+    "source": "results/live/V27_TRACE_GOOGLE2011.json",
+    "runs": [
+     "44666378039",
+     "44680393256",
+     "44695306073"
+    ],
+    "engine": "omni-v27",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.9237404487807626,
+       0.09934453515866966
+      ],
+      "runs": [
+       [
+        662.1274999999997,
+        246.10699999999974
+       ],
+       [
+        619.8579999999998,
+        251.86549999999983
+       ],
+       [
+        708.3114999999998,
+        292.10499999999956
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       6.474066999409545e-17,
+       2.9669281989890506e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        5.999999999999999
+       ],
+       [
+        6.0,
+        6.0
+       ],
+       [
+        5.999999999999999,
+        5.999999999999999
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.22%)",
+      "judged": false,
+      "est": [
+       0.0021670822482427444,
+       0.0004943093667583495
+      ],
+      "runs": [
+       [
+        480.13100000000014,
+        479.05633333333344
+       ],
+       [
+        477.4370416666667,
+        477.3376666666667
+       ],
+       [
+        482.0174166666667,
+        479.95545833333335
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs",
+    "source": "results/live/V26_KEDA_CPU_REQUESTS.json",
+    "runs": [
+     "42407555127",
+     "42417962056",
+     "42427818792"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.44335091553980566,
+       0.019832845711740283
+      ],
+      "runs": [
+       [
+        313.08249999999987,
+        208.57849999999985
+       ],
+       [
+        260.6649999999999,
+        155.599
+       ],
+       [
+        266.3944999999998,
+        165.3904999999999
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       -2.86773474995428e-17,
+       2.7009782120360673e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.000000000000001
+       ],
+       [
+        6.0,
+        6.0
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.015286799050194812,
+       0.000936619433879363
+      ],
+      "runs": [
+       [
+        158.53645833333334,
+        161.04716666666667
+       ],
+       [
+        158.03625,
+        160.55604166666666
+       ],
+       [
+        157.93091666666666,
+        160.1867083333333
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs",
+    "source": "results/live/V26_KEDA_REQUESTS.json",
+    "runs": [
+     "42407555127",
+     "42417962056",
+     "42427818792"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.5736073995242672,
+       0.030982067400196607
+      ],
+      "runs": [
+       [
+        427.80949999999996,
+        241.8429999999999
+       ],
+       [
+        400.74649999999986,
+        234.6024999999999
+       ],
+       [
+        427.9489999999998,
+        216.47599999999983
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       0.0,
+       3.180622715479324e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.01723362704775563,
+       0.001336106195009552
+      ],
+      "runs": [
+       [
+        157.21408333333335,
+        159.9117916666667
+       ],
+       [
+        157.2444166666667,
+        160.08375
+       ],
+       [
+        157.42891666666668,
+        160.22237500000003
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Goldilocks and the VPA's recommender, Omni-Compass on top",
+    "source": "results/live/V26_GOLDILOCKS.json",
+    "runs": [
+     "42404915439",
+     "42413975817",
+     "42425420205"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.5419331475210757,
+       0.028907506707169232
+      ],
+      "runs": [
+       [
+        307.2079999999999,
+        187.76249999999993
+       ],
+       [
+        306.0709999999999,
+        171.89999999999992
+       ],
+       [
+        286.0389999999999,
+        158.7479999999999
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       0.0,
+       2.523102034048946e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.013885536121558812,
+       0.0017105757685918683
+      ],
+      "runs": [
+       [
+        158.60029166666666,
+        160.29891666666666
+       ],
+       [
+        157.85137500000002,
+        160.49995833333335
+       ],
+       [
+        157.65175,
+        160.29666666666665
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "CruiseKube applying its own recommendations, Omni-Compass on top",
+    "source": "results/live/V26_CRUISEKUBE.json",
+    "runs": [
+     "42403615734",
+     "42413970707",
+     "42425416413"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       -0.016950322288454774,
+       0.004404957739332133
+      ],
+      "runs": [
+       [
+        117.75249999999998,
+        119.78899999999999
+       ],
+       [
+        114.0945,
+        117.64949999999999
+       ],
+       [
+        105.422,
+        106.137
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.0035673151092375176,
+       0.002003466433800751
+      ],
+      "runs": [
+       [
+        6.0,
+        5.971728318271072
+       ],
+       [
+        5.989496717724289,
+        5.6733746781271535
+       ],
+       [
+        6.0,
+        5.984454244762955
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy, parked workers still on at idle power (Wh)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.11%)",
+      "judged": false,
+      "est": [
+       -0.0013591602092825012,
+       0.0015708473368088733
+      ],
+      "runs": [
+       [
+        161.48145833333336,
+        161.98195833333335
+       ],
+       [
+        160.92766666666665,
+        161.06541666666666
+       ],
+       [
+        161.38291666666666,
+        161.255625
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of the Kubernetes scheduler as shipped",
+    "source": "results/live/V26_VANILLA.json",
+    "runs": [
+     "42439656396",
+     "42439664303",
+     "42440709856"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.10972534318507257,
+       0.017545954273998045
+      ],
+      "runs": [
+       [
+        1222.7149999999997,
+        1406.4999999999995
+       ],
+       [
+        1625.4954999999995,
+        1801.1389999999992
+       ],
+       [
+        1159.6829999999995,
+        1284.5819999999997
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.252378364290836,
+       0.04986998821870446
+      ],
+      "runs": [
+       [
+        6.000000000000003,
+        4.281939955461383
+       ],
+       [
+        6.000000000000002,
+        4.874678086896587
+       ],
+       [
+        6.000000000000002,
+        4.615066064056852
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.16798577790440827,
+       0.03197492157806092
+      ],
+      "runs": [
+       [
+        271.9930416666667,
+        218.2120833333334
+       ],
+       [
+        273.8857500000001,
+        238.8858333333334
+       ],
+       [
+        272.3095,
+        228.5812916666667
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of Kueue (the four ways, compass against native)",
+    "source": "results/live/V26_KUEUE_4W_TOP.json",
+    "runs": [
+     "42442976725",
+     "42445165273",
+     "42445184360"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       -0.07387555055345196,
+       0.019256487691819642
+      ],
+      "runs": [
+       [
+        1548.5359999999996,
+        1674.0854999999995
+       ],
+       [
+        1227.6024999999995,
+        1398.9889999999994
+       ],
+       [
+        1273.7324999999992,
+        1343.9649999999992
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.24117677050499312,
+       0.04280053164499747
+      ],
+      "runs": [
+       [
+        6.0,
+        5.079956775268957
+       ],
+       [
+        6.0,
+        4.508021551860259
+       ],
+       [
+        6.000000000000002,
+        4.297359086969713
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.1618879674182686,
+       0.027599127966171155
+      ],
+      "runs": [
+       [
+        273.1269166666667,
+        244.8220416666667
+       ],
+       [
+        272.0751666666667,
+        224.592125
+       ],
+       [
+        271.7413333333334,
+        217.97795833333336
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of Volcano (the four ways, compass against native)",
+    "source": "results/live/V25_VOLCANO_4W_TOP.json",
+    "runs": [
+     "41809087487",
+     "41812541481",
+     "41814366715"
+    ],
+    "engine": "omni-v25",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       -0.1421532946430379,
+       0.03812344166345072
+      ],
+      "runs": [
+       [
+        1570.0989999999993,
+        2084.587999999999
+       ],
+       [
+        1215.666999999999,
+        1321.9174999999996
+       ],
+       [
+        1478.4494999999997,
+        1768.1459999999997
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.18378306424555804,
+       0.04043856612847906
+      ],
+      "runs": [
+       [
+        6.000000000000001,
+        5.200977479398511
+       ],
+       [
+        6.000000000000001,
+        4.634334916647353
+       ],
+       [
+        6.0,
+        5.007138643151226
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.12166902119016897,
+       0.026400047637037925
+      ],
+      "runs": [
+       [
+        273.7716666666667,
+        249.44716666666673
+       ],
+       [
+        272.9839166666667,
+        229.95366666666666
+       ],
+       [
+        274.3065833333334,
+        243.23770833333336
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of the KAI scheduler (the four ways, compass against native)",
+    "source": "results/live/V26_KAI_4W_TOP.json",
+    "runs": [
+     "42442968048",
+     "42444104246",
+     "42445176352"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       -0.10798150366928107,
+       0.02946227750630919
+      ],
+      "runs": [
+       [
+        967.0839999999998,
+        1099.7959999999998
+       ],
+       [
+        1857.583999999999,
+        1973.2269999999983
+       ],
+       [
+        1050.4499999999994,
+        1220.0614999999993
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.25240720264432887,
+       0.036745658003619674
+      ],
+      "runs": [
+       [
+        6.0,
+        4.419156523035739
+       ],
+       [
+        6.0,
+        5.0202175413418155
+       ],
+       [
+        6.000000000000002,
+        4.523440005386292
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.16792748557978934,
+       0.023434143629092557
+      ],
+      "runs": [
+       [
+        271.6941666666668,
+        222.3847500000001
+       ],
+       [
+        273.7175833333334,
+        243.309
+       ],
+       [
+        271.63612500000005,
+        225.2671666666667
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of Koordinator (the four ways, compass against native)",
+    "source": "results/live/V12_KOORDINATOR_4W_TOP.json",
+    "runs": [
+     "39368366066",
+     "39368373713",
+     "39368380786"
+    ],
+    "engine": "omni-v12",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       0.0719853983776872,
+       0.011405626426390168
+      ],
+      "runs": [
+       [
+        194.73049999999995,
+        177.42199999999994
+       ],
+       [
+        234.31299999999996,
+        221.12699999999995
+       ],
+       [
+        236.89449999999997,
+        221.19999999999996
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.0055028126214707145,
+       0.003245389889269912
+      ],
+      "runs": [
+       [
+        6.0,
+        5.848027738900619
+       ],
+       [
+        5.999999999999999,
+        5.975009777943155
+       ],
+       [
+        6.0,
+        5.915907590759076
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.004577565878678661,
+       0.0019843118345049004
+      ],
+      "runs": [
+       [
+        270.53683333333333,
+        265.76616666666666
+       ],
+       [
+        272.0844583333334,
+        271.0301666666667
+       ],
+       [
+        271.7248333333333,
+        268.8205
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of the scheduler's bin-packing profile (the four ways, compass against native)",
+    "source": "results/live/V26_BINPACK_4W_TOP.json",
+    "runs": [
+     "42444100547",
+     "42445172518",
+     "42446289715"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       -0.012259922030855736,
+       0.01028347937684155
+      ],
+      "runs": [
+       [
+        1077.154,
+        1122.3584999999996
+       ],
+       [
+        958.9129999999993,
+        1164.4589999999996
+       ],
+       [
+        797.5184999999999,
+        802.1854999999998
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.3565404095483188,
+       0.05006614089414373
+      ],
+      "runs": [
+       [
+        6.000000000000002,
+        4.065983636298607
+       ],
+       [
+        6.000000000000002,
+        4.548016435635065
+       ],
+       [
+        6.0000000000000036,
+        3.7489790790623774
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.23629823385148094,
+       0.030930896588494294
+      ],
+      "runs": [
+       [
+        271.02666666666676,
+        210.61258333333342
+       ],
+       [
+        272.9337083333334,
+        226.40620833333338
+       ],
+       [
+        270.5096666666667,
+        200.17000000000004
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of Crane (the four ways, compass against native)",
+    "source": "results/live/V26_CRANE_4W_TOP.json",
+    "runs": [
+     "42447367322",
+     "42450499095",
+     "42452540225"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.019753177875589695,
+       0.013352876478228061
+      ],
+      "runs": [
+       [
+        283.1494999999999,
+        273.4504999999999
+       ],
+       [
+        282.8029999999999,
+        279.8909999999999
+       ],
+       [
+        299.35299999999995,
+        295.45849999999996
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       0.0,
+       1.9720305273780744e-17
+      ],
+      "runs": [
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ],
+       [
+        6.0,
+        6.0
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "STEADY, under the floor (the three runs' mean 0.10%)",
+      "judged": false,
+      "est": [
+       -0.0010535103914829599,
+       0.0013417946633391654
+      ],
+      "runs": [
+       [
+        159.56158333333332,
+        159.76804166666665
+       ],
+       [
+        159.74145833333336,
+        159.8221666666667
+       ],
+       [
+        159.98870833333336,
+        160.2020416666667
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of KubeRay (the four ways, compass against native)",
+    "source": "results/live/V26_KUBERAY_4W_TOP.json",
+    "runs": [
+     "42447364135",
+     "42450495106",
+     "42452536842"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "the runs disagree",
+      "judged": false,
+      "est": [
+       -0.011436901534123701,
+       0.023129666350422108
+      ],
+      "runs": [
+       [
+        1230.3339999999994,
+        1261.1979999999994
+       ],
+       [
+        1217.2939999999999,
+        1246.2189999999996
+       ],
+       [
+        1327.3969999999997,
+        1308.6504999999997
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.007855640266021292,
+       0.004206538477314728
+      ],
+      "runs": [
+       [
+        6.0,
+        5.9684732319894245
+       ],
+       [
+        6.0,
+        5.94953395472703
+       ],
+       [
+        6.0,
+        5.879247039727345
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.005091281556945365,
+       0.0025949143336178
+      ],
+      "runs": [
+       [
+        287.5944583333333,
+        286.5849166666667
+       ],
+       [
+        284.85025,
+        283.03420833333337
+       ],
+       [
+        284.5266250000001,
+        280.63437500000003
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of the Gödel scheduler (the four ways, compass against native)",
+    "source": "results/live/V26_GODEL_4W_TOP.json",
+    "runs": [
+     "42447370557",
+     "42451531911",
+     "42452543740"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       -0.05665231430997068,
+       0.015302986874940746
+      ],
+      "runs": [
+       [
+        2129.8689999999997,
+        2224.1949999999993
+       ],
+       [
+        1526.3374999999999,
+        1671.1774999999998
+       ],
+       [
+        1021.0849999999994,
+        1100.2774999999997
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.21974820472789797,
+       0.03436315515984606
+      ],
+      "runs": [
+       [
+        6.0,
+        5.094789392849906
+       ],
+       [
+        6.0,
+        5.008395270287769
+       ],
+       [
+        6.000000000000002,
+        4.395962330862116
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.14854140214072742,
+       0.02234766372560826
+      ],
+      "runs": [
+       [
+        274.2626250000001,
+        245.89170833333338
+       ],
+       [
+        273.8025833333334,
+        242.1871666666667
+       ],
+       [
+        271.6227083333333,
+        220.76374999999996
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of Karmada (the four ways, compass against native)",
+    "source": "results/live/V25_KARMADA_4W_TOP.json",
+    "runs": [
+     "41816173049",
+     "41823821537",
+     "41828260509"
+    ],
+    "engine": "omni-v25",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       -0.14308883779516066,
+       0.029194818647954323
+      ],
+      "runs": [
+       [
+        3110.1674999999987,
+        3442.567999999999
+       ],
+       [
+        3624.1164999999987,
+        4316.569499999999
+       ],
+       [
+        5011.8894999999975,
+        5472.415499999999
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       0.08307720810468597,
+       0.02806793890568517
+      ],
+      "runs": [
+       [
+        12.000000000000004,
+        10.213165657825597
+       ],
+       [
+        11.999999999999998,
+        10.961802513185988
+       ],
+       [
+        12.000000000000004,
+        11.513323089673845
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       0.05943481577387751,
+       0.01943364255544857
+      ],
+      "runs": [
+       [
+        525.7629166666667,
+        468.7420416666667
+       ],
+       [
+        526.5604166666667,
+        495.59075000000007
+       ],
+       [
+        528.5909166666668,
+        512.1751666666668
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of Open Cluster Management (the four ways, compass against native)",
+    "source": "results/live/V26_OCM_4W_TOP.json",
+    "runs": [
+     "42447377308",
+     "42452533513",
+     "42453594917"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       -0.21307447246348882,
+       0.030162735817936562
+      ],
+      "runs": [
+       [
+        3170.955499999999,
+        4179.397999999999
+       ],
+       [
+        2521.4069999999997,
+        3120.74
+       ],
+       [
+        3331.8679999999986,
+        3764.069999999999
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       0.10318124285177846,
+       0.02514019942361512
+      ],
+      "runs": [
+       [
+        12.000000000000004,
+        11.028389478038138
+       ],
+       [
+        12.000000000000004,
+        10.455620458915176
+       ],
+       [
+        12.000000000000004,
+        10.843026357549618
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       0.07081113816388238,
+       0.017036076619369327
+      ],
+      "runs": [
+       [
+        526.4102916666667,
+        496.4957916666667
+       ],
+       [
+        525.5747916666667,
+        478.3036666666667
+       ],
+       [
+        525.821875,
+        490.2201666666666
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Omni-Compass on top of Armada (the four ways, compass against native)",
+    "source": "results/live/V25_ARMADA_4W_TOP.json",
+    "runs": [
+     "41828277526",
+     "41830587387",
+     "41830595635"
+    ],
+    "engine": "omni-v25",
+    "pairs": [
+     10,
+     10,
+     10
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.5568435718776282,
+       0.03688889529694181
+      ],
+      "runs": [
+       [
+        174.95749999999995,
+        98.80199999999995
+       ],
+       [
+        171.83549999999997,
+        99.14949999999993
+       ],
+       [
+        171.79199999999997,
+        98.83499999999997
+       ]
+      ]
+     },
+     "machines": {
+      "row": "worker nodes in service, mean",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.658304031274139,
+       0.00406869536353508
+      ],
+      "runs": [
+       [
+        12.000000000000004,
+        6.336028183925547
+       ],
+       [
+        12.000000000000004,
+        6.20285929380633
+       ],
+       [
+        12.0,
+        6.35875759586658
+       ]
+      ]
+     },
+     "energy": {
+      "row": "energy (Wh)",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.44387021618611766,
+       0.002896689029625785
+      ],
+      "runs": [
+       [
+        504.49433333333326,
+        327.07062499999995
+       ],
+       [
+        504.89316666666673,
+        323.55550000000017
+       ],
+       [
+        504.7390416666666,
+        327.91499999999996
+       ]
+      ]
+     }
+    },
+    "primary": null
+   }
+  ],
+  "4. the services on the cluster, class L": [
+   {
+    "test": "pgbench `select`: the pooler's pool size, three paired repetitions, three runs",
+    "source": "results/live/V26_PGBENCH.json",
+    "runs": [
+     "42408804202",
+     "42419223817",
+     "42429043967"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_tps",
+      "reading": "STEADY, under the floor (the three runs' mean 0.22%)",
+      "judged": false,
+      "est": [
+       0.0004314047129736679,
+       0.00018405717451190685
+      ],
+      "runs": [
+       [
+        6828.177777777778,
+        6829.704444444445
+       ],
+       [
+        15731.77925925926,
+        15614.917777777779
+       ],
+       [
+        7042.2,
+        7045.626666666667
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       -0.008075894821647792,
+       0.01133842231471584
+      ],
+      "runs": [
+       [
+        0.8436666666666666,
+        0.8416666666666667
+       ],
+       [
+        1.306,
+        1.4556666666666667
+       ],
+       [
+        0.8636666666666666,
+        0.8786666666666667
+       ]
+      ]
+     },
+     "machines": {
+      "row": "servers_alive_mean",
+      "reading": "STEADY, under the floor (the three runs' mean 0.43%)",
+      "judged": false,
+      "est": [
+       0.0,
+       0.0
+      ],
+      "runs": [
+       [
+        20.0,
+        20.0
+       ],
+       [
+        20.0,
+        20.256469793826582
+       ],
+       [
+        20.0,
+        20.0
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "STEADY, under the floor (the three runs' mean 0.32%)",
+      "judged": false,
+      "est": [
+       -0.0016587870768333872,
+       0.000872492715070192
+      ],
+      "runs": [
+       [
+        635.8733333333333,
+        636.3233333333334
+       ],
+       [
+        792.2633333333333,
+        794.0466666666666
+       ],
+       [
+        642.5366666666667,
+        646.75
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "pgbench `simple_update`: the pooler's pool size, three paired repetitions, three runs",
+    "source": "results/live/V26_PGBENCH.json",
+    "runs": [
+     "42408804202",
+     "42419223817",
+     "42429043967"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_tps",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.006311573445556481,
+       0.0021002849810380845
+      ],
+      "runs": [
+       [
+        994.2170370370371,
+        1027.6777777777777
+       ],
+       [
+        1684.9762962962961,
+        1687.4414814814816
+       ],
+       [
+        2908.5955555555556,
+        2935.180740740741
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "the runs disagree",
+      "judged": false,
+      "est": [
+       -0.03103598177790389,
+       0.05043060051725311
+      ],
+      "runs": [
+       [
+        424.0116666666666,
+        410.0886666666667
+       ],
+       [
+        5.276666666666666,
+        5.481999999999999
+       ],
+       [
+        21.543000000000003,
+        4.162
+       ]
+      ]
+     },
+     "machines": {
+      "row": "servers_alive_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.2584871538326548,
+       0.010564806862024611
+      ],
+      "runs": [
+       [
+        20.0,
+        26.297899129433773
+       ],
+       [
+        20.0,
+        23.649888154151053
+       ],
+       [
+        20.0,
+        26.842701240769447
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "power given by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       -0.006579353078365021,
+       0.0011688229743448812
+      ],
+      "runs": [
+       [
+        357.84999999999997,
+        360.82
+       ],
+       [
+        703.4433333333333,
+        706.3933333333333
+       ],
+       [
+        634.62,
+        652.46
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "pgbench `tpcb_hot`: the pooler's pool size, three paired repetitions, three runs",
+    "source": "results/live/V26_PGBENCH.json",
+    "runs": [
+     "42408804202",
+     "42419223817",
+     "42429043967"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_tps",
+      "reading": "STEADY, under the floor (the three runs' mean 0.04%)",
+      "judged": false,
+      "est": [
+       -0.0012024284685466925,
+       0.0005255253982220642
+      ],
+      "runs": [
+       [
+        881.9118518518518,
+        881.3948148148148
+       ],
+       [
+        1613.5962962962965,
+        1615.3185185185184
+       ],
+       [
+        839.9992592592592,
+        838.5348148148147
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       0.07767704944601246,
+       0.010069792635813755
+      ],
+      "runs": [
+       [
+        5.039333333333333,
+        4.7139999999999995
+       ],
+       [
+        1.5596666666666668,
+        1.4353333333333333
+       ],
+       [
+        4.569,
+        4.46
+       ]
+      ]
+     },
+     "machines": {
+      "row": "servers_alive_mean",
+      "reading": "STEADY, under the floor (the three runs' mean 0.24%)",
+      "judged": false,
+      "est": [
+       0.0,
+       0.0
+      ],
+      "runs": [
+       [
+        20.0,
+        20.0
+       ],
+       [
+        20.0,
+        20.146341463414632
+       ],
+       [
+        20.0,
+        20.0
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.009596291157755801,
+       0.0020456837289686046
+      ],
+      "runs": [
+       [
+        522.29,
+        517.32
+       ],
+       [
+        370.84999999999997,
+        365.9866666666667
+       ],
+       [
+        496.48,
+        497.2266666666667
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Kafka `burst`: the consumer group's size, three paired repetitions, three runs",
+    "source": "results/live/V26_KAFKA.json",
+    "runs": [
+     "42407564542",
+     "42419219065",
+     "42429039058"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_mps",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.20991548237089933,
+       0.00021337539492875633
+      ],
+      "runs": [
+       [
+        340.6786463961702,
+        417.4155715715503
+       ],
+       [
+        341.5171960419071,
+        420.80160617238374
+       ],
+       [
+        341.6256004994275,
+        421.4460286228305
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       5.41923669026788,
+       2.424442836208528
+      ],
+      "runs": [
+       [
+        2515.6406666666667,
+        11.709000000000001
+       ],
+       [
+        2605.5403333333334,
+        11.066666666666668
+       ],
+       [
+        2581.975,
+        11.016333333333334
+       ]
+      ]
+     },
+     "machines": {
+      "row": "consumers_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -1.0329779327149184,
+       0.031247760835916325
+      ],
+      "runs": [
+       [
+        2.0,
+        5.171756420375204
+       ],
+       [
+        2.0,
+        6.302007646269941
+       ],
+       [
+        2.0,
+        4.922985853925081
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.06336082232420767,
+       0.006985237519160496
+      ],
+      "runs": [
+       [
+        222.31000000000003,
+        236.85666666666665
+       ],
+       [
+        215.78,
+        231.52666666666667
+       ],
+       [
+        214.5,
+        226.84
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Kafka `heavy`: the consumer group's size, three paired repetitions, three runs",
+    "source": "results/live/V26_KAFKA.json",
+    "runs": [
+     "42407564542",
+     "42419219065",
+     "42429039058"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_mps",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.1600096597484041,
+       0.0001369016696348128
+      ],
+      "runs": [
+       [
+        147.27875356793925,
+        172.96010941313492
+       ],
+       [
+        146.6122977008175,
+        171.23525555283462
+       ],
+       [
+        147.35609209456933,
+        171.54718122566018
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       5.2330431700561535,
+       0.9091012622544954
+      ],
+      "runs": [
+       [
+        2499.6763333333333,
+        12.547666666666666
+       ],
+       [
+        2180.9966666666664,
+        12.702333333333334
+       ],
+       [
+        2114.787333333333,
+        11.718666666666666
+       ]
+      ]
+     },
+     "machines": {
+      "row": "consumers_mean",
+      "reading": "power given by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       -0.8551725523762498,
+       0.0115569117139767
+      ],
+      "runs": [
+       [
+        2.0,
+        4.75
+       ],
+       [
+        2.0,
+        3.4542772861356936
+       ],
+       [
+        2.0,
+        4.099557522123894
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "power given by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       -0.022746435553545392,
+       0.002814460061977376
+      ],
+      "runs": [
+       [
+        509.27666666666664,
+        523.04
+       ],
+       [
+        514.8866666666667,
+        525.14
+       ],
+       [
+        453.81666666666666,
+        462.32666666666665
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Kafka `light`: the consumer group's size, three paired repetitions, three runs",
+    "source": "results/live/V26_KAFKA.json",
+    "runs": [
+     "42407564542",
+     "42419219065",
+     "42429039058"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_mps",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.15978847506126193,
+       0.00020361561972496637
+      ],
+      "runs": [
+       [
+        724.7000847162427,
+        845.1093757870781
+       ],
+       [
+        728.9728343204342,
+        855.6595571875191
+       ],
+       [
+        733.121516113742,
+        855.5504813823824
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       5.496781059127777,
+       0.8837748206552769
+      ],
+      "runs": [
+       [
+        2185.485,
+        9.254
+       ],
+       [
+        2486.1813333333334,
+        8.962000000000002
+       ],
+       [
+        2221.59,
+        8.164666666666667
+       ]
+      ]
+     },
+     "machines": {
+      "row": "consumers_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.9644255778161643,
+       0.008690050527183878
+      ],
+      "runs": [
+       [
+        2.0,
+        5.718403547671841
+       ],
+       [
+        2.0,
+        5.201773835920178
+       ],
+       [
+        2.0,
+        5.718403547671841
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.09090042386250596,
+       0.0018698861745959643
+      ],
+      "runs": [
+       [
+        594.0566666666667,
+        680.53
+       ],
+       [
+        621.0933333333334,
+        674.14
+       ],
+       [
+        511.81,
+        556.0266666666666
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Redis `burst`: the cache's memory ceiling, three paired repetitions, three runs",
+    "source": "results/live/V26_REDIS.json",
+    "runs": [
+     "42407559889",
+     "42417966267",
+     "42429034428"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_rps",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.20883061995964763,
+       0.00039952557385167817
+      ],
+      "runs": [
+       [
+        1075.6789445845673,
+        1325.6590147660315
+       ],
+       [
+        1075.8089917316709,
+        1325.518680036539
+       ],
+       [
+        1076.2136169906319,
+        1326.177452259065
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.012193408130108536,
+       9.512300656456651e-05
+      ],
+      "runs": [
+       [
+        5.579712999993565,
+        5.509544666665533
+       ],
+       [
+        5.760847333325121,
+        5.715434000004886
+       ],
+       [
+        5.750082000010555,
+        5.715113666648601
+       ]
+      ]
+     },
+     "machines": {
+      "row": "maxmemory_mb_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -1.3174011399942955,
+       0.00434424623041792
+      ],
+      "runs": [
+       [
+        64.0,
+        238.158379373849
+       ],
+       [
+        64.0,
+        239.50816451810928
+       ],
+       [
+        64.0,
+        244.5966850828729
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Redis `large`: the cache's memory ceiling, three paired repetitions, three runs",
+    "source": "results/live/V26_REDIS.json",
+    "runs": [
+     "42407559889",
+     "42417966267",
+     "42429034428"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_rps",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.14502145221948282,
+       0.00025073879273130375
+      ],
+      "runs": [
+       [
+        1266.4347269242296,
+        1463.7513147918519
+       ],
+       [
+        1265.4082555493496,
+        1463.4601590073319
+       ],
+       [
+        1267.2336534866365,
+        1465.51334205308
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       3.150325485032693,
+       0.012103034096804494
+      ],
+      "runs": [
+       [
+        5.7842713333305555,
+        0.2862870000702363
+       ],
+       [
+        5.221760000173011,
+        0.11002733337287889
+       ],
+       [
+        5.7319656666550145,
+        0.22941633331659736
+       ]
+      ]
+     },
+     "machines": {
+      "row": "maxmemory_mb_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -1.6612804220234465,
+       0.0009110662428217815
+      ],
+      "runs": [
+       [
+        64.0,
+        337.6711111111111
+       ],
+       [
+        64.0,
+        336.3851851851852
+       ],
+       [
+        64.0,
+        337.3214814814815
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Redis `small`: the cache's memory ceiling, three paired repetitions, three runs",
+    "source": "results/live/V26_REDIS.json",
+    "runs": [
+     "42407559889",
+     "42417966267",
+     "42429034428"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_rps",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.23707469675367748,
+       0.00010877831888656998
+      ],
+      "runs": [
+       [
+        925.7571784860362,
+        1172.726398426685
+       ],
+       [
+        923.0471453154245,
+        1171.2686414345897
+       ],
+       [
+        925.5280373022728,
+        1173.3269343483687
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       0.004574582000505903,
+       0.00027991730060866065
+      ],
+      "runs": [
+       [
+        5.692935000051118,
+        5.663295666560468
+       ],
+       [
+        5.22725366679803,
+        5.216096000026482
+       ],
+       [
+        5.6477340000545455,
+        5.595767333412975
+       ]
+      ]
+     },
+     "machines": {
+      "row": "maxmemory_mb_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -1.5866095708811943,
+       0.0021281267536853773
+      ],
+      "runs": [
+       [
+        64.0,
+        312.7509238728751
+       ],
+       [
+        64.0,
+        312.92239467849225
+       ],
+       [
+        64.0,
+        312.6444937176645
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "YCSB `b`: the storage engine's cache size, three paired repetitions, three runs",
+    "source": "results/live/V26_YCSB.json",
+    "runs": [
+     "42408812057",
+     "42419232825",
+     "42429053789"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_ops",
+      "reading": "STEADY, under the floor (the three runs' mean 0.01%)",
+      "judged": false,
+      "est": [
+       -9.633355127909334e-05,
+       6.243648312505341e-05
+      ],
+      "runs": [
+       [
+        2885.8443998572,
+        2885.629871606225
+       ],
+       [
+        2912.1625992217414,
+        2911.8848601933473
+       ],
+       [
+        2910.4464612613806,
+        2910.081570184906
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "STEADY, under the floor (the three runs' mean 0.46%)",
+      "judged": false,
+      "est": [
+       -0.004314040746086537,
+       0.0031691156921554255
+      ],
+      "runs": [
+       [
+        0.33233333333333337,
+        0.3336666666666667
+       ],
+       [
+        0.206,
+        0.207
+       ],
+       [
+        0.207,
+        0.208
+       ]
+      ]
+     },
+     "machines": {
+      "row": "cache_mb_mean",
+      "reading": "power given by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.0,
+       0.0
+      ],
+      "runs": [
+       [
+        512.0,
+        512.0
+       ],
+       [
+        512.0,
+        512.0
+       ],
+       [
+        512.0,
+        531.4277414669572
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "YCSB `burst`: the storage engine's cache size, three paired repetitions, three runs",
+    "source": "results/live/V26_YCSB.json",
+    "runs": [
+     "42408812057",
+     "42419232825",
+     "42429053789"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_ops",
+      "reading": "STEADY, under the floor (the three runs' mean 0.06%)",
+      "judged": false,
+      "est": [
+       -0.00015292485936310493,
+       0.00022210857853763248
+      ],
+      "runs": [
+       [
+        2902.2777723526183,
+        2902.032807039411
+       ],
+       [
+        2877.848608794575,
+        2874.8387409949105
+       ],
+       [
+        2886.444131256702,
+        2894.9639079546873
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       -0.010388358727723472,
+       0.0034577091894770523
+      ],
+      "runs": [
+       [
+        0.3516666666666666,
+        0.3546666666666667
+       ],
+       [
+        0.46799999999999997,
+        0.4736666666666666
+       ],
+       [
+        0.336,
+        0.3413333333333333
+       ]
+      ]
+     },
+     "machines": {
+      "row": "cache_mb_mean",
+      "reading": "power given by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       0.0,
+       0.0
+      ],
+      "runs": [
+       [
+        512.0,
+        512.0
+       ],
+       [
+        512.0,
+        522.609009009009
+       ],
+       [
+        512.0,
+        965.6454367410889
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "YCSB `c`: the storage engine's cache size, three paired repetitions, three runs",
+    "source": "results/live/V26_YCSB.json",
+    "runs": [
+     "42408812057",
+     "42419232825",
+     "42429053789"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_ops",
+      "reading": "STEADY, under the floor (the three runs' mean 0.00%)",
+      "judged": false,
+      "est": [
+       3.245226390180542e-05,
+       0.00015814978916950444
+      ],
+      "runs": [
+       [
+        2936.607107223305,
+        2936.890796292062
+       ],
+       [
+        2932.3173537423995,
+        2931.65070587494
+       ],
+       [
+        2913.3064657002305,
+        2913.5731039066163
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "the runs disagree",
+      "judged": false,
+      "est": [
+       0.0023846115371763676,
+       0.0012314092950047807
+      ],
+      "runs": [
+       [
+        0.09133333333333334,
+        0.09566666666666668
+       ],
+       [
+        0.19733333333333336,
+        0.19766666666666666
+       ],
+       [
+        0.18600000000000003,
+        0.18466666666666667
+       ]
+      ]
+     },
+     "machines": {
+      "row": "cache_mb_mean",
+      "reading": "STEADY, the same",
+      "judged": false,
+      "est": [
+       0.0,
+       0.0
+      ],
+      "runs": [
+       [
+        512.0,
+        512.0
+       ],
+       [
+        512.0,
+        512.0
+       ],
+       [
+        512.0,
+        512.0
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "YCSB `f`: the storage engine's cache size, three paired repetitions, three runs",
+    "source": "results/live/V26_YCSB.json",
+    "runs": [
+     "42408812057",
+     "42419232825",
+     "42429053789"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_ops",
+      "reading": "STEADY, under the floor (the three runs' mean 0.13%)",
+      "judged": false,
+      "est": [
+       0.0010680278754394254,
+       0.0009334060408319041
+      ],
+      "runs": [
+       [
+        5671.741289466908,
+        5674.42869138599
+       ],
+       [
+        5717.109317230826,
+        5728.073370319973
+       ],
+       [
+        5683.789250057448,
+        5692.070199471789
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+      "judged": true,
+      "est": [
+       0.01543532002369455,
+       0.0027545280621665683
+      ],
+      "runs": [
+       [
+        0.4506666666666667,
+        0.445
+       ],
+       [
+        0.33033333333333337,
+        0.3236666666666667
+       ],
+       [
+        0.4206666666666667,
+        0.41566666666666663
+       ]
+      ]
+     },
+     "machines": {
+      "row": "cache_mb_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.9875610240433957,
+       0.030209010389402057
+      ],
+      "runs": [
+       [
+        512.0,
+        1424.6729259320266
+       ],
+       [
+        512.0,
+        1272.0172043010753
+       ],
+       [
+        512.0,
+        1278.1587754778334
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "sysbench `burst`: the buffer pool's size, three paired repetitions, three runs",
+    "source": "results/live/V26_SYSBENCH.json",
+    "runs": [
+     "42408808035",
+     "42419228266",
+     "42429048986"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_tps",
+      "reading": "the runs disagree",
+      "judged": false,
+      "est": [
+       0.002304245565075538,
+       0.0022458768935278814
+      ],
+      "runs": [
+       [
+        292.94703639759354,
+        294.5794117465858
+       ],
+       [
+        291.67450366522246,
+        292.4454176343623
+       ],
+       [
+        294.09431427978154,
+        292.61247992138254
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.017833825424244408,
+       0.0050941204082539365
+      ],
+      "runs": [
+       [
+        4.855666666666667,
+        4.853666666666666
+       ],
+       [
+        4.947333333333333,
+        4.855
+       ],
+       [
+        4.852333333333333,
+        4.737333333333333
+       ]
+      ]
+     },
+     "machines": {
+      "row": "pool_mb_mean",
+      "reading": "power given by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       -0.32947755673586643,
+       0.0007129413849887033
+      ],
+      "runs": [
+       [
+        512.0,
+        827.1669071669072
+       ],
+       [
+        512.0,
+        813.1293891293891
+       ],
+       [
+        512.0,
+        711.7919814390402
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       0.011183686472576185,
+       0.0008643885727010053
+      ],
+      "runs": [
+       [
+        146.75,
+        145.28333333333333
+       ],
+       [
+        143.26666666666665,
+        142.37333333333333
+       ],
+       [
+        147.08333333333334,
+        144.02666666666667
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "sysbench `read_only`: the buffer pool's size, three paired repetitions, three runs",
+    "source": "results/live/V26_SYSBENCH.json",
+    "runs": [
+     "42408808035",
+     "42419228266",
+     "42429048986"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_tps",
+      "reading": "the runs disagree",
+      "judged": false,
+      "est": [
+       -0.0054253247669964364,
+       0.0011880237277165824
+      ],
+      "runs": [
+       [
+        292.64314616494363,
+        294.4333227270674
+       ],
+       [
+        295.9545451465871,
+        294.09274273795023
+       ],
+       [
+        290.51684684574076,
+        292.36761875331104
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.03248948860932437,
+       0.008876251438972999
+      ],
+      "runs": [
+       [
+        2.7273333333333336,
+        2.5526666666666666
+       ],
+       [
+        4.277666666666666,
+        4.201333333333333
+       ],
+       [
+        3.0873333333333335,
+        2.7433333333333336
+       ]
+      ]
+     },
+     "machines": {
+      "row": "pool_mb_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.7706587386530991,
+       0.011574291408565371
+      ],
+      "runs": [
+       [
+        512.0,
+        1183.3450292397663
+       ],
+       [
+        512.0,
+        814.9519650655021
+       ],
+       [
+        512.0,
+        1175.017543859649
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.025816451537034407,
+       0.003301000508557417
+      ],
+      "runs": [
+       [
+        286.43333333333334,
+        277.31333333333333
+       ],
+       [
+        446.15333333333336,
+        437.50666666666666
+       ],
+       [
+        298.43333333333334,
+        288.15333333333336
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "sysbench `read_write`: the buffer pool's size, three paired repetitions, three runs",
+    "source": "results/live/V26_SYSBENCH.json",
+    "runs": [
+     "42408808035",
+     "42419228266",
+     "42429048986"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_tps",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       0.016276645020876238,
+       0.001347388895405884
+      ],
+      "runs": [
+       [
+        188.05704863360094,
+        189.38311327636617
+       ],
+       [
+        190.92084999470708,
+        193.90170564717724
+       ],
+       [
+        192.04295922150968,
+        196.33643075706834
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+      "judged": true,
+      "est": [
+       0.26456276701551196,
+       0.01752381062943964
+      ],
+      "runs": [
+       [
+        12.167333333333332,
+        6.967666666666666
+       ],
+       [
+        8.584333333333333,
+        6.280333333333334
+       ],
+       [
+        8.583666666666666,
+        6.709333333333333
+       ]
+      ]
+     },
+     "machines": {
+      "row": "pool_mb_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.7105502408287704,
+       0.0047387696319686175
+      ],
+      "runs": [
+       [
+        512.0,
+        1155.8362573099414
+       ],
+       [
+        512.0,
+        1042.1402747650036
+       ],
+       [
+        512.0,
+        996.7045123726347
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "GAIN in all three of our runs",
+      "judged": true,
+      "est": [
+       0.06120810546027047,
+       0.0021918703226544113
+      ],
+      "runs": [
+       [
+        324.25333333333333,
+        302.3433333333333
+       ],
+       [
+        357.1566666666667,
+        337.37333333333333
+       ],
+       [
+        486.02666666666664,
+        452.7733333333333
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "sysbench `update_index`: the buffer pool's size, three paired repetitions, three runs",
+    "source": "results/live/V26_SYSBENCH.json",
+    "runs": [
+     "42408808035",
+     "42419228266",
+     "42429048986"
+    ],
+    "engine": "omni-v26",
+    "pairs": [
+     3,
+     3,
+     3
+    ],
+    "gauges": {
+     "work": {
+      "row": "work_inside_line_tps",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.11936112782922713,
+       0.02927978899143477
+      ],
+      "runs": [
+       [
+        5.0953338972422495,
+        6.651618017204363
+       ],
+       [
+        242.74628914915832,
+        270.90699048621565
+       ],
+       [
+        511.19469621015014,
+        538.1230867344893
+       ]
+      ]
+     },
+     "speed": {
+      "row": "p95_ms",
+      "reading": "the runs disagree",
+      "judged": false,
+      "est": [
+       0.0018578131669058154,
+       0.029731793118882573
+      ],
+      "runs": [
+       [
+        2.0403333333333333,
+        1.961
+       ],
+       [
+        2.8353333333333333,
+        2.812
+       ],
+       [
+        2.5406666666666666,
+        2.5993333333333335
+       ]
+      ]
+     },
+     "machines": {
+      "row": "pool_mb_mean",
+      "reading": "power given in all three of our runs",
+      "judged": true,
+      "est": [
+       -0.8805148895418153,
+       0.002826535708303765
+      ],
+      "runs": [
+       [
+        512.0,
+        1235.2838427947597
+       ],
+       [
+        512.0,
+        1235.4619883040934
+       ],
+       [
+        512.0,
+        1210.1737420474262
+       ]
+      ]
+     },
+     "energy": {
+      "row": "cpu_seconds",
+      "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+      "judged": true,
+      "est": [
+       0.037529754795407225,
+       0.017897165790561036
+      ],
+      "runs": [
+       [
+        408.07666666666665,
+        397.4533333333334
+       ],
+       [
+        207.61333333333332,
+        197.77666666666664
+       ],
+       [
+        177.07000000000002,
+        170.67333333333332
+       ]
+      ]
+     }
+    },
+    "primary": null
+   }
+  ],
+  "5. the cloud (Azure, the bill metered), class L": [
+   {
+    "test": "Azure Kubernetes Service, Azure's own cluster autoscaler underneath, the compass law, 4 paired repetitions, one run",
+    "source": "results/live/AKS_BILL.md",
+    "runs": [
+     "37187059424"
+    ],
+    "engine": "the engine of commit 5b2832f (4 October 2026)",
+    "pairs": [
+     4
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       0.22613466817434932,
+       0.2574226721342796
+      ],
+      "runs": [
+       [
+        1423.0,
+        1135.0
+       ]
+      ]
+     },
+     "machines": {
+      "row": "machines billed, machine-hours",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       -0.00825848754931439,
+       0.1022219100323532
+      ],
+      "runs": [
+       [
+        0.615,
+        0.6201
+       ]
+      ]
+     },
+     "bill": {
+      "row": "compute bill at list price ($)",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       -0.008265206873081602,
+       0.10223072564123978
+      ],
+      "runs": [
+       [
+        0.05904,
+        0.05953
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Azure Kubernetes Service, Azure's own cluster autoscaler underneath, the steady set, 97 paired repetitions in one run (Omni-Compass at the tune-down on the machines alone)",
+    "source": "results/live/AKS_STEADY_100_OMNI_V18.md",
+    "runs": [
+     "40069633316"
+    ],
+    "engine": "omni-v18",
+    "pairs": [
+     97
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       0.04096190234827456,
+       0.03310821917907425
+      ],
+      "runs": [
+       [
+        1244.6932989690715,
+        1194.7384020618551
+       ]
+      ]
+     },
+     "machines": {
+      "row": "machines billed, machine-hours",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       -0.012065427112176421,
+       0.012325281423865459
+      ],
+      "runs": [
+       [
+        0.5860194730813287,
+        0.5931328751431844
+       ]
+      ]
+     },
+     "bill": {
+      "row": "compute bill at list price ($)",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       -0.012065427112176421,
+       0.012325281423865426
+      ],
+      "runs": [
+       [
+        0.05625786941580758,
+        0.05694075601374572
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Azure Kubernetes Service, a 4-worker fleet, the steady set, 5 paired repetitions, one run",
+    "source": "results/live/V1_AKS_STEADY.json",
+    "runs": [],
+    "engine": "omni-v1",
+    "pairs": [
+     5
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       0.0213060583384398,
+       0.13061939963256333
+      ],
+      "runs": [
+       [
+        1078.6649999999997,
+        1055.9259999999995
+       ]
+      ]
+     },
+     "machines": {
+      "row": "node-hours",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       -0.03845275049278479,
+       0.06686062827925267
+      ],
+      "runs": [
+       [
+        0.4648333333333333,
+        0.48305555555555557
+       ]
+      ]
+     }
+    },
+    "primary": null
+   },
+   {
+    "test": "Azure Kubernetes Service, a 4-worker fleet, the burst, 5 paired repetitions, one run",
+    "source": "results/live/V1_AKS_BURST.json",
+    "runs": [],
+    "engine": "omni-v1",
+    "pairs": [
+     5
+    ],
+    "gauges": {
+     "speed": {
+      "row": "response time (ms), 95th percentile",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       -0.11830193028351658,
+       0.3272258628186954
+      ],
+      "runs": [
+       [
+        1069.0362499999999,
+        1203.289999999999
+       ]
+      ]
+     },
+     "machines": {
+      "row": "node-hours",
+      "reading": "one run: the interval includes zero",
+      "judged": false,
+      "est": [
+       -0.025977345389834153,
+       0.01817376112354062
+      ],
+      "runs": [
+       [
+        0.9578472222222223,
+        0.9830555555555557
+       ]
+      ]
+     }
+    },
+    "primary": null
+   }
+  ]
+ },
+ "totals": {
+  "with the card (the chip held exactly as native runs it) | index": {
+   "by_layer": {
+    "1. the card (the chip), class P": {
+     "work": [
+      0.0,
+      0.0
+     ],
+     "speed": [
+      0.0,
+      0.0
+     ],
+     "machines": null,
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "3. the cluster (Kubernetes, its add-ons, its governors), class L": {
+     "work": [
+      0.16387417739900575,
+      0.009282480865014212
+     ],
+     "speed": [
+      0.23525954840990615,
+      0.010247370307139306
+     ],
+     "machines": [
+      0.11127020807064669,
+      0.0050282312305425444
+     ],
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "4. the services on the cluster, class L": {
+     "work": [
+      0.0742699842593549,
+      0.0017289242520304737
+     ],
+     "speed": [
+      1.159158152446149,
+      0.16094717482264037
+     ],
+     "machines": [
+      -0.6679480470259923,
+      0.0028810623676035854
+     ],
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "5. the cloud (Azure, the bill metered), class L": {
+     "work": null,
+     "speed": [
+      0.0,
+      0.0
+     ],
+     "machines": [
+      0.0,
+      0.0
+     ],
+     "energy": null,
+     "bill": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "total": {
+    "work": [
+     0.23814416165836066,
+     0.009442119999164071
+    ],
+    "speed": [
+     1.3944177008560552,
+     0.1612730655800937
+    ],
+    "machines": [
+     -0.5566778389553456,
+     0.005795138451652813
+    ],
+    "energy": [
+     0.0,
+     0.0
+    ],
+    "bill": [
+     0.0,
+     0.0
+    ]
+   },
+   "index": {
+    "mu": 0.35862800785302346,
+    "sigma_independent": 0.05388438130886624,
+    "sigma_correlated": 0.05883677467697019
+   }
+  },
+  "with the card (the chip held exactly as native runs it) | carried": {
+   "by_layer": {
+    "1. the card (the chip), class P": {
+     "work": [
+      0.0,
+      0.0
+     ],
+     "speed": [
+      0.0,
+      0.0
+     ],
+     "machines": null,
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "3. the cluster (Kubernetes, its add-ons, its governors), class L": {
+     "work": [
+      0.16387417739900575,
+      0.009282480865014212
+     ],
+     "speed": [
+      0.23476229182146596,
+      0.010296596783877354
+     ],
+     "machines": [
+      0.11126992713440403,
+      0.0050282387674186425
+     ],
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "4. the services on the cluster, class L": {
+     "work": [
+      0.07409110889295518,
+      0.0017366272617129511
+     ],
+     "speed": [
+      1.1573282937508602,
+      0.16098413584023102
+     ],
+     "machines": [
+      -0.6679480470259923,
+      0.0028810623676035854
+     ],
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "5. the cloud (Azure, the bill metered), class L": {
+     "work": null,
+     "speed": [
+      0.0,
+      0.0
+     ],
+     "machines": [
+      0.0,
+      0.0
+     ],
+     "energy": null,
+     "bill": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "total": {
+    "work": [
+     0.23796528629196095,
+     0.00944353351534687
+    ],
+    "speed": [
+     1.3920905855723262,
+     0.16131308656632823
+    ],
+    "machines": [
+     -0.5566781198915882,
+     0.005795144991127774
+    ],
+    "energy": [
+     0.0,
+     0.0
+    ],
+    "bill": [
+     0.0,
+     0.0
+    ]
+   },
+   "index": {
+    "mu": 0.3577925839908997,
+    "sigma_independent": 0.05389771787405328,
+    "sigma_correlated": 0.05885058835760096
+   }
+  },
+  "without the card (the cluster, the services and the cloud) | index": {
+   "by_layer": {
+    "3. the cluster (Kubernetes, its add-ons, its governors), class L": {
+     "work": [
+      0.16387417739900575,
+      0.009282480865014212
+     ],
+     "speed": [
+      0.23525954840990615,
+      0.010247370307139306
+     ],
+     "machines": [
+      0.11127020807064669,
+      0.0050282312305425444
+     ],
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "4. the services on the cluster, class L": {
+     "work": [
+      0.0742699842593549,
+      0.0017289242520304737
+     ],
+     "speed": [
+      1.159158152446149,
+      0.16094717482264037
+     ],
+     "machines": [
+      -0.6679480470259923,
+      0.0028810623676035854
+     ],
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "5. the cloud (Azure, the bill metered), class L": {
+     "work": null,
+     "speed": [
+      0.0,
+      0.0
+     ],
+     "machines": [
+      0.0,
+      0.0
+     ],
+     "energy": null,
+     "bill": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "total": {
+    "work": [
+     0.23814416165836066,
+     0.009442119999164071
+    ],
+    "speed": [
+     1.3944177008560552,
+     0.1612730655800937
+    ],
+    "machines": [
+     -0.5566778389553456,
+     0.005795138451652813
+    ],
+    "energy": [
+     0.0,
+     0.0
+    ],
+    "bill": [
+     0.0,
+     0.0
+    ]
+   },
+   "index": {
+    "mu": 0.35862800785302346,
+    "sigma_independent": 0.05388438130886624,
+    "sigma_correlated": 0.05883677467697019
+   }
+  },
+  "without the card (the cluster, the services and the cloud) | carried": {
+   "by_layer": {
+    "3. the cluster (Kubernetes, its add-ons, its governors), class L": {
+     "work": [
+      0.16387417739900575,
+      0.009282480865014212
+     ],
+     "speed": [
+      0.23476229182146596,
+      0.010296596783877354
+     ],
+     "machines": [
+      0.11126992713440403,
+      0.0050282387674186425
+     ],
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "4. the services on the cluster, class L": {
+     "work": [
+      0.07409110889295518,
+      0.0017366272617129511
+     ],
+     "speed": [
+      1.1573282937508602,
+      0.16098413584023102
+     ],
+     "machines": [
+      -0.6679480470259923,
+      0.0028810623676035854
+     ],
+     "energy": [
+      0.0,
+      0.0
+     ],
+     "bill": null
+    },
+    "5. the cloud (Azure, the bill metered), class L": {
+     "work": null,
+     "speed": [
+      0.0,
+      0.0
+     ],
+     "machines": [
+      0.0,
+      0.0
+     ],
+     "energy": null,
+     "bill": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "total": {
+    "work": [
+     0.23796528629196095,
+     0.00944353351534687
+    ],
+    "speed": [
+     1.3920905855723262,
+     0.16131308656632823
+    ],
+    "machines": [
+     -0.5566781198915882,
+     0.005795144991127774
+    ],
+    "energy": [
+     0.0,
+     0.0
+    ],
+    "bill": [
+     0.0,
+     0.0
+    ]
+   },
+   "index": {
+    "mu": 0.3577925839908997,
+    "sigma_independent": 0.05389771787405328,
+    "sigma_correlated": 0.05885058835760096
+   }
+  }
+ },
+ "separability": [
+  {
+   "governor": "Kueue",
+   "gauge": "speed",
+   "top": [
+    -0.07387555055345196,
+    0.019256487691819642
+   ],
+   "bare": [
+    -0.10428543253010929,
+    0.021772008308073174
+   ],
+   "delta": 0.030409881976657324,
+   "sigma": 0.029066005298148706,
+   "agree": true
+  },
+  {
+   "governor": "Kueue",
+   "gauge": "machines",
+   "top": [
+    0.24117677050499312,
+    0.04280053164499747
+   ],
+   "bare": [
+    0.19350873288310144,
+    0.042002257523475396
+   ],
+   "delta": 0.047668037621891673,
+   "sigma": 0.05996728396519868,
+   "agree": true
+  },
+  {
+   "governor": "Kueue",
+   "gauge": "energy",
+   "top": [
+    0.1618879674182686,
+    0.027599127966171155
+   ],
+   "bare": [
+    0.1286474886363828,
+    0.027015363340201326
+   ],
+   "delta": 0.033240478781885796,
+   "sigma": 0.03862048317792237,
+   "agree": true
+  },
+  {
+   "governor": "Volcano",
+   "gauge": "speed",
+   "top": [
+    -0.1421532946430379,
+    0.03812344166345072
+   ],
+   "bare": [
+    -0.08874685207670688,
+    0.027907976300774892
+   ],
+   "delta": -0.05340644256633101,
+   "sigma": 0.04724671359439875,
+   "agree": true
+  },
+  {
+   "governor": "Volcano",
+   "gauge": "machines",
+   "top": [
+    0.18378306424555804,
+    0.04043856612847906
+   ],
+   "bare": [
+    0.16747791138299706,
+    0.03419838431175682
+   ],
+   "delta": 0.016305152862560984,
+   "sigma": 0.052960429757149714,
+   "agree": true
+  },
+  {
+   "governor": "Volcano",
+   "gauge": "energy",
+   "top": [
+    0.12166902119016897,
+    0.026400047637037925
+   ],
+   "bare": [
+    0.11351812062063447,
+    0.022259110043757108
+   ],
+   "delta": 0.008150900569534492,
+   "sigma": 0.034531586919485185,
+   "agree": true
+  },
+  {
+   "governor": "the KAI scheduler",
+   "gauge": "speed",
+   "top": [
+    -0.10798150366928107,
+    0.02946227750630919
+   ],
+   "bare": [
+    -0.09294021611591233,
+    0.017604072469906747
+   ],
+   "delta": -0.01504128755336874,
+   "sigma": 0.03432097264624796,
+   "agree": true
+  },
+  {
+   "governor": "the KAI scheduler",
+   "gauge": "machines",
+   "top": [
+    0.25240720264432887,
+    0.036745658003619674
+   ],
+   "bare": [
+    0.26846118873975516,
+    0.04507745938797843
+   ],
+   "delta": -0.016053986095426298,
+   "sigma": 0.058156863111706966,
+   "agree": true
+  },
+  {
+   "governor": "the KAI scheduler",
+   "gauge": "energy",
+   "top": [
+    0.16792748557978934,
+    0.023434143629092557
+   ],
+   "bare": [
+    0.17714272184206548,
+    0.028713641927140723
+   ],
+   "delta": -0.009215236262276133,
+   "sigma": 0.037062546058642454,
+   "agree": true
+  },
+  {
+   "governor": "Koordinator",
+   "gauge": "speed",
+   "top": [
+    0.0719853983776872,
+    0.011405626426390168
+   ],
+   "bare": [
+    -0.05799620114880451,
+    0.013618921585960468
+   ],
+   "delta": 0.1299815995264917,
+   "sigma": 0.017764102548198425,
+   "agree": false
+  },
+  {
+   "governor": "Koordinator",
+   "gauge": "machines",
+   "top": [
+    0.0055028126214707145,
+    0.003245389889269912
+   ],
+   "bare": [
+    0.18748213417711296,
+    0.031098715863604957
+   ],
+   "delta": -0.18197932155564225,
+   "sigma": 0.03126759798735122,
+   "agree": false
+  },
+  {
+   "governor": "Koordinator",
+   "gauge": "energy",
+   "top": [
+    0.004577565878678661,
+    0.0019843118345049004
+   ],
+   "bare": [
+    0.12612178831400123,
+    0.020889730028678357
+   ],
+   "delta": -0.12154422243532256,
+   "sigma": 0.020983763106926803,
+   "agree": false
+  },
+  {
+   "governor": "the scheduler's bin-packing profile",
+   "gauge": "speed",
+   "top": [
+    -0.012259922030855736,
+    0.01028347937684155
+   ],
+   "bare": [
+    -0.09924318029130898,
+    0.022231138299952265
+   ],
+   "delta": 0.08698325826045324,
+   "sigma": 0.024494355639729123,
+   "agree": false
+  },
+  {
+   "governor": "the scheduler's bin-packing profile",
+   "gauge": "machines",
+   "top": [
+    0.3565404095483188,
+    0.05006614089414373
+   ],
+   "bare": [
+    0.3284508072461163,
+    0.04760422540280389
+   ],
+   "delta": 0.028089602302202477,
+   "sigma": 0.0690853149390897,
+   "agree": true
+  },
+  {
+   "governor": "the scheduler's bin-packing profile",
+   "gauge": "energy",
+   "top": [
+    0.23629823385148094,
+    0.030930896588494294
+   ],
+   "bare": [
+    0.2190662848425606,
+    0.029677895669802803
+   ],
+   "delta": 0.017231949008920333,
+   "sigma": 0.042866045480727845,
+   "agree": true
+  },
+  {
+   "governor": "Crane",
+   "gauge": "speed",
+   "top": [
+    0.019753177875589695,
+    0.013352876478228061
+   ],
+   "bare": [
+    0.014419044800332296,
+    0.011853210990187907
+   ],
+   "delta": 0.005334133075257399,
+   "sigma": 0.017854913077938173,
+   "agree": true
+  },
+  {
+   "governor": "Crane",
+   "gauge": "machines",
+   "top": [
+    0.0,
+    1.9720305273780744e-17
+   ],
+   "bare": [
+    0.0,
+    2.7567020252062455e-17
+   ],
+   "delta": 0.0,
+   "sigma": 3.389441024223207e-17,
+   "agree": true
+  },
+  {
+   "governor": "Crane",
+   "gauge": "energy",
+   "top": [
+    -0.0010535103914829599,
+    0.0013417946633391654
+   ],
+   "bare": [
+    -0.0014299966123627005,
+    0.0004759645562310739
+   ],
+   "delta": 0.0003764862208797406,
+   "sigma": 0.0014237117606291335,
+   "agree": true
+  },
+  {
+   "governor": "KubeRay",
+   "gauge": "speed",
+   "top": [
+    -0.011436901534123701,
+    0.023129666350422108
+   ],
+   "bare": [
+    -0.09279582717328719,
+    0.01933703711553436
+   ],
+   "delta": 0.08135892563916348,
+   "sigma": 0.030148009385188305,
+   "agree": false
+  },
+  {
+   "governor": "KubeRay",
+   "gauge": "machines",
+   "top": [
+    0.007855640266021292,
+    0.004206538477314728
+   ],
+   "bare": [
+    0.2893387443841099,
+    0.05327161487711503
+   ],
+   "delta": -0.2814831041180886,
+   "sigma": 0.05343743928723375,
+   "agree": false
+  },
+  {
+   "governor": "KubeRay",
+   "gauge": "energy",
+   "top": [
+    0.005091281556945365,
+    0.0025949143336178
+   ],
+   "bare": [
+    0.19230071868589121,
+    0.03375885590282598
+   ],
+   "delta": -0.18720943712894586,
+   "sigma": 0.033858439601768174,
+   "agree": false
+  },
+  {
+   "governor": "the Gödel scheduler",
+   "gauge": "speed",
+   "top": [
+    -0.05665231430997068,
+    0.015302986874940746
+   ],
+   "bare": [
+    -0.07165016974389048,
+    0.016861488653462153
+   ],
+   "delta": 0.014997855433919793,
+   "sigma": 0.022770401992618438,
+   "agree": true
+  },
+  {
+   "governor": "the Gödel scheduler",
+   "gauge": "machines",
+   "top": [
+    0.21974820472789797,
+    0.03436315515984606
+   ],
+   "bare": [
+    0.23197392193955568,
+    0.03966271970029971
+   ],
+   "delta": -0.012225717211657716,
+   "sigma": 0.052478164664593575,
+   "agree": true
+  },
+  {
+   "governor": "the Gödel scheduler",
+   "gauge": "energy",
+   "top": [
+    0.14854140214072742,
+    0.02234766372560826
+   ],
+   "bare": [
+    0.1560292830972537,
+    0.025641639160367786
+   ],
+   "delta": -0.007487880956526277,
+   "sigma": 0.03401340519300257,
+   "agree": true
+  },
+  {
+   "governor": "Karmada",
+   "gauge": "speed",
+   "top": [
+    -0.14308883779516066,
+    0.029194818647954323
+   ],
+   "bare": [
+    -0.1921042947989318,
+    0.028364221047848744
+   ],
+   "delta": 0.049015457003771135,
+   "sigma": 0.04070462469472194,
+   "agree": true
+  },
+  {
+   "governor": "Karmada",
+   "gauge": "machines",
+   "top": [
+    0.08307720810468597,
+    0.02806793890568517
+   ],
+   "bare": [
+    0.07464773075031857,
+    0.024068495614259403
+   ],
+   "delta": 0.008429477354367401,
+   "sigma": 0.0369743380677315,
+   "agree": true
+  },
+  {
+   "governor": "Karmada",
+   "gauge": "energy",
+   "top": [
+    0.05943481577387751,
+    0.01943364255544857
+   ],
+   "bare": [
+    0.05233548916807355,
+    0.016613335174775385
+   ],
+   "delta": 0.007099326605803966,
+   "sigma": 0.025566958532496013,
+   "agree": true
+  },
+  {
+   "governor": "Open Cluster Management",
+   "gauge": "speed",
+   "top": [
+    -0.21307447246348882,
+    0.030162735817936562
+   ],
+   "bare": [
+    -0.19331778963861107,
+    0.030656330278316105
+   ],
+   "delta": -0.019756682824877747,
+   "sigma": 0.0430069903405927,
+   "agree": true
+  },
+  {
+   "governor": "Open Cluster Management",
+   "gauge": "machines",
+   "top": [
+    0.10318124285177846,
+    0.02514019942361512
+   ],
+   "bare": [
+    0.18018465747199264,
+    0.04128095714113397
+   ],
+   "delta": -0.07700341462021418,
+   "sigma": 0.04833370510882937,
+   "agree": true
+  },
+  {
+   "governor": "Open Cluster Management",
+   "gauge": "energy",
+   "top": [
+    0.07081113816388238,
+    0.017036076619369327
+   ],
+   "bare": [
+    0.12355379776280716,
+    0.028118662197853916
+   ],
+   "delta": -0.05274265959892478,
+   "sigma": 0.032876847026107006,
+   "agree": true
+  },
+  {
+   "governor": "Armada",
+   "gauge": "speed",
+   "top": [
+    0.5568435718776282,
+    0.03688889529694181
+   ],
+   "bare": [
+    -0.13027379435179495,
+    0.028043234406464602
+   ],
+   "delta": 0.6871173662294232,
+   "sigma": 0.04633803612805203,
+   "agree": false
+  },
+  {
+   "governor": "Armada",
+   "gauge": "machines",
+   "top": [
+    0.658304031274139,
+    0.00406869536353508
+   ],
+   "bare": [
+    0.09955936539198207,
+    0.03254000292184823
+   ],
+   "delta": 0.5587446658821569,
+   "sigma": 0.032793384578526555,
+   "agree": false
+  },
+  {
+   "governor": "Armada",
+   "gauge": "energy",
+   "top": [
+    0.44387021618611766,
+    0.002896689029625785
+   ],
+   "bare": [
+    0.07150329385837108,
+    0.022327097563049157
+   ],
+   "delta": 0.3723669223277466,
+   "sigma": 0.022514219793816306,
+   "agree": false
+  }
+ ],
+ "cost": [
+  {
+   "piece": "the chip (an NVIDIA A100, the card's own meter, class P, omni-v21)",
+   "sources": [
+    "results/gpu/V21_A100_CAP_ABC.md",
+    "results/gpu/V21_A100_CAP_FULL_ABC.md",
+    "results/gpu/V21_A100_SAVE_ABC.md"
+   ],
+   "rows": [
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "work per energy (served requests per kJ)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.11%)",
+     "word": "STEADY",
+     "changes": [
+      -0.1383565816367285,
+      0.21457817969568663,
+      -0.3993770178747765
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "energy, GPU (J)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.12%)",
+     "word": "STEADY",
+     "changes": [
+      0.13781691625748593,
+      -0.215840871290256,
+      0.43508400396009234
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "energy per served request (J)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.12%)",
+     "word": "STEADY",
+     "changes": [
+      0.13781691625748796,
+      -0.21584087129025606,
+      0.43508400396009916
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "power, GPU mean (W)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.15%)",
+     "word": "STEADY",
+     "changes": [
+      0.16539438162343797,
+      -0.1360437253168387,
+      0.4332082150182327
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "requests served",
+     "reading": "STEADY, the same",
+     "word": "STEADY",
+     "changes": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "requests not served",
+     "reading": "STEADY, the same",
+     "word": "STEADY",
+     "changes": []
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "response time, mean (ms)",
+     "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+     "word": "LOSS",
+     "changes": [
+      1.8719671118980372,
+      -0.06837176431141807,
+      0.7870507192090713
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "response time, 95th percentile (ms)",
+     "reading": "the runs disagree",
+     "word": "the runs disagree",
+     "changes": [
+      3.207851653949111,
+      -1.2017378157895993,
+      0.3829844832216527
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "response time, 99th percentile (ms)",
+     "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+     "word": "LOSS",
+     "changes": [
+      1.7228823728098273,
+      -0.25498728969407497,
+      0.5157391241294668
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "temperature, peak (C)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.25%)",
+     "word": "STEADY",
+     "changes": [
+      0.0,
+      -0.29498525073746734,
+      1.0416666666666692
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "temperature, mean (C)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.21%)",
+     "word": "STEADY",
+     "changes": [
+      -0.23035547806465478,
+      -0.3426952540154197,
+      1.2145586471797758
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "energy, GPU device counter (J)",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+     "word": "GAIN",
+     "changes": [
+      -0.7321332232287088,
+      -0.4858483180093808,
+      -0.33257981635750444
+     ]
+    },
+    {
+     "part": "the factory tune (the dial at the max), native's power cap at 70% of the card's top",
+     "gauge": "power-capped share of samples",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+     "word": "GAIN",
+     "changes": [
+      -6.162294341418912,
+      -2.936462701968825,
+      -4.253464450222861
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "work per energy (served requests per kJ)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.07%)",
+     "word": "STEADY",
+     "changes": [
+      -0.031160752330609033,
+      0.23244927744413676,
+      0.017515270797194733
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "energy, GPU (J)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.23%)",
+     "word": "STEADY",
+     "changes": [
+      -0.43394136381052123,
+      -0.20523722649498483,
+      -0.040497701732128834
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "energy per served request (J)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.07%)",
+     "word": "STEADY",
+     "changes": [
+      0.031191812698281064,
+      -0.23093329293722084,
+      -0.017511054331327196
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "power, GPU mean (W)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.26%)",
+     "word": "STEADY",
+     "changes": [
+      -0.4739978716987009,
+      -0.25183682368503735,
+      -0.043210371794133846
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "requests served",
+     "reading": "STEADY, under the floor (the three runs' mean 0.15%)",
+     "word": "STEADY",
+     "changes": [
+      -0.4648742411101506,
+      0.02541215336235132,
+      -0.022947057859361353
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "requests not served",
+     "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+     "word": "LOSS",
+     "changes": [
+      2.1753246753246716,
+      -0.13247226361979708,
+      0.11475409836066319
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "response time, mean (ms)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.47%)",
+     "word": "STEADY",
+     "changes": [
+      1.31760097868838,
+      0.12216168496703193,
+      -0.031261886961119006
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "response time, 95th percentile (ms)",
+     "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+     "word": "LOSS",
+     "changes": [
+      1.5029300924981435,
+      0.05608608608888356,
+      0.10924332583948572
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "response time, 99th percentile (ms)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.50%)",
+     "word": "STEADY",
+     "changes": [
+      1.4257913988526751,
+      -0.02591516989892325,
+      0.09478857237922073
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "temperature, peak (C)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.23%)",
+     "word": "STEADY",
+     "changes": [
+      1.0000000000000024,
+      -0.30395136778115933,
+      0.0
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "temperature, mean (C)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.25%)",
+     "word": "STEADY",
+     "changes": [
+      0.4434348108128882,
+      -1.3092494070457668,
+      0.1278442425213949
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "energy, GPU device counter (J)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.23%)",
+     "word": "STEADY",
+     "changes": [
+      -0.4452568458756096,
+      -0.2396199517524991,
+      -0.012817749792429469
+     ]
+    },
+    {
+     "part": "the factory tune, the same runs' full-load part",
+     "gauge": "power-capped share of samples",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+     "word": "GAIN",
+     "changes": [
+      -58.31234452177072,
+      -25.40896700959179,
+      -0.0728936873099107
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "work per energy (served requests per kJ)",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+     "word": "GAIN",
+     "changes": [
+      0.8360455483928988,
+      0.7067897116967348,
+      0.6868269254308471
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "energy, GPU (J)",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+     "word": "GAIN",
+     "changes": [
+      -0.853277845077041,
+      -0.7008908169397057,
+      -0.6810933727113405
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "energy per served request (J)",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+     "word": "GAIN",
+     "changes": [
+      -0.8532778450770534,
+      -0.7008908169397042,
+      -0.6810933727113441
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "power, GPU mean (W)",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+     "word": "GAIN",
+     "changes": [
+      -0.855147947664156,
+      -0.7024492857347935,
+      -0.6818536988794455
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "requests served",
+     "reading": "STEADY, the same",
+     "word": "STEADY",
+     "changes": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "requests not served",
+     "reading": "STEADY, the same",
+     "word": "STEADY",
+     "changes": []
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "response time, mean (ms)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.19%)",
+     "word": "STEADY",
+     "changes": [
+      0.24823304043159036,
+      0.12712409692005763,
+      0.1874634490163209
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "response time, 95th percentile (ms)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.04%)",
+     "word": "STEADY",
+     "changes": [
+      0.028130151451980414,
+      -0.0957673238691007,
+      -0.041841106353574714
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "response time, 99th percentile (ms)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.02%)",
+     "word": "STEADY",
+     "changes": [
+      0.06484410391244984,
+      -0.24240127874152242,
+      0.12119338018953106
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "temperature, peak (C)",
+     "reading": "STEADY, under the floor (the three runs' mean 0.22%)",
+     "word": "STEADY",
+     "changes": [
+      0.7863695937090358,
+      0.0,
+      -0.1381215469613181
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "temperature, mean (C)",
+     "reading": "the runs disagree",
+     "word": "the runs disagree",
+     "changes": [
+      0.7748897094986286,
+      -0.35657772089302636,
+      -0.5205305053792315
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "energy, GPU device counter (J)",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+     "word": "GAIN",
+     "changes": [
+      -0.3261768750031581,
+      -0.8352399293056252,
+      -1.1453312733252694
+     ]
+    },
+    {
+     "part": "the tune-down (the dial at save), its own three runs",
+     "gauge": "power-capped share of samples",
+     "reading": "GAIN in all three of our runs",
+     "word": "GAIN",
+     "changes": [
+      -6.998237710026742,
+      -16.901713893203684,
+      -18.229225720190826
+     ]
+    }
+   ],
+   "count": {
+    "GAIN": 9,
+    "STEADY": 24,
+    "power given": 0,
+    "LOSS": 4,
+    "the runs disagree": 2
+   },
+   "loss": [
+    "response time, mean (ms) (the factory tune (the dial at the max), native's power cap at 70% of the card's top): LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+    "response time, 99th percentile (ms) (the factory tune (the dial at the max), native's power cap at 70% of the card's top): LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+    "requests not served (the factory tune, the same runs' full-load part): LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+    "response time, 95th percentile (ms) (the factory tune, the same runs' full-load part): LOSS by the mean of our three runs, beyond the noise in 0 of 3"
+   ],
+   "disagree": [
+    "response time, 95th percentile (ms) (the factory tune (the dial at the max), native's power cap at 70% of the card's top)",
+    "temperature, mean (C) (the tune-down (the dial at save), its own three runs)"
+   ]
+  },
+  {
+   "piece": "the energy the software end drew (class L inputs, no meter)",
+   "sources": [
+    "results/live (the cluster and service tables)"
+   ],
+   "rows": [
+    {
+     "part": "the cluster: a declared model of the machines row, never a meter",
+     "gauge": "energy, parked workers at standby power (Wh)",
+     "word": "GAIN",
+     "est": [
+      0.07261834055071847,
+      0.003239748961183416
+     ],
+     "reading": "GAIN: Omni-Compass 7.0% less than native (95%: 7.6% less to 6.4% less)"
+    },
+    {
+     "part": "the services: the host's own count of processor time, a stand-in for energy, never a meter",
+     "gauge": "the host's processor seconds",
+     "word": "STEADY",
+     "est": [
+      -0.003991153247241334,
+      0.0020081833241911607
+     ],
+     "reading": "STEADY: Omni-Compass 0.4% more than native (95%: 0.0% more to 0.8% more)"
+    }
+   ],
+   "count": {
+    "GAIN": 1,
+    "STEADY": 1,
+    "power given": 0,
+    "LOSS": 0,
+    "the runs disagree": 0
+   },
+   "loss": [],
+   "disagree": []
+  },
+  {
+   "piece": "the wire (the cloud's metered bill, class L)",
+   "sources": [
+    "results/live/AKS_STEADY_100_OMNI_V18.md",
+    "results/live/AKS_BILL.md",
+    "results/live/V1_AKS_STEADY.json",
+    "results/live/V1_AKS_BURST.json"
+   ],
+   "rows": [
+    {
+     "part": "Azure: the steady set's 100 paired repetitions (one run), the compass law's four (one run) and the v1 fleet's one-run sets, their mean",
+     "gauge": "the compute bill at list price",
+     "word": "power given",
+     "est": [
+      -0.01016531699262901,
+      0.051485516961840644
+     ],
+     "reading": "power given: Omni-Compass 1.0% more than native (95%: 8.7% less to 11.7% more); its 95% interval includes no change"
+    },
+    {
+     "part": "the same runs",
+     "gauge": "machines billed",
+     "word": "power given",
+     "est": [
+      -0.02118850263602744,
+      0.031026058261677304
+     ],
+     "reading": "power given: Omni-Compass 2.1% more than native (95%: 3.9% less to 8.5% more); its 95% interval includes no change"
+    }
+   ],
+   "count": {
+    "GAIN": 0,
+    "STEADY": 0,
+    "power given": 2,
+    "LOSS": 0,
+    "the runs disagree": 0
+   },
+   "loss": [],
+   "disagree": []
+  },
+  {
+   "piece": "the machine (the kernel, bare metal, Kepler and the machine's own meter)",
+   "sources": [
+    "register row 79"
+   ],
+   "rows": [],
+   "state": "not yet run",
+   "count": {
+    "GAIN": 0,
+    "STEADY": 0,
+    "power given": 0,
+    "LOSS": 0,
+    "the runs disagree": 0
+   },
+   "loss": [],
+   "disagree": []
+  }
+ ],
+ "composed": [
+  "work",
+  "speed",
+  "machines"
+ ],
+ "held": {
+  "energy": "held at native's, the same power: on the cluster a declared model of the machines row, never a meter, so it is shown, not composed",
+  "bill": "held at native's, the same bill: the cloud is the wire, and the benefit is more work for the same bill"
+ },
+ "held_layers": {
+  "1.": "the chip, kept exactly as native runs it: enters as exactly 1, its three runs shown beside",
+  "5.": "the wire, its bill kept exactly as native's: enters as exactly 1, its runs shown beside as the check that the benefit holds"
+ },
+ "beside": {
+  "realms_v5": {
+   "source": "results/realms_v5/REALMS_V5.md",
+   "commit": "9819a903cba3",
+   "organisms": {
+    "spine": {
+     "label": "FEWER MISSES",
+     "misses_pp": [
+      -0.14513108614232217,
+      -0.17560165887012025,
+      -0.1146605134145241
+     ],
+     "work": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "energy": [
+      0.00010505829987204063,
+      8.436716895457426e-05,
+      0.00012574943078950702
+     ],
+     "n": 267
+    },
+    "tower": {
+     "label": "FEWER MISSES",
+     "misses_pp": [
+      -0.05130231857874136,
+      -0.062393092762549396,
+      -0.040211544394933324
+     ],
+     "work": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "energy": [
+      1.8992415604657253e-07,
+      1.5027840360270166e-07,
+      2.295699084904434e-07
+     ],
+     "n": 1107
+    }
+   }
+  },
+  "six_kube_v3": {
+   "source": "results/live/V3_SIX_KUBE.md",
+   "p95": {
+    "tower@10": {
+     "n": 5,
+     "native": 3776.505999999996,
+     "omni": 2206.0979999999986,
+     "lo": -3004.324162953734,
+     "hi": -136.49183704626148,
+     "est": [
+      0.5375738994008246,
+      0.23414209365233987
+     ]
+    },
+    "tower@100": {
+     "n": 5,
+     "native": 4129.641999999998,
+     "omni": 2933.6469999999977,
+     "lo": -3852.772641378721,
+     "hi": 1460.7826413787202,
+     "est": [
+      0.3419443614896196,
+      0.32623300092806096
+     ]
+    },
+    "stack@10": {
+     "n": 5,
+     "native": 4965.280000000001,
+     "omni": 4904.288999999995,
+     "lo": -3823.273671946556,
+     "hi": 3701.291671946545,
+     "est": [
+      0.012359562288334455,
+      0.2763477329649233
+     ]
+    },
+    "stack@100": {
+     "n": 5,
+     "native": 2922.329999999998,
+     "omni": 2457.2189999999996,
+     "lo": -938.2162415395287,
+     "hi": 7.9942415395317425,
+     "est": [
+      0.17335102064059013,
+      0.069357660106309
+     ]
+    }
+   }
+  }
+ }
+}

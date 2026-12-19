@@ -1,0 +1,415 @@
+{
+ "engine": "omni-v27",
+ "pages": {
+  "record": "results/OVERSIGHT_PAGES.md",
+  "engine": "omni-v27",
+  "rule": [
+   1,
+   5
+  ],
+  "native": 8.666666666666666,
+  "omni": 7.300000000000001,
+  "change": -0.15769230769230758,
+  "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+  "runs_read": 27,
+  "runs": 27,
+  "minutes_per_page": [
+   [
+    12.902439024390244,
+    11.289855072463768
+   ],
+   [
+    11.652173913043477,
+    11.51388888888889
+   ],
+   [
+    14.627906976744187,
+    12.807692307692307
+   ]
+  ],
+  "rules": [
+   {
+    "rule": [
+     1,
+     5
+    ],
+    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+   },
+   {
+    "rule": [
+     1,
+     15
+    ],
+    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+   },
+   {
+    "rule": [
+     2,
+     5
+    ],
+    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+   },
+   {
+    "rule": [
+     2,
+     15
+    ],
+    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+   },
+   {
+    "rule": [
+     5,
+     5
+    ],
+    "reading": "GAIN in all three of our runs"
+   },
+   {
+    "rule": [
+     5,
+     15
+    ],
+    "reading": "GAIN in all three of our runs"
+   }
+  ],
+  "hours_per_page": 6.0
+ },
+ "question": "they don't need a 3 a.m. call and they don't need [anyone] to turn knobs when OmniCompass is ... self-gauging",
+ "said": "the founder, 3 November 2026",
+ "rows": [
+  {
+   "test": "All four in one run: more work, faster, fewer machines, less energy (load rising 1 to 8 and back)",
+   "record": "results/live/V27_ALL_FOUR.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 27.733333333333334,
+   "omni": 22.733333333333334,
+   "change": -0.18028846153846156,
+   "reading": "GAIN in all three of our runs",
+   "per_run": [
+    {
+     "native": 24.4,
+     "omni": 19.2
+    },
+    {
+     "native": 27.1,
+     "omni": 21.400000000000002
+    },
+    {
+     "native": 31.7,
+     "omni": 27.6
+    }
+   ],
+   "commands": 52.4
+  },
+  {
+   "test": "Batch queue: 240 CPU jobs and cruise",
+   "record": "results/live/V27_BATCH.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 10.766666666666666,
+   "omni": 11.133333333333335,
+   "change": 0.03405572755417974,
+   "reading": "LOSS by the mean of our three runs, beyond the noise in 2 of 3",
+   "per_run": [
+    {
+     "native": 10.5,
+     "omni": 10.9
+    },
+    {
+     "native": 10.9,
+     "omni": 11.200000000000001
+    },
+    {
+     "native": 10.9,
+     "omni": 11.3
+    }
+   ],
+   "commands": 9.666666666666666
+  },
+  {
+   "test": "Fairness: a noisy neighbour on the same workers",
+   "record": "results/live/V27_FAIRNESS.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 7.7,
+   "omni": 7.533333333333334,
+   "change": -0.021645021645021578,
+   "reading": "the runs disagree",
+   "per_run": [
+    {
+     "native": 8.1,
+     "omni": 7.8
+    },
+    {
+     "native": 8.0,
+     "omni": 7.7
+    },
+    {
+     "native": 7.0,
+     "omni": 7.1
+    }
+   ],
+   "commands": 440.8
+  },
+  {
+   "test": "Faults: a machine down, a spike, a runaway pod, a blind probe",
+   "record": "results/live/V27_FAULTS.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 5.766666666666667,
+   "omni": 4.933333333333334,
+   "change": -0.1445086705202312,
+   "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3",
+   "per_run": [
+    {
+     "native": 5.0,
+     "omni": 4.7
+    },
+    {
+     "native": 5.2,
+     "omni": 4.3
+    },
+    {
+     "native": 7.1,
+     "omni": 5.8
+    }
+   ],
+   "commands": 41.5
+  },
+  {
+   "test": "Kueue under the batch stream: Omni-Compass on top of Kueue's admission (register row 63)",
+   "record": "results/live/V27_KUEUE.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 7.6000000000000005,
+   "omni": 8.666666666666666,
+   "change": 0.14035087719298223,
+   "reading": "LOSS by the mean of our three runs, beyond the noise in 1 of 3",
+   "per_run": [
+    {
+     "native": 6.8,
+     "omni": 7.3
+    },
+    {
+     "native": 6.2,
+     "omni": 8.0
+    },
+    {
+     "native": 9.8,
+     "omni": 10.700000000000001
+    }
+   ],
+   "commands": 139.46666666666667
+  },
+  {
+   "test": "Steady load: the same fixed-rate work sent to both arms",
+   "record": "results/live/V27_STEADY.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 2.1,
+   "omni": 0.0,
+   "change": -1.0,
+   "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+   "per_run": [
+    {
+     "native": 1.3,
+     "omni": 0.0
+    },
+    {
+     "native": 2.6,
+     "omni": 0.0
+    },
+    {
+     "native": 2.4,
+     "omni": 0.0
+    }
+   ],
+   "commands": 19.666666666666668
+  },
+  {
+   "test": "A public day of demand: the Google cluster trace of 2011 replayed one step at a time (2 3 3 3 3 4 4 3 2 2 2 2 2 3 2 3 4 4 3 4 5 6 5 4)",
+   "record": "results/live/V27_TRACE_GOOGLE2011.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 20.599999999999998,
+   "omni": 7.766666666666666,
+   "change": -0.6229773462783171,
+   "reading": "GAIN in all three of our runs",
+   "per_run": [
+    {
+     "native": 20.9,
+     "omni": 6.799999999999999
+    },
+    {
+     "native": 18.5,
+     "omni": 7.300000000000001
+    },
+    {
+     "native": 22.4,
+     "omni": 9.2
+    }
+   ],
+   "commands": 79.13333333333334
+  },
+  {
+   "test": "Volcano under the batch stream: Omni-Compass on top of Volcano's queues (register row 63)",
+   "record": "results/live/V27_VOLCANO.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 4.366666666666666,
+   "omni": 4.166666666666667,
+   "change": -0.045801526717557106,
+   "reading": "the runs disagree",
+   "per_run": [
+    {
+     "native": 3.3,
+     "omni": 2.9
+    },
+    {
+     "native": 5.1,
+     "omni": 4.699999999999999
+    },
+    {
+     "native": 4.7,
+     "omni": 4.9
+    }
+   ],
+   "commands": 123.7
+  },
+  {
+   "test": "Wandering demand: load that steps up and down by one (1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1)",
+   "record": "results/live/V27_WANDERING.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 26.3,
+   "omni": 19.96666666666667,
+   "change": -0.24081115335868186,
+   "reading": "GAIN in all three of our runs",
+   "per_run": [
+    {
+     "native": 25.5,
+     "omni": 18.3
+    },
+    {
+     "native": 23.6,
+     "omni": 18.3
+    },
+    {
+     "native": 29.8,
+     "omni": 23.3
+    }
+   ],
+   "commands": 52.76666666666667
+  }
+ ],
+ "pooled": {
+  "native": 112.93333333333334,
+  "omni": 86.9,
+  "change": -0.23051948051948046,
+  "runs": [
+   {
+    "native": 105.8,
+    "omni": 77.89999999999999,
+    "diff": -27.899999999999995,
+    "ci95": [
+     -33.30206281293655,
+     -22.497937187063446
+    ],
+    "change": -0.2637051039697542,
+    "commands_per_hour": 240.78943579609734,
+    "hours": 4.239388645207934
+   },
+   {
+    "native": 107.19999999999999,
+    "omni": 82.9,
+    "diff": -24.3,
+    "ci95": [
+     -29.684652075899894,
+     -18.915347924100107
+    ],
+    "change": -0.22667910447761197,
+    "commands_per_hour": 220.22763313630836,
+    "hours": 4.239250028274856
+   },
+   {
+    "native": 125.80000000000001,
+    "omni": 99.9,
+    "diff": -25.9,
+    "ci95": [
+     -31.355526533227767,
+     -20.44447346677223
+    ],
+    "change": -0.20588235294117643,
+    "commands_per_hour": 217.6693846567878,
+    "hours": 4.239916428556047
+   }
+  ],
+  "reading": "GAIN in all three of our runs"
+ },
+ "count": {
+  "tests": 9,
+  "fewer": 7,
+  "to_zero": 1,
+  "same": 0,
+  "more": 2
+ },
+ "equation": {
+  "bill": "B = Σₖ cₖ; b = Σₖ sₖ·bₖ, sₖ = cₖ(native) / B(native)",
+  "people_line": "b(people) = the change in alert minutes (stated assumption: the time a page takes moves with the pages)",
+  "into_g": "G = (1 + ΔW) / (1 + ΔB) − 1, the people line inside ΔB as s(people)·b(people)"
+ },
+ "example": {
+  "share": 0.07,
+  "spend_musd": 100.0,
+  "bill_change": -0.016136363636363633,
+  "musd": -1.6136363636363633,
+  "label": "an example, the founder's of 3 November: the people who watch and tune the stack at 7% of the bill; no receipt carries the 7%, and an owner puts in its own share"
+ },
+ "sources": [
+  "results/live/V27_ALL_FOUR.json",
+  "results/live/V27_BATCH.json",
+  "results/live/V27_FAIRNESS.json",
+  "results/live/V27_FAULTS.json",
+  "results/live/V27_KUEUE.json",
+  "results/live/V27_STEADY.json",
+  "results/live/V27_TRACE_GOOGLE2011.json",
+  "results/live/V27_VOLCANO.json",
+  "results/live/V27_WANDERING.json"
+ ]
+}

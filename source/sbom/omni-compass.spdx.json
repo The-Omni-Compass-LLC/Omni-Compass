@@ -1,0 +1,713 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "Omni-Compass SBOM",
+  "documentNamespace": "https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/sbom/omni-compass-0.27.0",
+  "creationInfo": {
+    "created": "2026-11-16T03:10:26Z",
+    "creators": [
+      "Organization: The Omni-Compass LLC",
+      "Tool: tools/sbom.py"
+    ]
+  },
+  "hasExtractedLicensingInfos": [
+    {
+      "licenseId": "LicenseRef-OmniCompass-Evaluation-1.0",
+      "name": "Omni-Compass Evaluation License 1.0",
+      "extractedText": "See LICENSE: https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/blob/main/LICENSE"
+    },
+    {
+      "licenseId": "LicenseRef-Matplotlib",
+      "name": "Matplotlib License",
+      "extractedText": "See https://matplotlib.org/stable/project/license.html"
+    }
+  ],
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-omni-compass",
+      "name": "Omni-Compass",
+      "versionInfo": "0.27.0",
+      "supplier": "Organization: The Omni-Compass LLC",
+      "downloadLocation": "https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC",
+      "licenseConcluded": "LicenseRef-OmniCompass-Evaluation-1.0",
+      "licenseDeclared": "LicenseRef-OmniCompass-Evaluation-1.0",
+      "copyrightText": "Copyright (c) 2026 The Omni-Compass LLC",
+      "filesAnalyzed": false
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-numpy",
+      "name": "numpy",
+      "versionInfo": "2.5.3",
+      "downloadLocation": "https://pypi.org/project/numpy/2.5.3/",
+      "licenseConcluded": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "licenseDeclared": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "numerical arrays",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/numpy@2.5.3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-matplotlib",
+      "name": "matplotlib",
+      "versionInfo": "3.11.2",
+      "downloadLocation": "https://pypi.org/project/matplotlib/3.11.2/",
+      "licenseConcluded": "LicenseRef-Matplotlib",
+      "licenseDeclared": "LicenseRef-Matplotlib",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "charts in the reports (the Matplotlib License, PSF-based)",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/matplotlib@3.11.2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-reportlab",
+      "name": "reportlab",
+      "versionInfo": "4.5.1",
+      "downloadLocation": "https://pypi.org/project/reportlab/4.5.1/",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "the printed manuals and reports",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/reportlab@4.5.1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-PyYAML",
+      "name": "PyYAML",
+      "versionInfo": "6.0.3",
+      "downloadLocation": "https://pypi.org/project/PyYAML/6.0.3/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "reading workflow and configuration files",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/pyyaml@6.0.3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-numba",
+      "name": "numba",
+      "versionInfo": "0.68.0",
+      "downloadLocation": "https://pypi.org/project/numba/0.68.0/",
+      "licenseConcluded": "BSD-2-Clause",
+      "licenseDeclared": "BSD-2-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "compiled inner loops of the motion-axis plant",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/numba@0.68.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-llvmlite",
+      "name": "llvmlite",
+      "versionInfo": "0.50.0",
+      "downloadLocation": "https://pypi.org/project/llvmlite/0.50.0/",
+      "licenseConcluded": "BSD-2-Clause AND Apache-2.0 WITH LLVM-exception",
+      "licenseDeclared": "BSD-2-Clause AND Apache-2.0 WITH LLVM-exception",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "numba's compiler",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/llvmlite@0.50.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-mujoco",
+      "name": "mujoco",
+      "versionInfo": "3.15.0",
+      "downloadLocation": "https://pypi.org/project/mujoco/3.15.0/",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "the robot-arm benchmark (MuJoCo Menagerie)",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/mujoco@3.15.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-z3-solver",
+      "name": "z3-solver",
+      "versionInfo": "5.3.1.0",
+      "downloadLocation": "https://pypi.org/project/z3-solver/5.3.1.0/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "the machine-checked proofs (tools/prove_engine.py)",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/z3-solver@5.3.1.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-mpmath",
+      "name": "mpmath",
+      "versionInfo": "1.4.1",
+      "downloadLocation": "https://pypi.org/project/mpmath/1.4.1/",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "interval arithmetic in the machine-checked proofs",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/mpmath@1.4.1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-hypothesis",
+      "name": "hypothesis",
+      "versionInfo": "6.170.2",
+      "downloadLocation": "https://pypi.org/project/hypothesis/6.170.2/",
+      "licenseConcluded": "MPL-2.0",
+      "licenseDeclared": "MPL-2.0",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "the property tests (tests only, never shipped with the engine)",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/hypothesis@6.170.2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-sortedcontainers",
+      "name": "sortedcontainers",
+      "versionInfo": "2.4.0",
+      "downloadLocation": "https://pypi.org/project/sortedcontainers/2.4.0/",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by hypothesis",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/sortedcontainers@2.4.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-absl-py",
+      "name": "absl-py",
+      "versionInfo": "2.5.0",
+      "downloadLocation": "https://pypi.org/project/absl-py/2.5.0/",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by mujoco",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/absl-py@2.5.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-etils",
+      "name": "etils",
+      "versionInfo": "1.14.0",
+      "downloadLocation": "https://pypi.org/project/etils/1.14.0/",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by mujoco",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/etils@1.14.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-glfw",
+      "name": "glfw",
+      "versionInfo": "2.10.2",
+      "downloadLocation": "https://pypi.org/project/glfw/2.10.2/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by mujoco",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/glfw@2.10.2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-contourpy",
+      "name": "contourpy",
+      "versionInfo": "1.4.0",
+      "downloadLocation": "https://pypi.org/project/contourpy/1.4.0/",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by matplotlib",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/contourpy@1.4.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-cycler",
+      "name": "cycler",
+      "versionInfo": "0.12.1",
+      "downloadLocation": "https://pypi.org/project/cycler/0.12.1/",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by matplotlib",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/cycler@0.12.1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-fonttools",
+      "name": "fonttools",
+      "versionInfo": "4.66.1",
+      "downloadLocation": "https://pypi.org/project/fonttools/4.66.1/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by matplotlib",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/fonttools@4.66.1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-kiwisolver",
+      "name": "kiwisolver",
+      "versionInfo": "1.5.1",
+      "downloadLocation": "https://pypi.org/project/kiwisolver/1.5.1/",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by matplotlib",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/kiwisolver@1.5.1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-packaging",
+      "name": "packaging",
+      "versionInfo": "26.3",
+      "downloadLocation": "https://pypi.org/project/packaging/26.3/",
+      "licenseConcluded": "Apache-2.0 OR BSD-2-Clause",
+      "licenseDeclared": "Apache-2.0 OR BSD-2-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by matplotlib",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/packaging@26.3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-pillow",
+      "name": "pillow",
+      "versionInfo": "13.0.0",
+      "downloadLocation": "https://pypi.org/project/pillow/13.0.0/",
+      "licenseConcluded": "MIT-CMU",
+      "licenseDeclared": "MIT-CMU",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by matplotlib and reportlab",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/pillow@13.0.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-pyparsing",
+      "name": "pyparsing",
+      "versionInfo": "3.3.3",
+      "downloadLocation": "https://pypi.org/project/pyparsing/3.3.3/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by matplotlib",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/pyparsing@3.3.3"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-python-dateutil",
+      "name": "python-dateutil",
+      "versionInfo": "2.9.0.post0",
+      "downloadLocation": "https://pypi.org/project/python-dateutil/2.9.0.post0/",
+      "licenseConcluded": "Apache-2.0 AND BSD-3-Clause",
+      "licenseDeclared": "Apache-2.0 AND BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by matplotlib",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/python-dateutil@2.9.0.post0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-six",
+      "name": "six",
+      "versionInfo": "1.17.0",
+      "downloadLocation": "https://pypi.org/project/six/1.17.0/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by python-dateutil",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/six@1.17.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-PyOpenGL",
+      "name": "PyOpenGL",
+      "versionInfo": "3.1.10",
+      "downloadLocation": "https://pypi.org/project/PyOpenGL/3.1.10/",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by mujoco",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/pyopengl@3.1.10"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-fsspec",
+      "name": "fsspec",
+      "versionInfo": "2026.9.0",
+      "downloadLocation": "https://pypi.org/project/fsspec/2026.9.0/",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by mujoco",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/fsspec@2026.9.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-typing-extensions",
+      "name": "typing_extensions",
+      "versionInfo": "4.16.0",
+      "downloadLocation": "https://pypi.org/project/typing_extensions/4.16.0/",
+      "licenseConcluded": "PSF-2.0",
+      "licenseDeclared": "PSF-2.0",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by mujoco",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/typing-extensions@4.16.0"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-zipp",
+      "name": "zipp",
+      "versionInfo": "4.1.1",
+      "downloadLocation": "https://pypi.org/project/zipp/4.1.1/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by mujoco",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/zipp@4.1.1"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-charset-normalizer",
+      "name": "charset-normalizer",
+      "versionInfo": "3.5.2",
+      "downloadLocation": "https://pypi.org/project/charset-normalizer/3.5.2/",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by reportlab",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/charset-normalizer@3.5.2"
+        }
+      ]
+    },
+    {
+      "SPDXID": "SPDXRef-pypi-websockets",
+      "name": "websockets",
+      "versionInfo": "17.2",
+      "downloadLocation": "https://pypi.org/project/websockets/17.2/",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "copyrightText": "NOASSERTION",
+      "filesAnalyzed": false,
+      "comment": "brought by mujoco",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceType": "purl",
+          "referenceLocator": "pkg:pypi/websockets@17.2"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-omni-compass"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-numpy"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-matplotlib"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-reportlab"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-PyYAML"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-numba"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-llvmlite"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-mujoco"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-z3-solver"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-mpmath"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-hypothesis"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-sortedcontainers"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-absl-py"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-etils"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-glfw"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-contourpy"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-cycler"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-fonttools"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-kiwisolver"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-packaging"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-pillow"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-pyparsing"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-python-dateutil"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-six"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-PyOpenGL"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-fsspec"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-typing-extensions"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-zipp"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-charset-normalizer"
+    },
+    {
+      "spdxElementId": "SPDXRef-omni-compass",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-pypi-websockets"
+    }
+  ]
+}

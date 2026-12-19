@@ -1,0 +1,373 @@
+{
+ "lines_scanned": 54023,
+ "high": 1,
+ "medium": 40,
+ "low": 418,
+ "low_by_kind": {
+  "B603 subprocess_without_shell_equals_true": 179,
+  "B404 blacklist": 87,
+  "B607 start_process_with_partial_path": 70,
+  "B101 assert_used": 52,
+  "B311 blacklist": 17,
+  "B110 try_except_pass": 6,
+  "B105 hardcoded_password_string": 3,
+  "B606 start_process_with_no_shell": 2,
+  "B107 hardcoded_password_default": 1,
+  "B112 try_except_continue": 1
+ },
+ "reviewed": [
+  {
+   "test": "B103",
+   "file": "tools/run_pgbench.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    390
+   ],
+   "what": "Chmod setting a permissive mask 0o755 on file (dir).",
+   "why": "PgBouncer's folder on the benchmark machine is owned by postgres and set 0o755: others may read and enter it, never write it"
+  },
+  {
+   "test": "B108",
+   "file": "k8s_controlplane/mechanism_harness.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    166
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "a path on the benchmark's own throwaway machine (a GitHub runner), never on a machine Omni-Compass governs"
+  },
+  {
+   "test": "B108",
+   "file": "omni_controller/controller.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    1620
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "a default file name for the audit log in the working folder, not /tmp; the operator sets --audit"
+  },
+  {
+   "test": "B108",
+   "file": "omni_controller/gpu_compass.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    394
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "a default file name for the audit log, as above"
+  },
+  {
+   "test": "B108",
+   "file": "omni_controller/gpu_governor.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    475
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "a default file name for the audit log, as above"
+  },
+  {
+   "test": "B108",
+   "file": "omnicompass/master.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    44
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "the switch's registry folder under the operator's runtime folder; the watchdog trusts only its own registry (docs/THREAT_MODEL.md, T4)"
+  },
+  {
+   "test": "B108",
+   "file": "scripts/dispatch_grid.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    440
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "a path on the benchmark's own throwaway machine (a GitHub runner), never on a machine Omni-Compass governs"
+  },
+  {
+   "test": "B108",
+   "file": "tools/gpu_actuator_watchdog.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    65
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "a path on the benchmark's own throwaway machine (a GitHub runner), never on a machine Omni-Compass governs"
+  },
+  {
+   "test": "B108",
+   "file": "tools/omni_control.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    550
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "the control panel's default kill file, under /tmp/omni-compass on the operator's own machine, where the panel and the governor it starts run as one user; the operator sets it with --kill-file or OMNI_CONTROL_KILL_FILE, and the governor reads only the file the panel hands it (docs/CONTROL_PLANE.md)"
+  },
+  {
+   "test": "B108",
+   "file": "tools/run_kafka.py",
+   "severity": "MEDIUM",
+   "count": 4,
+   "lines": [
+    819,
+    819,
+    824,
+    826
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "a path on the benchmark's own throwaway machine (a GitHub runner), never on a machine Omni-Compass governs"
+  },
+  {
+   "test": "B108",
+   "file": "tools/run_redis.py",
+   "severity": "MEDIUM",
+   "count": 2,
+   "lines": [
+    612,
+    614
+   ],
+   "what": "Probable insecure usage of temp file/directory.",
+   "why": "a path on the benchmark's own throwaway machine (a GitHub runner), never on a machine Omni-Compass governs"
+  },
+  {
+   "test": "B310",
+   "file": "omni_controller/controller.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    201
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the operator's metrics endpoint)"
+  },
+  {
+   "test": "B310",
+   "file": "scripts/aks_kubectl.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    33
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data"
+  },
+  {
+   "test": "B310",
+   "file": "scripts/dispatch_grid.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    404
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the GitHub API)"
+  },
+  {
+   "test": "B310",
+   "file": "scripts/latency_probe.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    17
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the service under test)"
+  },
+  {
+   "test": "B310",
+   "file": "scripts/restart_aks.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    38
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the GitHub API)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/artifact_legal.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    62
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (raw.githubusercontent.com)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/health_watch.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    46
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the GitHub API)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/llm_workload.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    35
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the model server under test)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/omni_alert_bridge.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    76
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the operator's own control panel, --panel)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/orchestrator_show.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    89
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the showing's own agents on 127.0.0.1, their ports written in the code)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/prom_feed.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    53
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the operator's Prometheus)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/run_ycsb.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    758
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the YCSB release, checked against its published digest)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/tour_voice.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    66
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the tour voice's two model files from one fixed GitHub release, each checked against its pinned SHA-256 and deleted when it differs; run by hand or by the live page's build, never by the governor)"
+  },
+  {
+   "test": "B310",
+   "file": "tools/trace_schedule.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    61
+   ],
+   "what": "Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "why": "every URL it opens is an https address written in the code or the operator's own endpoint, never one read from data (the public trace)"
+  },
+  {
+   "test": "B323",
+   "file": "tools/wall_meter.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    121
+   ],
+   "what": "By default, Python will create a secure, verified ssl context for use in such classes as HTTPSConnection. However, it still allows using an insecure context via the _create_unverified_context that  reverts to the previous behavior that does not validate certificates or perform hostname checks.",
+   "why": "an unverified TLS context only when the operator sets REDFISH_INSECURE=1 for a management controller with its own self-signed certificate"
+  },
+  {
+   "test": "B506",
+   "file": "scripts/restart_aks.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    84
+   ],
+   "what": "Use of unsafe yaml load. Allows instantiation of arbitrary objects. Consider yaml.safe_load().",
+   "why": "yaml.load with BaseLoader, which builds strings only (stricter than SafeLoader), on the repository's own workflow files"
+  },
+  {
+   "test": "B602",
+   "file": "omni_controller/muscles.py",
+   "severity": "HIGH",
+   "count": 1,
+   "lines": [
+    121
+   ],
+   "what": "subprocess call with shell=True identified, security issue.",
+   "why": "the command is the operator's own configuration, run with the governor's own rights; it never holds text read from the cluster or the network, and an operator may use a pipe in it (run_operator_cmd: the site power reading, --power-cmd, and a muscle's read command in the operator's wiring file; from omni-v14 a command with nothing only a shell reads runs without one, so the shell is reached only for a pipe, a redirect or a variable the operator wrote)"
+  },
+  {
+   "test": "B608",
+   "file": "tools/run_pgbench.py",
+   "severity": "MEDIUM",
+   "count": 2,
+   "lines": [
+    892,
+    895
+   ],
+   "what": "Possible SQL injection vector through string-based query construction.",
+   "why": "SQL built from the benchmark's own fixed names to create its throwaway database, never from input"
+  },
+  {
+   "test": "B608",
+   "file": "tools/run_sysbench.py",
+   "severity": "MEDIUM",
+   "count": 1,
+   "lines": [
+    175
+   ],
+   "what": "Possible SQL injection vector through string-based query construction.",
+   "why": "SQL built from the benchmark's own account name (SYSBENCH_USER, set by its own workflow) and its fixed statement names, read on the benchmark's throwaway database; never text read from the network"
+  },
+  {
+   "test": "B610",
+   "file": "tools/live_reps.py",
+   "severity": "MEDIUM",
+   "count": 6,
+   "lines": [
+    906,
+    906,
+    907,
+    908,
+    908,
+    908
+   ],
+   "what": "Use of extra potential SQL attack vector.",
+   "why": "not Django: a local function named extra() inside an f-string"
+  }
+ ],
+ "unreviewed": [],
+ "stale": []
+}

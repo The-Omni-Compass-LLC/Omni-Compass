@@ -1,0 +1,1169 @@
+{
+ "chip": {
+  "engine": "omni-v23 (digest c96ea4105d8747db, 65 files)",
+  "title": "The card on omni-v23, the power cap at 70% of the card's top, the full load (cap-full): three runs on an A10",
+  "runs": [
+   "41243352339",
+   "41243355485",
+   "41243358705"
+  ],
+  "per_run": [
+   {
+    "native": {
+     "seconds": 333.2464257901702,
+     "bill": 0.11941330257481099,
+     "work": 2616.2,
+     "per_dollar": 21908.781882663217
+    },
+    "omni": {
+     "seconds": 333.3850124475808,
+     "bill": 0.11946296279371645,
+     "work": 2655.6,
+     "per_dollar": 22229.48383245422
+    }
+   },
+   {
+    "native": {
+     "seconds": 331.7968541676504,
+     "bill": 0.11889387274340807,
+     "work": 2269.6,
+     "per_dollar": 19089.29322958601
+    },
+    "omni": {
+     "seconds": 331.79345244061165,
+     "bill": 0.11889265379121917,
+     "work": 2286.2,
+     "per_dollar": 19229.110690174934
+    }
+   },
+   {
+    "native": {
+     "seconds": 331.87291768090085,
+     "bill": 0.11892112883565614,
+     "work": 2255.2,
+     "per_dollar": 18963.829405929948
+    },
+    "omni": {
+     "seconds": 331.84051856720083,
+     "bill": 0.11890951915324696,
+     "work": 2239.3999999999996,
+     "per_dollar": 18832.80679248168
+    }
+   }
+  ],
+  "rows": {
+   "bill ($, the rental for the arm's window)": {
+    "reading": "STEADY, under the floor (the three runs' mean 0.01%)",
+    "runs": [
+     {
+      "native": 0.11941330257481099,
+      "omni": 0.11946296279371645,
+      "diff": 4.9660218905456244e-05
+     },
+     {
+      "native": 0.11889387274340807,
+      "omni": 0.11889265379121917,
+      "diff": -1.218952188894451e-06
+     },
+     {
+      "native": 0.11892112883565614,
+      "omni": 0.11890951915324696,
+      "diff": -1.1609682409180477e-05
+     }
+    ],
+    "aim": "spent"
+   },
+   "work done (requests served)": {
+    "reading": "**the runs disagree**",
+    "runs": [
+     {
+      "native": 2616.2,
+      "omni": 2655.6,
+      "diff": 39.40000000000009
+     },
+     {
+      "native": 2269.6,
+      "omni": 2286.2,
+      "diff": 16.59999999999991
+     },
+     {
+      "native": 2255.2,
+      "omni": 2239.3999999999996,
+      "diff": -15.800000000000182
+     }
+    ],
+    "aim": "higher"
+   },
+   "work per dollar (requests served per $)": {
+    "reading": "**the runs disagree**",
+    "runs": [
+     {
+      "native": 21908.781882663217,
+      "omni": 22229.48383245422,
+      "diff": 320.70194979100415
+     },
+     {
+      "native": 19089.29322958601,
+      "omni": 19229.110690174934,
+      "diff": 139.81746058892531
+     },
+     {
+      "native": 18963.829405929948,
+      "omni": 18832.80679248168,
+      "diff": -131.0226134482691
+     }
+    ],
+    "aim": "higher"
+   },
+   "energy, GPU (J)": {
+    "reading": "**GAIN in all three of our runs**",
+    "runs": [
+     {
+      "native": 34663.29656554795,
+      "omni": 34554.81010968948,
+      "base": 34663.29656554795,
+      "diff": -108.48645585846971,
+      "ci95": [
+       -126.51105150166121,
+       -90.46186021527821
+      ],
+      "verdict": "STEADY, under the floor"
+     },
+     {
+      "native": 34590.72701644589,
+      "omni": 34373.64174400328,
+      "base": 34590.72701644589,
+      "diff": -217.08527244260767,
+      "ci95": [
+       -251.3367632550686,
+       -182.83378163014675
+      ],
+      "verdict": "GAIN, clear of the noise"
+     },
+     {
+      "native": 34622.5632761593,
+      "omni": 34110.18885653116,
+      "base": 34622.5632761593,
+      "diff": -512.3744196281434,
+      "ci95": [
+       -551.9509393866458,
+       -472.79789986964107
+      ],
+      "verdict": "GAIN, clear of the noise"
+     }
+    ],
+    "aim": "spent"
+   },
+   "energy per served request (J)": {
+    "reading": "**GAIN in all three of our runs**",
+    "runs": [
+     {
+      "native": 13.249644600566473,
+      "omni": 13.012156531733812,
+      "base": 13.249644600566473,
+      "diff": -0.2374880688326609,
+      "ci95": [
+       -0.3001915370465008,
+       -0.174784600618821
+      ],
+      "verdict": "GAIN, clear of the noise"
+     },
+     {
+      "native": 15.241119884165524,
+      "omni": 15.035353210774169,
+      "base": 15.241119884165524,
+      "diff": -0.2057666733913564,
+      "ci95": [
+       -0.30016128682833415,
+       -0.11137205995437864
+      ],
+      "verdict": "GAIN, clear of the noise"
+     },
+     {
+      "native": 15.352363507046764,
+      "omni": 15.231882885636683,
+      "base": 15.352363507046764,
+      "diff": -0.12048062141008095,
+      "ci95": [
+       -0.15743468110373254,
+       -0.08352656171642937
+      ],
+      "verdict": "GAIN, clear of the noise"
+     }
+    ],
+    "aim": "spent"
+   },
+   "response time, 95th percentile (ms)": {
+    "reading": "**the runs disagree**",
+    "runs": [
+     {
+      "native": 87423.95048,
+      "omni": 84203.661,
+      "base": 87423.95048,
+      "diff": -3220.289480000001,
+      "ci95": [
+       -4318.832319979282,
+       -2121.7466400207195
+      ],
+      "verdict": "GAIN, clear of the noise"
+     },
+     {
+      "native": 82650.1114,
+      "omni": 81508.7361,
+      "base": 82650.1114,
+      "diff": -1141.3752999999997,
+      "ci95": [
+       -2050.096724927537,
+       -232.65387507246248
+      ],
+      "verdict": "GAIN, clear of the noise"
+     },
+     {
+      "native": 83498.6141,
+      "omni": 85375.9652,
+      "base": 83498.6141,
+      "diff": 1877.3510999999999,
+      "ci95": [
+       1072.7651291222785,
+       2681.9370708777215
+      ],
+      "verdict": "LOSS, clear of the noise"
+     }
+    ],
+    "aim": "lower"
+   }
+  },
+  "fixed_job": {
+   "requests served": "STEADY, the same",
+   "energy, GPU (J)": "STEADY, under the floor (the three runs' mean 0.38%)"
+  }
+ },
+ "cloud": {
+  "engine": "omni-v26",
+  "page": "results/live/V26_AKS_WORK_METER.md",
+  "form": "three runs",
+  "title": "Azure (AKS, Standard_D2s_v4, eastus): the work meter, the rate stepping 2 4 6 8 10 12 16 20 a second to the cap, under the stopping rule, Omni-Compass at the max on top of Azure's own autoscaler",
+  "runs": [
+   {
+    "tag": "A",
+    "run": "43005182097",
+    "paired_repetitions": 10
+   },
+   {
+    "tag": "B",
+    "run": "43177138720",
+    "paired_repetitions": 10
+   },
+   {
+    "tag": "C",
+    "run": "43364393684",
+    "paired_repetitions": 10
+   }
+  ],
+  "repetitions": 30,
+  "bill": {
+   "native": 0.07309333333333329,
+   "omni": 0.09110133333333342,
+   "diff": 0.018008000000000135,
+   "ci95": null,
+   "significant": true,
+   "reading": "power given in all three of our runs"
+  },
+  "machine_hours": {
+   "native": 0.7613888888888889,
+   "omni": 0.9489722222222223,
+   "diff": 0.18758333333333344,
+   "ci95": null,
+   "significant": true,
+   "reading": "power given in all three of our runs"
+  },
+  "work_key": "work inside the response line (requests a second; the capacity test's own gauge)",
+  "work": {
+   "work inside the response line (requests a second; the capacity test's own gauge)": [
+    5.367324490283036,
+    8.804764019437004
+   ]
+  },
+  "per_run": [
+   {
+    "work": [
+     5.3477016090599445,
+     8.822754883302375
+    ],
+    "bill": [
+     0.07288266666666662,
+     0.09302666666666676
+    ],
+    "machine_hours": [
+     0.7591944444444444,
+     0.9690277777777777
+    ],
+    "per_dollar": [
+     89779.47541080002,
+     115210.35036508489
+    ]
+   },
+   {
+    "work": [
+     5.44062092385318,
+     8.651178372072795
+    ],
+    "bill": [
+     0.07410666666666663,
+     0.08739733333333342
+    ],
+    "machine_hours": [
+     0.7719444444444445,
+     0.910388888888889
+    ],
+    "per_dollar": [
+     90010.24704675948,
+     120819.61178980349
+    ]
+   },
+   {
+    "work": [
+     5.313650937935987,
+     8.940358802935842
+    ],
+    "bill": [
+     0.07229066666666661,
+     0.09288000000000009
+    ],
+    "machine_hours": [
+     0.7530277777777779,
+     0.9675
+    ],
+    "per_dollar": [
+     91835.2531427285,
+     118245.77587823714
+    ]
+   }
+  ],
+  "rows": {
+   "work per dollar of the bill (answers inside the line for each $; the cloud's judged number)": {
+    "reading": "GAIN in all three of our runs",
+    "runs": [
+     {
+      "native": 89779.47541080002,
+      "omni": 115210.35036508489,
+      "diff": 25430.874954284875,
+      "ci95": [
+       19647.23127326669,
+       31214.51863530306
+      ]
+     },
+     {
+      "native": 90010.24704675948,
+      "omni": 120819.61178980349,
+      "diff": 30809.36474304401,
+      "ci95": [
+       21493.622485684973,
+       40125.10700040305
+      ]
+     },
+     {
+      "native": 91835.2531427285,
+      "omni": 118245.77587823714,
+      "diff": 26410.522735508643,
+      "ci95": [
+       9809.419463684368,
+       43011.62600733292
+      ]
+     }
+    ],
+    "aim": "work per resource"
+   },
+   "work inside the response line (requests a second; the capacity test's own gauge)": {
+    "reading": "GAIN in all three of our runs",
+    "runs": [
+     {
+      "native": 5.3477016090599445,
+      "omni": 8.822754883302375,
+      "diff": 3.4750532742424305,
+      "ci95": [
+       3.1484109757484076,
+       3.8016955727364534
+      ]
+     },
+     {
+      "native": 5.44062092385318,
+      "omni": 8.651178372072795,
+      "diff": 3.210557448219616,
+      "ci95": [
+       2.8472371810086896,
+       3.573877715430543
+      ]
+     },
+     {
+      "native": 5.313650937935987,
+      "omni": 8.940358802935842,
+      "diff": 3.6267078649998554,
+      "ci95": [
+       3.3286245752496924,
+       3.9247911547500185
+      ]
+     }
+    ],
+    "aim": "higher"
+   },
+   "compute bill at list price ($)": {
+    "reading": "power given in all three of our runs",
+    "runs": [
+     {
+      "native": 0.07288266666666662,
+      "omni": 0.09302666666666676,
+      "diff": 0.02014400000000014,
+      "ci95": [
+       0.013196879261876116,
+       0.027091120738124166
+      ]
+     },
+     {
+      "native": 0.07410666666666663,
+      "omni": 0.08739733333333342,
+      "diff": 0.013290666666666801,
+      "ci95": [
+       0.00443482142928215,
+       0.022146511904051452
+      ]
+     },
+     {
+      "native": 0.07229066666666661,
+      "omni": 0.09288000000000009,
+      "diff": 0.02058933333333347,
+      "ci95": [
+       0.00834139747906672,
+       0.032837269187600215
+      ]
+     }
+    ],
+    "aim": "spent"
+   },
+   "machines billed, machine-hours": {
+    "reading": "power given in all three of our runs",
+    "runs": [
+     {
+      "native": 0.7591944444444444,
+      "omni": 0.9690277777777777,
+      "diff": 0.20983333333333332,
+      "ci95": [
+       0.13746749231120806,
+       0.2821991743554586
+      ]
+     },
+     {
+      "native": 0.7719444444444445,
+      "omni": 0.910388888888889,
+      "diff": 0.13844444444444445,
+      "ci95": [
+       0.046196056555021,
+       0.2306928323338679
+      ]
+     },
+     {
+      "native": 0.7530277777777779,
+      "omni": 0.9675,
+      "diff": 0.21447222222222223,
+      "ci95": [
+       0.08688955707361032,
+       0.3420548873708341
+      ]
+     }
+    ],
+    "aim": "spent"
+   },
+   "response time (ms), mean": {
+    "reading": "GAIN in all three of our runs",
+    "runs": [
+     {
+      "native": 455.1301132727161,
+      "omni": 339.08205173694637,
+      "diff": -116.04806153576973,
+      "ci95": [
+       -153.51333911858097,
+       -78.5827839529585
+      ]
+     },
+     {
+      "native": 469.86342433278685,
+      "omni": 360.44212953700134,
+      "diff": -109.42129479578553,
+      "ci95": [
+       -150.3979229769427,
+       -68.44466661462836
+      ]
+     },
+     {
+      "native": 467.3450926984823,
+      "omni": 331.4553423863036,
+      "diff": -135.8897503121787,
+      "ci95": [
+       -172.8448286330601,
+       -98.93467199129731
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "response time (ms), 95th percentile": {
+    "reading": "GAIN in all three of our runs",
+    "runs": [
+     {
+      "native": 984.9519999999993,
+      "omni": 736.3315,
+      "diff": -248.62049999999937,
+      "ci95": [
+       -348.1838370405947,
+       -149.05716295940402
+      ]
+     },
+     {
+      "native": 1046.8569999999995,
+      "omni": 778.9644999999996,
+      "diff": -267.8924999999999,
+      "ci95": [
+       -384.1212376642824,
+       -151.66376233571745
+      ]
+     },
+     {
+      "native": 1033.0094999999997,
+      "omni": 721.5110000000001,
+      "diff": -311.4984999999996,
+      "ci95": [
+       -414.75439195212823,
+       -208.24260804787096
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "response time (ms), 99th percentile": {
+    "reading": "GAIN in all three of our runs",
+    "runs": [
+     {
+      "native": 2581.4399000000058,
+      "omni": 1109.169999999999,
+      "diff": -1472.2699000000068,
+      "ci95": [
+       -2003.593312119886,
+       -940.9464878801276
+      ]
+     },
+     {
+      "native": 3038.6035999999867,
+      "omni": 1266.0099999999982,
+      "diff": -1772.5935999999886,
+      "ci95": [
+       -2808.8026321312054,
+       -736.3845678687719
+      ]
+     },
+     {
+      "native": 3067.3583000000035,
+      "omni": 1026.7332999999999,
+      "diff": -2040.6250000000036,
+      "ci95": [
+       -2944.5699390261084,
+       -1136.680060973899
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "failed requests (%)": {
+    "reading": "GAIN in all three of our runs",
+    "runs": [
+     {
+      "native": 3.2413896746770945,
+      "omni": 0.0,
+      "diff": -3.2413896746770945,
+      "ci95": [
+       -3.4416846334667737,
+       -3.0410947158874153
+      ]
+     },
+     {
+      "native": 2.7843618791575,
+      "omni": 0.0,
+      "diff": -2.7843618791575,
+      "ci95": [
+       -3.334805652676977,
+       -2.2339181056380233
+      ]
+     },
+     {
+      "native": 3.123530379409652,
+      "omni": 0.0,
+      "diff": -3.123530379409652,
+      "ci95": [
+       -3.617846002565094,
+       -2.6292147562542096
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "time over the response line (% of samples)": {
+    "reading": "GAIN in all three of our runs",
+    "runs": [
+     {
+      "native": 27.89659260817575,
+      "omni": 16.010071421260186,
+      "diff": -11.886521186915564,
+      "ci95": [
+       -15.931677350196674,
+       -7.841365023634454
+      ]
+     },
+     {
+      "native": 27.532478392320883,
+      "omni": 17.769461142260035,
+      "diff": -9.763017250060848,
+      "ci95": [
+       -12.98418516140892,
+       -6.541849338712776
+      ]
+     },
+     {
+      "native": 28.641946470598448,
+      "omni": 14.999557754343387,
+      "diff": -13.642388716255061,
+      "ci95": [
+       -17.10174891728057,
+       -10.18302851522955
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": {
+    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+    "runs": [
+     {
+      "native": 19.4,
+      "omni": 17.799999999999997,
+      "diff": -1.6,
+      "ci95": [
+       -2.7777856511267234,
+       -0.4222143488732768
+      ]
+     },
+     {
+      "native": 19.3,
+      "omni": 18.400000000000002,
+      "diff": -0.9,
+      "ci95": [
+       -2.5328931502091616,
+       0.7328931502091617
+      ]
+     },
+     {
+      "native": 19.7,
+      "omni": 18.2,
+      "diff": -1.5,
+      "ci95": [
+       -2.3429976275174207,
+       -0.6570023724825793
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "pods with no machine to take them (unschedulable)": {
+    "reading": "LOSS in all three of our runs",
+    "runs": [
+     {
+      "native": 2.8,
+      "omni": 12.2,
+      "diff": 9.4,
+      "ci95": [
+       5.860212910357461,
+       12.93978708964254
+      ]
+     },
+     {
+      "native": 2.8,
+      "omni": 11.5,
+      "diff": 8.7,
+      "ci95": [
+       5.083157017508224,
+       12.316842982491774
+      ]
+     },
+     {
+      "native": 2.9,
+      "omni": 13.6,
+      "diff": 10.7,
+      "ci95": [
+       6.569483669079614,
+       14.830516330920386
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "time pods had no machine to take them, pod-minutes": {
+    "reading": "LOSS in all three of our runs",
+    "runs": [
+     {
+      "native": 3.0816666666666666,
+      "omni": 15.158333333333331,
+      "diff": 12.076666666666664,
+      "ci95": [
+       6.894111170757549,
+       17.25922216257578
+      ]
+     },
+     {
+      "native": 3.155,
+      "omni": 13.126666666666667,
+      "diff": 9.971666666666668,
+      "ci95": [
+       5.671335522635754,
+       14.271997810697581
+      ]
+     },
+     {
+      "native": 3.6266666666666665,
+      "omni": 16.175,
+      "diff": 12.548333333333334,
+      "ci95": [
+       7.61810967732813,
+       17.478556989338536
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "pod start wait, total (s)": {
+    "reading": "LOSS in all three of our runs",
+    "runs": [
+     {
+      "native": 233.0,
+      "omni": 1058.5,
+      "diff": 825.5,
+      "ci95": [
+       492.3887648112121,
+       1158.6112351887878
+      ]
+     },
+     {
+      "native": 236.9,
+      "omni": 921.8,
+      "diff": 684.9,
+      "ci95": [
+       400.0044250227112,
+       969.7955749772888
+      ]
+     },
+     {
+      "native": 269.7,
+      "omni": 1150.5,
+      "diff": 880.8,
+      "ci95": [
+       536.481493507886,
+       1225.118506492114
+      ]
+     }
+    ],
+    "aim": "lower"
+   },
+   "energy (Wh)": {
+    "reading": "power given in all three of our runs",
+    "runs": [
+     {
+      "native": 92.5575138888889,
+      "omni": 110.5992638888889,
+      "diff": 18.041749999999997,
+      "ci95": [
+       11.807165907559451,
+       24.276334092440543
+      ]
+     },
+     {
+      "native": 93.21540277777778,
+      "omni": 107.18461111111111,
+      "diff": 13.96920833333333,
+      "ci95": [
+       7.086238672072448,
+       20.852177994594214
+      ]
+     },
+     {
+      "native": 94.04034722222221,
+      "omni": 111.56718055555554,
+      "diff": 17.526833333333332,
+      "ci95": [
+       11.646122302424175,
+       23.40754436424249
+      ]
+     }
+    ],
+    "aim": "spent"
+   }
+  }
+ },
+ "organisms": [
+  {
+   "where": "chip",
+   "label": "the chip: eight A100 cards on Lambda, each organism on its own card",
+   "table": "results/gpu/V23_A100_8CARD_STACKS_ABC.json",
+   "runs": "lambda-gpu 8card pooled, runs 41271477833, 41279081905 and 41271481737",
+   "status": "read",
+   "engine": "omni-v23 (digest c96ea4105d8747db, 65 files)",
+   "run_ids": [
+    "41271477833",
+    "41279081905",
+    "41271481737"
+   ],
+   "rows": [
+    {
+     "organism": "compute_ai_cloud",
+     "title": "Compute / AI / Cloud",
+     "copies": 1,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "compute_ai_cloud",
+     "title": "Compute / AI / Cloud",
+     "copies": 10,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "compute_ai_cloud",
+     "title": "Compute / AI / Cloud",
+     "copies": 100,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "physics_robotics_autonomous",
+     "title": "Physics / Robotics / Autonomous",
+     "copies": 1,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "physics_robotics_autonomous",
+     "title": "Physics / Robotics / Autonomous",
+     "copies": 10,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "energy_facility_industrial",
+     "title": "Energy / Facility / Industrial",
+     "copies": 1,
+     "work": "no value",
+     "bill": "no value",
+     "per_dollar": "no value"
+    },
+    {
+     "organism": "energy_facility_industrial",
+     "title": "Energy / Facility / Industrial",
+     "copies": 10,
+     "work": "no value",
+     "bill": "no value",
+     "per_dollar": "no value"
+    },
+    {
+     "organism": "energy_facility_industrial",
+     "title": "Energy / Facility / Industrial",
+     "copies": 100,
+     "work": "no value",
+     "bill": "no value",
+     "per_dollar": "no value"
+    },
+    {
+     "organism": "distribution_specialized",
+     "title": "Distribution / Specialized",
+     "copies": 1,
+     "work": "no value",
+     "bill": "no value",
+     "per_dollar": "no value"
+    },
+    {
+     "organism": "distribution_specialized",
+     "title": "Distribution / Specialized",
+     "copies": 10,
+     "work": "no value",
+     "bill": "no value",
+     "per_dollar": "no value"
+    },
+    {
+     "organism": "distribution_specialized",
+     "title": "Distribution / Specialized",
+     "copies": 100,
+     "work": "no value",
+     "bill": "no value",
+     "per_dollar": "no value"
+    },
+    {
+     "organism": "stack",
+     "title": "The four stacked",
+     "copies": 1,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "stack",
+     "title": "The four stacked",
+     "copies": 10,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "tower",
+     "title": "The whole tower",
+     "copies": 1,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "tower",
+     "title": "The whole tower",
+     "copies": 10,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    }
+   ],
+   "card_writes": [
+    {
+     "writes": 0,
+     "arms": 15
+    },
+    {
+     "writes": 0,
+     "arms": 12
+    },
+    {
+     "writes": 0,
+     "arms": 12
+    }
+   ]
+  },
+  {
+   "where": "chip",
+   "label": "the chip: one A10 on Lambda, the card fully loaded inside the organism (docs/GPU_PREREGISTRATION.md, amendment 16)",
+   "table": "results/gpu/V23_A10_STACKS_FULL_ABC.json",
+   "runs": "lambda-gpu 1card stacks-full, runs 41271470803, 41271473309 and 41271475877",
+   "status": "read",
+   "engine": "omni-v23 (digest c96ea4105d8747db, 65 files)",
+   "run_ids": [
+    "41271470803",
+    "41271473309",
+    "41271475877"
+   ],
+   "rows": [
+    {
+     "organism": "spine",
+     "title": "The spine",
+     "copies": 1,
+     "work": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+     "bill": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "per_dollar": "power given by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    {
+     "organism": "spine",
+     "title": "The spine",
+     "copies": 10,
+     "work": "STEADY, under the floor (the three runs' mean 0.12%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.00%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.13%)"
+    },
+    {
+     "organism": "spine",
+     "title": "The spine",
+     "copies": 100,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "compute_ai_cloud",
+     "title": "Compute / AI / Cloud",
+     "copies": 1,
+     "work": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.00%)"
+    },
+    {
+     "organism": "compute_ai_cloud",
+     "title": "Compute / AI / Cloud",
+     "copies": 10,
+     "work": "STEADY, under the floor (the three runs' mean 0.18%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.17%)"
+    },
+    {
+     "organism": "compute_ai_cloud",
+     "title": "Compute / AI / Cloud",
+     "copies": 100,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "physics_robotics_autonomous",
+     "title": "Physics / Robotics / Autonomous",
+     "copies": 1,
+     "work": "STEADY, under the floor (the three runs' mean 0.30%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.29%)"
+    },
+    {
+     "organism": "physics_robotics_autonomous",
+     "title": "Physics / Robotics / Autonomous",
+     "copies": 10,
+     "work": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+     "bill": "STEADY, under the floor (the three runs' mean 0.00%)",
+     "per_dollar": "power given by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    {
+     "organism": "physics_robotics_autonomous",
+     "title": "Physics / Robotics / Autonomous",
+     "copies": 100,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "energy_facility_industrial",
+     "title": "Energy / Facility / Industrial",
+     "copies": 1,
+     "work": "STEADY, under the floor (the three runs' mean 0.03%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.04%)"
+    },
+    {
+     "organism": "energy_facility_industrial",
+     "title": "Energy / Facility / Industrial",
+     "copies": 10,
+     "work": "STEADY, under the floor (the three runs' mean 0.23%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.00%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.22%)"
+    },
+    {
+     "organism": "energy_facility_industrial",
+     "title": "Energy / Facility / Industrial",
+     "copies": 100,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "distribution_specialized",
+     "title": "Distribution / Specialized",
+     "copies": 1,
+     "work": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.00%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.01%)"
+    },
+    {
+     "organism": "distribution_specialized",
+     "title": "Distribution / Specialized",
+     "copies": 10,
+     "work": "STEADY, under the floor (the three runs' mean 0.16%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.00%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.16%)"
+    },
+    {
+     "organism": "distribution_specialized",
+     "title": "Distribution / Specialized",
+     "copies": 100,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "stack",
+     "title": "The four stacked",
+     "copies": 1,
+     "work": "STEADY, under the floor (the three runs' mean 0.02%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.03%)"
+    },
+    {
+     "organism": "stack",
+     "title": "The four stacked",
+     "copies": 10,
+     "work": "STEADY, under the floor (the three runs' mean 0.03%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.00%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.03%)"
+    },
+    {
+     "organism": "stack",
+     "title": "The four stacked",
+     "copies": 100,
+     "work": "one repetition in a run: shown, not judged",
+     "bill": "one repetition in a run: shown, not judged",
+     "per_dollar": "one repetition in a run: shown, not judged"
+    },
+    {
+     "organism": "tower",
+     "title": "The whole tower",
+     "copies": 1,
+     "work": "STEADY, under the floor (the three runs' mean 0.00%)",
+     "bill": "STEADY, under the floor (the three runs' mean 0.01%)",
+     "per_dollar": "STEADY, under the floor (the three runs' mean 0.01%)"
+    },
+    {
+     "organism": "tower",
+     "title": "The whole tower",
+     "copies": 10,
+     "work": "LOSS by the mean of our three runs, beyond the noise in 0 of 3",
+     "bill": "STEADY, under the floor (the three runs' mean 0.00%)",
+     "per_dollar": "power given by the mean of our three runs, beyond the noise in 0 of 3"
+    }
+   ],
+   "card_writes": [
+    {
+     "writes": 0,
+     "arms": 62
+    },
+    {
+     "writes": 0,
+     "arms": 62
+    },
+    {
+     "writes": 0,
+     "arms": 62
+    }
+   ]
+  },
+  {
+   "where": "cloud",
+   "label": "through the cloud: Azure, one rented machine with the real cluster inside each organism",
+   "table": "results/live/V23_AZURE_ORGANISMS_ABC.json",
+   "runs": "big-organism-detached, run 41269562586 (100 copies, three repetitions)",
+   "status": "not yet read"
+  },
+  {
+   "where": "cloud",
+   "label": "through the cloud: Google Cloud",
+   "table": null,
+   "runs": "its key is not in the repository's secrets (docs/GOOGLE_SETUP.md)",
+   "status": "not yet run"
+  },
+  {
+   "where": "cloud",
+   "label": "through the cloud: Amazon Web Services",
+   "table": null,
+   "runs": "its key is not in the repository's secrets and the account is on the Free plan (docs/AMAZON_SETUP.md)",
+   "status": "not yet run"
+  }
+ ]
+}

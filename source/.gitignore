@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+__pycache__/
+*.pyc
+cpp/build/
+build/
+out/
+replay/
+planetlab_out/
+*.o
+kind_pilot_out/
+lab_results/
+
+# the raw receipts live on the branch raw; opened (scripts/raw_archive.sh open), the branch sits here as a worktree
+/results/live/raw/
+
+# the solo study's working captures (tools/solo_study.py): its record is results/model_gate/SOLO_V18.md and .json
+results/model_gate/solo_work/
+
+# the monitor wall's local settings and secrets (deploy/wall/README.md)
+deploy/wall/.env
+deploy/wall/secrets/*
+!deploy/wall/secrets/README.md
+
+# the injection grid's per-body cache (tools/injection_grid.py): rebuilt by the tool, never committed
+.cache/

@@ -1,0 +1,1274 @@
+{
+ "headline_pct": 19.968138487776965,
+ "resource_headline_pct_4_october": 20.498996929355464,
+ "service_headline_pct": 96.46153457755591,
+ "categories": {
+  "Real Kubernetes (GitHub)": 22.22858168505053,
+  "Real database (PostgreSQL behind PgBouncer, GitHub)": -1.7657936830138943,
+  "Real messaging (Apache Kafka, GitHub)": 221.0712461438177,
+  "Real cache (Redis, GitHub)": -4.923775628832305,
+  "Real database cache (MongoDB under YCSB, GitHub)": -7.09366753409586,
+  "Real database buffer pool (MySQL under sysbench, GitHub)": -12.4529834543463
+ },
+ "service_categories": {
+  "Real Kubernetes (GitHub)": 68.3508728118967,
+  "Real database (PostgreSQL behind PgBouncer, GitHub)": 0.5251487491024331,
+  "Real messaging (Apache Kafka, GitHub)": 1524.3463290405075,
+  "Real cache (Redis, GitHub)": 93.70827569846631,
+  "Real database cache (MongoDB under YCSB, GitHub)": 0.036341288336094735,
+  "Real database buffer pool (MySQL under sysbench, GitHub)": 7.9420071549292315
+ },
+ "tests": [
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "Steady same work: the load in steps at a fixed rate, ten pairs, three runs",
+   "source": "results/live/V26_STEADY.json",
+   "runs": [
+    "42406241542",
+    "42415400880",
+    "42426631088"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 352.7944999999998,
+     "omni": 121.42699999999996,
+     "ratio": 2.986635484053959,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 159.0245833333333,
+     "omni": 158.58579166666667,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.30%)"
+    },
+    "work": {
+     "native": 1.0,
+     "omni": 1.0,
+     "ratio": 1.0,
+     "reading": "the same fixed-rate work sent to both arms"
+    }
+   },
+   "index_pct": 31.460583363850112,
+   "resource_pct": 31.460583363850112,
+   "service_pct": 72.81884978363786
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "Demand that wanders: up and down one step at a time, ten pairs, three runs",
+   "source": "results/live/V26_WANDERING.json",
+   "runs": [
+    "42406254590",
+    "42415415600",
+    "42426642847"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 658.0034999999996,
+     "omni": 308.6919999999999,
+     "ratio": 2.0780052143033627,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.000000000000002,
+     "omni": 6.000000000000002,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 509.18970833333344,
+     "omni": 508.2914166666668,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.11%)"
+    }
+   },
+   "index_pct": 27.609266103809805,
+   "resource_pct": 27.609266103809805,
+   "service_pct": 107.80052143033627
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "All four in one run: load up and down one step at a time, ten pairs, three runs",
+   "source": "results/live/V26_ALL_FOUR.json",
+   "runs": [
+    "42406258911",
+    "42415420145",
+    "42427795427"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 801.1909999999996,
+     "omni": 464.1859999999994,
+     "ratio": 1.9343242976071962,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 517.9689166666667,
+     "omni": 517.4523333333334,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.07%)"
+    },
+    "work": {
+     "native": 19.2,
+     "omni": 27.6,
+     "ratio": 1.413418713974644,
+     "reading": "GAIN in all three of our runs"
+    }
+   },
+   "index_pct": 28.587878465720863,
+   "resource_pct": 28.587878465720863,
+   "service_pct": 65.34842488315
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "Fairness: a noisy neighbour, ten pairs, three runs",
+   "source": "results/live/V26_FAIRNESS.json",
+   "runs": [
+    "42406263563",
+    "42417945882",
+    "42427800113"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 2072.067499999999,
+     "omni": 2246.2804999999985,
+     "ratio": 0.9253622354917638,
+     "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 172.5485833333333,
+     "omni": 172.047375,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.15%)"
+    }
+   },
+   "index_pct": -2.552524964570968,
+   "resource_pct": -2.552524964570968,
+   "service_pct": -7.463776450823623
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "Faults: machine down, spike, runaway pod, blind probe, ten pairs, three runs",
+   "source": "results/live/V26_FAULTS.json",
+   "runs": [
+    "42407542058",
+    "42417949915",
+    "42427804535"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 346.14349999999985,
+     "omni": 139.7585,
+     "ratio": 2.4232053877772985,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 5.91318329307051,
+     "omni": 5.918498016321676,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.01%)"
+    },
+    "energy": {
+     "native": 164.73080555555558,
+     "omni": 164.56593055555558,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.02%)"
+    }
+   },
+   "index_pct": 34.31671922029638,
+   "resource_pct": 34.31671922029638,
+   "service_pct": 142.32053877772987
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "A queue of jobs: cruise, then the emergency brake, ten pairs, three runs",
+   "source": "results/live/V26_BATCH.json",
+   "runs": [
+    "42407546216",
+    "42417953886",
+    "42427808988"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 574.3761590944941,
+     "omni": 517.3736853241379,
+     "ratio": 1.0882868898017697,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.000000000000001,
+     "omni": 5.124363133902352,
+     "ratio": 1.2295067453682447,
+     "reading": "GAIN in all three of our runs"
+    },
+    "energy": {
+     "native": 274.961625,
+     "omni": 247.42925000000005,
+     "ratio": 1.146923562385911,
+     "reading": "GAIN in all three of our runs"
+    }
+   },
+   "index_pct": 10.194039659578769,
+   "resource_pct": 15.346103803378197,
+   "service_pct": 8.828688980176969
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "A public day of demand: the Google cluster trace of 2011 replayed one step at a time, ten pairs, three runs",
+   "source": "results/live/V26_TRACE_GOOGLE2011.json",
+   "runs": [
+    "42407550879",
+    "42417958110",
+    "42427813944"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 694.4654999999996,
+     "omni": 272.71999999999974,
+     "ratio": 2.591889242318523,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 480.696375,
+     "omni": 480.0084583333333,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.15%)"
+    }
+   },
+   "index_pct": 37.36375250606989,
+   "resource_pct": 37.36375250606989,
+   "service_pct": 159.18892423185233
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs",
+   "source": "results/live/V26_KEDA_CPU_REQUESTS.json",
+   "runs": [
+    "42407555127",
+    "42417962056",
+    "42427818792"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 313.08249999999987,
+     "omni": 208.57849999999985,
+     "ratio": 1.5940182488485657,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 158.53645833333334,
+     "omni": 161.04716666666667,
+     "ratio": 0.9848776193590212,
+     "reading": "power given in all three of our runs"
+    }
+   },
+   "index_pct": 16.814771288567187,
+   "resource_pct": 16.222938735528423,
+   "service_pct": 59.401824884856566
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs",
+   "source": "results/live/V26_KEDA_REQUESTS.json",
+   "runs": [
+    "42407555127",
+    "42417962056",
+    "42427818792"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 427.80949999999996,
+     "omni": 241.8429999999999,
+     "ratio": 1.814451742668083,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 157.21408333333335,
+     "omni": 159.9117916666667,
+     "ratio": 0.9826527977912417,
+     "reading": "power given in all three of our runs"
+    }
+   },
+   "index_pct": 21.96872222164954,
+   "resource_pct": 21.25933226394059,
+   "service_pct": 81.44517426680831
+  },
+  {
+   "category": "Real database (PostgreSQL behind PgBouncer, GitHub)",
+   "test": "pgbench `select`: the pooler's pool size, three paired repetitions, three runs",
+   "source": "results/live/V26_PGBENCH.json",
+   "runs": [
+    "42408804202",
+    "42419223817",
+    "42429043967"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 6828.177777777778,
+     "omni": 6829.704444444445,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.22%)"
+    },
+    "speed": {
+     "native": 0.8436666666666666,
+     "omni": 0.8416666666666667,
+     "ratio": 0.9597202751146703,
+     "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "machines": {
+     "native": 20.0,
+     "omni": 20.0,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.43%)"
+    },
+    "energy": {
+     "native": 635.8733333333333,
+     "omni": 636.3233333333334,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.32%)"
+    }
+   },
+   "index_pct": -1.0225712495223305,
+   "resource_pct": -1.0225712495223305,
+   "service_pct": -2.034685979441153
+  },
+  {
+   "category": "Real database (PostgreSQL behind PgBouncer, GitHub)",
+   "test": "pgbench `simple_update`: the pooler's pool size, three paired repetitions, three runs",
+   "source": "results/live/V26_PGBENCH.json",
+   "runs": [
+    "42408804202",
+    "42419223817",
+    "42429043967"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 994.2170370370371,
+     "omni": 1027.6777777777777,
+     "ratio": 1.0146604539940085,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "speed": {
+     "native": 424.0116666666666,
+     "omni": 410.0886666666667,
+     "ratio": 1.0,
+     "reading": "the runs disagree"
+    },
+    "machines": {
+     "native": 20.0,
+     "omni": 26.297899129433773,
+     "ratio": 0.7825363871675168,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 357.84999999999997,
+     "omni": 360.82,
+     "ratio": 0.9866980491003269,
+     "reading": "power given by the mean of our three runs, beyond the noise in 1 of 3"
+    }
+   },
+   "index_pct": -5.603407228342483,
+   "resource_pct": -5.918900080785782,
+   "service_pct": 0.730355603165056
+  },
+  {
+   "category": "Real database (PostgreSQL behind PgBouncer, GitHub)",
+   "test": "pgbench `tpcb_hot`: the pooler's pool size, three paired repetitions, three runs",
+   "source": "results/live/V26_PGBENCH.json",
+   "runs": [
+    "42408804202",
+    "42419223817",
+    "42429043967"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 881.9118518518518,
+     "omni": 881.3948148148148,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.04%)"
+    },
+    "speed": {
+     "native": 5.039333333333333,
+     "omni": 4.7139999999999995,
+     "ratio": 1.0597000196337847,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3"
+    },
+    "machines": {
+     "native": 20.0,
+     "omni": 20.0,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.24%)"
+    },
+    "energy": {
+     "native": 522.29,
+     "omni": 517.32,
+     "ratio": 1.0071116098312851,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3"
+    }
+   },
+   "index_pct": 1.4602050286607327,
+   "resource_pct": 1.6401122985144845,
+   "service_pct": 2.9417320445787265
+  },
+  {
+   "category": "Real messaging (Apache Kafka, GitHub)",
+   "test": "Kafka `burst`: the consumer group's size, three paired repetitions, three runs",
+   "source": "results/live/V26_KAFKA.json",
+   "runs": [
+    "42407564542",
+    "42419219065",
+    "42429039058"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 340.6786463961702,
+     "omni": 417.4155715715503,
+     "ratio": 1.2303444122597211,
+     "reading": "GAIN in all three of our runs"
+    },
+    "speed": {
+     "native": 2515.6406666666667,
+     "omni": 11.709000000000001,
+     "ratio": 228.02103477641802,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 2.0,
+     "omni": 5.171756420375204,
+     "ratio": 0.3680567642312489,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 222.31000000000003,
+     "omni": 236.85666666666665,
+     "ratio": 0.9387077520094463,
+     "reading": "power given in all three of our runs"
+    }
+   },
+   "index_pct": 218.7712197844553,
+   "resource_pct": 213.7702078215184,
+   "service_pct": 1574.9459872331568
+  },
+  {
+   "category": "Real messaging (Apache Kafka, GitHub)",
+   "test": "Kafka `heavy`: the consumer group's size, three paired repetitions, three runs",
+   "source": "results/live/V26_KAFKA.json",
+   "runs": [
+    "42407564542",
+    "42419219065",
+    "42429039058"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 147.27875356793925,
+     "omni": 172.96010941313492,
+     "ratio": 1.1688210993437589,
+     "reading": "GAIN in all three of our runs"
+    },
+    "speed": {
+     "native": 2499.6763333333333,
+     "omni": 12.547666666666666,
+     "ratio": 183.43981361548887,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 2.0,
+     "omni": 4.75,
+     "ratio": 0.4917760775549427,
+     "reading": "power given by the mean of our three runs, beyond the noise in 2 of 3"
+    },
+    "energy": {
+     "native": 509.27666666666664,
+     "omni": 523.04,
+     "ratio": 0.9785784320175734,
+     "reading": "power given by the mean of our three runs, beyond the noise in 1 of 3"
+    }
+   },
+   "index_pct": 220.44408575488336,
+   "resource_pct": 218.71402160874962,
+   "service_pct": 1364.2688435306884
+  },
+  {
+   "category": "Real messaging (Apache Kafka, GitHub)",
+   "test": "Kafka `light`: the consumer group's size, three paired repetitions, three runs",
+   "source": "results/live/V26_KAFKA.json",
+   "runs": [
+    "42407564542",
+    "42419219065",
+    "42429039058"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 724.7000847162427,
+     "omni": 845.1093757870781,
+     "ratio": 1.1689734507923513,
+     "reading": "GAIN in all three of our runs"
+    },
+    "speed": {
+     "native": 2185.485,
+     "omni": 9.254,
+     "ratio": 261.2305009567533,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 2.0,
+     "omni": 5.718403547671841,
+     "ratio": 0.3609632377714873,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 594.0566666666667,
+     "omni": 680.53,
+     "ratio": 0.904621361409735,
+     "reading": "power given in all three of our runs"
+    }
+   },
+   "index_pct": 224.02078969913163,
+   "resource_pct": 216.0018213919181,
+   "service_pct": 1647.4882550553255
+  },
+  {
+   "category": "Real cache (Redis, GitHub)",
+   "test": "Redis `burst`: the cache's memory ceiling, three paired repetitions, three runs",
+   "source": "results/live/V26_REDIS.json",
+   "runs": [
+    "42407559889",
+    "42417966267",
+    "42429034428"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 1075.6789445845673,
+     "omni": 1325.6590147660315,
+     "ratio": 1.2322561673081114,
+     "reading": "GAIN in all three of our runs"
+    },
+    "speed": {
+     "native": 5.579712999993565,
+     "omni": 5.509544666665533,
+     "ratio": 1.0089295069930277,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 64.0,
+     "omni": 238.158379373849,
+     "ratio": 0.2658486068071706,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 85.46444100000002,
+     "omni": 74.34120000000001,
+     "ratio": 1.161749950746959,
+     "reading": "GAIN in all three of our runs"
+    }
+   },
+   "index_pct": -24.177333548696833,
+   "resource_pct": -21.2814258777698,
+   "service_pct": 11.501551889258055
+  },
+  {
+   "category": "Real cache (Redis, GitHub)",
+   "test": "Redis `large`: the cache's memory ceiling, three paired repetitions, three runs",
+   "source": "results/live/V26_REDIS.json",
+   "runs": [
+    "42407559889",
+    "42417966267",
+    "42429034428"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 1266.4347269242296,
+     "omni": 1463.7513147918519,
+     "ratio": 1.1562611546717416,
+     "reading": "GAIN in all three of our runs"
+    },
+    "speed": {
+     "native": 5.7842713333305555,
+     "omni": 0.2862870000702363,
+     "ratio": 28.827979087318973,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 64.0,
+     "omni": 337.6711111111111,
+     "ratio": 0.18984028845986073,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 300.94427166666657,
+     "omni": 264.50117633333326,
+     "ratio": 1.1251768676968068,
+     "reading": "GAIN in all three of our runs"
+    }
+   },
+   "index_pct": 58.60418029499763,
+   "resource_pct": 63.3502594057842,
+   "service_pct": 477.3445451925241
+  },
+  {
+   "category": "Real cache (Redis, GitHub)",
+   "test": "Redis `small`: the cache's memory ceiling, three paired repetitions, three runs",
+   "source": "results/live/V26_REDIS.json",
+   "runs": [
+    "42407559889",
+    "42417966267",
+    "42429034428"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 925.7571784860362,
+     "omni": 1172.726398426685,
+     "ratio": 1.267809209161674,
+     "reading": "GAIN in all three of our runs"
+    },
+    "speed": {
+     "native": 5.692935000051118,
+     "omni": 5.663295666560468,
+     "ratio": 1.005548891649937,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3"
+    },
+    "machines": {
+     "native": 64.0,
+     "omni": 312.7509238728751,
+     "ratio": 0.20462151559993272,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 313.97601966666673,
+     "omni": 276.9337626666667,
+     "ratio": 1.0982477683750649,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    }
+   },
+   "index_pct": -28.53356841936684,
+   "resource_pct": -26.839413216211373,
+   "service_pct": 12.908996324301135
+  },
+  {
+   "category": "Real database cache (MongoDB under YCSB, GitHub)",
+   "test": "YCSB `b`: the storage engine's cache size, three paired repetitions, three runs",
+   "source": "results/live/V26_YCSB.json",
+   "runs": [
+    "42408812057",
+    "42419232825",
+    "42429053789"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 2885.8443998572,
+     "omni": 2885.629871606225,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.01%)"
+    },
+    "speed": {
+     "native": 0.33233333333333337,
+     "omni": 0.3336666666666667,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.46%)"
+    },
+    "machines": {
+     "native": 512.0,
+     "omni": 512.0,
+     "ratio": 0.9876625345461677,
+     "reading": "power given by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "energy": {
+     "native": 202.25161866666667,
+     "omni": 204.05872633333334,
+     "ratio": 0.9945626834028356,
+     "reading": "power given by the mean of our three runs, beyond the noise in 0 of 3"
+    }
+   },
+   "index_pct": -0.30987399154172035,
+   "resource_pct": -0.4456628728882195,
+   "service_pct": 0.0
+  },
+  {
+   "category": "Real database cache (MongoDB under YCSB, GitHub)",
+   "test": "YCSB `burst`: the storage engine's cache size, three paired repetitions, three runs",
+   "source": "results/live/V26_YCSB.json",
+   "runs": [
+    "42408812057",
+    "42419232825",
+    "42429053789"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 2902.2777723526183,
+     "omni": 2902.032807039411,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.06%)"
+    },
+    "speed": {
+     "native": 0.3516666666666666,
+     "omni": 0.3546666666666667,
+     "ratio": 0.9879799830698143,
+     "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "machines": {
+     "native": 512.0,
+     "omni": 512.0,
+     "ratio": 0.8038625180013839,
+     "reading": "power given by the mean of our three runs, beyond the noise in 1 of 3"
+    },
+    "energy": {
+     "native": 61.542630333333335,
+     "omni": 62.41584533333333,
+     "ratio": 1.0,
+     "reading": "the runs disagree"
+    }
+   },
+   "index_pct": -5.59772049755205,
+   "resource_pct": -5.59772049755205,
+   "service_pct": -0.6028177929668699
+  },
+  {
+   "category": "Real database cache (MongoDB under YCSB, GitHub)",
+   "test": "YCSB `c`: the storage engine's cache size, three paired repetitions, three runs",
+   "source": "results/live/V26_YCSB.json",
+   "runs": [
+    "42408812057",
+    "42419232825",
+    "42429053789"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 2936.607107223305,
+     "omni": 2936.890796292062,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.00%)"
+    },
+    "speed": {
+     "native": 0.09133333333333334,
+     "omni": 0.09566666666666668,
+     "ratio": 1.0,
+     "reading": "the runs disagree"
+    },
+    "machines": {
+     "native": 512.0,
+     "omni": 512.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 49.99150366666667,
+     "omni": 52.503875,
+     "ratio": 0.978923489524865,
+     "reading": "power given by the mean of our three runs, beyond the noise in 0 of 3"
+    }
+   },
+   "index_pct": 0.0,
+   "resource_pct": -0.5311292732805062,
+   "service_pct": 0.0
+  },
+  {
+   "category": "Real database cache (MongoDB under YCSB, GitHub)",
+   "test": "YCSB `f`: the storage engine's cache size, three paired repetitions, three runs",
+   "source": "results/live/V26_YCSB.json",
+   "runs": [
+    "42408812057",
+    "42419232825",
+    "42429053789"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 5671.741289466908,
+     "omni": 5674.42869138599,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.13%)"
+    },
+    "speed": {
+     "native": 0.4506666666666667,
+     "omni": 0.445,
+     "ratio": 1.015112675228013,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 1 of 3"
+    },
+    "machines": {
+     "native": 512.0,
+     "omni": 1424.6729259320266,
+     "ratio": 0.3869655531658884,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 358.1187506666667,
+     "omni": 351.1901396666667,
+     "ratio": 1.017482947471157,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    }
+   },
+   "index_pct": -20.83255311597786,
+   "resource_pct": -20.488778720219358,
+   "service_pct": 0.7528002205404283
+  },
+  {
+   "category": "Real database buffer pool (MySQL under sysbench, GitHub)",
+   "test": "sysbench `burst`: the buffer pool's size, three paired repetitions, three runs",
+   "source": "results/live/V26_SYSBENCH.json",
+   "runs": [
+    "42408808035",
+    "42419228266",
+    "42429048986"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 292.94703639759354,
+     "omni": 294.5794117465858,
+     "ratio": 1.0,
+     "reading": "the runs disagree"
+    },
+    "speed": {
+     "native": 4.855666666666667,
+     "omni": 4.853666666666666,
+     "ratio": 1.0145166522908717,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "machines": {
+     "native": 512.0,
+     "omni": 827.1669071669072,
+     "ratio": 0.6544874564038681,
+     "reading": "power given by the mean of our three runs, beyond the noise in 2 of 3"
+    },
+    "energy": {
+     "native": 146.75,
+     "omni": 145.28333333333333,
+     "ratio": 1.0125110943278448,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    }
+   },
+   "index_pct": -9.73068915983173,
+   "resource_pct": -9.449662261619284,
+   "service_pct": 0.7232173975231904
+  },
+  {
+   "category": "Real database buffer pool (MySQL under sysbench, GitHub)",
+   "test": "sysbench `read_only`: the buffer pool's size, three paired repetitions, three runs",
+   "source": "results/live/V26_SYSBENCH.json",
+   "runs": [
+    "42408808035",
+    "42419228266",
+    "42429048986"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 292.64314616494363,
+     "omni": 294.4333227270674,
+     "ratio": 1.0,
+     "reading": "the runs disagree"
+    },
+    "speed": {
+     "native": 2.7273333333333336,
+     "omni": 2.5526666666666666,
+     "ratio": 1.0697680380072176,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "machines": {
+     "native": 512.0,
+     "omni": 1183.3450292397663,
+     "ratio": 0.49110464664109393,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 286.43333333333334,
+     "omni": 277.31333333333333,
+     "ratio": 1.0294185382029066,
+     "reading": "GAIN in all three of our runs"
+    }
+   },
+   "index_pct": -14.863475851832897,
+   "resource_pct": -14.24411926980097,
+   "service_pct": 3.4295914140251016
+  },
+  {
+   "category": "Real database buffer pool (MySQL under sysbench, GitHub)",
+   "test": "sysbench `read_write`: the buffer pool's size, three paired repetitions, three runs",
+   "source": "results/live/V26_SYSBENCH.json",
+   "runs": [
+    "42408808035",
+    "42419228266",
+    "42429048986"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 188.05704863360094,
+     "omni": 189.38311327636617,
+     "ratio": 1.0149877544539745,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    },
+    "speed": {
+     "native": 12.167333333333332,
+     "omni": 6.967666666666666,
+     "ratio": 1.4508030653789985,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    },
+    "machines": {
+     "native": 512.0,
+     "omni": 1155.8362573099414,
+     "ratio": 0.48173365509122784,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 324.25333333333333,
+     "omni": 302.3433333333333,
+     "ratio": 1.068161957007636,
+     "reading": "GAIN in all three of our runs"
+    }
+   },
+   "index_pct": -8.226126184361881,
+   "resource_pct": -6.700709650740999,
+   "service_pct": 21.348561816115996
+  },
+  {
+   "category": "Real database buffer pool (MySQL under sysbench, GitHub)",
+   "test": "sysbench `update_index`: the buffer pool's size, three paired repetitions, three runs",
+   "source": "results/live/V26_SYSBENCH.json",
+   "runs": [
+    "42408808035",
+    "42419228266",
+    "42429048986"
+   ],
+   "v1": false,
+   "measures": {
+    "work": {
+     "native": 5.0953338972422495,
+     "omni": 6.651618017204363,
+     "ratio": 1.153203229644128,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "speed": {
+     "native": 2.0403333333333333,
+     "omni": 1.961,
+     "ratio": 1.0,
+     "reading": "the runs disagree"
+    },
+    "machines": {
+     "native": 512.0,
+     "omni": 1235.2838427947597,
+     "ratio": 0.4173066794870561,
+     "reading": "power given in all three of our runs"
+    },
+    "energy": {
+     "native": 408.07666666666665,
+     "omni": 397.4533333333334,
+     "ratio": 1.0379387072496211,
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3"
+    }
+   },
+   "index_pct": -16.71049202461804,
+   "resource_pct": -15.93151451225947,
+   "service_pct": 7.387300443028555
+  }
+ ],
+ "index_engine": "omni-v26",
+ "outside_index": [
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "Steady same work: the load in steps at a fixed rate, ten pairs, three runs",
+   "source": "results/live/V27_STEADY.json",
+   "runs": [
+    "44664547563",
+    "44678596546",
+    "44693353493"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 275.0239999999998,
+     "omni": 92.39799999999997,
+     "ratio": 2.928822999770879,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 157.6592083333333,
+     "omni": 157.60566666666665,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.14%)"
+    },
+    "work": {
+     "native": 1.0,
+     "omni": 1.0,
+     "ratio": 1.0,
+     "reading": "the same fixed-rate work sent to both arms"
+    }
+   },
+   "index_pct": 30.81973998178995,
+   "resource_pct": 30.81973998178995,
+   "service_pct": 71.13804368903129
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "Demand that wanders: up and down one step at a time, ten pairs, three runs",
+   "source": "results/live/V27_WANDERING.json",
+   "runs": [
+    "44664565856",
+    "44680359486",
+    "44695273057"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 718.2694999999997,
+     "omni": 349.4054999999998,
+     "ratio": 2.022877170000095,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.000000000000001,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.03%)"
+    },
+    "energy": {
+     "native": 513.438375,
+     "omni": 512.3161666666666,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.12%)"
+    }
+   },
+   "index_pct": 26.47067534627652,
+   "resource_pct": 26.47067534627652,
+   "service_pct": 102.28771700000951
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "All four in one run: load up and down one step at a time, ten pairs, three runs",
+   "source": "results/live/V27_ALL_FOUR.json",
+   "runs": [
+    "44664572156",
+    "44680366764",
+    "44695279547"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 725.3129999999993,
+     "omni": 318.9159999999996,
+     "ratio": 2.060057764336276,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 512.8175416666667,
+     "omni": 512.1774166666667,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.00%)"
+    },
+    "work": {
+     "native": 22.8,
+     "omni": 31.2,
+     "ratio": 1.3892006142807156,
+     "reading": "GAIN in all three of our runs"
+    }
+   },
+   "index_pct": 30.065193451751647,
+   "resource_pct": 30.065193451751647,
+   "service_pct": 69.16954547641583
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "Fairness: a noisy neighbour, ten pairs, three runs",
+   "source": "results/live/V27_FAIRNESS.json",
+   "runs": [
+    "44664578678",
+    "44680373422",
+    "44695285715"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 2183.7504999999974,
+     "omni": 2229.8519999999985,
+     "ratio": 0.9219332497118701,
+     "reading": "LOSS by the mean of our three runs, beyond the noise in 0 of 3"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 171.50091666666668,
+     "omni": 171.6862916666667,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.01%)"
+    }
+   },
+   "index_pct": -2.6730397849217047,
+   "resource_pct": -2.6730397849217047,
+   "service_pct": -7.806675028812993
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "Faults: machine down, spike, runaway pod, blind probe, ten pairs, three runs",
+   "source": "results/live/V27_FAULTS.json",
+   "runs": [
+    "44666366302",
+    "44680380054",
+    "44695292827"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 342.4329999999999,
+     "omni": 166.57899999999998,
+     "ratio": 2.0598116432558253,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 5.915106333225229,
+     "omni": 5.915309021985792,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.01%)"
+    },
+    "energy": {
+     "native": 162.9523333333333,
+     "omni": 163.30668055555554,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.04%)"
+    }
+   },
+   "index_pct": 27.235754522872412,
+   "resource_pct": 27.235754522872412,
+   "service_pct": 105.98116432558254
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "A queue of jobs: cruise, then the emergency brake, ten pairs, three runs",
+   "source": "results/live/V27_BATCH.json",
+   "runs": [
+    "44666372071",
+    "44680386621",
+    "44695299456"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 527.8695543786714,
+     "omni": 492.31868417511595,
+     "ratio": 1.0735811305908283,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.000000000000002,
+     "omni": 4.805277452730382,
+     "ratio": 1.2131592822028399,
+     "reading": "GAIN in all three of our runs"
+    },
+    "energy": {
+     "native": 273.94862500000005,
+     "omni": 236.69287500000004,
+     "ratio": 1.13848766863632,
+     "reading": "GAIN in all three of our runs"
+    }
+   },
+   "index_pct": 9.207105993179287,
+   "resource_pct": 14.032070172307254,
+   "service_pct": 7.358113059082827
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "A public day of demand: the Google cluster trace of 2011 replayed one step at a time, ten pairs, three runs",
+   "source": "results/live/V27_TRACE_GOOGLE2011.json",
+   "runs": [
+    "44666378039",
+    "44680393256",
+    "44695306073"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 662.1274999999997,
+     "omni": 246.10699999999974,
+     "ratio": 2.522757444202184,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 5.999999999999999,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 480.13100000000014,
+     "omni": 479.05633333333344,
+     "ratio": 1.0,
+     "reading": "STEADY, under the floor (the three runs' mean 0.22%)"
+    }
+   },
+   "index_pct": 36.1314588938608,
+   "resource_pct": 36.1314588938608,
+   "service_pct": 152.2757444202184
+  }
+ ]
+}

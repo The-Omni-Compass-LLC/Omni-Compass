@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# The omni-v27 campaign (the founder's order of 17 October: a new version means everything runs again on it): A of every
+# entry, then B, then C; released by the grid conductor from the moment omni-v27 landed on main. MySQL, Redis and MongoDB
+# run twice: native as the operator sets it (the preregistered setting) and native exactly as the vendor ships it.
+# Every data store runs at the tune-down (objective=resource) and at the max (objective=service, the default brain, 12
+# October): MySQL, MongoDB and PostgreSQL had run at the tune-down alone until 18 October (their runs at the max stand in
+# the block added that night, below).
+# A run is read back by its count in its workflow, in this file's order. An entry added once the campaign is under way goes
+# into a new block at the end, below an added=<UTC> line, never among the entries above it: there it would take the place of
+# a run already started (scripts/dispatch_grid.py, rerun_queue).
+# Google, Amazon and physical GPU jobs are prepared but excluded. Pool/report workflows run only with source runs.
+# Omni-Compass by itself (omni-v19, docs/SOLO_PREREGISTRATION.md): the steady load with the three arms in rotation, native,
+# Omni-Compass and native, and Omni-Compass by itself (the pod autoscaler removed, Omni-Compass's own pod muscle on the workload).
+# The batch stream through Kueue and through Volcano (docs/BATCH_QUEUE_PREREGISTRATION.md, register row 63; the founder's list
+# of 19 October, night) closes the first block: written before the campaign opened, so its runs are the campaign's own.
+# The founder's order of 20 November: "you don't try to keep running and making more receipts ... if it's the same number
+# that's holding". omni-v27's eleven Kubernetes tables hold omni-v26's numbers test for test, so every rerun is held here
+# (the conductor releases none while this reads off); the runs already started run to their end and stay as their record.
+switch=off
+core benchmark|benchmark.yml|
+Kubernetes baseline|live-kind.yml|
+Kubernetes full controls|live-kind-full.yml|
+Kubernetes levers|live-kind-levers.yml|
+Kubernetes observe-only check|live-shadow.yml|
+Kubernetes CruiseKube|kind-cruisekube.yml|
+Kubernetes Goldilocks|kind-goldilocks.yml|
+Kubernetes fixed capacity|capacity.yml|
+Kubernetes scale control plane|kwok-scale.yml|
+every catalog muscle|realms.yml|
+1107 muscles and seven organisms|realms-v5.yml|
+Linux CPU governor and meter capability|cpu-power.yml|
+Azure full-control six-stage burst|aks-metered-full.yml|reps=3;duration_s=600;load_steps=1 4 1 6 1 9;dial=save
+large organisms on Azure|big-organism.yml|organisms=tower,stack;size=100;reps=3;duration_s=2880
+kubernetes steady|benchmark-reps.yml|duration_s=900;arms=native compass;loadgen=open
+kubernetes by itself|benchmark-reps.yml|duration_s=900;arms=native compass solo;loadgen=open
+# The decision pace, the heartbeat dial (docs/PACE_PREREGISTRATION.md, amendment 3, written before the omni-v17 campaign
+# opened): native, Omni-Compass on top at the main engine's 60 s (the founder's word of 22 October, afternoon), and the same
+# deciding every 5, 15, 30, 75, 90 and 120 s, eight arms in every repetition.
+kubernetes decision pace|benchmark-reps.yml|duration_s=900;arms=native compass compass5 compass15 compass30 compass75 compass90 compass120;loadgen=open
+kubernetes wandering|benchmark-reps.yml|duration_s=2700;arms=native compass;loadgen=open;load_steps=1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1
+kubernetes all four|benchmark-reps.yml|duration_s=2700;arms=native compass;loadgen=open;load_steps=1 2 3 4 5 6 7 8 7 6 5 4 3 2 1
+kubernetes fairness|benchmark-reps.yml|duration_s=900;arms=native compass;loadgen=open;two_app=1
+kubernetes faults|benchmark-reps.yml|duration_s=900;arms=native compass;loadgen=open;faults=1
+kubernetes batch|benchmark-reps.yml|duration_s=1500;arms=native compass;workload=batch
+kubernetes google 2011 trace|benchmark-reps.yml|duration_s=2592;arms=native compass;loadgen=open;load_steps=2 3 3 3 3 4 4 3 2 2 2 2 2 3 2 3 4 4 3 4 5 6 5 4
+kubernetes keda add-ons|kind-addons.yml|
+redis resource|redis.yml|workloads=all;reps=3;step_s=30;objective=resource
+kafka resource|kafka.yml|workloads=all;reps=3;step_s=30;objective=resource
+postgresql resource|pgbench.yml|workloads=untouched;reps=3;step_s=30;objective=resource
+mysql resource|sysbench.yml|workloads=all;reps=3;step_s=30;objective=resource
+mongodb resource|ycsb.yml|workloads=all;reps=3;step_s=30;objective=resource
+redis service|redis.yml|workloads=all;reps=3;step_s=30;objective=service
+kafka service|kafka.yml|workloads=all;reps=3;step_s=30;objective=service
+mysql resource, native as shipped|sysbench.yml|workloads=all;reps=3;step_s=30;objective=resource;native=shipped
+redis resource, native as shipped|redis.yml|workloads=all;reps=3;step_s=30;objective=resource;native=shipped
+mongodb resource, native as shipped|ycsb.yml|workloads=all;reps=3;step_s=30;objective=resource;native=shipped
+robot arms|mujoco.yml|robots=untouched;cycles=10
+power grids|pandapower.yml|grids=untouched;step=4
+buildings and batteries|citylearn.yml|datasets=untouched
+drone swarms|swarm.yml|cells=all
+robustness kill|robustness.yml|scenario=kill;reps=10;duration_s=900
+robustness long|robustness.yml|scenario=long;reps=3;duration_s=7200
+kubernetes batch through kueue|benchmark-reps.yml|duration_s=1500;arms=native compass;workload=batch;batch_queue=kueue
+kubernetes batch through volcano|benchmark-reps.yml|duration_s=1500;arms=native compass;workload=batch;batch_queue=volcano
+the orchestra: every governor's and orchestrator's muscles, native and with Omni-Compass on top|orchestra.yml|
+Omni-Compass's own orchestrator, the three arms (native, Omni-Compass on native, Omni-Compass by itself)|orchestrator.yml|
+the core's Monte Carlo from the jump generator, a new base each run|monte-carlo.yml|runs=500
+# Added on 18 October, night, once the campaign was under way: released after every entry above, A, B and C. The three data
+# stores at the max (their tune-down runs above had all started), and the extended fault test (FAULTS=2: the API server
+# frozen and the metrics server gone after the four faults; docs/K8S_COMPASS_PREREGISTRATION.md).
+added=2026-10-18T22:45:00Z
+mysql service|sysbench.yml|workloads=all;reps=3;step_s=30;objective=service
+mongodb service|ycsb.yml|workloads=all;reps=3;step_s=30;objective=service
+postgresql service|pgbench.yml|workloads=untouched;reps=3;step_s=30;objective=service
+kubernetes faults extended|benchmark-reps.yml|duration_s=2500;arms=native compass;loadgen=open;faults=2
+# Added on 19 October, once the campaign was under way: released after every entry above, A, B and C. The CruiseKube test
+# again on the recorder that counts a worker held by CruiseKube's own overload mark while it serves as in service
+# (fleet/capture/kube_capture.sh, 19 October): three native repetitions of its A and B were refused for "no machine in
+# service" while the service answered every probe. Its A, B and C above ran to their end and stay their own record.
+added=2026-10-19T14:40:00Z
+Kubernetes CruiseKube, recorder in service|kind-cruisekube.yml|
+# Added on 19 October, evening, once the campaign was under way: released after every entry above, A, B and C. The cost to
+# match (docs/K8S_COMPASS_PREREGISTRATION.md, "The cost to match", written before its first run on 3 October): native at the
+# operator's HPA target 50, native tuned harder by its operator to 40, 30 and 20, and Omni-Compass on top of native, the same
+# work in rotated order. Its only run (37094493912, on an engine long gone, results/live/COST_TO_MATCH.md) found no native
+# setting that reached Omni-Compass's 95th percentile; the founder's question of 19 October, whether native is as good as it
+# can be, is answered on the engine that stands only by running it again here.
+added=2026-10-19T19:49:00Z
+kubernetes cost to match|benchmark-reps.yml|duration_s=900;arms=native native40 native30 native20 compass;loadgen=open
+# Added on 20 October, once the campaign was under way: released after every entry above, A, B and C. The KAI scheduler under
+# the batch stream (register row 91; docs/BATCH_QUEUE_PREREGISTRATION.md, amendment 1), in a workflow of its own
+# (kind-orchestrators.yml), whose A, B and C were started together the hour it was pushed: read back by their count in that
+# workflow, they are never started again.
+added=2026-10-20T00:31:00Z
+kubernetes batch through kai|kind-orchestrators.yml|duration_s=1500;arms=native compass;batch_queue=kai
+# Added on 20 October, once the campaign was under way: released after every entry above, A, B and C. Koordinator under the
+# batch stream (register row 89; docs/BATCH_QUEUE_PREREGISTRATION.md, amendment 2), in kind-orchestrators.yml, its A, B and C
+# started together the hour it was pushed, read back by their count in that workflow.
+added=2026-10-20T01:06:00Z
+kubernetes batch through koordinator|kind-orchestrators.yml|duration_s=1500;arms=native compass;batch_queue=koordinator
+# Added on 20 October, once the campaign was under way: released after every entry above, A, B and C. The Kubernetes
+# scheduler alone under the batch stream, as shipped and with the operator's bin-packing profile (register row 88;
+# docs/BATCH_QUEUE_PREREGISTRATION.md, amendment 3), in kind-orchestrators.yml, the A, B and C of both settings started
+# together the hour it was pushed, read back by their count in that workflow.
+added=2026-10-20T02:10:00Z
+kubernetes batch through the default scheduler|kind-orchestrators.yml|duration_s=1500;arms=native compass;batch_queue=vanilla
+kubernetes batch through the bin-packing scheduler|kind-orchestrators.yml|duration_s=1500;arms=native compass;batch_queue=binpack
+# Added on 20 October, once the campaign was under way: released after every entry above, A, B and C. Koordinator's runs
+# repeated on the kubelet's cgroup root its own kind tests use (docs/BATCH_QUEUE_PREREGISTRATION.md, amendment 4; its first
+# three runs invalid, no window opened), in kind-orchestrators.yml, its A, B and C started together, read back by their count.
+added=2026-10-20T02:30:00Z
+kubernetes batch through koordinator, on the cgroup root its own tests use|kind-orchestrators.yml|duration_s=1500;arms=native compass;batch_queue=koordinator
+# Added on 20 October, once the campaign was under way: released after every entry above, A, B and C. The governors four
+# ways (docs/BATCH_QUEUE_PREREGISTRATION.md, amendments 5 and 6; the founder's order of 20 October): the organism alone, the
+# orchestrator as shipped, Omni-Compass on the organism alone and Omni-Compass on top of the orchestrator, in every
+# repetition, on the governor's own core; in kind-orchestrators.yml, the A, B and C of every system started together the
+# hour it was pushed, read back by their count in that workflow.
+added=2026-10-20T04:12:00Z
+kubernetes batch four ways through the KAI scheduler|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=kai
+kubernetes batch four ways through Koordinator|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=koordinator
+kubernetes batch four ways through Kueue|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=kueue
+kubernetes batch four ways through Volcano|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=volcano
+kubernetes batch four ways through the bin-packing scheduler|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=binpack
+# Added on 20 October, once the campaign was under way: released after every entry above, A, B and C. The founder's list's
+# remaining governors in their own rigs, four ways (docs/BATCH_QUEUE_PREREGISTRATION.md, amendments 7 to 9;
+# docs/CRANE_PREREGISTRATION.md and its amendment 1; docs/GROUP_PREREGISTRATION.md and its amendment 1): KubeRay through
+# kind-orchestrators.yml; Crane on the serving rig on Kubernetes 1.25 (kind-crane.yml); the Gödel scheduler on Kubernetes
+# 1.24 (kind-godel.yml); Karmada and Open Cluster Management on a group of two clusters (kind-group.yml). The A, B and C of
+# each started together the hour it was pushed, after its trial, read back by their count in each workflow (a workflow's
+# trial repetitions count there too, so none is started twice).
+added=2026-10-20T14:10:00Z
+kubernetes batch four ways through KubeRay|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=kuberay
+the served app four ways with Crane, on Kubernetes 1.25|kind-crane.yml|duration_s=900;arms=nativebare native compassbare compass
+kubernetes batch four ways through the Gödel scheduler, on Kubernetes 1.24|kind-godel.yml|duration_s=1500;arms=nativebare native compassbare compass
+kubernetes batch four ways on a group of two clusters through Karmada|kind-group.yml|duration_s=1500;arms=nativebare native compassbare compass;orch=karmada
+kubernetes batch four ways on a group of two clusters through Open Cluster Management|kind-group.yml|duration_s=1500;arms=nativebare native compassbare compass;orch=ocm
+# Added on 20 October, once the campaign was under way: released after every entry above, A, B and C. Armada on the group of
+# two clusters, four ways (docs/GROUP_PREREGISTRATION.md, amendment 2), in kind-group.yml; its A, B and C started together
+# the hour it was pushed, after its trial, read back by their count in that workflow.
+added=2026-10-20T18:30:00Z
+kubernetes batch four ways on a group of two clusters through Armada|kind-group.yml|duration_s=1500;arms=nativebare native compassbare compass;orch=armada
+# Added on 31 October, once the omni-v22 campaign was under way: released after every entry above, A, B and C. Omni-Compass by
+# itself again, on the rig as amended (docs/SOLO_PREREGISTRATION.md, amendment 1): its A and B above on omni-v22 (41115877114,
+# 41153103781) had the governor's every pod write refused (the identity lacked the workload's scale subresource, since omni-v19) and
+# the arm marked invalid by the rig's own read of the autoscaler it removes by design; both count as started above and are read in
+# no table; its C above runs on the amended rig.
+added=2026-10-31T02:40:00Z
+kubernetes by itself|benchmark-reps.yml|duration_s=900;arms=native compass solo;loadgen=open
+# Added on 5 November, once the omni-v25 campaign was under way: released after every entry above, A, B and C. Three sets whose
+# one run did not finish, so no three runs of theirs stand on omni-v25: Koordinator's four ways (run B 41810789445: the
+# Omni-Compass arm of repetition 2 exited at its window's end and the rig marked it invalid), the batch through Koordinator on
+# the cgroup root its own tests use (run C 41806648201) and CruiseKube with the recorder in service (run C 41798190027). Each
+# runs again whole, A, B and C on the same rig, and its table is written from the new three; the runs that did finish count as
+# started above and are read in no table.
+added=2026-11-05T23:45:00Z
+kubernetes batch four ways through Koordinator|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=koordinator
+kubernetes batch through koordinator, on the cgroup root its own tests use|kind-orchestrators.yml|duration_s=1500;arms=native compass;batch_queue=koordinator
+Kubernetes CruiseKube, recorder in service|kind-cruisekube.yml|
+# Added on 6 November, once the omni-v25 campaign was under way: released after every entry above, A, B and C. Koordinator's
+# four ways once more: run A of the set above (42173251769), like run B of the first set (41810789445), had one Omni-Compass
+# arm refused for the pod watch's expired history, and the watch is repaired (docs/REPAIR_20261106.md). The set runs again
+# whole, A, B and C on the repaired tool and the same rig, and its table is written from the new three; the runs above count
+# as started and are read in no table.
+added=2026-11-06T22:50:00Z
+kubernetes batch four ways through Koordinator|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=koordinator
+# Added on 12 November, once the omni-v26 campaign was under way: released after every entry above, A, B and C. Four sets of the
+# governors' four ways have no three runs on omni-v26, each for a cause read from its runs' own logs and files, none of them a
+# result: Koordinator's (run A 42442972445: in repetition 5 the rig's pod watch refused the Omni-Compass arm, its history expired
+# across a change to a watched pod; the two sets added on 5 and 6 November then ran while GitHub's release download answered 504
+# for Koordinator's pinned chart, about 07:00 to 10:30 UTC on 8 November, and every arm with Koordinator was marked invalid: runs
+# 42457078253 and 42461424873 among them; the chart's fetch now waits as the metrics-server manifest's does); Volcano's (run B
+# 42445169073: repetition 7's job was ended by the runner with exit 143 inside its first arm); Karmada's on a group of two
+# clusters (runs B 42451535312 and C 42452546939: in repetition 1 Karmada's installer began 1.5 s after kind said the host
+# cluster was ready and stopped with "failed to find a healthy node for karmada-etcd"; the rig now waits for the node and starts
+# an install that stops on that sentence again, scripts/kind_group_orch.sh); Armada's on a group of two clusters (run B
+# 42454965601: repetition 2's job failed and GitHub no longer serves its log). Each set runs again whole, A, B and C, and its
+# table is written from the new three; the runs above count as started and are read in no table.
+added=2026-11-12T23:35:00Z
+kubernetes batch four ways through Koordinator|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=koordinator
+kubernetes batch four ways through Volcano|kind-orchestrators.yml|duration_s=1500;arms=nativebare native compassbare compass;batch_queue=volcano
+kubernetes batch four ways on a group of two clusters through Karmada|kind-group.yml|duration_s=1500;arms=nativebare native compassbare compass;orch=karmada
+kubernetes batch four ways on a group of two clusters through Armada|kind-group.yml|duration_s=1500;arms=nativebare native compassbare compass;orch=armada

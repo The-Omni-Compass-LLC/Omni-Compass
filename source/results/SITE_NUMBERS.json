@@ -1,0 +1,616 @@
+{
+ "notice": "© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com",
+ "source": "tools/site_numbers.py",
+ "four_arms": {
+  "A": {
+   "name": "the chip native",
+   "place": "one A10 card rented directly; its bill the rental",
+   "class": "P",
+   "engine": "omni-v23",
+   "receipt": "results/TWO_BILLS.md (results/gpu/V23_A10_CAP_FULL_ABC.md)",
+   "runs": [
+    {
+     "run": "41243352339",
+     "work": 2616.2,
+     "bill_usd": 0.119413,
+     "work_per_dollar": 21908.8
+    },
+    {
+     "run": "41243355485",
+     "work": 2269.6,
+     "bill_usd": 0.118894,
+     "work_per_dollar": 19089.3
+    },
+    {
+     "run": "41243358705",
+     "work": 2255.2,
+     "bill_usd": 0.118921,
+     "work_per_dollar": 18963.8
+    }
+   ]
+  },
+  "B": {
+   "name": "the chip with Omni-Compass on native",
+   "place": "the same card, the same rented window",
+   "class": "P",
+   "engine": "omni-v23",
+   "receipt": "results/TWO_BILLS.md (results/gpu/V23_A10_CAP_FULL_ABC.md)",
+   "runs": [
+    {
+     "run": "41243352339",
+     "work": 2655.6,
+     "bill_usd": 0.119463,
+     "work_per_dollar": 22229.5
+    },
+    {
+     "run": "41243355485",
+     "work": 2286.2,
+     "bill_usd": 0.118893,
+     "work_per_dollar": 19229.1
+    },
+    {
+     "run": "41243358705",
+     "work": 2239.3999999999996,
+     "bill_usd": 0.11891,
+     "work_per_dollar": 18832.8
+    }
+   ],
+   "against_A": {
+    "work_for_the_bill_pct": [
+     1.46,
+     0.73,
+     -0.69
+    ],
+    "reading": "the runs disagree"
+   }
+  },
+  "C": {
+   "name": "the cloud native",
+   "place": "Azure (AKS), its own bill",
+   "class": "L",
+   "engine": "omni-v26",
+   "receipt": "results/live/V26_AKS_WORK_METER.md",
+   "repetitions": 30,
+   "values": {
+    "the bill": {
+     "value": 0.0731,
+     "unit": "usd"
+    },
+    "machine-hours": {
+     "value": 0.7614,
+     "unit": "h"
+    },
+    "the mean response time": {
+     "value": 464.1129,
+     "unit": "ms"
+    },
+    "the 95th percentile": {
+     "value": 1021.6062,
+     "unit": "ms"
+    },
+    "the 99th percentile": {
+     "value": 2895.8006,
+     "unit": "ms"
+    },
+    "failed requests": {
+     "value": 3.0498,
+     "unit": "%"
+    },
+    "the alert minutes": {
+     "value": 19.4667,
+     "unit": "min"
+    },
+    "the energy": {
+     "value": 93.2711,
+     "unit": "Wh"
+    },
+    "work per dollar": {
+     "value": 90541.6585,
+     "unit": "answers per $"
+    },
+    "work inside the response line": {
+     "value": 5.3673,
+     "unit": "answers a second"
+    },
+    "time over the response line": {
+     "value": 28.0237,
+     "unit": "% of samples"
+    },
+    "pods with no machine": {
+     "value": 2.8333,
+     "unit": "pods"
+    },
+    "pod-minutes with no machine": {
+     "value": 3.2878,
+     "unit": "pod-minutes"
+    }
+   }
+  },
+  "D": {
+   "name": "the cloud with Omni-Compass on native",
+   "place": "Azure (AKS), the same machines, paired with C",
+   "class": "L",
+   "engine": "omni-v26",
+   "receipt": "results/live/V26_AKS_WORK_METER.md",
+   "repetitions": 30,
+   "values": {
+    "the bill": {
+     "value": 0.0911,
+     "unit": "usd"
+    },
+    "machine-hours": {
+     "value": 0.949,
+     "unit": "h"
+    },
+    "the mean response time": {
+     "value": 343.6598,
+     "unit": "ms"
+    },
+    "the 95th percentile": {
+     "value": 745.6023,
+     "unit": "ms"
+    },
+    "the 99th percentile": {
+     "value": 1133.9711,
+     "unit": "ms"
+    },
+    "failed requests": {
+     "value": 0.0,
+     "unit": "%"
+    },
+    "the alert minutes": {
+     "value": 18.1333,
+     "unit": "min"
+    },
+    "the energy": {
+     "value": 109.7837,
+     "unit": "Wh"
+    },
+    "work per dollar": {
+     "value": 118091.9127,
+     "unit": "answers per $"
+    },
+    "work inside the response line": {
+     "value": 8.8048,
+     "unit": "answers a second"
+    },
+    "time over the response line": {
+     "value": 16.2597,
+     "unit": "% of samples"
+    },
+    "pods with no machine": {
+     "value": 12.4333,
+     "unit": "pods"
+    },
+    "pod-minutes with no machine": {
+     "value": 14.82,
+     "unit": "pod-minutes"
+    }
+   },
+   "against_C": [
+    {
+     "gauge": "the bill",
+     "word": "power given",
+     "reading": "power given in all three of our runs",
+     "change_pct": 24.7,
+     "runs_pct": [
+      27.6,
+      17.9,
+      28.5
+     ],
+     "direction": "up",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "machine-hours",
+     "word": "power given",
+     "reading": "power given in all three of our runs",
+     "change_pct": 24.7,
+     "runs_pct": [
+      27.6,
+      17.9,
+      28.5
+     ],
+     "direction": "up",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "the mean response time",
+     "word": "GAIN",
+     "reading": "GAIN in all three of our runs",
+     "change_pct": -26.0,
+     "runs_pct": [
+      -25.5,
+      -23.3,
+      -29.1
+     ],
+     "direction": "down",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "the 95th percentile",
+     "word": "GAIN",
+     "reading": "GAIN in all three of our runs",
+     "change_pct": -27.0,
+     "runs_pct": [
+      -25.2,
+      -25.6,
+      -30.2
+     ],
+     "direction": "down",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "the 99th percentile",
+     "word": "GAIN",
+     "reading": "GAIN in all three of our runs",
+     "change_pct": -60.6,
+     "runs_pct": [
+      -57.0,
+      -58.3,
+      -66.5
+     ],
+     "direction": "down",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "failed requests",
+     "word": "GAIN",
+     "reading": "GAIN in all three of our runs",
+     "change_pct": -100.0,
+     "runs_pct": [
+      -100.0,
+      -100.0,
+      -100.0
+     ],
+     "direction": "down",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "the alert minutes",
+     "word": "GAIN",
+     "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+     "change_pct": -6.8,
+     "runs_pct": [
+      -8.2,
+      -4.7,
+      -7.6
+     ],
+     "direction": "down",
+     "beyond_the_noise": false
+    },
+    {
+     "gauge": "the energy",
+     "word": "power given",
+     "reading": "power given in all three of our runs",
+     "change_pct": 17.7,
+     "runs_pct": [
+      19.5,
+      15.0,
+      18.6
+     ],
+     "direction": "up",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "work per dollar",
+     "word": "GAIN",
+     "reading": "GAIN in all three of our runs",
+     "change_pct": 30.4,
+     "runs_pct": [
+      28.3,
+      34.2,
+      28.8
+     ],
+     "direction": "up",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "work inside the response line",
+     "word": "GAIN",
+     "reading": "GAIN in all three of our runs",
+     "change_pct": 64.1,
+     "runs_pct": [
+      65.0,
+      59.0,
+      68.3
+     ],
+     "direction": "up",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "time over the response line",
+     "word": "GAIN",
+     "reading": "GAIN in all three of our runs",
+     "change_pct": -41.9,
+     "runs_pct": [
+      -42.6,
+      -35.5,
+      -47.6
+     ],
+     "direction": "down",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "pods with no machine",
+     "word": "LOSS",
+     "reading": "LOSS in all three of our runs",
+     "change_pct": 338.5,
+     "runs_pct": [
+      335.7,
+      310.7,
+      369.0
+     ],
+     "direction": "up",
+     "beyond_the_noise": true
+    },
+    {
+     "gauge": "pod-minutes with no machine",
+     "word": "LOSS",
+     "reading": "LOSS in all three of our runs",
+     "change_pct": 351.3,
+     "runs_pct": [
+      391.9,
+      316.1,
+      346.0
+     ],
+     "direction": "up",
+     "beyond_the_noise": true
+    }
+   ],
+   "note": "three runs of the cloud at the max with its work meter (A 43005182097, B 43177138720, C 43364393684), the work counted as the answers inside the response line, so the work per dollar is read by the one key"
+  }
+ },
+ "rule": "Every number a page shows comes from 'show', with its word first, its class, its place, its engine and its receipt, in its own sentence. Nothing in 'not_for_the_site' is shown as a result. Our own model (class S) is never shown as proof. Percentages of different bills are never added.",
+ "letters": {
+  "docs/history/model_tables/ABC_TABLE_MODEL.json": "class S, our own model: A Kubernetes alone, B Omni-Compass on top of Kubernetes, C Omni-Compass alone",
+  "results/TWO_BILLS.json": "the two bills: A the chip native, B the chip with Omni-Compass on native, C the cloud native, D the cloud with Omni-Compass on native",
+  "three-run tables": "A, B and C are the three runs of one benchmark"
+ },
+ "show": [
+  {
+   "id": "omni_index",
+   "word": "GAIN",
+   "value_pct": 20.0,
+   "direction": "up",
+   "cls": "L",
+   "place": "the software end: real software on GitHub's own machines, never bare metal and never a cloud, with no bill in it",
+   "engine": "omni-v26",
+   "receipt": "results/OMNI_INDEX.md",
+   "what": "the Omni index: every real product counted once, work, speed and machines scored",
+   "sentence": "The Omni index: GAIN, up 20.0% (work, speed and machines; real software on GitHub's machines; omni-v26).",
+   "why": "the index scores the work done, the response time and the machines against native's: above native is more work, a faster answer or fewer machines; the change helps the system, so it reads GAIN."
+  },
+  {
+   "id": "work_and_speed",
+   "word": "GAIN",
+   "value_pct": 96.5,
+   "direction": "up",
+   "cls": "L",
+   "place": "the software end: real software on GitHub's own machines, never bare metal and never a cloud, with no bill in it",
+   "engine": "omni-v26",
+   "receipt": "results/OMNI_INDEX.md",
+   "what": "the same runs read on work and speed alone, the machines and energy shown and not scored",
+   "sentence": "On work and speed alone, the same runs: GAIN, up 96.5% (real software on GitHub's machines; not a bill).",
+   "why": "the same runs scored on the work done and the response time alone: above native is more work or a faster answer; the change helps the system, so it reads GAIN."
+  },
+  {
+   "id": "kubernetes",
+   "word": "GAIN",
+   "value_pct": 22.2,
+   "direction": "up",
+   "cls": "L",
+   "place": "the software end: real software on GitHub's own machines, never bare metal and never a cloud, with no bill in it",
+   "engine": "omni-v26",
+   "receipt": "results/OMNI_INDEX.md",
+   "what": "real Kubernetes, by the index's rule (work, speed and machines), the latest measured",
+   "losses": [
+    {
+     "test": "Fairness: a noisy neighbour, ten pairs, three runs",
+     "value_pct": -2.6,
+     "source": "results/live/V26_FAIRNESS.json"
+    }
+   ],
+   "sentence": "Real Kubernetes on omni-v26, the latest measured: GAIN, up 22.2% by the index's rule (9 tests on GitHub's machines); one reads LOSS: fairness, down 2.6%.",
+   "why": "the index's rule on the Kubernetes tests: above native is more work, a faster answer or fewer machines; the change helps the system, so it reads GAIN."
+  },
+  {
+   "id": "kubernetes_v21_historical",
+   "word": "GAIN",
+   "value_pct": 28.0,
+   "direction": "up",
+   "cls": "L",
+   "place": "the software end: real software on GitHub's own machines, never bare metal and never a cloud, with no bill in it",
+   "engine": "omni-v21",
+   "receipt": "docs/audits/K8S_V21_V25_DECLINE_2026-11-11.md",
+   "what": "real Kubernetes on omni-v21, the historical reading of the same nine tests by the same rule (31 October)",
+   "sentence": "Real Kubernetes on omni-v21, the historical reading of 31 October: GAIN, up 28.0% by the same rule on the same nine tests; why the later omni-v25 reading is lower is written in docs/audits/K8S_V21_V25_DECLINE_2026-11-11.md.",
+   "why": "real Kubernetes on omni-v21, the historical reading of the same nine tests by the same rule (31 October); the change helps the system, so it reads GAIN."
+  },
+  {
+   "id": "alert_minutes",
+   "word": "GAIN",
+   "reading": "GAIN in all three of our runs",
+   "value_pct": -23.1,
+   "direction": "down",
+   "cls": "L",
+   "place": "the software end: real software on GitHub's own machines, never bare metal and never a cloud, with no bill in it",
+   "engine": "omni-v27",
+   "receipt": "results/OVERSIGHT.md",
+   "what": "the minutes a person on call would have a page open, all the Kubernetes tests together",
+   "sentence": "The minutes a person would be paged: GAIN in all three of our runs, down 23.1% (omni-v27).",
+   "why": "the minutes a person on call would have a page open: fewer minutes mean less waiting on a person; the change helps the system, so it reads GAIN."
+  },
+  {
+   "id": "pages",
+   "word": "GAIN",
+   "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
+   "value_pct": -15.8,
+   "direction": "down",
+   "cls": "L",
+   "place": "the software end: real software on GitHub's own machines, never bare metal and never a cloud, with no bill in it",
+   "engine": "omni-v27",
+   "receipt": "results/OVERSIGHT_PAGES.md",
+   "what": "the pages a person would have been sent, counted from the raw files by the rule written before the count",
+   "sentence": "The pages a person would be sent: GAIN by the mean of our three runs, beyond the noise in 2 of 3, down 15.8% (omni-v27).",
+   "why": "the pages a person would be sent: fewer pages mean less oversight; the change helps the system, so it reads GAIN."
+  },
+  {
+   "id": "chip_energy_per_request",
+   "word": "GAIN",
+   "reading": "GAIN in all three of our runs",
+   "value_pct": -1.3,
+   "direction": "down",
+   "cls": "P",
+   "place": "the chip: one A10 card rented directly, its own power meter",
+   "engine": "omni-v23",
+   "receipt": "results/gpu/V23_A10_CAP_FULL_ABC.md",
+   "what": "the energy for each request served, the power cap at 70% of the card's top, the full load",
+   "sentence": "On one A10 card, its own meter: energy per request served GAIN in all three of our runs, down 1.3% (omni-v23).",
+   "why": "the energy the card's own meter read for each request served: less energy for each request served is more work from each joule; the change helps the system, so it reads GAIN."
+  },
+  {
+   "id": "chip_work_for_the_bill",
+   "word": "the runs disagree",
+   "reading": "the runs disagree",
+   "value_pct": null,
+   "runs_pct": [
+    1.46,
+    0.73,
+    -0.69
+   ],
+   "cls": "P",
+   "place": "the chip: one A10 card rented directly, its bill the rental",
+   "engine": "omni-v23",
+   "receipt": "results/TWO_BILLS.md",
+   "what": "the work done for each dollar of the card's rental, G = (1 + ΔW) / (1 + ΔB) − 1",
+   "sentence": "On the chip, the work for the bill: the runs disagree (up 1.5%, up 0.7%, down 0.7%); not yet shown to rise.",
+   "why": "the work done for each dollar of the card's rental: more work for the bill helps; the three runs moved in opposite directions, so the test is unstable there and no word is given."
+  },
+  {
+   "id": "cloud_work_per_dollar",
+   "word": "GAIN",
+   "reading": "GAIN in all three of our runs",
+   "value_pct": 30.4,
+   "direction": "up",
+   "runs_pct": [
+    28.3,
+    34.2,
+    28.8
+   ],
+   "cls": "L",
+   "place": "through the cloud: Azure, its own bill",
+   "engine": "omni-v26",
+   "receipt": "results/live/V26_AKS_WORK_METER.md",
+   "what": "the answers inside the response line for each dollar of the cloud's bill, arm D against arm C",
+   "sentence": "Through the cloud (Azure, omni-v26, three runs): the work per dollar GAIN in all three of our runs (up 28.3%, up 34.2%, up 28.8%); the work inside the response line GAIN in all three of our runs (up 65.0%, up 59.0%, up 68.3%).",
+   "why": "the answers inside the response line for each dollar of the cloud's bill, arm D against arm C; the change helps the system, so it reads GAIN."
+  },
+  {
+   "id": "cloud_bill",
+   "word": "power given",
+   "reading": "power given in all three of our runs",
+   "value_pct": 24.7,
+   "direction": "up",
+   "runs_pct": [
+    27.6,
+    17.9,
+    28.5
+   ],
+   "cls": "L",
+   "place": "through the cloud: Azure, its own bill",
+   "engine": "omni-v26",
+   "receipt": "results/live/V26_AKS_WORK_METER.md",
+   "what": "the cloud's bill, Omni-Compass on top of native against native, three runs",
+   "sentence": "Through the cloud (Azure, omni-v26): the bill power given in all three of our runs (up 27.6%, up 17.9%, up 28.5%): more machines bought for more work, read beside the work per dollar, never as a smaller bill.",
+   "why": "the cloud's bill is a resource spent, read beside the work it bought; more of a resource was spent beside the work it bought, so it reads power given, never a loss."
+  },
+  {
+   "id": "arm_b_vs_a",
+   "word": "the runs disagree",
+   "reading": "the runs disagree",
+   "value_pct": null,
+   "runs_pct": [
+    1.46,
+    0.73,
+    -0.69
+   ],
+   "cls": "P",
+   "place": "the same card, the same rented window",
+   "engine": "omni-v23",
+   "receipt": "results/TWO_BILLS.md (results/gpu/V23_A10_CAP_FULL_ABC.md)",
+   "what": "the four arms: B against A",
+   "sentence": "Arm B, the chip with Omni-Compass on native, against arm A, the chip native (one A10, three runs, omni-v23): the work for the bill up 1.5%, up 0.7%, down 0.7%: the runs disagree, not yet shown to rise.",
+   "why": "the work done for each dollar on the chip, Omni-Compass on native (B) against native (A); the three runs moved in opposite directions, so the test is unstable there and no word is given."
+  },
+  {
+   "id": "arm_d_vs_c",
+   "word": "GAIN",
+   "reading": "GAIN in all three of our runs on the work per dollar; read gauge by gauge: LOSS on pods with no machine, pod-minutes with no machine; GAIN on the mean response time, the 95th percentile, the 99th percentile, failed requests, the alert minutes, work per dollar, work inside the response line, time over the response line; power given on the bill, machine-hours, the energy",
+   "value_pct": null,
+   "cls": "L",
+   "place": "Azure (AKS), the same machines, paired with C",
+   "engine": "omni-v26",
+   "receipt": "results/live/V26_AKS_WORK_METER.md",
+   "what": "the four arms: D against C",
+   "sentence": "Arm D, the cloud with Omni-Compass on native, against arm C, the cloud native (Azure, three runs of 10, 10, 10 paired repetitions, omni-v26): work per dollar GAIN in all three of our runs (up 28.3%, up 34.2%, up 28.8%); work inside the response line GAIN in all three of our runs (up 65.0%, up 59.0%, up 68.3%); the bill power given in all three of our runs (up 27.6%, up 17.9%, up 28.5%); machine-hours power given in all three of our runs (up 27.6%, up 17.9%, up 28.5%); the mean response time GAIN in all three of our runs (down 25.5%, down 23.3%, down 29.1%); the 95th percentile GAIN in all three of our runs (down 25.2%, down 25.6%, down 30.2%); the 99th percentile GAIN in all three of our runs (down 57.0%, down 58.3%, down 66.5%); failed requests GAIN in all three of our runs (down 100.0%, down 100.0%, down 100.0%); the alert minutes GAIN by the mean of our three runs, beyond the noise in 2 of 3 (down 8.2%, down 4.7%, down 7.6%); the energy power given in all three of our runs (up 19.5%, up 15.0%, up 18.6%); time over the response line GAIN in all three of our runs (down 42.6%, down 35.5%, down 47.6%); pods with no machine LOSS in all three of our runs (up 335.7%, up 310.7%, up 369.0%); pod-minutes with no machine LOSS in all three of our runs (up 391.9%, up 316.1%, up 346.0%).",
+   "why": "the cloud, Omni-Compass on native (D) against native (C), gauge by gauge; the change helps the system, so it reads GAIN."
+  }
+ ],
+ "not_for_the_site": [
+  {
+   "id": "abc_web_speed",
+   "value_pct": null,
+   "receipt": "docs/history/model_tables/ABC_TABLE_MODEL.json (tools/abc_table.py)",
+   "why": "our own model (class S), Omni-Compass alone (its column C, no Kubernetes) against Kubernetes alone (column A): the mean response time only, while the same column used 40.8% more machine-hours and 25.9% more energy. Not a whole-system gain, not bare metal, not the cloud, and a model is never proof."
+  },
+  {
+   "id": "abc_multi_speed",
+   "value_pct": null,
+   "receipt": "docs/history/model_tables/ABC_TABLE_MODEL.json (tools/abc_table.py)",
+   "why": "the same model's multi-service column: Omni-Compass alone against Kubernetes alone, the mean response time only, with 41.8% more machine-hours and 26.7% more energy. Class S, never a result."
+  },
+  {
+   "id": "abc_gpu_energy",
+   "value_pct": null,
+   "receipt": "docs/history/model_tables/ABC_TABLE_MODEL.json (tools/abc_table.py)",
+   "why": "the same model's GPU scenario (class S): Omni-Compass alone against Kubernetes alone, the energy. Not a GPU measurement: the card's own meter reads energy per request served as the chip number above says."
+  },
+  {
+   "id": "abc_column_b",
+   "value_pct": 0.0,
+   "receipt": "docs/history/model_tables/ABC_TABLE_MODEL.json (tools/abc_table.py)",
+   "why": "in that model, Omni-Compass on top of Kubernetes (column B) reads the same as Kubernetes alone on web and multi; the model is a tuning bench, not the record."
+  },
+  {
+   "id": "drain_20_percent",
+   "value_pct": 20.0,
+   "receipt": "none",
+   "why": "a 20% operational drain (13% machines + 7% people) is not on the record: the Omni index (20.0%, results/OMNI_INDEX.md) is work, speed and machines on GitHub's machines, not a bill, and the people line measured is the pages (results/OVERSIGHT_PAGES.md), worth about 2% of a run cost at a 7% people share; percentages of different bills do not add."
+  },
+  {
+   "id": "sixteen_million",
+   "value_pct": null,
+   "receipt": "none",
+   "why": "$16 million is 20% of $100 million; the 20% has no receipt, so neither does the $16 million."
+  },
+  {
+   "id": "free_work_33",
+   "value_pct": 33.0,
+   "receipt": "none",
+   "why": "no table, chip receipt or cloud receipt carries a 33% rise in work for the bill."
+  },
+  {
+   "id": "arm_d_from_the_model",
+   "value_pct": null,
+   "receipt": "docs/history/model_tables/ABC_TABLE_MODEL.json",
+   "why": "arm D's work per dollar is shown from its own three runs on Azure (show: cloud_work_per_dollar); there is no column D in docs/history/model_tables/ABC_TABLE_MODEL.json, so no D may be read from our own model."
+  },
+  {
+   "id": "thirteen_point_one",
+   "value_pct": 13.1,
+   "receipt": "results/WHOLE_SYSTEM.md (section 4)",
+   "why": "no record carries 13.1% as a headline: it appears only inside single rows of the whole-system page's separability check (Kueue's machines on the organism alone; KubeRay's modelled energy), one-row readings on omni-v12 used to test an assumption, never a result to headline."
+  }
+ ]
+}
