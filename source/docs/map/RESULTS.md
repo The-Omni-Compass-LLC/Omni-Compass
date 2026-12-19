@@ -50,7 +50,7 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-res-00042"></a>OC-RES-00042 | [`results/TRACKING_BOUNDS.json`](../../results/TRACKING_BOUNDS.json) | data (JSON) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-00043"></a>OC-RES-00043 | [`results/TWO_BILLS.json`](../../results/TWO_BILLS.json) | data: The card on omni-v23, the power cap at 70% of the card's top, the full load (cap-full): three runs on an A10 |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-00044"></a>OC-RES-00044 | [`results/TWO_BILLS.md`](../../results/TWO_BILLS.md) | The two bills: four arms, the bill and the work done inside it |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
-| <a id="oc-res-00045"></a>OC-RES-00045 | [`results/VERIFY_RECEIPT.txt`](../../results/VERIFY_RECEIPT.txt) | verify.py --quick at commit 50c178a2ee7990fadc5d285462f3beed5f3d5024, 2026-11-28T21:21:07+00:00 |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
+| <a id="oc-res-00045"></a>OC-RES-00045 | [`results/VERIFY_RECEIPT.txt`](../../results/VERIFY_RECEIPT.txt) | verify.py --quick at commit 4955656d4b0489d041f9bf997361ca1e5da65f52, 2026-11-29T06:49:18+00:00 |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-00046"></a>OC-RES-00046 | [`results/WEBSITE_SURFACE_CONTRACT.json`](../../results/WEBSITE_SURFACE_CONTRACT.json) | data (JSON) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-00047"></a>OC-RES-00047 | [`results/WHOLE_SYSTEM.json`](../../results/WHOLE_SYSTEM.json) | data (JSON) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-00048"></a>OC-RES-00048 | [`results/WHOLE_SYSTEM.md`](../../results/WHOLE_SYSTEM.md) | The whole system: Omni-Compass at every layer, composed by the product law |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
@@ -61,6 +61,8 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-res-00083"></a>OC-RES-00083 | [`results/core_evidence.json`](../../results/core_evidence.json) | data (JSON) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-01075"></a>OC-RES-01075 | [`results/fleet_overhead.json`](../../results/fleet_overhead.json) | data: kubelet + container runtime (kube-reserved) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-04461"></a>OC-RES-04461 | [`results/REPO_MAP.json`](../../results/REPO_MAP.json) | data (JSON) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
+| <a id="oc-res-04462"></a>OC-RES-04462 | [`results/RECEIPTS.json`](../../results/RECEIPTS.json) | data: TRACE_GOOGLE2011 |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
+| <a id="oc-res-04463"></a>OC-RES-04463 | [`results/RECEIPTS.md`](../../results/RECEIPTS.md) | Every receipt, on the engine it ran on |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 
 ---
 

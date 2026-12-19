@@ -570,8 +570,9 @@ def places_block(m) -> list:
     cat_txt = "; ".join(f"{short(k)} {_cat_word(x, svc.get(k))} {abs(x):.1f}%" for k, x in sorted(cats.items(), key=lambda kv: -kv[1]) if x is not None)
     w = m["whole"]
     L += [f"**The software both places carry.** Whichever the place, the same software end goes with Omni-Compass, and that is where "
-          f"its benefit is measured so far: real software on GitHub's own computers (class L), never bare metal and never a cloud, and "
-          f"with no bill in it. **The one number: {_cat_word(h, sv)} {abs(h):.1f}%**, the Omni index, every real product counted once, "
+          f"its benefit is measured so far: real software on GitHub's own virtual machines (class L; they run in Microsoft's cloud, on "
+          f"processor chips, free to public repositories, so no bill is read): not bare metal, and not the cloud test with its bill. "
+          f"**The one number: {_cat_word(h, sv)} {abs(h):.1f}%**, the Omni index, every real product counted once, "
           f"work, speed and machines scored (`{INDEX_FILE}`, on {idx_eng}). By product: {cat_txt}. Its second readings, each under its own "
           f"rule and never a headline: the same runs read on work and speed alone, the machines left out, {_cat_word(sv, sv)} {abs(sv):.1f}%"
           + (f"; multiplied layer by layer (Kubernetes, then the services on it), a composition, {index_word(w['index'])} {abs(w['index']):.1f}% "

@@ -2,6 +2,27 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-19 (evening): every receipt by place and engine; the scanners' reading clean on every file; the words for where each place ran (no engine change; omni-v27 stands; no run started)
+
+- **Every receipt, on the engine it ran on, by place** ([`results/RECEIPTS.md`](results/RECEIPTS.md), `tools/receipts_index.py`,
+  `tests/test_receipts_index.py`; checked by the root workflow): 118 benchmarks on 8 engines (v27 11, v26 71, v25 15, v23 5,
+  v21 5, v12 5, v3 3, v1 3), each with its runs A, B and C linked to the archive and every reading counted, LOSS included; the 30
+  Azure counted sets on their engines; the 9 chip receipts and the chips and clouds wired and not run. Both crawler files
+  (`../llms.txt`, `llms.txt`) carry the same count, so an assistant asked about the clouds or the chips gives all of them.
+- **The license scanners' reading, clean** (REUSE Specification 3.3: `reuse lint` passes on all 7,641 files of the repository):
+  third-party data whose copies state no license (the PlanetLab and Google 2011 traces, the independent HPA test) is marked
+  `LicenseRef-ThirdParty-OwnTerms`, its text in `../LICENSES/` and `LICENSES/`, instead of an identifier with no text; ten
+  places that quote the license tag as text are marked so a scanner does not read them as a file's own. The root workflow runs
+  `reuse lint` and audits every pinned dependency (`pip-audit` against the public vulnerability database: none known today).
+  The front README says plainly how the code may be used and what a scanner reads; `../SECURITY.md` is the policy GitHub shows.
+- **Where the Omni index was measured, said plainly** (`tools/headline.py`): the README and the live page had said "GitHub's own
+  computers ... never bare metal and never a cloud". They now say GitHub's own virtual machines, in Microsoft's cloud, on
+  processor chips, free to public repositories so no bill is read: not bare metal, and not the cloud test with its bill. The
+  live page, which had fallen out of step with the headline code, is written again with its stamp, website copy, appendix and the
+  monograph's quoted counts.
+- **Standing orders** (`CLAUDE.md`): the orders of 5, 11 and 19 December (every receipt on its own engine; the reader's order;
+  this working repository and its archive).
+
 ## 2026-12-19: new working repository, version directory and Azure reporting corrections
 
 - [Working copy](https://github.com/The-Omni-Compass-LLC/Omni-Compass) from [the original source](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/0334c46a0b6fa68e8ab142461f40d7da499761cd); the [raw archive](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/31cd48b2a2f29367781c9819fcc4307879abb691) and original Git history stay there. No paid workloads or deployment are part of this change.

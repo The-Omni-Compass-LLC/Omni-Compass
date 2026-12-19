@@ -17,7 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools import legal  # noqa: E402
 
 OLD_TOP = ("> **PROPRIETARY - EVALUATION AND SIMULATION USE ONLY.** Copyright (c) 2026 The Omni-Compass LLC. This is not "
+           # REUSE-IgnoreStart  (the license tag quoted as text, not this file's own)
            "open-source software (`SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0`). Any commercial use requires a "
+           # REUSE-IgnoreEnd
            "signed, paid **Omni-Compass Enterprise License** from The Omni-Compass LLC. All patent " + "applications, copyright "
            "registrations and trademark applications covering the Omni-Compass engine have been filed in the United States.")
 OLD_END = ("*Evaluation and Simulation use only. Copyright (c) 2026 The Omni-Compass LLC. Commercial use requires a signed, paid\n"
@@ -133,7 +135,9 @@ class TestHeaders(unittest.TestCase):
 
     def test_a_file_without_a_header_gets_one(self):
         out = legal.normalize_header("int main() { return 0; }\n", "//")
+        # REUSE-IgnoreStart  (the license tag quoted as text, not this file's own)
         self.assertTrue(out.startswith("// SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0\n"))
+        # REUSE-IgnoreEnd
 
 
 class TestWorkflows(unittest.TestCase):

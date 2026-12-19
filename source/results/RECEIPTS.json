@@ -1,0 +1,1751 @@
+{
+ "engine_on_main": "omni-v27",
+ "groups": [
+  {
+   "place": "Kubernetes (class L)",
+   "rows": [
+    {
+     "benchmark": "TRACE_GOOGLE2011",
+     "title": "A public day of demand: the Google cluster trace of 2011 replayed one step at a time (2 3 3 3 3 4 4 3 2 2 2 2 2 3 2 3 4 4 3 4 5 6 5 4)",
+     "engine": "omni-v27",
+     "table": "results/live/V27_TRACE_GOOGLE2011.md",
+     "runs": [
+      "44666378039",
+      "44680393256",
+      "44695306073"
+     ],
+     "judged": {
+      "GAIN": 6,
+      "STEADY": 6,
+      "LOSS": 1,
+      "power given": 2,
+      "the runs disagree": 1
+     }
+    },
+    {
+     "benchmark": "ALL_FOUR",
+     "title": "All four in one run: more work, faster, fewer machines, less energy (load rising 1 to 8 and back)",
+     "engine": "omni-v27",
+     "table": "results/live/V27_ALL_FOUR.md",
+     "runs": [
+      "44664572156",
+      "44680366764",
+      "44695279547"
+     ],
+     "judged": {
+      "GAIN": 6,
+      "STEADY": 6,
+      "LOSS": 2,
+      "power given": 2,
+      "the runs disagree": 1
+     }
+    },
+    {
+     "benchmark": "BATCH",
+     "title": "Batch queue: 240 CPU jobs and cruise",
+     "engine": "omni-v27",
+     "table": "results/live/V27_BATCH.md",
+     "runs": [
+      "44666372071",
+      "44680386621",
+      "44695299456"
+     ],
+     "judged": {
+      "GAIN": 8,
+      "STEADY": 3,
+      "LOSS": 5,
+      "power given": 1,
+      "the runs disagree": 1
+     }
+    },
+    {
+     "benchmark": "FAIRNESS",
+     "title": "Fairness: a noisy neighbour on the same workers",
+     "engine": "omni-v27",
+     "table": "results/live/V27_FAIRNESS.md",
+     "runs": [
+      "44664578678",
+      "44680373422",
+      "44695285715"
+     ],
+     "judged": {
+      "GAIN": 1,
+      "STEADY": 6,
+      "LOSS": 7,
+      "power given": 2,
+      "the runs disagree": 4
+     }
+    },
+    {
+     "benchmark": "FAULTS",
+     "title": "Faults: a machine down, a spike, a runaway pod, a blind probe",
+     "engine": "omni-v27",
+     "table": "results/live/V27_FAULTS.md",
+     "runs": [
+      "44666366302",
+      "44680380054",
+      "44695292827"
+     ],
+     "judged": {
+      "GAIN": 6,
+      "STEADY": 6,
+      "power given": 2,
+      "the runs disagree": 2
+     }
+    },
+    {
+     "benchmark": "SOLO",
+     "title": "Steady load, Omni-Compass by itself (no pod autoscaler; Omni-Compass's own pod muscle on the workload) against native (docs/SOLO_PREREGISTRATION.md)",
+     "engine": "omni-v27",
+     "table": "results/live/V27_SOLO.md",
+     "runs": [
+      "44664553782",
+      "44678602353",
+      "44693360659"
+     ],
+     "judged": {
+      "GAIN": 5,
+      "STEADY": 6,
+      "LOSS": 3,
+      "power given": 2
+     }
+    },
+    {
+     "benchmark": "SOLO_VS_ON_NATIVE",
+     "title": "Steady load, Omni-Compass by itself against Omni-Compass on native (docs/SOLO_PREREGISTRATION.md)",
+     "engine": "omni-v27",
+     "table": "results/live/V27_SOLO_VS_ON_NATIVE.md",
+     "runs": [
+      "44664553782",
+      "44678602353",
+      "44693360659"
+     ],
+     "judged": {
+      "STEADY": 6,
+      "LOSS": 5,
+      "power given": 2,
+      "the runs disagree": 3
+     }
+    },
+    {
+     "benchmark": "STEADY",
+     "title": "Steady load: the same fixed-rate work sent to both arms",
+     "engine": "omni-v27",
+     "table": "results/live/V27_STEADY.md",
+     "runs": [
+      "44664547563",
+      "44678596546",
+      "44693353493"
+     ],
+     "judged": {
+      "GAIN": 7,
+      "STEADY": 7,
+      "power given": 1,
+      "the runs disagree": 1
+     }
+    },
+    {
+     "benchmark": "WANDERING",
+     "title": "Wandering demand: load that steps up and down by one (1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1)",
+     "engine": "omni-v27",
+     "table": "results/live/V27_WANDERING.md",
+     "runs": [
+      "44664565856",
+      "44680359486",
+      "44695273057"
+     ],
+     "judged": {
+      "GAIN": 5,
+      "STEADY": 6,
+      "LOSS": 2,
+      "power given": 2,
+      "the runs disagree": 1
+     }
+    },
+    {
+     "benchmark": "FAULTS_EXTENDED",
+     "title": "Faults, extended: the four faults and the two that blind a governor (the API server frozen 30 s, the metrics server gone two minutes) in a 2,500 s window",
+     "engine": "omni-v26",
+     "table": "results/live/V26_FAULTS_EXTENDED.md",
+     "runs": [
+      "42433917965",
+      "42435068170",
+      "42436258993"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "ROBUST_KILL",
+     "title": "Robustness: the governor killed outright mid-run (the lease), real Kubernetes, 10 pairs",
+     "engine": "omni-v26",
+     "table": "results/live/V26_ROBUST_KILL.md",
+     "runs": [
+      "42411433795",
+      "42421747995",
+      "42431521983"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "ROBUST_LONG",
+     "title": "Robustness: the long run, 7,200 s an arm, the governor's memory and decisions watched",
+     "engine": "omni-v26",
+     "table": "results/live/V26_ROBUST_LONG.md",
+     "runs": [
+      "42411438422",
+      "42422946374",
+      "42432712342"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "SOLO_2",
+     "title": "Steady load, Omni-Compass by itself (no pod autoscaler; Omni-Compass's own pod muscle on the workload) against native, the second three runs (docs/SOLO_PREREGISTRATION.md)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_SOLO_2.md",
+     "runs": [
+      "42457064085",
+      "42457069917",
+      "42457074398"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "SOLO_2_VS_ON_NATIVE",
+     "title": "Steady load, Omni-Compass by itself against Omni-Compass on native, the second three runs (docs/SOLO_PREREGISTRATION.md)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_SOLO_2_VS_ON_NATIVE.md",
+     "runs": [
+      "42457064085",
+      "42457069917",
+      "42457074398"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "CAPACITY",
+     "title": "The capacity test, native and Omni-Compass on top at the same resource cap: the A/B/C three-run table (Omni v26)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CAPACITY.md",
+     "runs": [
+      "42404920491",
+      "42414067930",
+      "42425424063"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "COST_TO_MATCH",
+     "title": "The cost to match: native, native tuned harder by its operator (HPA target 40, 30, 20) and native with Omni-Compass on top; this table: Omni-Compass on top against native",
+     "engine": "omni-v26",
+     "table": "results/live/V26_COST_TO_MATCH.md",
+     "runs": [
+      "42437385663",
+      "42437389486",
+      "42437393561"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "VANILLA",
+     "title": "The Kubernetes scheduler as shipped under the batch stream: Omni-Compass on top of the default scheduler alone (register row 88)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_VANILLA.md",
+     "runs": [
+      "42439656396",
+      "42439664303",
+      "42440709856"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "OWN_COST",
+     "title": "The governor's own cost at 1, 10, 100 and 1,000 copies",
+     "engine": "omni-v3",
+     "table": "results/live/V3_OWN_COST.md",
+     "runs": [],
+     "judged": {}
+    },
+    {
+     "benchmark": "BIG_ORGANISM",
+     "title": "The six organisms with the real Kubernetes cluster inside: native against native with Omni-Compass on top",
+     "engine": "omni-v3",
+     "table": "results/live/V3_BIG_ORGANISM.md",
+     "runs": [],
+     "judged": {}
+    },
+    {
+     "benchmark": "SIX_KUBE",
+     "title": "The six organisms with the real Kubernetes cluster inside: native against native with Omni-Compass on top",
+     "engine": "omni-v3",
+     "table": "results/live/V3_SIX_KUBE.md",
+     "runs": [],
+     "judged": {}
+    }
+   ]
+  },
+  {
+   "place": "the governors and orchestrators on Kubernetes (class L)",
+   "rows": [
+    {
+     "benchmark": "KUEUE",
+     "title": "Kueue under the batch stream: Omni-Compass on top of Kueue's admission (register row 63)",
+     "engine": "omni-v27",
+     "table": "results/live/V27_KUEUE.md",
+     "runs": [
+      "44673401745",
+      "44685881054",
+      "44697253488"
+     ],
+     "judged": {
+      "GAIN": 6,
+      "STEADY": 5,
+      "LOSS": 9,
+      "power given": 2
+     }
+    },
+    {
+     "benchmark": "VOLCANO",
+     "title": "Volcano under the batch stream: Omni-Compass on top of Volcano's queues (register row 63)",
+     "engine": "omni-v27",
+     "table": "results/live/V27_VOLCANO.md",
+     "runs": [
+      "44673408351",
+      "44687723958",
+      "44697261681"
+     ],
+     "judged": {
+      "GAIN": 5,
+      "STEADY": 5,
+      "LOSS": 5,
+      "the runs disagree": 7
+     }
+    },
+    {
+     "benchmark": "CRANE_4W_ORCH",
+     "title": "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Crane as shipped against the organism alone (register row 90)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CRANE_4W_ORCH.md",
+     "runs": [
+      "42447367322",
+      "42450499095",
+      "42452540225"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "CRANE_4W_VS",
+     "title": "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on the organism alone against Crane as shipped (register row 90)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CRANE_4W_VS.md",
+     "runs": [
+      "42447367322",
+      "42450499095",
+      "42452540225"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "CRANE_4W_BARE",
+     "title": "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 90)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CRANE_4W_BARE.md",
+     "runs": [
+      "42447367322",
+      "42450499095",
+      "42452540225"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "CRANE_4W_TOP",
+     "title": "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on top of Crane against Crane as shipped (register row 90)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CRANE_4W_TOP.md",
+     "runs": [
+      "42447367322",
+      "42450499095",
+      "42452540225"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "CRANE_4W_BOTH",
+     "title": "Crane (Effective HPA, on Kubernetes 1.25) under the batch stream, the four ways: Omni-Compass on top of Crane against the organism alone (register row 90)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CRANE_4W_BOTH.md",
+     "runs": [
+      "42447367322",
+      "42450499095",
+      "42452540225"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "CRUISEKUBE",
+     "title": "CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CRUISEKUBE.md",
+     "runs": [
+      "42403615734",
+      "42413970707",
+      "42425416413"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "CRUISEKUBE_RECORDER",
+     "title": "CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations, the recorder counting a worker held by CruiseKube's own overload mark while it serves as in service",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CRUISEKUBE_RECORDER.md",
+     "runs": [
+      "42436262163",
+      "42436265627",
+      "42437381465"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "GOLDILOCKS",
+     "title": "Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender",
+     "engine": "omni-v26",
+     "table": "results/live/V26_GOLDILOCKS.md",
+     "runs": [
+      "42404915439",
+      "42413975817",
+      "42425420205"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KOORDINATOR_CGROUP",
+     "title": "Koordinator under the batch stream, on the cgroup root its own tests use: Omni-Compass on top of its colocation (register row 89)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KOORDINATOR_CGROUP.md",
+     "runs": [
+      "42440716851",
+      "42441844056",
+      "42441848181"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KOORDINATOR",
+     "title": "Koordinator under the batch stream: Omni-Compass on top of its colocation (register row 89)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KOORDINATOR.md",
+     "runs": [
+      "42438551739",
+      "42439648015",
+      "42439651965"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUBERAY_4W_ORCH",
+     "title": "KubeRay (the Ray autoscaler) under the batch stream, the four ways: KubeRay as shipped against the organism alone (register row 92)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUBERAY_4W_ORCH.md",
+     "runs": [
+      "42447364135",
+      "42450495106",
+      "42452536842"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUBERAY_4W_VS",
+     "title": "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on the organism alone against KubeRay as shipped (register row 92)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUBERAY_4W_VS.md",
+     "runs": [
+      "42447364135",
+      "42450495106",
+      "42452536842"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUBERAY_4W_BARE",
+     "title": "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 92)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUBERAY_4W_BARE.md",
+     "runs": [
+      "42447364135",
+      "42450495106",
+      "42452536842"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUBERAY_4W_TOP",
+     "title": "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on top of KubeRay against KubeRay as shipped (register row 92)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUBERAY_4W_TOP.md",
+     "runs": [
+      "42447364135",
+      "42450495106",
+      "42452536842"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUBERAY_4W_BOTH",
+     "title": "KubeRay (the Ray autoscaler) under the batch stream, the four ways: Omni-Compass on top of KubeRay against the organism alone (register row 92)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUBERAY_4W_BOTH.md",
+     "runs": [
+      "42447364135",
+      "42450495106",
+      "42452536842"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KEDA_CPU_REQUESTS",
+     "title": "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KEDA_CPU_REQUESTS.md",
+     "runs": [
+      "42407555127",
+      "42417962056",
+      "42427818792"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KEDA_REQUESTS",
+     "title": "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KEDA_REQUESTS.md",
+     "runs": [
+      "42407555127",
+      "42417962056",
+      "42427818792"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUEUE_4W_ORCH",
+     "title": "Kueue under the batch stream, the four ways: Kueue as shipped against the organism alone (register row 63)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUEUE_4W_ORCH.md",
+     "runs": [
+      "42442976725",
+      "42445165273",
+      "42445184360"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUEUE_4W_VS",
+     "title": "Kueue under the batch stream, the four ways: Omni-Compass on the organism alone against Kueue as shipped (register row 63)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUEUE_4W_VS.md",
+     "runs": [
+      "42442976725",
+      "42445165273",
+      "42445184360"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUEUE_4W_BARE",
+     "title": "Kueue under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 63)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUEUE_4W_BARE.md",
+     "runs": [
+      "42442976725",
+      "42445165273",
+      "42445184360"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUEUE_4W_TOP",
+     "title": "Kueue under the batch stream, the four ways: Omni-Compass on top of Kueue against Kueue as shipped (register row 63)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUEUE_4W_TOP.md",
+     "runs": [
+      "42442976725",
+      "42445165273",
+      "42445184360"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KUEUE_4W_BOTH",
+     "title": "Kueue under the batch stream, the four ways: Omni-Compass on top of Kueue against the organism alone (register row 63)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KUEUE_4W_BOTH.md",
+     "runs": [
+      "42442976725",
+      "42445165273",
+      "42445184360"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "OCM_4W_VS",
+     "title": "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against Open Cluster Management as shipped (register row 96)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_OCM_4W_VS.md",
+     "runs": [
+      "42447377308",
+      "42452533513",
+      "42453594917"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "OCM_4W_BARE",
+     "title": "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 96)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_OCM_4W_BARE.md",
+     "runs": [
+      "42447377308",
+      "42452533513",
+      "42453594917"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "OCM_4W_TOP",
+     "title": "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Open Cluster Management against Open Cluster Management as shipped (register row 96)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_OCM_4W_TOP.md",
+     "runs": [
+      "42447377308",
+      "42452533513",
+      "42453594917"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "OCM_4W_BOTH",
+     "title": "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Open Cluster Management against the organism alone (register row 96)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_OCM_4W_BOTH.md",
+     "runs": [
+      "42447377308",
+      "42452533513",
+      "42453594917"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "OCM_4W_ORCH",
+     "title": "Open Cluster Management on the group of two clusters under the batch stream, the four ways: Open Cluster Management as shipped against the organism alone (register row 96)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_OCM_4W_ORCH.md",
+     "runs": [
+      "42447377308",
+      "42452533513",
+      "42453594917"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "GODEL_4W_ORCH",
+     "title": "The Gödel scheduler under the batch stream, the four ways: Gödel as shipped against the organism alone (register row 93)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_GODEL_4W_ORCH.md",
+     "runs": [
+      "42447370557",
+      "42451531911",
+      "42452543740"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "GODEL_4W_VS",
+     "title": "The Gödel scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against Gödel as shipped (register row 93)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_GODEL_4W_VS.md",
+     "runs": [
+      "42447370557",
+      "42451531911",
+      "42452543740"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "GODEL_4W_BARE",
+     "title": "The Gödel scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 93)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_GODEL_4W_BARE.md",
+     "runs": [
+      "42447370557",
+      "42451531911",
+      "42452543740"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "GODEL_4W_TOP",
+     "title": "The Gödel scheduler under the batch stream, the four ways: Omni-Compass on top of Gödel against Gödel as shipped (register row 93)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_GODEL_4W_TOP.md",
+     "runs": [
+      "42447370557",
+      "42451531911",
+      "42452543740"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "GODEL_4W_BOTH",
+     "title": "The Gödel scheduler under the batch stream, the four ways: Omni-Compass on top of Gödel against the organism alone (register row 93)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_GODEL_4W_BOTH.md",
+     "runs": [
+      "42447370557",
+      "42451531911",
+      "42452543740"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KAI_4W_ORCH",
+     "title": "The KAI scheduler under the batch stream, the four ways: KAI as shipped against the organism alone (register row 91)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KAI_4W_ORCH.md",
+     "runs": [
+      "42442968048",
+      "42444104246",
+      "42445176352"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KAI_4W_VS",
+     "title": "The KAI scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against KAI as shipped (register row 91)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KAI_4W_VS.md",
+     "runs": [
+      "42442968048",
+      "42444104246",
+      "42445176352"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KAI_4W_BARE",
+     "title": "The KAI scheduler under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 91)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KAI_4W_BARE.md",
+     "runs": [
+      "42442968048",
+      "42444104246",
+      "42445176352"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KAI_4W_TOP",
+     "title": "The KAI scheduler under the batch stream, the four ways: Omni-Compass on top of KAI against KAI as shipped (register row 91)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KAI_4W_TOP.md",
+     "runs": [
+      "42442968048",
+      "42444104246",
+      "42445176352"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KAI_4W_BOTH",
+     "title": "The KAI scheduler under the batch stream, the four ways: Omni-Compass on top of KAI against the organism alone (register row 91)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KAI_4W_BOTH.md",
+     "runs": [
+      "42442968048",
+      "42444104246",
+      "42445176352"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KAI",
+     "title": "The KAI scheduler under the batch stream: Omni-Compass on top of KAI's queues (register row 91)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KAI.md",
+     "runs": [
+      "42438540677",
+      "42438544638",
+      "42438548043"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "BINPACK_4W_VS",
+     "title": "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on the organism alone against the bin-packing profile as shipped (register row 88)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_BINPACK_4W_VS.md",
+     "runs": [
+      "42444100547",
+      "42445172518",
+      "42446289715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "BINPACK_4W_BARE",
+     "title": "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 88)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_BINPACK_4W_BARE.md",
+     "runs": [
+      "42444100547",
+      "42445172518",
+      "42446289715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "BINPACK_4W_TOP",
+     "title": "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on top of the bin-packing profile against the bin-packing profile as shipped (register row 88)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_BINPACK_4W_TOP.md",
+     "runs": [
+      "42444100547",
+      "42445172518",
+      "42446289715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "BINPACK_4W_BOTH",
+     "title": "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: Omni-Compass on top of the bin-packing profile against the organism alone (register row 88)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_BINPACK_4W_BOTH.md",
+     "runs": [
+      "42444100547",
+      "42445172518",
+      "42446289715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "BINPACK_4W_ORCH",
+     "title": "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream, the four ways: The bin-packing profile as shipped against the organism alone (register row 88)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_BINPACK_4W_ORCH.md",
+     "runs": [
+      "42444100547",
+      "42445172518",
+      "42446289715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "BINPACK",
+     "title": "The Kubernetes scheduler with the operator's bin-packing profile under the batch stream: Omni-Compass on top (register row 88)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_BINPACK.md",
+     "runs": [
+      "42439660401",
+      "42440706098",
+      "42440713360"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "ARMADA_4W_ORCH",
+     "title": "Armada on the group of two clusters under the batch stream, the four ways: Armada as shipped against the organism alone (register row 94)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_ARMADA_4W_ORCH.md",
+     "runs": [
+      "41828277526",
+      "41830587387",
+      "41830595635"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "ARMADA_4W_VS",
+     "title": "Armada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against Armada as shipped (register row 94)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_ARMADA_4W_VS.md",
+     "runs": [
+      "41828277526",
+      "41830587387",
+      "41830595635"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "ARMADA_4W_BARE",
+     "title": "Armada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 94)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_ARMADA_4W_BARE.md",
+     "runs": [
+      "41828277526",
+      "41830587387",
+      "41830595635"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "ARMADA_4W_TOP",
+     "title": "Armada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Armada against Armada as shipped (register row 94)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_ARMADA_4W_TOP.md",
+     "runs": [
+      "41828277526",
+      "41830587387",
+      "41830595635"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "ARMADA_4W_BOTH",
+     "title": "Armada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Armada against the organism alone (register row 94)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_ARMADA_4W_BOTH.md",
+     "runs": [
+      "41828277526",
+      "41830587387",
+      "41830595635"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KARMADA_4W_ORCH",
+     "title": "Karmada on the group of two clusters under the batch stream, the four ways: Karmada as shipped against the organism alone (register row 95)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_KARMADA_4W_ORCH.md",
+     "runs": [
+      "41816173049",
+      "41823821537",
+      "41828260509"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KARMADA_4W_VS",
+     "title": "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against Karmada as shipped (register row 95)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_KARMADA_4W_VS.md",
+     "runs": [
+      "41816173049",
+      "41823821537",
+      "41828260509"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KARMADA_4W_BARE",
+     "title": "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 95)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_KARMADA_4W_BARE.md",
+     "runs": [
+      "41816173049",
+      "41823821537",
+      "41828260509"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KARMADA_4W_TOP",
+     "title": "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Karmada against Karmada as shipped (register row 95)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_KARMADA_4W_TOP.md",
+     "runs": [
+      "41816173049",
+      "41823821537",
+      "41828260509"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KARMADA_4W_BOTH",
+     "title": "Karmada on the group of two clusters under the batch stream, the four ways: Omni-Compass on top of Karmada against the organism alone (register row 95)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_KARMADA_4W_BOTH.md",
+     "runs": [
+      "41816173049",
+      "41823821537",
+      "41828260509"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "VOLCANO_4W_BARE",
+     "title": "Volcano under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 63)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_VOLCANO_4W_BARE.md",
+     "runs": [
+      "41809087487",
+      "41812541481",
+      "41814366715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "VOLCANO_4W_VS",
+     "title": "Volcano under the batch stream, the four ways: Omni-Compass on the organism alone against Volcano as shipped (register row 63)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_VOLCANO_4W_VS.md",
+     "runs": [
+      "41809087487",
+      "41812541481",
+      "41814366715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "VOLCANO_4W_BOTH",
+     "title": "Volcano under the batch stream, the four ways: Omni-Compass on top of Volcano against the organism alone (register row 63)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_VOLCANO_4W_BOTH.md",
+     "runs": [
+      "41809087487",
+      "41812541481",
+      "41814366715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "VOLCANO_4W_TOP",
+     "title": "Volcano under the batch stream, the four ways: Omni-Compass on top of Volcano against Volcano as shipped (register row 63)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_VOLCANO_4W_TOP.md",
+     "runs": [
+      "41809087487",
+      "41812541481",
+      "41814366715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "VOLCANO_4W_ORCH",
+     "title": "Volcano under the batch stream, the four ways: Volcano as shipped against the organism alone (register row 63)",
+     "engine": "omni-v25",
+     "table": "results/live/V25_VOLCANO_4W_ORCH.md",
+     "runs": [
+      "41809087487",
+      "41812541481",
+      "41814366715"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KOORDINATOR_4W_ORCH",
+     "title": "Koordinator under the batch stream, the four ways: Koordinator as shipped against the organism alone (register row 89)",
+     "engine": "omni-v12",
+     "table": "results/live/V12_KOORDINATOR_4W_ORCH.md",
+     "runs": [
+      "39368366066",
+      "39368373713",
+      "39368380786"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KOORDINATOR_4W_VS",
+     "title": "Koordinator under the batch stream, the four ways: Omni-Compass on the organism alone against Koordinator as shipped (register row 89)",
+     "engine": "omni-v12",
+     "table": "results/live/V12_KOORDINATOR_4W_VS.md",
+     "runs": [
+      "39368366066",
+      "39368373713",
+      "39368380786"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KOORDINATOR_4W_BARE",
+     "title": "Koordinator under the batch stream, the four ways: Omni-Compass on the organism alone against the organism alone (register row 89)",
+     "engine": "omni-v12",
+     "table": "results/live/V12_KOORDINATOR_4W_BARE.md",
+     "runs": [
+      "39368366066",
+      "39368373713",
+      "39368380786"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KOORDINATOR_4W_TOP",
+     "title": "Koordinator under the batch stream, the four ways: Omni-Compass on top of Koordinator against Koordinator as shipped (register row 89)",
+     "engine": "omni-v12",
+     "table": "results/live/V12_KOORDINATOR_4W_TOP.md",
+     "runs": [
+      "39368366066",
+      "39368373713",
+      "39368380786"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KOORDINATOR_4W_BOTH",
+     "title": "Koordinator under the batch stream, the four ways: Omni-Compass on top of Koordinator against the organism alone (register row 89)",
+     "engine": "omni-v12",
+     "table": "results/live/V12_KOORDINATOR_4W_BOTH.md",
+     "runs": [
+      "39368366066",
+      "39368373713",
+      "39368380786"
+     ],
+     "judged": {}
+    }
+   ]
+  },
+  {
+   "place": "Omni-Compass's own orchestrator (class L)",
+   "rows": [
+    {
+     "benchmark": "THREE_ARMS_ABC",
+     "title": "Omni direct's three arms: three runs on GitHub's machines",
+     "engine": "omni-v21",
+     "table": "results/orchestrator/V21_THREE_ARMS_ABC.md",
+     "runs": [],
+     "judged": {}
+    }
+   ]
+  },
+  {
+   "place": "the data stores (class L)",
+   "rows": [
+    {
+     "benchmark": "KAFKA",
+     "title": "Kafka, a consumer group's operator-set size: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KAFKA.md",
+     "runs": [
+      "42407564542",
+      "42419219065",
+      "42429039058"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "KAFKA_SERVICE",
+     "title": "Kafka, a consumer group's operator-set size: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_KAFKA_SERVICE.md",
+     "runs": [
+      "42408820342",
+      "42419242767",
+      "42430252207"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "PGBENCH",
+     "title": "PostgreSQL behind PgBouncer, the untouched workloads: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_PGBENCH.md",
+     "runs": [
+      "42408804202",
+      "42419223817",
+      "42429043967"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "PGBENCH_SERVICE",
+     "title": "PostgreSQL behind PgBouncer, the untouched workloads: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_PGBENCH_SERVICE.md",
+     "runs": [
+      "42433914189",
+      "42435063823",
+      "42435151691"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "REDIS_SHIPPED",
+     "title": "Redis, a cache's memory as shipped (no ceiling): the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_REDIS_SHIPPED.md",
+     "runs": [
+      "42410139533",
+      "42420505631",
+      "42430260591"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "REDIS",
+     "title": "Redis, a cache's operator-set memory ceiling: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_REDIS.md",
+     "runs": [
+      "42407559889",
+      "42417966267",
+      "42429034428"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "REDIS_SERVICE",
+     "title": "Redis, a cache's operator-set memory ceiling: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_REDIS_SERVICE.md",
+     "runs": [
+      "42408816232",
+      "42419237751",
+      "42429058867"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "SYSBENCH_SHIPPED",
+     "title": "sysbench on MySQL, a database's buffer pool as shipped: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_SYSBENCH_SHIPPED.md",
+     "runs": [
+      "42408824241",
+      "42420501775",
+      "42430256512"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "SYSBENCH",
+     "title": "sysbench on MySQL, a database's operator-set buffer pool: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_SYSBENCH.md",
+     "runs": [
+      "42408808035",
+      "42419228266",
+      "42429048986"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "SYSBENCH_SERVICE",
+     "title": "sysbench on MySQL, a database's operator-set buffer pool: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_SYSBENCH_SERVICE.md",
+     "runs": [
+      "42433905637",
+      "42435054949",
+      "42435143553"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "YCSB",
+     "title": "YCSB on MongoDB, a database's operator-set cache size: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_YCSB.md",
+     "runs": [
+      "42408812057",
+      "42419232825",
+      "42429053789"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "YCSB_SERVICE",
+     "title": "YCSB on MongoDB, a database's operator-set cache size: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_YCSB_SERVICE.md",
+     "runs": [
+      "42433909760",
+      "42435059254",
+      "42435147369"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "YCSB_SHIPPED",
+     "title": "YCSB on MongoDB, a database's operator-set cache size: the A/B/C three-run table",
+     "engine": "omni-v26",
+     "table": "results/live/V26_YCSB_SHIPPED.md",
+     "runs": [
+      "42410144402",
+      "42420509695",
+      "42430264345"
+     ],
+     "judged": {}
+    }
+   ]
+  },
+  {
+   "place": "the grid, the batteries and the robots (class L)",
+   "rows": [
+    {
+     "benchmark": "CITYLEARN",
+     "title": "CityLearn, every district: the A/B/C three-run table (Omni v26)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_CITYLEARN.md",
+     "runs": [],
+     "judged": {}
+    },
+    {
+     "benchmark": "SWARM",
+     "title": "Drone swarms, gym-pybullet-drones: the A/B/C three-run table (Omni v26)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_SWARM.md",
+     "runs": [],
+     "judged": {}
+    },
+    {
+     "benchmark": "MUJOCO",
+     "title": "Robot arms, MuJoCo Menagerie: the A/B/C three-run table (Omni v26)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_MUJOCO.md",
+     "runs": [],
+     "judged": {}
+    },
+    {
+     "benchmark": "PANDAPOWER",
+     "title": "The power grid, every untouched SimBench grid: the A/B/C three-run table (Omni v26)",
+     "engine": "omni-v26",
+     "table": "results/live/V26_PANDAPOWER.md",
+     "runs": [],
+     "judged": {}
+    },
+    {
+     "benchmark": "MUJOCO_PANDA",
+     "title": "Robot arms, MuJoCo Menagerie: the A/B/C three-run table (Omni v1)",
+     "engine": "omni-v1",
+     "table": "results/live/V1_MUJOCO_PANDA.md",
+     "runs": [],
+     "judged": {}
+    }
+   ]
+  },
+  {
+   "place": "through the cloud (class L: the cloud's own bill)",
+   "rows": [
+    {
+     "benchmark": "AKS_WORK_METER",
+     "title": "Azure (AKS, Standard_D2s_v4, eastus): the work meter, the rate stepping 2 4 6 8 10 12 16 20 a second to the cap, under the stopping rule, Omni-Compass at the max on top of Azure's own autoscaler",
+     "engine": "omni-v26",
+     "table": "results/live/V26_AKS_WORK_METER.md",
+     "runs": [
+      "43005182097",
+      "43177138720",
+      "43364393684"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "AKS_FULL_BURST",
+     "title": "Azure Kubernetes Service, full control, the six-stage burst 1 4 1 6 1 9 at the tune-down: native against Omni-Compass on top of native, billed machines",
+     "engine": "omni-v26",
+     "table": "results/live/V26_AKS_FULL_BURST.md",
+     "runs": [
+      "42416651121",
+      "42483841896",
+      "42651049003"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "AKS_BURST",
+     "title": "Repeated live runs on Azure Kubernetes Service (AKS), billed machines (native against omni: Omni-Compass on top of native)",
+     "engine": "omni-v1",
+     "table": "results/live/V1_AKS_BURST.md",
+     "runs": [],
+     "judged": {}
+    },
+    {
+     "benchmark": "AKS_STEADY",
+     "title": "Repeated live runs on Azure Kubernetes Service (AKS), billed machines (native against omni: Omni-Compass on top of native)",
+     "engine": "omni-v1",
+     "table": "results/live/V1_AKS_STEADY.md",
+     "runs": [],
+     "judged": {}
+    }
+   ]
+  },
+  {
+   "place": "the chip (class P: the card's own meter)",
+   "rows": [
+    {
+     "benchmark": "A10_CAP_ABC",
+     "title": "The card on omni-v23, the power cap at 70% of the card's top (cap): three runs on an A10",
+     "engine": "omni-v23",
+     "table": "results/gpu/V23_A10_CAP_ABC.md",
+     "runs": [
+      "41243352339",
+      "41243355485",
+      "41243358705"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "A10_CAP_FULL_ABC",
+     "title": "The card on omni-v23, the power cap at 70% of the card's top, the full load (cap-full): three runs on an A10",
+     "engine": "omni-v23",
+     "table": "results/gpu/V23_A10_CAP_FULL_ABC.md",
+     "runs": [
+      "41243352339",
+      "41243355485",
+      "41243358705"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "A10_FAST_ABC",
+     "title": "The card's compute run on omni-v23: an A10 at the usual load, the firmware alone against Omni-Compass on top, three runs on rented cards",
+     "engine": "omni-v23",
+     "table": "results/gpu/V23_A10_FAST_ABC.md",
+     "runs": [
+      "41243361994",
+      "41243364991",
+      "41243368008"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "A10_STACKS_FULL_ABC",
+     "title": "The organisms on the card, fully loaded: the seven organisms with an A10 inside, the card offered 1.3 times its full-power capacity, three runs on rented cards",
+     "engine": "omni-v23",
+     "table": "results/gpu/V23_A10_STACKS_FULL_ABC.md",
+     "runs": [
+      "41271470803",
+      "41271473309",
+      "41271475877"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "A100_8CARD_STACKS_ABC",
+     "title": "The organisms on the eight-card machine: six organisms, each on its own A100, three runs on rented machines",
+     "engine": "omni-v23",
+     "table": "results/gpu/V23_A100_8CARD_STACKS_ABC.md",
+     "runs": [
+      "41271477833",
+      "41279081905",
+      "41271481737"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "A100_CAP_ABC",
+     "title": "The card on omni-v21, the power cap at 70% of the card's top (cap): three runs on an A100",
+     "engine": "omni-v21",
+     "table": "results/gpu/V21_A100_CAP_ABC.md",
+     "runs": [
+      "40485609401",
+      "40485613546",
+      "40485617318"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "A100_CAP_FULL_ABC",
+     "title": "The card on omni-v21, the power cap at 70% of the card's top (cap-full): three runs on an A100",
+     "engine": "omni-v21",
+     "table": "results/gpu/V21_A100_CAP_FULL_ABC.md",
+     "runs": [
+      "40485609401",
+      "40485613546",
+      "40485617318"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "A100_SAVE_ABC",
+     "title": "The card on omni-v21, the tune-down (dial save): three runs on an A100",
+     "engine": "omni-v21",
+     "table": "results/gpu/V21_A100_SAVE_ABC.md",
+     "runs": [
+      "40485597269",
+      "40485602065",
+      "40485605739"
+     ],
+     "judged": {}
+    },
+    {
+     "benchmark": "STACKS_A10_ABC",
+     "title": "The stacked box on omni-v21: the seven organisms with an A10 inside, three runs on rented cards",
+     "engine": "omni-v21",
+     "table": "results/gpu/V21_STACKS_A10_ABC.md",
+     "runs": [
+      "40394988327",
+      "40394992822",
+      "40394997159"
+     ],
+     "judged": {}
+    }
+   ]
+  }
+ ],
+ "receipts_by_engine": {
+  "omni-v27": 11,
+  "omni-v26": 71,
+  "omni-v25": 15,
+  "omni-v23": 5,
+  "omni-v21": 5,
+  "omni-v12": 5,
+  "omni-v3": 3,
+  "omni-v1": 3
+ },
+ "chips": [
+  {
+   "chip": "NVIDIA A10, 24 GB",
+   "where": "Lambda",
+   "status": "run",
+   "engines": [
+    "omni-v21",
+    "omni-v23"
+   ],
+   "tables": [
+    "results/gpu/V21_STACKS_A10_ABC.md",
+    "results/gpu/V23_A10_CAP_ABC.md",
+    "results/gpu/V23_A10_CAP_FULL_ABC.md",
+    "results/gpu/V23_A10_FAST_ABC.md",
+    "results/gpu/V23_A10_STACKS_FULL_ABC.md"
+   ]
+  },
+  {
+   "chip": "NVIDIA A100, 40 GB SXM4",
+   "where": "Lambda",
+   "status": "run",
+   "engines": [
+    "omni-v21"
+   ],
+   "tables": [
+    "results/gpu/V21_A100_CAP_ABC.md",
+    "results/gpu/V21_A100_CAP_FULL_ABC.md",
+    "results/gpu/V21_A100_SAVE_ABC.md"
+   ]
+  },
+  {
+   "chip": "NVIDIA A100, 80 GB SXM4, eight cards",
+   "where": "Lambda",
+   "status": "run",
+   "engines": [
+    "omni-v23"
+   ],
+   "tables": [
+    "results/gpu/V23_A100_8CARD_STACKS_ABC.md"
+   ]
+  },
+  {
+   "chip": "NVIDIA A10G, 24 GB",
+   "where": "Amazon",
+   "status": "wired, not yet run",
+   "engines": [],
+   "tables": []
+  },
+  {
+   "chip": "NVIDIA L4, 24 GB",
+   "where": "Amazon",
+   "status": "wired, not yet run",
+   "engines": [],
+   "tables": []
+  },
+  {
+   "chip": "NVIDIA T4, 16 GB",
+   "where": "Amazon",
+   "status": "wired, not yet run",
+   "engines": [],
+   "tables": []
+  },
+  {
+   "chip": "NVIDIA H100, 80 GB PCIe",
+   "where": "Lambda",
+   "status": "wired, not yet run",
+   "engines": [],
+   "tables": []
+  }
+ ],
+ "azure_counted_sets": [
+  {
+   "run": "43005182097",
+   "engine": "omni-v26",
+   "set": "the work meter at rates 2 4 6 8 10 12 16 20 a second under the stopping rule",
+   "repetitions": 10
+  },
+  {
+   "run": "43177138720",
+   "engine": "omni-v26",
+   "set": "the work meter at rates 2 4 6 8 10 12 16 20 a second under the stopping rule",
+   "repetitions": 10
+  },
+  {
+   "run": "43364393684",
+   "engine": "omni-v26",
+   "set": "the work meter at rates 2 4 6 8 10 12 16 20 a second under the stopping rule",
+   "repetitions": 10
+  },
+  {
+   "run": "40940616527",
+   "engine": "omni-v21",
+   "set": "the steady set under the stopping rule",
+   "repetitions": 73
+  },
+  {
+   "run": "40069633316",
+   "engine": "omni-v18",
+   "set": "the steady set under the stopping rule",
+   "repetitions": 97
+  },
+  {
+   "run": "40126991719",
+   "engine": "omni-v18",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "39162654399",
+   "engine": "omni-v11",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "39187809233",
+   "engine": "omni-v11",
+   "set": "the burst 1 4 1 6 1 9",
+   "repetitions": 5
+  },
+  {
+   "run": "39236324280",
+   "engine": "omni-v11",
+   "set": "the steady set under the stopping rule",
+   "repetitions": 100
+  },
+  {
+   "run": "39100680671",
+   "engine": "omni-v10",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "39119345316",
+   "engine": "omni-v10",
+   "set": "the burst 1 4 1 6 1 9",
+   "repetitions": 5
+  },
+  {
+   "run": "39080133432",
+   "engine": "omni-v9",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "38979690890",
+   "engine": "omni-v7",
+   "set": "the burst 1 4 1 6 1 9",
+   "repetitions": 5
+  },
+  {
+   "run": "38981149348",
+   "engine": "omni-v7",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "39014972717",
+   "engine": "omni-v7",
+   "set": "the burst 1 6 1 8 1 6",
+   "repetitions": 5
+  },
+  {
+   "run": "38850848005",
+   "engine": "omni-v6",
+   "set": "the burst 1 6 1 8 1 6",
+   "repetitions": 5
+  },
+  {
+   "run": "38850853318",
+   "engine": "omni-v6",
+   "set": "the real day on 1 to 9 (Google 2011)",
+   "repetitions": 5
+  },
+  {
+   "run": "38455383137",
+   "engine": "omni-v5",
+   "set": "the steady set",
+   "repetitions": 4
+  },
+  {
+   "run": "38516035978",
+   "engine": "omni-v5",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "38516042470",
+   "engine": "omni-v5",
+   "set": "the burst 1 4 1 6 1 9",
+   "repetitions": 5
+  },
+  {
+   "run": "38561768164",
+   "engine": "omni-v5",
+   "set": "the real day on 1 to 9 (Google 2011)",
+   "repetitions": 5
+  },
+  {
+   "run": "38582893457",
+   "engine": "omni-v5",
+   "set": "the burst 1 6 1 8 1 6",
+   "repetitions": 5
+  },
+  {
+   "run": "38648741673",
+   "engine": "omni-v5",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "38652001497",
+   "engine": "omni-v5",
+   "set": "the burst 1 4 1 6 1 9",
+   "repetitions": 5
+  },
+  {
+   "run": "37385657374",
+   "engine": "omni-v1",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "37534538088",
+   "engine": "omni-v1",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "37187059424",
+   "engine": "no declared engine",
+   "set": "the steady set",
+   "repetitions": 4
+  },
+  {
+   "run": "37340307728",
+   "engine": "no declared engine",
+   "set": "the steady set",
+   "repetitions": 4
+  },
+  {
+   "run": "38280708231",
+   "engine": "no declared engine",
+   "set": "the steady set",
+   "repetitions": 5
+  },
+  {
+   "run": "38339858727",
+   "engine": "no declared engine",
+   "set": "the steady set",
+   "repetitions": 5
+  }
+ ],
+ "not_yet_run": {
+  "clouds": [
+   "alibaba",
+   "amazon",
+   "digitalocean",
+   "google",
+   "ibm",
+   "linode",
+   "oracle"
+  ],
+  "chips": [
+   "NVIDIA A10G, 24 GB",
+   "NVIDIA L4, 24 GB",
+   "NVIDIA T4, 16 GB",
+   "NVIDIA H100, 80 GB PCIe"
+  ]
+ }
+}

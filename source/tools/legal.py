@@ -48,7 +48,9 @@ NOTICE = f"{BODY} {CLOSE}"
 # the founder's wording of 10 October 2026: "all" before patents, copyrights and trademarks; all rights reserved; and, as
 # ordered that evening, the website directly after the filing sentence with nothing after it. Every generated report
 # carries it at its top and at its end.
+# REUSE-IgnoreStart  (the license tag quoted as text, not this file's own)
 SPDX = "SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0"
+# REUSE-IgnoreEnd
 TOP = f"{BODY} `{SPDX}` {CLOSE}"          # a page's opening notice carries the license tag for the scanners (Black Duck, FOSSA, Snyk)
 MARK = "© 2026 Dubra Software Inc. / The Omni-Compass LLC"   # a page carrying this carries the notice (the owners in the founder's order of 6 November)
 PLAIN = re.sub(r"[*`]", "", NOTICE)       # the same words without Markdown, for plain text, PDFs and chat answers
@@ -56,7 +58,9 @@ FILED = "All patents, copyrights and trademarks filed in the USA."
 SHORT = ("© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. All patents, copyrights "
          "and trademarks filed in the USA. www.omni-compass.com")
 HEADER = (
+    # REUSE-IgnoreStart  (the license tag quoted as text, not this file's own)
     "SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0",
+    # REUSE-IgnoreEnd
     "Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.",
     "Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid",
     "Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.",
@@ -279,7 +283,9 @@ def normalize_header(text: str, c: str) -> str:
         i += 1
     pre, found = lines[:i], None
     for k in range(i, min(i + 4, len(lines))):
+        # REUSE-IgnoreStart  (the license tag quoted as text, not this file's own)
         if lines[k].lstrip().startswith(c) and "SPDX-License-Identifier: LicenseRef-OmniCompass" in lines[k]:
+        # REUSE-IgnoreEnd
             found = k
             break
     new_header = [f"{c} {h}" for h in HEADER]

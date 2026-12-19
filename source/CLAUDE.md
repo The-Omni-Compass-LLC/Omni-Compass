@@ -669,6 +669,52 @@ the founder overrides one in the conversation.
   search reads it (`docs/THE_TUNE.md`, section 4b); the on-site beat is read on the kind rig's own fixed machines, a plant of its
   own, before it is picked.
 
+## Orders of 19 December
+
+- **This is the working repository, The-Omni-Compass-LLC/Omni-Compass; the old one is the archive.** The old repository,
+  The-Omni-Compass-LLC/The-Omni-Compass-LLC, reached GitHub's 100 GB limit on 30 November and takes no push; it stays public
+  and untouched as the archive of every earlier version, every GitHub run and the branch `raw` (every run's raw files,
+  signed). This repository holds the project under `source/` (imported from the archive's 0334c46a0b, its object format
+  SHA-256), the 26 fingerprinted engines under `../versions/`, the Azure receipts under `../evidence/` and a front layer
+  (`../README.md`, `../EVIDENCE.md`, `../MIGRATION.md`, `../llms.txt`, `../verify_archive.py`). Push only here. Run links and
+  receipt signatures point to the archive (`tools/repo.py`: HOME the archive, WORKING this repository); `scripts/raw_archive.sh`
+  reads the branch `raw` from this repository and, when it has none, from the archive. The workflows under
+  `source/.github/workflows/` are inactive; the one active check is `../.github/workflows/verify-record.yml`. A generated
+  page is committed only when a person asks for it.
+- **Every receipt stands on the engine it ran on, by place** (`results/RECEIPTS.md`, `tools/receipts_index.py --check`):
+  Kubernetes, the governors and orchestrators, the orchestrator, the data stores, the grid, the cloud, the chip. The chip
+  tests ran on the card's own firmware without Kubernetes; no test has run Kubernetes on bare metal, so its gain there is an
+  expectation from the Kubernetes results, said so, never a receipt. GitHub's machines are virtual machines in Microsoft's
+  cloud with a real Kubernetes (kind) inside, free to public repositories, so no bill is read there.
+
+## Orders of 11 December
+
+- **Ordered for every reader, scanner and crawler** (the founder's words of 11 December: "organize hierarchy order of the
+  repository for ... the CTO, CFO, the ones writing the checks, the engineers that would have to run the harness ... make sure
+  the harnesses ... and the mechanism Python to run the code ... is right there"; "Black Duck, FOSSA ... Snyk"; "SEO, AEO,
+  crawlers, scrapers, bots"). The README runs: the license, then "Start here, by reader", then "Where the code is, and how to
+  run it", then the evidence. `reuse lint` passes and `verify.py` keeps it passing; `llms.txt` is the crawlers' index, its
+  links full addresses, its numbers the record's. The repository's GitHub description, website and topics are set by the
+  founder in the repository's settings (a session cannot write them).
+- **GitHub full; the page bot switched off on GitHub** (12 December): GitHub refuses every push ("Repository is above its size
+  quota"; 100.4 GB against 100 GB) since 30 November. The `live-engine` workflow is disabled on GitHub (Actions, state
+  `disabled_manually`) so its timer stops; once GitHub lifts the limit, push the waiting commits (the timer removed from
+  `.github/workflows/live-engine.yml`), check the verify run, then enable the workflow again
+  (`gh api -X PUT repos/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/workflows/388115557/enable`). Nothing in the
+  record is deleted to make room: receipts and history are kept; only GitHub's own garbage collection or a raised quota frees space.
+
+## Orders of 5 December
+
+- **Every receipt that exists, each on the engine it ran on; the license read first** (the founder's words of 5 December:
+  "You don't have to use the most newest benchmark. You have to use the receipts ... build all the receipts exist ... make
+  sure the first thing ... seen is a README disclosure on the licensing and evaluation purpose, and then everything else").
+  A receipt made on an earlier engine stands as that engine's record (Azure's counted sets on omni-v26, the chips on omni-v21
+  and omni-v23, and so on), is never called stale or "needing rerun", and is never read as another engine's.
+  `results/RECEIPTS.md` (`tools/receipts_index.py`, `--check` in `verify.py`) is every benchmark's standing receipt by place,
+  on its engine, with its runs and every reading, LOSS included. The README's first section is "Read first: license,
+  evaluation use and the owners", then the contents in order: the license papers, the receipts, the benefit against native,
+  the live engine, the manuals, check it yourself, the map, the contact. No run starts.
+
 ## Orders of 28 November
 
 - **No runs; align, map and anchor the repository** (the founder's words of 28 November: "We're not running anymore. We're

@@ -4,7 +4,13 @@
 
 Omni-Compass is supervisory software. It reads how a system is performing and adjusts settings its existing controllers accept. **The question is how much useful work gets done, what it costs, and what gets worse.**
 
-[**Inspect the benchmarks**](EVIDENCE.md) · [**Choose an engine version**](versions/README.md) · [**Open the software**](source/) · [**Website**](https://www.omni-compass.com/)
+[**Inspect the benchmarks**](EVIDENCE.md) · [**Choose an engine version**](versions/README.md) · [**Every receipt, by place and engine**](source/results/RECEIPTS.md) · [**Open the software**](source/) · [**Website**](https://www.omni-compass.com/)
+
+## Use and license
+
+- **Evaluation and simulation use only.** Omni-Compass is proprietary software of Dubra Software Inc. / The Omni-Compass LLC and its entities. It is **not open source**.
+- **Any commercial use, commercialization, monetization, production use, redistribution or hosted service requires a signed, paid agreement:** the [Omni-Compass Enterprise License](source/ENTERPRISE_LICENSE.md), or, for a pilot, a signed, paid pilot agreement for the systems and dates it names ([pilot protocol](source/docs/PILOT_PROTOCOL.md)). Terms: [LICENSE](LICENSE) · [NOTICE](NOTICE) · [DISCLOSURES.md](DISCLOSURES.md) · [licensing questions](source/LICENSING_FAQ.md).
+- **For license and security scanners (Black Duck, FOSSA, ScanCode, Snyk and others):** the license is `LicenseRef-OmniCompass-Evaluation-1.0`, its text in [LICENSES/](LICENSES/). Every file carries its copyright and license as the REUSE Specification 3.3 reads them ([REUSE.toml](REUSE.toml); `reuse lint` passes on all 7,641 files and runs on every push); the package metadata declares the same license ([source/pyproject.toml](source/pyproject.toml)); the bill of materials is in [source/sbom/](source/sbom/); dependencies are pinned with their hashes ([source/requirements-lock.txt](source/requirements-lock.txt)) and audited against the public vulnerability database on every push. A scanner reports this code as a custom, non-open-source license, which a company's policy flags for review. Third-party material keeps its own terms ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Security reports: [SECURITY.md](SECURITY.md).
 
 ## What the measurements show
 

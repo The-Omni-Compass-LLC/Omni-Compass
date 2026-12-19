@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - name: Read the triggering snapshot
         shell: bash
@@ -35,6 +35,8 @@ jobs:
           python3 -B tools/site_surface_contract.py --check
           python3 -B -m unittest discover -s tests -p test_site_surface_contract.py
           python3 -B tests/test_live_self_update.py
+          python3 -B tools/receipts_index.py --check
+          python3 -B tests/test_receipts_index.py
       - name: Verify publisher and license notices
         working-directory: source
         shell: bash
@@ -42,4 +44,12 @@ jobs:
           set -euo pipefail
           python3 -B tools/company_attribution.py --check
           python3 -B tools/legal.py --check
+      - name: Scan every file's license and every pinned dependency, as Black Duck, FOSSA, ScanCode and Snyk read them
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/scan"
+          "$RUNNER_TEMP/scan/bin/pip" install -q reuse==6.3.0 pip-audit==2.10.1
+          "$RUNNER_TEMP/scan/bin/reuse" lint --lines
+          "$RUNNER_TEMP/scan/bin/pip-audit" -r source/requirements-lock.txt --progress-spinner off
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

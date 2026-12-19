@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Every file in this repository has a map ID, an anchor and its owner. **6,369 files are mapped**: 6,349 are the property of Dubra Software Inc. / The Omni-Compass LLC and its entities, 20 are third-party files that keep their own authors' notices; 65 are the engine's fingerprinted files. 0 IDs are retired (their files left the repository; an ID is never given twice).
+Every file in this repository has a map ID, an anchor and its owner. **6,432 files are mapped**: 6,412 are the property of Dubra Software Inc. / The Omni-Compass LLC and its entities, 20 are third-party files that keep their own authors' notices; 65 are the engine's fingerprinted files. 0 IDs are retired (their files left the repository; an ID is never given twice).
 
 **How to cite a file:** by its map ID, OC-<area>-<number> (for example OC-DOC-00042), linked as `docs/map/<page>.md#oc-doc-00042`. The register behind every page is `results/REPO_MAP.json`; `python3 tools/repo_map.py` gives each new file its ID and writes the pages again, and `--check` (run by `verify.py`) fails a push where an ID moved, was given twice, or a page differs from the register.
 
@@ -35,7 +35,7 @@ Every file in this repository has a map ID, an anchor and its owner. **6,369 fil
 | hardware | [HARDWARE.md](HARDWARE.md) | 7 | OC-HW-00001 | OC-HW-00007 |
 | k8s_controlplane | [K8S_CONTROLPLANE.md](K8S_CONTROLPLANE.md) | 45 | OC-K8S-00001 | OC-K8S-00045 |
 | k8s_fleet | [K8S_FLEET.md](K8S_FLEET.md) | 4 | OC-K8F-00001 | OC-K8F-00004 |
-| LICENSES | [LICENSES.md](LICENSES.md) | 2 | OC-LIC-00001 | OC-LIC-00002 |
+| LICENSES | [LICENSES.md](LICENSES.md) | 3 | OC-LIC-00001 | OC-LIC-00003 |
 | omni_controller | [OMNI_CONTROLLER.md](OMNI_CONTROLLER.md) | 7 | OC-CTL-00001 | OC-CTL-00007 |
 | omni_orchestrator | [OMNI_ORCHESTRATOR.md](OMNI_ORCHESTRATOR.md) | 9 | OC-ORC-00001 | OC-ORC-00009 |
 | omnicompass | [OMNICOMPASS.md](OMNICOMPASS.md) | 26 | OC-ENG-00001 | OC-ENG-00026 |
@@ -44,12 +44,12 @@ Every file in this repository has a map ID, an anchor and its owner. **6,369 fil
 | realms | [REALMS.md](REALMS.md) | 13 | OC-RLM-00001 | OC-RLM-00013 |
 | reference | [REFERENCE.md](REFERENCE.md) | 2 | OC-REF-00001 | OC-REF-00002 |
 | release | [RELEASE.md](RELEASE.md) | 2 | OC-REL-00001 | OC-REL-00002 |
-| results | [RESULTS.md](RESULTS.md) | 55 | OC-RES-00001 | OC-RES-04461 |
+| results | [RESULTS.md](RESULTS.md) | 57 | OC-RES-00001 | OC-RES-04463 |
 | results/cards_v5 | [RESULTS_CARDS_V5.md](RESULTS_CARDS_V5.md) | 5 | OC-RES-00053 | OC-RES-00057 |
 | results/citylearn | [RESULTS_CITYLEARN.md](RESULTS_CITYLEARN.md) | 25 | OC-RES-00058 | OC-RES-00082 |
-| results/core_runs | [RESULTS_CORE_RUNS.md](RESULTS_CORE_RUNS.md) | 484 | OC-RES-00084 | OC-RES-00567 |
+| results/core_runs | [RESULTS_CORE_RUNS.md](RESULTS_CORE_RUNS.md) | 512 | OC-RES-00084 | OC-RES-04491 |
 | results/development | [RESULTS_DEVELOPMENT.md](RESULTS_DEVELOPMENT.md) | 13 | OC-RES-00568 | OC-RES-00580 |
-| results/engine_runs | [RESULTS_ENGINE_RUNS.md](RESULTS_ENGINE_RUNS.md) | 476 | OC-RES-00581 | OC-RES-01056 |
+| results/engine_runs | [RESULTS_ENGINE_RUNS.md](RESULTS_ENGINE_RUNS.md) | 500 | OC-RES-00581 | OC-RES-04515 |
 | results/external_review | [RESULTS_EXTERNAL_REVIEW.md](RESULTS_EXTERNAL_REVIEW.md) | 8 | OC-RES-01057 | OC-RES-01064 |
 | results/fleet | [RESULTS_FLEET.md](RESULTS_FLEET.md) | 10 | OC-RES-01065 | OC-RES-01074 |
 | results/gpu, part 1 of 2 | [RESULTS_GPU_1.md](RESULTS_GPU_1.md) | 900 | OC-RES-01076 | OC-RES-01975 |
@@ -81,7 +81,7 @@ Every file in this repository has a map ID, an anchor and its owner. **6,369 fil
 | results/heldout_seed_346410161 | [RESULTS_HELDOUT_SEED_346410161.md](RESULTS_HELDOUT_SEED_346410161.md) | 2 | OC-RES-02806 | OC-RES-02807 |
 | results/heldout_seed_360555127 | [RESULTS_HELDOUT_SEED_360555127.md](RESULTS_HELDOUT_SEED_360555127.md) | 2 | OC-RES-02808 | OC-RES-02809 |
 | results/hil | [RESULTS_HIL.md](RESULTS_HIL.md) | 275 | OC-RES-02810 | OC-RES-03084 |
-| results/injection_grid | [RESULTS_INJECTION_GRID.md](RESULTS_INJECTION_GRID.md) | 158 | OC-RES-03085 | OC-RES-03242 |
+| results/injection_grid | [RESULTS_INJECTION_GRID.md](RESULTS_INJECTION_GRID.md) | 164 | OC-RES-03085 | OC-RES-04521 |
 | results/live, part 1 of 2 | [RESULTS_LIVE_1.md](RESULTS_LIVE_1.md) | 900 | OC-RES-03243 | OC-RES-04142 |
 | results/live, part 2 of 2 | [RESULTS_LIVE_2.md](RESULTS_LIVE_2.md) | 29 | OC-RES-04143 | OC-RES-04171 |
 | results/local_run | [RESULTS_LOCAL_RUN.md](RESULTS_LOCAL_RUN.md) | 6 | OC-RES-04172 | OC-RES-04177 |
@@ -106,8 +106,8 @@ Every file in this repository has a map ID, an anchor and its owner. **6,369 fil
 | sbom | [SBOM.md](SBOM.md) | 2 | OC-SBOM-00001 | OC-SBOM-00002 |
 | scripts | [SCRIPTS.md](SCRIPTS.md) | 70 | OC-SCR-00001 | OC-SCR-00070 |
 | systems | [SYSTEMS.md](SYSTEMS.md) | 2 | OC-SYS-00001 | OC-SYS-00002 |
-| tests | [TESTS.md](TESTS.md) | 251 | OC-TST-00001 | OC-TST-00251 |
-| tools | [TOOLS.md](TOOLS.md) | 200 | OC-TOOL-00001 | OC-TOOL-00200 |
+| tests | [TESTS.md](TESTS.md) | 252 | OC-TST-00001 | OC-TST-00252 |
+| tools | [TOOLS.md](TOOLS.md) | 201 | OC-TOOL-00001 | OC-TOOL-00201 |
 | tuning | [TUNING.md](TUNING.md) | 101 | OC-TUNE-00001 | OC-TUNE-00101 |
 
 ---

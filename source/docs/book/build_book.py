@@ -1648,7 +1648,9 @@ def front_matter(doc):
         "Omni-Compass LLC. Other names that appear in this book are the property of their owners and are used only to "
         "identify the systems Omni-Compass works with.",
         "<b>License.</b> This book and the software it describes are proprietary and are not open source "
+        # REUSE-IgnoreStart  (the license tag quoted as text, not this file's own)
         "(SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0). They may be used only to evaluate "
+        # REUSE-IgnoreEnd
         "Omni-Compass and to reproduce its published results, in simulation and on systems the reader owns or controls. "
         "Any commercial use, commercialization, monetization, production use, redistribution, hosted or managed "
         "service, or incorporation into any product or service requires a written Omni-Compass Enterprise License, "

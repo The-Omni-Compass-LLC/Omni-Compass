@@ -206,6 +206,7 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-tool-00198"></a>OC-TOOL-00198 | [`tools/work_today.py`](../../tools/work_today.py) | More work at the end of the day: every test's work, native against Omni-Compass on native, from the records alone. |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-tool-00199"></a>OC-TOOL-00199 | [`tools/ycsb_abc.py`](../../tools/ycsb_abc.py) | The A/B/C table for the YCSB on MongoDB benchmark (docs/OMNI_V1.md's readings, docs/YCSB_PREREGISTRATION.md): the untouched workloads run th… |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-tool-00200"></a>OC-TOOL-00200 | [`tools/repo_map.py`](../../tools/repo_map.py) | The map of the repository: every file its map ID, its anchor, its owner, how it carries the owner's notice, its role and the engine it belon… |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-tool-00201"></a>OC-TOOL-00201 | [`tools/receipts_index.py`](../../tools/receipts_index.py) | Every receipt that exists, each on the engine it ran on (the founder's order of 5 December: "You don't have to use the most newest benchmark… |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 
 ---
 

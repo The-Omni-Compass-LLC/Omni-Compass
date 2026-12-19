@@ -8,6 +8,7 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 |---|---|---|---|---|---|
 | <a id="oc-lic-00001"></a>OC-LIC-00001 | [`LICENSES/CC-BY-SA-3.0.txt`](../../LICENSES/CC-BY-SA-3.0.txt) | Creative Commons Legal Code |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-lic-00002"></a>OC-LIC-00002 | [`LICENSES/LicenseRef-OmniCompass-Evaluation-1.0.txt`](../../LICENSES/LicenseRef-OmniCompass-Evaluation-1.0.txt) | Omni-Compass Evaluation License, version 1.0 (revised 28 November 2026) |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-lic-00003"></a>OC-LIC-00003 | [`LICENSES/LicenseRef-ThirdParty-OwnTerms.txt`](../../LICENSES/LicenseRef-ThirdParty-OwnTerms.txt) | Third-party material held under its publisher's own terms |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 
 ---
 

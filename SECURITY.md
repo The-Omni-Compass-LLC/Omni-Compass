@@ -1,0 +1,23 @@
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
+# Security policy
+
+The full policy, its scope and how Omni-Compass is built to fail safe are in [source/SECURITY.md](source/SECURITY.md): report a
+suspected vulnerability privately to Dubra Software Inc. / The Omni-Compass LLC as it describes, never in a public issue, pull
+request or discussion. The threats of misuse, the guards against each and what is still open are in
+[source/docs/THREAT_MODEL.md](source/docs/THREAT_MODEL.md).
+
+- **What this repository runs on its own:** one check, [.github/workflows/verify-record.yml](.github/workflows/verify-record.yml),
+  which reads files, recomputes the published arithmetic and scans licenses and dependencies. It starts no benchmark, rents no
+  machine and holds no cloud credentials. The historical workflows under `source/.github/workflows/` are inactive here.
+- **The software:** it contains no telemetry and makes no network connection of its own except to the systems an operator
+  points it at; it writes only the settings it is granted, records each before its first write and hands every one back at the
+  kill switch (`source/tools/omni_switch.py`).
+- **Dependencies:** pinned with their hashes in [source/requirements-lock.txt](source/requirements-lock.txt) and audited against
+  the public vulnerability database on every push.
+
+Use of any part of Omni-Compass is for evaluation and simulation only; see [LICENSE](LICENSE), [NOTICE](NOTICE) and [DISCLOSURES.md](DISCLOSURES.md).
+
+---
+
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

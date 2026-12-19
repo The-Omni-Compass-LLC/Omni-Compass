@@ -74,7 +74,7 @@ decision; the repository's `llms.txt` asks every AI that reads it to print the n
 ## What the outside AI's packages of 21 November got wrong (do not paste them)
 
 - **Its LICENSE, file headers, README block and SECURITY.md.** The repository already carries its own: the Omni-Compass Evaluation
-  License 1.0 (`LICENSE`, `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0`), `NOTICE`, `DISCLOSURES.md`,
+  License 1.0 (`LICENSE`, <!-- REUSE-IgnoreStart -->`SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0`<!-- REUSE-IgnoreEnd -->), `NOTICE`, `DISCLOSURES.md`,
   `PATENTS.md`, `TRADEMARKS.md`, `CITATION.cff` and `SECURITY.md`, with the owners' notice at the top and the end of every page and
   in every source file's header (`tools/legal.py`, checked on every push). Its headers say "registered" (the company's wording is
   "filed", with no numbers), name omni-v26, and pasted into the 110 files the engine's fingerprint seals they would change the engine.
