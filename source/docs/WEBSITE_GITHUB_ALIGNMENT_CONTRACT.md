@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-**Scope and authority (2026-11-09).** This document specifies the correspondence of public website content to repository evidence. It governs future edits across both sides; it does not claim that production website assets were modified or deployed from this GitHub repository. The current connected GitHub account exposes this engineering repository, not the website source. Source code, asset identifiers, accessibility state, backend secrets and publication readiness must be verified in the website project itself.
+**Scope and authority (2026-12-19).** This document specifies the correspondence of public website content to repository evidence. It governs future edits across both sides; it does not claim that production website assets were modified or deployed from this GitHub repository. The current connected GitHub account exposes this engineering repository, not the website source. Source code, asset identifiers, accessibility state, backend secrets and publication readiness must be verified in the website project itself.
 
 ## Executable publishing contract
 
@@ -10,7 +10,7 @@ The machine-readable payload is [`results/WEBSITE_SURFACE_CONTRACT.json`](../res
 
 ## One public identity and one mechanism
 
-**Corporate publisher:** Dubra Software Inc. / The Omni-Compass LLC. **Product:** Omni-Compass, proprietary supervisory governance software. The published description may say: **“Pure software. Runs on existing hardware. No new hardware purchase required for the governor. No rip and replace of the native controller.”** A deployment may need integration, permissions or configuration. The governor reads the controllers' existing gauges and commands permitted settings; it is not a data-plane compressor, CPU replacement, or network intermediary. It does not imply that all optional domains already have production adapters.
+**Corporate publisher:** Dubra Software Inc. / The Omni-Compass LLC. **Product:** Omni-Compass, a proprietary mathematical governing software engine. The published description may say: **“Pure software. Runs on existing hardware. No new hardware purchase required for the governor. No rip and replace of the native controller.”** A deployment may need integration, permissions or configuration. The governor reads the controllers' existing gauges and commands permitted settings; it is not a data-plane compressor, CPU replacement, or network intermediary. It does not imply that all optional domains already have production adapters.
 
 ## Evidence classes and hard references
 
@@ -21,7 +21,7 @@ The machine-readable payload is [`results/WEBSITE_SURFACE_CONTRACT.json`](../res
 | Kubernetes category | `show[kubernetes]` | The Kubernetes category index at the feed row's own value and engine; the fairness `LOSS` the row lists is shown with it |
 | Same-time actual work | `results/WORK_TODAY.md` plus its underlying named paired-run workload and denominator | Publish **only** a supported throughput/completed-work or goodput ratio with units, time window, environment, baseline and uncertainty; never substitute an index or response-time decrease |
 | Physical GPU | `show[chip_energy_per_request]`, `show[chip_work_for_the_bill]`; `results/TWO_BILLS.json` | V23 A10 meter: energy per served request lower; work per dollar mixed over three runs |
-| Cloud economics | `show[cloud_bill]`, `four_arms.C` / `four_arms.D`; `results/TWO_BILLS.json` | V18 Azure 97 paired comparisons; work per dollar not recorded |
+| Cloud economics | `show[cloud_work_per_dollar]` and `show[cloud_bill]` together; [meter](../results/live/V26_AKS_WORK_METER.md) | V26 Azure: 30 matched pairs across A/B/C. List-price compute, successful answers within 500 ms, startup costs and uncertainty. V18 did not count useful work; the V27 ten-second tuning pair is excluded. |
 | The four arms A, B, C and D | `four_arms.A` to `four_arms.D` and the rows `show[arm_b_vs_a]`, `show[arm_d_vs_c]`, each printed as its own `sentence` with its `word`, `engine` and `receipt` | Each arm read on its own engine and class; the model table that stood under `results/` until 4 November, now `docs/history/model_tables/ABC_TABLE_MODEL.json` (our own model, class S: A Kubernetes alone, B Omni-Compass on top, C Omni-Compass alone, and no D), is never a source of an arm, and the tests refuse it back under `results/` |
 | Composed full system | `results/WHOLE_SYSTEM.md` | Model composition, class S; not a simultaneous physical chip–cloud measurement |
 | Company and rights | `LICENSE`, `NOTICE`, `DISCLOSURES.md`, `docs/COMPANY_ATTRIBUTION_STANDARD.md` | Proprietary terms; no unproved legal title-transfer or granted-patent claim |

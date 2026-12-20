@@ -2,6 +2,12 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-19: version inheritance, request recount and public reporting
+
+- [Version guide](../VERSIONS_AND_PROOF.md): retained and revised code, historical checkouts, tuning and Python/C++ boundaries.
+- [Azure requests](../evidence/azure/RECOUNT.md) and [pod events](../evidence/azure/STARTUP.md): recheck the 30 counted pairs, distinguish unsuccessful starts from elapsed waits and separate the ten-second diagnostic.
+- Pair Azure efficiency with estimated spending in the website feed. Explain the difference between responses per dollar and rate divided by window cost. No change to engine files, original scores, thresholds or benchmark receipts. No website deployment.
+
 ## 2026-12-19 (evening): every receipt by place and engine; the scanners' reading clean on every file; the words for where each place ran (no engine change; omni-v27 stands; no run started)
 
 - **Every receipt, on the engine it ran on, by place** ([`results/RECEIPTS.md`](results/RECEIPTS.md), `tools/receipts_index.py`,

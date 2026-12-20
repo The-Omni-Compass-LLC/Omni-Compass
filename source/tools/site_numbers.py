@@ -121,22 +121,30 @@ def build() -> dict:
     p, g = ov["pooled"], ov.get("pages") or {}
     add(id="alert_minutes", word=p["reading"].split(" ")[0], reading=p["reading"], value_pct=round(100 * p["change"], 1),
         direction=_dir(p["change"]), cls="L", place=soft, engine=ov["engine"], receipt="results/OVERSIGHT.md",
-        what="the minutes a person on call would have a page open, all the Kubernetes tests together",
-        sentence=f"The minutes a person would be paged: {p['reading']}, {_dir(p['change'])} {_pct(100 * p['change'])} ({ov['engine']}).")
+        what="sum of mean minutes above the response target across the Kubernetes tests; no staff time measured",
+        sentence=f"Across {len(ov['rows'])} Kubernetes tests ({ov['engine']}), alert minutes were {_dir(p['change'])} "
+                 f"{_pct(100 * p['change'])} overall. They rose in {ov['count']['more']} tests. This measures service, not staffing.")
     if g.get("change") is not None:
         add(id="pages", word=g["reading"].split(" ")[0], reading=g["reading"], value_pct=round(100 * g["change"], 1),
             direction=_dir(g["change"]), cls="L", place=soft, engine=ov["engine"], receipt="results/OVERSIGHT_PAGES.md",
             what="the pages a person would have been sent, counted from the raw files by the rule written before the count",
-            sentence=f"The pages a person would be sent: {g['reading']}, {_dir(g['change'])} {_pct(100 * g['change'])} ({ov['engine']}).")
+            sentence=f"Estimated pages under the published alert rule, not actual calls: {g['reading']}, {_dir(g['change'])} {_pct(100 * g['change'])} ({ov['engine']}).")
     row = a10["rows"]["energy per served request (J)"]
     ch = [100 * r["diff"] / r["native"] for r in row["runs"] if isinstance(r, dict) and r.get("native")]
     m = sum(ch) / len(ch)
     a10e = (a10["engine"][0] if isinstance(a10["engine"], list) else a10["engine"]).split(" ")[0]
+    served = a10["rows"]["requests served"]["runs"]
+    tail = a10["rows"]["response time, 95th percentile (ms)"]["runs"]
+    adverse = [letter for letter, work, latency in zip("ABC", served, tail)
+               if work["diff"] < 0 and latency["diff"] > 0]
+    trade = (" Fewer requests were served and P95 latency rose in " +
+             ", ".join("run " + k for k in adverse) + ".") if adverse else ""
     add(id="chip_energy_per_request", word=row["reading"].split(" ")[0], reading=row["reading"], value_pct=round(m, 1),
         direction=_dir(m), cls="P", place="the chip: one A10 card rented directly, its own power meter", engine=a10e,
         receipt="results/gpu/V23_A10_CAP_FULL_ABC.md",
         what="the energy for each request served, the power cap at 70% of the card's top, the full load",
-        sentence=f"On one A10 card, its own meter: energy per request served {row['reading']}, {_dir(m)} {_pct(m)} ({a10e}).")
+        sentence=f"On one capped A10 at full load ({a10e}), measured GPU energy per served request was "
+                 f"{_dir(m)} {_pct(m)} on average." + trade)
     bm = wpb["places"]["bare_metal"]
     gs = [r["G"] for r in eval_runs(bm.get("runs"))]
     add(id="chip_work_for_the_bill", word="the runs disagree" if bm.get("reading", "").startswith("the runs disagree") else bm.get("reading"),
@@ -149,29 +157,49 @@ def build() -> dict:
     clr = tb.get("cloud") or {}
     if clr.get("form") == "three runs":
         # the newest cloud table counted the work: its judged number is the work per dollar, the bill read beside it as power given
-        def runs_pct(key):
-            rs = ((clr.get("rows") or {}).get(key) or {}).get("runs") or []
-            return [100 * x["diff"] / x["native"] for x in rs if x.get("native")]
+        meter = R(clr["page"].replace(".md", ".json"))
+        rows = meter["rows"]
+        runs = meter["runs"]
+        if len(runs) != 3 or any(r["engine"].split()[0] != clr["engine"] for r in runs):
+            raise ValueError("Azure table and engine label disagree")
+
+        def changes(key):
+            values = rows[key]["runs"]
+            if len(values) != len(runs) or any(r["native"] <= 0 for r in values):
+                raise ValueError(f"Missing run or nonpositive denominator: {key}")
+            return [100 * r["diff"] / r["native"] for r in values]
+
+        def change(key):
+            values = changes(key)
+            avg = sum(values) / len(values)
+            return f"{_dir(avg)} {_pct(avg)}"
+
         kpd = "work per dollar of the bill (answers inside the line for each $; the cloud's judged number)"
         kb = "compute bill at list price ($)"
         kw = "work inside the response line (requests a second; the capacity test's own gauge)"
-        rpd, rb, rw = (((clr.get("rows") or {}).get(k_) or {}).get("reading", "").replace("**", "") for k_ in (kpd, kb, kw))
-        pd, pb, pw = runs_pct(kpd), runs_pct(kb), runs_pct(kw)
-        if pd:
-            m_ = sum(pd) / len(pd)
-            add(id="cloud_work_per_dollar", word=rpd.split(" ")[0], reading=rpd, value_pct=round(m_, 1), direction=_dir(m_),
-                runs_pct=[round(x, 1) for x in pd], cls="L", place="through the cloud: Azure, its own bill", engine=clr.get("engine"),
-                receipt=clr.get("page"), what="the answers inside the response line for each dollar of the cloud's bill, arm D against arm C",
-                sentence=f"Through the cloud (Azure, {clr.get('engine')}, three runs): the work per dollar {rpd} ("
-                         + ", ".join(f"{_dir(x)} {_pct(x)}" for x in pd) + "); the work inside the response line " + rw + " ("
-                         + ", ".join(f"{_dir(x)} {_pct(x)}" for x in pw) + ").")
-        if pb:
-            mb = sum(pb) / len(pb)
-            add(id="cloud_bill", word=rb.split(" in all")[0].split(" by the")[0], reading=rb, value_pct=round(mb, 1), direction=_dir(mb),
-                runs_pct=[round(x, 1) for x in pb], cls="L", place="through the cloud: Azure, its own bill", engine=clr.get("engine"),
-                receipt=clr.get("page"), what="the cloud's bill, Omni-Compass on top of native against native, three runs",
-                sentence=f"Through the cloud (Azure, {clr.get('engine')}): the bill {rb} (" + ", ".join(f"{_dir(x)} {_pct(x)}" for x in pb)
-                         + "): more machines bought for more work, read beside the work per dollar, never as a smaller bill.")
+        pairs = sum(r["paired_repetitions"] for r in runs)
+        origin = f"Azure AKS ({clr['engine']}, {pairs} matched pairs, three equally weighted sets)"
+        # The target comes from this meter's protocol, not from the software index.
+        if clr["page"] != "results/live/V26_AKS_WORK_METER.md":
+            raise ValueError("Review response target and accounting boundary for the new work meter")
+        work = (f"{origin}: successful responses within 500 ms per list-price compute dollar were {change(kpd)}. "
+                f"The rate of these responses was {change(kw)}. Compute spending is already included in work per dollar.")
+        cost = (f"{origin}: estimated compute spending was {change(kb)}, read beside the work per dollar. "
+                f"Unscheduled pod-minutes were {change('time pods had no machine to take them, pod-minutes')}; "
+                f"pod creations {change('pods started')}, total scored startup wait {change('pod start wait, total (s)')}, "
+                f"mean scored wait per creation {change('pod start wait, mean (s)')}. "
+                "Unready pods count through window end. This is not an invoice saving.")
+        for id_, key, what, sentence in (
+            ("cloud_work_per_dollar", kpd, "successful responses within 500 ms per list-price compute dollar", work),
+            ("cloud_bill", kb, "compute spend estimated at list price over matched windows", cost),
+        ):
+            values = changes(key)
+            avg = sum(values) / len(values)
+            reading = rows[key]["reading"].replace("**", "")
+            add(id=id_, word="power given" if reading.startswith("power given") else reading.split()[0],
+                reading=reading, value_pct=round(avg, 1), direction=_dir(avg),
+                runs_pct=[round(x, 1) for x in values], cls="L", place="Azure AKS, list-price compute",
+                engine=clr["engine"], receipt=clr["page"], what=what, sentence=sentence)
     elif cb.get("native"):
         bc = 100 * (cb["omni"] / cb["native"] - 1)
         add(id="cloud_bill", word="power given", reading="power given, inside the noise", value_pct=round(bc, 1),
@@ -401,13 +429,13 @@ def markdown(d: dict) -> str:
             x = fa.get(k) or {}
             L.append(f"| {k} | {x.get('name')} | {x.get('place')} | {x.get('class')} | {x.get('engine')} | `{x.get('receipt')}` |")
         L += ["", "Arm D is the Omni-Compass side of the Azure set already on file, paired repetition by repetition with arm C: no run "
-              "is needed to have it, and its counted runs on the engine that stands are queued.", ""]
+              "is implied on a later engine. The receipt identifies the version tested.", ""]
     L += ["", "## Not for the site, and why", "", "| Figure | Why it is not a result | Where it comes from |", "|---|---|---|"]
     for n in d["not_for_the_site"]:
         v = "—" if n["value_pct"] is None else f"{n['value_pct']:.1f}%"
         L.append(f"| {n['id']} ({v}) | {n['why']} | `{n['receipt']}` |")
     L += ["", "## The letters A, B, C and D", ""] + [f"- `{k}`: {v}." for k, v in d["letters"].items()] + [
-        "", "Run and scored by The Omni-Compass LLC's own code. No outside party has reviewed or approved these results.", ""]
+        "", "Produced by Dubra Software Inc. / The Omni-Compass LLC. No independent reproduction established here.", ""]
     return "\n".join(stamp(L)) + "\n"
 
 

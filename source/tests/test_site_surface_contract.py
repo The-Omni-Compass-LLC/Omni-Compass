@@ -40,6 +40,22 @@ class WebsiteSurfaceContract(unittest.TestCase):
                 self.assertIn(row["evidence_class"], ("L", "P"))
                 self.assertTrue((ROOT / row["receipt"].split(" (")[0]).exists())
 
+    def test_cloud_efficiency_and_spending_share_a_meter_and_stay_together(self):
+        cloud = {"cloud_work_per_dollar": "work per dollar", "cloud_bill": "compute bill"}
+        for surface, ids in self.published["surfaces"].items():
+            if set(ids) & cloud.keys() or surface in {"homepage.hero", "homepage.ticker", "virtual_tour", "virtual_guide"}:
+                self.assertTrue(cloud.keys() <= set(ids), surface)
+        claims = {row["id"]: row for row in self.published["claims"]}
+        meter = json.loads((ROOT / "results/live/V26_AKS_WORK_METER.json").read_text())
+        for key, prefix in cloud.items():
+            claim = claims[key]
+            self.assertEqual(claim["receipt"], "results/live/V26_AKS_WORK_METER.md")
+            self.assertEqual({r["engine"].split()[0] for r in meter["runs"]}, {claim["engine"]})
+            row, = [v for k, v in meter["rows"].items() if k.startswith(prefix)]
+            avg = sum(r["omni"] / r["native"] - 1 for r in row["runs"]) * 100 / 3
+            self.assertEqual(claim["value_pct"], round(avg, 1))
+            self.assertIn(f"{avg:.1f}%", claim["sentence"])
+
     def test_pricing_is_a_proposal_not_measurement(self):
         proposal = self.published["commercial_proposal"]
         self.assertEqual(proposal["status"], "proposed_not_executed")

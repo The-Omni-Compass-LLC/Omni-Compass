@@ -5,8 +5,8 @@
 This page states what is proved about the engine that stands, how each proof is checked by a machine, and what is still
 open. Every proof is about the algorithm the engine executes, over every input in its declared set, never over samples.
 No engine file was changed to make them: the proofs read the engine's own constants. `python3 tools/prove_engine.py`
-checks all of them in under a second and writes `results/ENGINE_PROOFS.json`. `tests/test_engine_proofs.py` runs it on
-every push, and fails a push where any claim is not proved, where a claim's premises admit no case (a vacuous proof),
+checks all of them in under a second and writes `results/ENGINE_PROOFS.json`. The release test `tests/test_engine_proofs.py`
+fails where a claim is not proved, where its premises admit no case (a vacuous proof),
 or where the stored record differs from the one the proofs produce. `tests/test_engine_properties.py` then runs the
 engine's own code on several thousand generated cases and checks every proved property on each case, with the proved
 constants. A failure there would mean the proof and the code disagree.

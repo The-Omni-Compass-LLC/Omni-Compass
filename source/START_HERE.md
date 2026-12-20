@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-**Purpose.** The stable entry point for engineers, independent referees, physicists, mathematicians, operators and counsel. Read from source and assumptions to run receipts and finally to claims. This map adds navigation rather than relocating historical files or silently breaking benchmark references. It reports the evidence state checked on **9 November 2026**, not a live telemetry feed.
+**Purpose.** The stable entry point for engineers, independent referees, physicists, mathematicians, operators and counsel. Read from source and assumptions to run receipts and finally to claims. This map adds navigation rather than relocating historical files or silently breaking benchmark references. This map includes historical snapshots. Use the [current receipt index](results/RECEIPTS.md) and the version attached to each measurement.
 
 **Corporate affiliation:** **Dubra Software Inc. / The Omni-Compass LLC** is the canonical attribution in this active repository. [Publisher naming standard](docs/COMPANY_ATTRIBUTION_STANDARD.md) and [automated checker](tools/company_attribution.py) govern future documents.
 
@@ -21,7 +21,9 @@
 
 Read [mechanism of action](docs/MECHANISM_OF_ACTION.md), [canonical engine](docs/CANONICAL_ENGINE.md), [tracking theorem](docs/TRACKING_THEOREM.md), then [formal proof status](docs/FORMAL_STATUS.md). Consult the [evidence ledger](docs/EVIDENCE_LEDGER.md) for T (theorem), V (validated implementation), S (model), L (live software), and P (physical meter). Do not convert an invariant for an isolated channel into unconditional stability of every coupled plant. No unsolved mathematical problem is claimed proved by a benchmark.
 
-## C. First-class empirical evidence, native against Omni
+## C. Measured results: native versus native with Omni-Compass
+
+[Which fixes and results carry forward?](../VERSIONS_AND_PROOF.md) · [Recount 30 Azure pairs](../evidence/azure/RECOUNT.md) · [Excluded repetitions and adverse results](../EVIDENCE.md)
 
 | Stage and claim | Source | Version / boundary |
 |---|---|---|

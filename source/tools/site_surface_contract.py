@@ -28,15 +28,15 @@ REQUIRED_IDS = (
     "chip_energy_per_request", "chip_work_for_the_bill", "cloud_work_per_dollar", "cloud_bill",
     "arm_b_vs_a", "arm_d_vs_c",
 )
-# the historical Kubernetes reading (omni-v21, 31 October) stands beside the latest measured one (omni-v25) wherever the
+# the historical Kubernetes reading (omni-v21, 31 October) stands beside the latest measured one (as labelled by the feed) wherever the
 # long form is read, each under its own engine (the founder's determination of 11 November); the short surfaces carry the
 # latest measured reading alone
 SURFACES = {
-    "homepage.hero": ["omni_index", "kubernetes"],
-    "homepage.ticker": ["omni_index", "kubernetes", "chip_energy_per_request", "cloud_bill"],
+    "homepage.hero": ["cloud_work_per_dollar", "cloud_bill", "omni_index", "kubernetes"],
+    "homepage.ticker": ["omni_index", "kubernetes", "chip_energy_per_request", "cloud_work_per_dollar", "cloud_bill"],
     "homepage.carousel": ["omni_index", "work_and_speed", "kubernetes", "chip_work_for_the_bill"],
-    "virtual_tour": ["omni_index", "kubernetes", "chip_energy_per_request", "cloud_bill"],
-    "virtual_guide": ["omni_index", "work_and_speed", "chip_work_for_the_bill", "cloud_bill"],
+    "virtual_tour": ["omni_index", "kubernetes", "chip_energy_per_request", "cloud_work_per_dollar", "cloud_bill"],
+    "virtual_guide": ["omni_index", "work_and_speed", "chip_work_for_the_bill", "cloud_work_per_dollar", "cloud_bill"],
     "investors": ["omni_index", "kubernetes", "kubernetes_v21_historical", "chip_work_for_the_bill", "cloud_work_per_dollar", "cloud_bill"],
     "press": ["omni_index", "kubernetes"],
     "case_studies": ["kubernetes", "chip_energy_per_request", "cloud_work_per_dollar", "cloud_bill"],
@@ -46,7 +46,7 @@ SURFACES = {
 }
 SCRIPTS = {
     "what_is_omni": (
-        "Omni-Compass is supervisory software from Dubra Software Inc. / The Omni-Compass LLC. "
+        "Omni-Compass is a mathematical governing software engine from Dubra Software Inc. / The Omni-Compass LLC. "
         "It observes native controllers, proposes permitted setting changes, and retains rollback. "
         "It does not replace the underlying hardware or pass user data through a new data plane."
     ),
@@ -86,6 +86,9 @@ def build_contract(root: Path = ROOT) -> dict:
         value = by_id[key]["value_pct"]
         if value is None or not math.isclose(value, round(expected, 1), abs_tol=1e-9):
             raise ValueError(f"{key}: public value diverges from indexed receipt")
+    work, cost = (by_id[k] for k in ("cloud_work_per_dollar", "cloud_bill"))
+    if any(work[k] != cost[k] for k in ("engine", "receipt", "cls")):
+        raise ValueError("Cloud work and cost must describe the same comparison")
     claims = []
     for key in REQUIRED_IDS:
         r = by_id[key]
@@ -107,6 +110,8 @@ def build_contract(root: Path = ROOT) -> dict:
             "verdict": r["word"],
         })
     for surface, ids in SURFACES.items():
+        if ("cloud_bill" in ids) != ("cloud_work_per_dollar" in ids):
+            raise ValueError(f"{surface}: show cloud work and cost together")
         for key in ids:
             if key not in by_id:
                 raise ValueError(f"{surface}: missing evidence {key}")
@@ -114,13 +119,13 @@ def build_contract(root: Path = ROOT) -> dict:
         "schema_version": 1,
         "publisher": PUBLISHER,
         "product": "Omni-Compass",
-        "product_definition": "Pure supervisory software for existing native-controlled infrastructure; no rip and replace.",
+        "product_definition": "A mathematical governing software engine that adjusts permitted settings on existing native controllers.",
         "upstream_feed": "results/SITE_NUMBERS.json",
         "upstream_index": "results/OMNI_INDEX.json",
         "evidence_rule": (
             "Display only the identified receipt sentence, engine, class, and scope. "
             "A composite index is not raw work gain, a bill saving or cross-layer physical proof. "
-            "Show both gains and adverse results. Never silently use typed fallbacks."
+            "Show both gains and adverse results. Show cloud work and cost together. Never silently use typed fallbacks."
         ),
         "unavailable_message": "The record could not be read just now.",
         "claims": claims,

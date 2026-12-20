@@ -2,6 +2,8 @@
 
 # Omni-Compass · Engine and receipt directory
 
+[What changed in v27, and which older results carry forward?](../VERSIONS_AND_PROOF.md)
+
 Choose the version written on the receipt. **Each folder contains the source files covered by its own fingerprint.** The complete working project is in [source](../source/). The original-tree links open the original repository at the revision that last recorded that version’s manifest, not necessarily the commit of a particular run.
 
 **26 manifests · 1,385 version/file entries · 146 distinct file contents.** The SHA-256 check covers file contents and the combined fingerprint. It does not measure performance or establish independent reproduction. Each row below lists the first 16 hexadecimal digits; the linked JSON has the full digest.

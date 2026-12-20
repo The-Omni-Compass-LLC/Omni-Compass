@@ -1,6 +1,7 @@
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 """Offline integrity and arithmetic checks. No network, simulations, or controller calls."""
+from collections import Counter
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -43,6 +44,23 @@ def engine_files():
         check((ROOT / name).read_bytes() == (SRC / name).read_bytes(), name)
 
 
+def versions_and_seals():
+    seals = read(SRC / "results/SEAL.json")["twins"]
+    check(len(seals) == 18, "v27 Python/C++ seal group count")
+    for name, seal in seals.items():
+        for path, digest in seal["sha256"].items():
+            check(sha256((SRC / path).read_bytes()).hexdigest() == digest, f"{name}: {path}")
+    carry = read(SRC / "results/CARRY.json")
+    check(carry["engine_standing"] == "omni-v27", "carry version")
+    check(Counter(r["state"] for r in carry["rows"]) ==
+          {"on the engine that stands": 11, "carries": 18, "runs again": 89}, "carry counts")
+    old = read(SRC / "OMNI_V26.json")["files"]
+    new = read(SRC / "OMNI_V27.json")["files"]
+    changed = {p for p in old.keys() | new.keys() if old.get(p) != new.get(p)}
+    check(changed == {"omni_controller/controller.py", "omni_controller/muscles.py"}, "v26 to v27")
+    print("Verified 18 seal groups, 118 carry decisions by status and both revised v27 paths.")
+
+
 def receipts():
     base = ROOT / "evidence" / "azure"
     sums = (base / "SHA256SUMS").read_text().splitlines()
@@ -52,11 +70,15 @@ def receipts():
         check(sha256((base / name).read_bytes()).hexdigest() == digest, name)
     table = read(SRC / "results/live/V26_AKS_WORK_METER.json")
     rows = table["rows"]
-    check(len(table["runs"]) == 3, "three counted Azure sets")
+    selected = {"43005182097": set(range(3, 13)), "43177138720": set(range(1, 11)),
+                "43364393684": {1, *range(3, 12)}}
+    check(len(rows) == 27, "Azure gauge count")
+    check([run["run"] for run in table["runs"]] == list(selected), "Azure run identities and order")
     for i, run in enumerate(table["runs"]):
         raw = read(base / ("run-" + run["run"]) / "live-reps-aks/LIVE_REPS.json")
         reps = raw["repetitions"]
         paired = set(reps["native"]) & set(reps["compass"])
+        check(set(map(int, paired)) == selected[run["run"]], "matched IDs for " + run["run"])
         check(len(paired) == run["paired_repetitions"] == 10, run["run"])
         check(run["engine"].startswith("omni-v26 "), run["engine"])
         for key, row in rows.items():
@@ -82,6 +104,7 @@ def receipts():
 
 if __name__ == "__main__":
     engine_files()
+    versions_and_seals()
     receipts()
     print("File integrity and summary arithmetic only; no independent benchmark rerun.")
 

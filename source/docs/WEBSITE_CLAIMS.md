@@ -3,50 +3,25 @@
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
 Every claim the company's website may make about Omni-Compass's benefit, worded as the repository's own records support it, each
-with the file it is read from; and every number that has appeared on the site, or in an outside AI's reading of it, that no record
-supports and that must come off. A page that needs a number takes it from here, and from nowhere else. When a record changes, this
-page changes with it. The current published software-index numbers below are omni-v26's; historical GPU, cloud, and earlier-engine results retain their original version and date attribution; a page reads them live from `results/SITE_NUMBERS.json`
-(`show[].sentence`, `four_arms`, written by `tools/site_numbers.py`), never typed in, and when that file cannot be read it says "the
-record could not be read just now", never a cached or typed number. The record is never changed to suit a page: a site whose code
-rejects a record's number (a range guard written for an older engine) has the fault, not the record.
+with the file it is read from. These notes interpret the evidence. Publish the generated [surface contract](../results/WEBSITE_SURFACE_CONTRACT.json) from one pinned source revision. Use the named version, class and receipt on each display. If the record cannot be read, report that instead of using a typed fallback.
 
-## The three benefits, as the record supports them
+## What can be said together
 
-**1. More work (the software end).** "GAIN, up 20.0%: the Omni index (work, speed and machines; real software on GitHub's machines,
-omni-v26; not bare metal, not a cloud, not a bill)." Its second reading, always named so and never a headline: "On work and speed
-alone, the same runs: GAIN, up 96.5%." By product: "Real Kubernetes: GAIN, up 22.2% by the index's rule (9 tests); one reads LOSS:
-fairness, down 2.6%." Kubernetes on earlier engines, only with each engine named: "omni-v21 (31 October): real Kubernetes GAIN,
-up 28.0% by the same rule (9 tests); omni-v25 (5 November): 20.5%; omni-v26 (11 November), the latest: 22.2%; where the difference
-from omni-v21 sits is read in `docs/K8S_REGRESSION_2026-11-11.md` and the mechanism of the fall from the governor's own audit in `docs/audits/K8S_V21_V25_DECLINE_2026-11-11.md`." Measured
-with Omni-Compass on top of native against native on the same machines (class L). It is not a
-bare-metal result, not a cloud result, not a comparison of the two, and not a bill.
-Source: `results/OMNI_INDEX.md` (the newest three-run table of each product, omni-v26), `results/SITE_NUMBERS.json`.
+**Azure AKS · omni-v26 · live software.** In three sets of ten matched pairs, Omni-Compass delivered **30.4% more successful responses within 500 ms per list-price compute dollar**. The response rate within target rose 64.1% and estimated compute spend rose 24.7%. The cost is already included. The separate latency probe’s P99 fell 60.6%. These are equal means of three run changes. They do not establish a fixed-work invoice reduction.
 
-**2. The bill (bare metal and the cloud).** "Work for the bill, the work done for each dollar of the bill, native against
-Omni-Compass on native in the same place, is being measured. On one A10 card (omni-v23, fully loaded) the three runs moved it
-+1.46%, +0.73% and −0.69%: the runs disagree. In the cloud (Azure, omni-v18, 97 paired repetitions, at the tune-down on the
-machines alone) the bill moved +1.2%, inside the noise, and the work was not counted. No bill saving is claimed yet."
-Source: `docs/WORK_PER_BILL.md` (`tools/work_per_bill.py`, from `results/TWO_BILLS.json`).
+**Cost of that result.** Unschedulable pods rose 338.5% and unscheduled pod-minutes rose 351.3%. Pod creations rose 245.0%, cumulative startup wait rose 323.3%, and mean wait per creation rose 19.1% (all three intervals include zero on the mean). The scoring clock runs to window end when readiness is absent. It is not a customer latency measurement. See [all gauges and intervals](../results/live/V26_AKS_WORK_METER.md), [the count and exclusions](../../EVIDENCE.md) and [pod timing](../../evidence/azure/STARTUP.md).
 
-**3. Less oversight (fewer pages to answer).** "The minutes a person on call would have a page open, over the 43 Kubernetes tests on
-GitHub's machines (omni-v25): 493.0 alert minutes on native, 456.4 with Omni-Compass on top, down 7.4% (our arithmetic over the
-tables, each test weighed by its own minutes): fewer minutes of a person paged help the system, so it reads GAIN. Fewer pages in 16 of
-the 43 tests, to none at all in 3, the same in 3, more in 24; each test's word is its own table's. Every change Omni-Compass makes is
-its own, logged with its reason and read back, and after a crash every setting walks back to native by itself."
-Source: `results/OVERSIGHT.md` (each test's own `results/live/V25_*.json`).
+**Current source · omni-v27.** A [single Azure tuning pair](../results/live/AZURE_RECORD.md#run-45500458659) with a ten-second override is excluded from the counted result. Neither a newer controller nor a passing parity suite upgrades an earlier result. [Version guide](../../VERSIONS_AND_PROOF.md).
 
-Not to be said, because it was never measured: "your operations team shrinks", "it replaces the human in the loop", "you need fewer
-people".
+**Software indices · omni-v26.** The [software index](../results/OMNI_INDEX.md) rose 20.0% with resource measures and 96.5% with service measures only. Kubernetes rose 22.2% by the index rule; fairness fell 2.6%. Four of six broad categories declined. These are overlapping indices, not customer savings. The older Kubernetes readings, 28.0% (v21) and 20.5% (v25), refer to their own versions.
 
-## An example budget, as it may be shown
+**Physical meter · omni-v23.** The [capped A10](../results/gpu/V23_A10_CAP_FULL_ABC.md) used 1.3% less GPU energy per served request on average at full load. Work per rental dollar changed +1.46%, +0.73% and −0.69%. Run C served fewer requests and latency rose. Do not add this result to Azure or infer facility cooling savings.
 
-A page may show the founder's $100 M example (an IT budget of 2.9% of a revenue of about $3.45 B) as the equation's arithmetic,
-labelled beside it "an example at the founder's aim, not a result": through a cloud, at the aim of 31 October (the bill +1%, the
-work +12%), the work for each dollar up 10.9%, $10.9 M more work a year at native's price per unit of work for a bill of $101 M;
-on bare metal the bill holds and each 1% more work from the same boxes is $1 M a year. It is written once, in
-`docs/WORK_PER_BILL.md` ("A $100 million budget, read by the equation"), with what the receipts have measured beside it. An
-example never describes the mechanism differently from the record: Omni-Compass moves the settings native controllers accept
-and touches no data, cache or network.
+**Service alerts · omni-v27.** Across nine Kubernetes tests, [summed mean alert minutes](../results/OVERSIGHT.md) fell from 112.9 to 86.9 (−23.1%). Minutes above target rose for batch (+3.4%) and Kueue (+14.0%). [Estimated pages](../results/OVERSIGHT_PAGES.md) fell 15.8% under the specified rule. Neither measures labor, payroll or headcount.
+
+## A hypothetical budget
+
+If output rises 12% while a $100 million budget rises to $101 million, efficiency rises by 1.12/1.01 − 1 ≈ 10.89%. At native unit prices the output is worth $112 million on the $101 million budget. With linear scaling and the original $100 million budget, the equivalent output would be worth about $110.89 million. These are distinct [scenarios](WORK_PER_BILL.md), not measured savings.
 
 ## Numbers that must come off (no record supports them)
 
@@ -58,11 +33,11 @@ and touches no data, cache or network.
 | "112 vs 100 units" in the cloud; "113 units an hour vs 100" on bare metal | no such measurement |
 | "Azure, 97 repetitions: output +12%"; "the bill +1.2% while the output +12%" | that Azure set counted no work; its +1.2% is its bill, inside the noise |
 | "unit cost $5.00 → $4.42" | no such measurement |
-| "13% faster on bare metal"; "13% fewer cloud hours"; "$423 a month saved" | no such measurement; the A10's runs disagree and no cut of a cloud's hours has been measured |
+| "13% faster on bare metal"; "13% fewer cloud hours"; "$423 a month saved" | no such measurement; the A10's runs disagree and the counted v26 Azure work meter shows higher billed hours |
 | "shut the meter off early"; data "pipelined into the chip's cache"; "1 hour instead of 4" | Omni-Compass works in the control plane: it reads native controllers' meters and writes the settings they accept; no byte of the workload passes through it |
 | "deterministic SLAs"; "deterministic behaviour across the system" | never claimed |
 | "data centers waste 30% to 40% of their compute" | not a measurement in the record; the front matter names the problem (capacity held idle, late reaction, loops at cross purposes) without a number |
-| "+13.1% on bare metal"; "+5.3% through the full cloud path" | no such readings: the only bare-metal receipt's three runs disagree, the cloud's work is not yet counted; 5.3% appears only in unrelated rows (one run of a three-run table; an omni-v3 organisms row) |
+| "+13.1% on bare metal"; "+5.3% through the full cloud path" | no such readings: the capped A10 runs disagree on work per dollar, and the v26 Azure meter records a different gain; 5.3% appears only in unrelated rows (one run of a three-run table; an omni-v3 organisms row) |
 | "standard schedulers have no closed-circle state guarantee"; "every cluster is ungoverned" | not the record's words; Omni-Compass sits on top of those schedulers and needs them |
 | other companies' products (cloud cost tools, chip makers, Kubernetes, Kafka) called "band-aids"; Omni-Compass "the lone exception", "the only unified law" | never claimed; Omni-Compass is never a competitor to the native controllers and products it sits on top of, and no outside party has reviewed the results |
 | "eliminates" or "bypasses" Kubernetes or the orchestration layer | the opposite: Omni-Compass always sits on top of a system's native controllers and orchestrator (Kubernetes, its scheduler and kubelet stay in every arm) and never replaces them |

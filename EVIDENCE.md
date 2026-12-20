@@ -8,7 +8,7 @@
 
 ## 1. Azure AKS · v26 · live software
 
-In East US, on Standard_D2s_v4 nodes, the workload stepped through 2, 4, 6, 8, 10, 12, 16 and 20 requests per second. Native used the existing Kubernetes and cloud controls. The other arm added Omni-Compass. Work was requests served within the response target. The cost denominator priced recorded machine time at list rates. It is not a customer's total cloud invoice.
+In East US, on Standard_D2s_v4 nodes, the workload stepped through 2, 4, 6, 8, 10, 12, 16 and 20 requests per second. Native used the existing Kubernetes and cloud controls. The other arm added Omni-Compass. A useful answer was a successful response within 500 ms. The cost denominator priced recorded machine time at list rates. It is not a customer's total cloud invoice.
 
 **Thirty matched comparisons in total: 10 in A, 10 in B and 10 in C.** The estimates below are from the work-per-dollar row. The paired 95% intervals are for the change in the gauge's own units (useful answers per dollar), not percentages. Values displayed here are rounded; the linked JSON retains precision.
 
@@ -20,7 +20,21 @@ In East US, on Standard_D2s_v4 nodes, the workload stepped through 2, 4, 6, 8, 1
 
 All three intervals exclude zero. The mean is descriptive; the individual intervals do not supply a pooled interval. [A/B/C table](source/results/live/V26_AKS_WORK_METER.md) · [Full precision](source/results/live/V26_AKS_WORK_METER.json) · [Scoring rule](source/tools/readings.py).
 
-**Workflow exception:** [Run C](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43364393684) ended in failure. [Repetition 2](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43364393684/job/131703832686) exited with code 1; the aggregate has native data but no matching Omni arm for that repetition. The [aggregate job](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43364393684/job/132301896104) succeeded. It used ten matched IDs (1 and 3–11). This describes the exclusion, not a root cause. The published result is conditional on completed pairs.
+### Which repetitions counted?
+
+Thirty pairs qualified out of 33 attempted repetitions. An unmatched arm is excluded, not scored as zero. All three aggregate jobs completed. Only B's parent workflow passed.
+
+| Set | Matched IDs | What the archive shows |
+|---|---|---|
+| [A](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43005182097) | 3–12 | [Omni 1](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43005182097/job/130472484321) and [native 2](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43005182097/job/130472484246) were marked invalid. The parent failed. |
+| [B](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43177138720) | 1–10 | Every repetition had both arms. |
+| [C](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43364393684) | 1, 3–11 | [Repetition 2](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43364393684/job/131703832686) exited with code 1. Only native data were available. The parent failed; the [aggregate](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/actions/runs/43364393684/job/132301896104) succeeded. |
+
+The estimates describe completed pairs. These records do not establish a common cause for the three exclusions or what the missing comparisons would have shown. [Full Azure register](source/results/live/AZURE_RECORD.md).
+
+**What happened to the requests?** Both arms received 351,000. Native served 196,986 within 500 ms; Omni on native served 319,455. That is 122,469 additional responses within target. The meter also recorded 68,140 vs 31,545 late responses and 85,874 vs 0 failures. [Recount by set, source files and offline verification](evidence/azure/RECOUNT.md).
+
+The load generator counts every request it sends. A separate latency probe supplies the latency percentiles and sampled failure percentages below. The denominators differ. Logged windows lasted 1,202–1,244 seconds, so the change in total counts differs from the change in requests per second.
 
 ### What moved together
 
@@ -32,22 +46,29 @@ These are equal means of the three run-level relative changes. For each row the 
 | Compute spend and billed machine-hours | +24.7% each | Extra capacity purchased |
 | Useful answers per compute dollar | +30.4% | GAIN after accounting for compute spend |
 | Response time: mean / P95 / P99 | −26.0% / −27.0% / −60.6% | GAIN: P99 is the 99th percentile, not average completion time |
-| Failed requests | −100% | The measured Omni failure rate was zero in these pairs, not a guarantee |
+| Probe samples over target or failed | −41.9% | GAIN: smaller share of samples |
+| Failed probe requests | −100% | No failed probes in the matched Omni arms |
 | Alert minutes | −6.8% | GAIN by mean; 2 of 3 intervals exclude zero |
 | Pods without a machine | +338.5% | LOSS: more pods could not immediately be scheduled |
 | Pod-minutes without a machine | +351.3% | LOSS: more accumulated scheduling delay |
-| Pods started / mean replicas | +245.0% / +67.9% | More instances started and more replicas supplied |
+| Pending pod-minutes | +274.8% | More total time pending; reported without a score |
+| Pods created / mean replicas | +245.0% / +67.9% | More instances requested and more replicas supplied |
 | Total startup waiting | +323.3% | LOSS: more accumulated seconds waiting for instances to start |
-| Mean startup wait per pod | +19.1% | Observed LOSS; all three intervals include zero |
-| Modelled energy: standby / idle | +17.7% / +45.0% | Extra modelled energy, not a physical Azure meter |
+| Mean scored wait per creation | +19.1% | Observed LOSS; all three intervals include zero |
+| Workers in service / node-hours | +20.1% / +20.1% | More capacity in service |
+| CPU including Omni / utilisation | −2.1% / −18.6% | Observations, not conversion to electricity |
+| Modelled energy / alternative including parked workers | +17.7% / +45.0% | Two estimates, not additive and not physical meter readings |
+| Modelled Wh per core-hour | +21.3% | Higher estimated energy intensity |
+
+**What the clock counts.** The [startup audit](evidence/azure/STARTUP.md) separates creation from readiness. Among 835 Omni creations, 701 showed Ready before cutoff. The official score includes all 835. The [three original checkouts](VERSIONS_AND_PROOF.md#choose-the-record-for-the-question) retain their own settings and test harnesses.
 
 **Why the bill is not deducted again.** In set A, 100 × (115,210.35 − 89,779.48) / 89,779.48 ≈ +28.33%. Both inputs already divide useful answers by cost. Averaging the three unrounded relative changes gives +30.4378%. Subtracting 24.7 points from that would count cost twice.
 
-**Why another file reports +31.68%.** [Work per bill](source/results/WORK_PER_BILL.json) also forms a ratio from each arm's mean work and mean bill, then compares the two arms. The work meter instead aggregates the answers-per-dollar gauge computed within repetitions. A mean of ratios and a ratio of means need not agree. The [formula note](source/docs/WORK_PER_BILL.md) describes the second calculation. Neither gives observed savings at equal work.
+**Why another file reports +31.68%.** The [secondary calculation](source/docs/WORK_PER_BILL.md) divides each arm’s average response **rate** by its average window cost. Its units are (requests/second) per window dollar. The primary calculation averages each repetition’s **count** within target divided by its own cost. The operations and units differ. Neither measures a customer bill at equal work.
 
 ### Other Azure evidence stays separate
 
-- [v27 tuning pair](source/results/live/AZURE_RECORD.md#run-45500458659): work per dollar +46.1%, bill +6.3%; unschedulable pods +433.3%, unscheduled pod-minutes +1,151.6%, total startup wait +888.2%, mean startup wait +147.0%. One pair, no interval, excluded. [Raw aggregate](evidence/azure/run-45500458659/live-reps-aks/LIVE_REPS.json).
+- [v27 tuning pair](source/results/live/AZURE_RECORD.md#run-45500458659) ([ten-second override and deletion records](evidence/azure/STARTUP.md)): work per dollar +46.1%, bill +6.3%; unschedulable pods +433.3%, unscheduled pod-minutes +1,151.6%, total startup wait +888.2%, mean startup wait +147.0%. One pair, no interval, excluded. [Raw aggregate](evidence/azure/run-45500458659/live-reps-aks/LIVE_REPS.json).
 - [v26 tuning pair](source/results/live/AZURE_RECORD.md#run-42400923213) and [v25 tuning pair](source/results/live/AZURE_RECORD.md#run-41745105583): work per dollar fell 40.1% and 83.9% respectively. Both read LOSS; neither is counted. Their bills rose 42.7% and 14.9%.
 - [v25 full-control burst](source/results/live/V25_AKS_FULL_BURST.md): three sets of three pairs. Losses include mean and P95 response time, unschedulable pods and pod-minutes, and total and per-pod startup waits. [v26 burst](source/results/live/V26_AKS_FULL_BURST.md) is also a separate workload.
 - [v18 machine-only](source/results/live/AKS_STEADY_100_OMNI_V18.md): 97 completed pairs; repetitions 82, 90 and 93 failed. P99 fell 11.0%; compute spend rose 1.2% and failed requests rose 3.9% with intervals including zero. No work-per-dollar measurement.

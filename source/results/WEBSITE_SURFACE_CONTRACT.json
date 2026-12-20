@@ -2,10 +2,10 @@
   "schema_version": 1,
   "publisher": "Dubra Software Inc. / The Omni-Compass LLC",
   "product": "Omni-Compass",
-  "product_definition": "Pure supervisory software for existing native-controlled infrastructure; no rip and replace.",
+  "product_definition": "A mathematical governing software engine that adjusts permitted settings on existing native controllers.",
   "upstream_feed": "results/SITE_NUMBERS.json",
   "upstream_index": "results/OMNI_INDEX.json",
-  "evidence_rule": "Display only the identified receipt sentence, engine, class, and scope. A composite index is not raw work gain, a bill saving or cross-layer physical proof. Show both gains and adverse results. Never silently use typed fallbacks.",
+  "evidence_rule": "Display only the identified receipt sentence, engine, class, and scope. A composite index is not raw work gain, a bill saving or cross-layer physical proof. Show both gains and adverse results. Show cloud work and cost together. Never silently use typed fallbacks.",
   "unavailable_message": "The record could not be read just now.",
   "claims": [
     {
@@ -51,7 +51,7 @@
     {
       "id": "alert_minutes",
       "value_pct": -23.1,
-      "sentence": "The minutes a person would be paged: GAIN in all three of our runs, down 23.1% (omni-v27).",
+      "sentence": "Across 9 Kubernetes tests (omni-v27), alert minutes were down 23.1% overall. They rose in 2 tests. This measures service, not staffing.",
       "evidence_class": "L",
       "engine": "omni-v27",
       "receipt": "results/OVERSIGHT.md",
@@ -61,7 +61,7 @@
     {
       "id": "pages",
       "value_pct": -15.8,
-      "sentence": "The pages a person would be sent: GAIN by the mean of our three runs, beyond the noise in 2 of 3, down 15.8% (omni-v27).",
+      "sentence": "Estimated pages under the published alert rule, not actual calls: GAIN by the mean of our three runs, beyond the noise in 2 of 3, down 15.8% (omni-v27).",
       "evidence_class": "L",
       "engine": "omni-v27",
       "receipt": "results/OVERSIGHT_PAGES.md",
@@ -71,7 +71,7 @@
     {
       "id": "chip_energy_per_request",
       "value_pct": -1.3,
-      "sentence": "On one A10 card, its own meter: energy per request served GAIN in all three of our runs, down 1.3% (omni-v23).",
+      "sentence": "On one capped A10 at full load (omni-v23), measured GPU energy per served request was down 1.3% on average. Fewer requests were served and P95 latency rose in run C.",
       "evidence_class": "P",
       "engine": "omni-v23",
       "receipt": "results/gpu/V23_A10_CAP_FULL_ABC.md",
@@ -91,21 +91,21 @@
     {
       "id": "cloud_work_per_dollar",
       "value_pct": 30.4,
-      "sentence": "Through the cloud (Azure, omni-v26, three runs): the work per dollar GAIN in all three of our runs (up 28.3%, up 34.2%, up 28.8%); the work inside the response line GAIN in all three of our runs (up 65.0%, up 59.0%, up 68.3%).",
+      "sentence": "Azure AKS (omni-v26, 30 matched pairs, three equally weighted sets): successful responses within 500 ms per list-price compute dollar were up 30.4%. The rate of these responses was up 64.1%. Compute spending is already included in work per dollar.",
       "evidence_class": "L",
       "engine": "omni-v26",
       "receipt": "results/live/V26_AKS_WORK_METER.md",
-      "scope": "through the cloud: Azure, its own bill",
+      "scope": "Azure AKS, list-price compute",
       "verdict": "GAIN"
     },
     {
       "id": "cloud_bill",
       "value_pct": 24.7,
-      "sentence": "Through the cloud (Azure, omni-v26): the bill power given in all three of our runs (up 27.6%, up 17.9%, up 28.5%): more machines bought for more work, read beside the work per dollar, never as a smaller bill.",
+      "sentence": "Azure AKS (omni-v26, 30 matched pairs, three equally weighted sets): estimated compute spending was up 24.7%, read beside the work per dollar. Unscheduled pod-minutes were up 351.3%; pod creations up 245.0%, total scored startup wait up 323.3%, mean scored wait per creation up 19.1%. Unready pods count through window end. This is not an invoice saving.",
       "evidence_class": "L",
       "engine": "omni-v26",
       "receipt": "results/live/V26_AKS_WORK_METER.md",
-      "scope": "through the cloud: Azure, its own bill",
+      "scope": "Azure AKS, list-price compute",
       "verdict": "power given"
     },
     {
@@ -131,6 +131,8 @@
   ],
   "surfaces": {
     "homepage.hero": [
+      "cloud_work_per_dollar",
+      "cloud_bill",
       "omni_index",
       "kubernetes"
     ],
@@ -138,6 +140,7 @@
       "omni_index",
       "kubernetes",
       "chip_energy_per_request",
+      "cloud_work_per_dollar",
       "cloud_bill"
     ],
     "homepage.carousel": [
@@ -150,12 +153,14 @@
       "omni_index",
       "kubernetes",
       "chip_energy_per_request",
+      "cloud_work_per_dollar",
       "cloud_bill"
     ],
     "virtual_guide": [
       "omni_index",
       "work_and_speed",
       "chip_work_for_the_bill",
+      "cloud_work_per_dollar",
       "cloud_bill"
     ],
     "investors": [
@@ -188,7 +193,7 @@
     "market.licensing": []
   },
   "virtual_guide_scripts": {
-    "what_is_omni": "Omni-Compass is supervisory software from Dubra Software Inc. / The Omni-Compass LLC. It observes native controllers, proposes permitted setting changes, and retains rollback. It does not replace the underlying hardware or pass user data through a new data plane.",
+    "what_is_omni": "Omni-Compass is a mathematical governing software engine from Dubra Software Inc. / The Omni-Compass LLC. It observes native controllers, proposes permitted setting changes, and retains rollback. It does not replace the underlying hardware or pass user data through a new data plane.",
     "where_numbers_come_from": "Every displayed number comes from a named paired-run receipt and scoring rule, with its version and evidence class. The software index is not a whole-system bill reduction. Physical meters, cloud billing and models are separate readings.",
     "what_is_measured": "Useful completed work in the same interval, service latency, energy, resources and total bill are distinct metrics. Gains and adverse outcomes are reported under their own measurement definitions, not added together.",
     "licensing": "Proposed commercial terms are a 25 percent share of contractually verified eligible savings and a separately negotiated 5 percent embedded-hardware royalty on an expressly agreed base. These are proposals, not measured benefits."

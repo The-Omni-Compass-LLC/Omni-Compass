@@ -2,7 +2,7 @@
 
 # Omni-Compass
 
-Omni-Compass is supervisory software. It reads how a system is performing and adjusts settings its existing controllers accept. **The question is how much useful work gets done, what it costs, and what gets worse.**
+Omni-Compass is a unified mathematical governing software engine. It reads performance gauges and adjusts settings that existing controllers accept. In Kubernetes, for example, it can change the CPU target used to request application instances. Kubernetes still schedules the work.
 
 [**Inspect the benchmarks**](EVIDENCE.md) · [**Choose an engine version**](versions/README.md) · [**Every receipt, by place and engine**](source/results/RECEIPTS.md) · [**Open the software**](source/) · [**Website**](https://www.omni-compass.com/)
 
@@ -10,11 +10,17 @@ Omni-Compass is supervisory software. It reads how a system is performing and ad
 
 - **Evaluation and simulation use only.** Omni-Compass is proprietary software of Dubra Software Inc. / The Omni-Compass LLC and its entities. It is **not open source**.
 - **Any commercial use, commercialization, monetization, production use, redistribution or hosted service requires a signed, paid agreement:** the [Omni-Compass Enterprise License](source/ENTERPRISE_LICENSE.md), or, for a pilot, a signed, paid pilot agreement for the systems and dates it names ([pilot protocol](source/docs/PILOT_PROTOCOL.md)). Terms: [LICENSE](LICENSE) · [NOTICE](NOTICE) · [DISCLOSURES.md](DISCLOSURES.md) · [licensing questions](source/LICENSING_FAQ.md).
-- **For license and security scanners (Black Duck, FOSSA, ScanCode, Snyk and others):** the license is `LicenseRef-OmniCompass-Evaluation-1.0`, its text in [LICENSES/](LICENSES/). Every file carries its copyright and license as the REUSE Specification 3.3 reads them ([REUSE.toml](REUSE.toml); `reuse lint` passes on all 7,641 files and runs on every push); the package metadata declares the same license ([source/pyproject.toml](source/pyproject.toml)); the bill of materials is in [source/sbom/](source/sbom/); dependencies are pinned with their hashes ([source/requirements-lock.txt](source/requirements-lock.txt)) and audited against the public vulnerability database on every push. A scanner reports this code as a custom, non-open-source license, which a company's policy flags for review. Third-party material keeps its own terms ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Security reports: [SECURITY.md](SECURITY.md).
+- **For license and security scanners (Black Duck, FOSSA, ScanCode, Snyk and others):** the license is `LicenseRef-OmniCompass-Evaluation-1.0`, its text in [LICENSES/](LICENSES/). Every file carries its copyright and license as the REUSE Specification 3.3 reads them ([REUSE.toml](REUSE.toml); [the December 19 scan](https://github.com/The-Omni-Compass-LLC/Omni-Compass/actions/runs/50565539776) covered 7,641 files; the current count is checked on each push); the package metadata declares the same license ([source/pyproject.toml](source/pyproject.toml)); the bill of materials is in [source/sbom/](source/sbom/); dependencies are pinned with their hashes ([source/requirements-lock.txt](source/requirements-lock.txt)) and audited against the public vulnerability database on every push. A scanner reports this code as a custom, non-open-source license, which a company's policy flags for review. Third-party material keeps its own terms ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Security reports: [SECURITY.md](SECURITY.md).
 
 ## What the measurements show
 
-**Azure AKS, v26: 30.4% more useful work per list-price compute dollar.** Across three sets of ten pairs, requests served within the response target rose **64.1%** per second and estimated compute spending rose **24.7%**. The bill is already in the ratio. The slowest 1% boundary (P99) fell **60.6%**. More pods could not immediately be scheduled, and startup waits grew. [All 27 rows and paired intervals](source/results/live/V26_AKS_WORK_METER.md) · [Original aggregate files](evidence/azure/).
+**Azure AKS · v26 delivered 30.4% more useful work per list-price compute dollar.** With 351,000 requests sent to each side, native returned **196,986** successfully within 500 milliseconds. With Omni-Compass, **319,455** met that target. [Recount the requests](evidence/azure/RECOUNT.md).
+
+Across three sets of ten matched pairs, the rate of successful responses within target rose **64.1%**. Estimated compute spending rose **24.7%**. That cost is already included in the 30.4%. The latency probe's 99th percentile fell **60.6%**. These are averages of three run-level changes, not a reduction in a customer's invoice.
+
+**Tradeoff:** more instances lacked a machine. Total startup waiting rose 323.3%. This measure sums overlapping waits and includes a penalty through the end of the test for instances that never became ready. It does not measure customer response time. [Inspect the pod timestamps](evidence/azure/STARTUP.md) · [All 27 gauges and intervals](source/results/live/V26_AKS_WORK_METER.md) · [Excluded attempts](EVIDENCE.md#which-repetitions-counted).
+
+**Which version should I use?** For the measured Azure comparison, follow [v26 and its exact run commits](VERSIONS_AND_PROOF.md#choose-the-record-for-the-question). For current development, use [v27](source/OMNI_V27.json). The archive preserves the earlier code and measurements. The later controller changes require their own evidence.
 
 | Evidence | What it supports | Boundary |
 |---|---|---|
@@ -43,7 +49,7 @@ These company-produced tests are separate. No single trial establishes a combine
 ## Read the source and verify the record
 
 - [Start here](source/START_HERE.md) · [Mechanism](source/docs/MECHANISM_OF_ACTION.md) · [Operating manual](source/docs/OMNI_COMPASS_MANUAL.md) · [C++ and Python seal](source/results/SEAL.json) · [Latest changes](source/CHANGELOG.md)
-- [Browser engine](source/docs/engine/) · [Build identity](source/docs/engine/LIVE_ENGINE_VERSION.json). A saved experiment is playback. Live model calculations are not a new physical test.
+- [Browser engine in this repository](source/docs/engine/OMNI_COMPASS_LIVE_ENGINE.html) · [Build identity](source/docs/engine/LIVE_ENGINE_VERSION.json). The build stamp points to the original repository; use the file here to inspect this snapshot. A saved experiment is playback. Live model calculations are not a new physical test.
 - [All 26 frozen manifests and their files](versions/README.md) · [All results](source/results/) · [Full technical README](source/README.md)
 
 ```sh
