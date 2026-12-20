@@ -1,8 +1,8 @@
 {
  "release": "Omni-Compass",
- "release_id": "omni-compass-77603895f492",
- "written_at_commit": "77603895f4925df0d2b8e4cca04a22bba26a9111a48f456654db5c07ec3edd2b",
- "written_at": "2026-12-20T08:32:44+00:00",
+ "release_id": "omni-compass-9daeaad0326b",
+ "written_at_commit": "9daeaad0326b0d2c9763f9a773da0aa7847f99edd8feb45d23be54ac14a08c41",
+ "written_at": "2026-12-20T12:41:07+00:00",
  "canonical_engine": "symmetric_verified (docs/CANONICAL_ENGINE.md)",
  "mechanism_id": "eeb924b0e69a546062bcb877deefa022aa98228c9583fd967889568857a24360",
  "mechanism_configuration": "symmetric_verified",
@@ -29,7 +29,7 @@
   "shield_sha256": "88de572557295e04eb1341e64de16b68d74e4f8fa7c2e8bbe9c1d9c0416ea6f5",
   "gpu_protocol_sha256": "def9648914043fa5beb56c7833ecf8fc1356e1a0010dd2f88db90e6725f43438",
   "preregistration_sha256": "3a51ce12b2cd15e791e64f1b07e2f94b88c5d555bd2bbb4710c216f7cc98d88d",
-  "test_suite_sha256": "be2814db30949fddf12c8edcb30de79ad7e21ee49514475274f7f0ffaef16f5e"
+  "test_suite_sha256": "9579752eee70387b0afbf918f9bd76f3f2e9ca751a9bed42c88e2ed595c293ff"
  },
  "files": {
   "benchmark_integrity": {
@@ -542,7 +542,7 @@
    "tools/tracking_bounds.py": "0b2fe90eccdc277dd2766161c3c6abee5a0e4af71df86ca4d73a4442f1dd1b50",
    "results/TRACKING_BOUNDS.json": "154ed508c98c4c64775738cfac9a18853b3db6f83d50db094da516c1adfffa0f",
    "docs/EVIDENCE_LEDGER.md": "a570b48d738eec7a14ad53b4170cc0431288107ed2023baea2ca916fc73ea243",
-   "results/OMNI_INDEX.md": "9f04c0c1a2dc15b240e76a30f42a18b50cba168288367a08a01cde605a9c71e7"
+   "results/OMNI_INDEX.md": "f5c238f72e0f132a24dd018b4e0e57115bc5c3a166c81aa756d4b11108524cc5"
   },
   "live_set_23": {
    "results/live/LIVE_REPS_23.md": "44c9dd0d19b8d9b6a1dd211c348f907c43c8fad2dcc6c68360badaede4897427"
@@ -672,7 +672,7 @@
   },
   "index_words": {
    "tools/index_words.py": "1e0d4813e1f4206c43e0da7ef279b636c591fbabd955af53d461643e7fc0d0e1",
-   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "b8feaacf33efd4674fa67755473875909b044b05b5d0b9f67aedd11bceef81b3",
+   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "eb410177981591897820db11f8514333531873911e0e0fc1ce6228c6ffbd77cc",
    "docs/AUDIT_2026-11-02.md": "8d599ab9f60d14afc9b142dfb5880b76438cf771d23aea41b5f58b44294bb451"
   },
   "organism_words": {
@@ -680,14 +680,14 @@
   },
   "results_chapter": {
    "tools/results_chapter.py": "f3a4e93bb93c9ed3fa394ed1922c1a30d5b153a1d0d3c045993bfd17369fb610",
-   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "b8feaacf33efd4674fa67755473875909b044b05b5d0b9f67aedd11bceef81b3"
+   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "eb410177981591897820db11f8514333531873911e0e0fc1ce6228c6ffbd77cc"
   },
   "book_faces": {
    "tests/test_book_faces.py": "4fbed67f8b67ddca2fd25eed7aad36d8c732d1caf52f94e255edee838050f8c9",
    "docs/book/build_book.py": "8530c311d74e97fbd4d22f27c1e0644918b2f8be9c4ec196a6ed8db56290da86",
-   "docs/OMNI_COMPASS_MANUAL.pdf": "5102003a351f5ee7dd8e9327216dcf5caa3e59aba01b83a7d9a4c3c8ee1c8a0e",
-   "docs/OMNI_COMPASS_OWNERS_MANUAL.pdf": "0d2b9f8525e90af7aeabfb2a33e3bbb60d25ea92a621a8ec4f7d01c71b983835",
-   "docs/OMNI_COMPASS_LIVE_ENGINE_MANUAL.pdf": "74923e54dbf27e3e6bfc2bf29135410ce28b1ca58c69a6d25a2bba94041e7993"
+   "docs/OMNI_COMPASS_MANUAL.pdf": "7e4e7378e8e430d7b3e59f8bf53112a0a2ff5919e7f1d70cb5f87e8a2bbff94a",
+   "docs/OMNI_COMPASS_OWNERS_MANUAL.pdf": "16accaa96d0570d90e9ddf836bbb33ed884fdfa02366d07b7570ddb50c8c0a11",
+   "docs/OMNI_COMPASS_LIVE_ENGINE_MANUAL.pdf": "c3697f77782aca223787f894c77b4a4f0963f3f16f0e5ee9c498166e0b271ff1"
   },
   "realms": {
    "realms/catalog.csv": "0be0e05cddee6cc88caffb2547e26285d785ab12be96b21170f43a38735d2f92",
@@ -747,7 +747,7 @@
  "physical_meter_results": "NVIDIA A100 SXM4 40 GB on Lambda, 2026-10-24, omni-v18's card governor (commit e3b05dc), one run of 10 paired repetitions (results/gpu/run-20261024T091235Z/GPU_REPS.md): every service gauge STEADY (work per energy up 0.2%, the 95th percentile up 0.2%, requests served the same), the temperature up 1.4% to 1.5% (power given); the governor wrote nothing, both knobs at their top on native (at its limit on native). The NVIDIA A10 run of 2026-10-02 (results/gpu/run-20261002T082232Z, the card controller of commit c908054, replaced since) stays as its own record",
  "verification_receipt": {
   "file": "results/VERIFY_RECEIPT.txt",
-  "sha256": "05173b906710185c27e19f4e5a9571f609af1d89ced85eb40b0568f1224775f0",
+  "sha256": "4f44ce3b6f00d4beb5080747d885c4892b1f157ac53bb11eedbbe5a80311c616",
   "passed": true
  }
 }
