@@ -6,7 +6,8 @@
 # (scripts/kind_paired.sh; docs/ADDONS_PREREGISTRATION.md). Two KEDA setups: both (the CPU target and the live requests in
 # flight) and http (the requests in flight alone). Started by hand only: no timer, no push trigger, no cloud credentials, no
 # cost (GitHub's machines are free to public repositories). It saves nothing to the repository: each run hands out its receipt
-# (LIVE_REPS per setup, SHA256SUMS_ALL.txt and its Sigstore signature) and every repetition's raw files as artifacts; a person
+# (LIVE_REPS and every repetition's raw files, packed as raw.tar.xz, per setup; SHA256SUMS_ALL.txt and its Sigstore
+# signature) and each repetition's raw files as artifacts; a person
 # commits the receipt to evidence/keda/ and builds the three-run table from three such runs (source/tools/confirm_abc.py).
 name: KEDA head-to-head
 on:
@@ -123,6 +124,9 @@ jobs:
             python3 tools/live_reps.py "reps-$p" || { echo "no receipt for setup $p (every repetition invalid?)" | tee -a "$GITHUB_STEP_SUMMARY"; continue; }
             mkdir -p "$d/$p"
             cp reps-$p/LIVE_REPS.* "$d/$p/"
+            # every repetition's raw files, packed the same way every time, so the signed sums below cover the raw data too
+            ( cd "reps-$p" && find . -maxdepth 1 -name 'bench-*' -print0 | sort -z |
+              tar --null -T - --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -cJf "../$d/$p/raw.tar.xz" )
             { echo "## KEDA setup $p: Omni-Compass on top of KEDA against KEDA alone"; echo; cat "reps-$p/LIVE_REPS.md"; echo; } >> "$GITHUB_STEP_SUMMARY"
           done
           ( cd "$d" && find . -type f ! -name 'SHA256SUMS_ALL.txt*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS_ALL.txt )

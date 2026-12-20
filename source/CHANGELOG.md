@@ -7,7 +7,8 @@
 - `../.github/workflows/keda-head-to-head.yml`: native Kubernetes with KEDA and its HTTP add-on owning the autoscaler, against
   the same with Omni-Compass on top (`scripts/kind_paired.sh`, `docs/ADDONS_PREREGISTRATION.md`), on GitHub's machines, which
   cost nothing for a public repository. Started by hand only; no timer, no push trigger, no cloud credentials; it saves nothing
-  to the repository. Each run hands out its receipt, signed with Sigstore under that workflow's identity.
+  to the repository. Each run hands out its receipt (the tables and every repetition's raw files, packed), signed with Sigstore under that
+  workflow's identity; the receipt goes to `../evidence/keda/` without its export papers, which the top of the repository holds.
 - `tools/verify_receipt.py` trusts exactly two signers: the archive's archive workflow (repository 1390458092, any branch) and
   this repository's KEDA head-to-head on main (repository 1503601293); each refuses the other's workflow
   (`tests/test_verify_receipt.py`).
