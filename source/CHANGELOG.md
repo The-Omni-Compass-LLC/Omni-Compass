@@ -2,6 +2,13 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-21: the capacity run's own record kept in its signed summary
+
+- `../.github/workflows/capacity.yml` writes `RUN.txt` (its label and settings, as the archive's save step did) beside its
+  table, so it travels in the signed receipt. `tools/capacity_abc.py` reads a run received here from its `capacity/` summary,
+  its id from the run's folder, and, for a run that handed in no record (the three of 20 December, started before this
+  change), its label from GitHub's own title for the run ("capacity A: ..."), never by guess (`tests/test_capacity.py`).
+
 ## 2026-12-20 (late night): the workflows and the Python scanned as code-scanning tools read them; every finding answered
 
 - zizmor 1.33.1 over `../.github/workflows/`: eleven high findings, each fixed at its cause (the values typed in at the start

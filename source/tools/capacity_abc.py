@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -29,12 +30,35 @@ WORK = "completed work (requests answered within the line over the window)"
 
 
 def load(d):
-    """One run: its GitHub run id (from the folder's name), its label and its rows by cap level."""
+    """One run: its GitHub run id (from the folder's name), its label and its rows by cap level. An archived run keeps
+    CAPACITY.json and RUN.txt at its top (capacity-run-<id>/); a run received here keeps them in its capacity/ summary
+    (evidence/runs/run-<id>/capacity/). A run that handed in no RUN.txt (the first runs here, 20 December) is labelled from
+    GitHub's own record of the run, its title "capacity <label>: ...", never by guess."""
     d = Path(d)
     run = d.name.rsplit("-", 1)[-1]
-    rows = {r["cap_m"]: r for r in json.loads((d / "CAPACITY.json").read_text())["rows"]}
-    meta = dict(line.split("=", 1) for line in (d / "RUN.txt").read_text().splitlines() if "=" in line) if (d / "RUN.txt").exists() else {}
+    table = d / "CAPACITY.json" if (d / "CAPACITY.json").exists() else next(d.rglob("CAPACITY.json"))
+    rows = {r["cap_m"]: r for r in json.loads(table.read_text())["rows"]}
+    rec = table.parent / "RUN.txt"
+    meta = dict(line.split("=", 1) for line in rec.read_text().splitlines() if "=" in line) if rec.exists() else {}
+    if "label" not in meta:
+        title = github_title(run)
+        m = re.match(r"^capacity (\S+):", title or "")
+        if m:
+            meta["label"] = m.group(1)
+            meta["label_from"] = "the run's title on GitHub"
     return run, meta, rows
+
+
+def github_title(run: str) -> str:
+    """The run's title as GitHub records it (this repository first, then the archive); empty when it cannot be read."""
+    import subprocess
+    from tools.repo import NAME, HOME, WORKING
+    for repo in dict.fromkeys((NAME, WORKING, HOME)):
+        r = subprocess.run(["gh", "api", f"repos/{repo}/actions/runs/{run}", "--jq", ".display_title"],
+                           capture_output=True, text=True, timeout=60)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return ""
 
 
 def pair(r, key):

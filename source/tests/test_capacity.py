@@ -110,6 +110,25 @@ class CapacityThreeRuns(unittest.TestCase):
             self.assertIn("No outside party has reviewed or approved these results.", text)
             self.assertIn("www.omni-compass.com", text)
 
+    def test_a_run_received_here_is_read_from_its_summary_and_labelled_by_github(self):
+        """evidence/runs/run-<id>/capacity/CAPACITY.json: the id from the run's folder; with no RUN.txt the label is GitHub's
+        own title of the run, and with neither the run carries no label (never a guess)."""
+        from unittest import mock
+        from tools import capacity_abc as ca
+        with tempfile.TemporaryDirectory() as t:
+            d = self.run_dir(t, 7, "A", {1000: (1, 0, 2)}, {1000: (0.0, 0.0, 0.0)})
+            kept = Path(t) / "run-555"
+            (kept / "capacity").mkdir(parents=True)
+            (d / "CAPACITY.json").rename(kept / "capacity" / "CAPACITY.json")
+            with mock.patch.object(ca, "github_title", return_value="capacity B: caps [1000] reps [1] rates 4"):
+                run, meta, rows = ca.load(kept)
+            self.assertEqual((run, meta["label"], list(rows)), ("555", "B", [1000]))
+            with mock.patch.object(ca, "github_title", return_value=""):
+                self.assertNotIn("label", ca.load(kept)[1])
+            (kept / "capacity" / "RUN.txt").write_text("label=C\n")
+            with mock.patch.object(ca, "github_title", side_effect=AssertionError("RUN.txt comes first")):
+                self.assertEqual(ca.load(kept)[1]["label"], "C")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -123,10 +123,16 @@ jobs:
         working-directory: source
         env:   # the inputs reach the shell as values, never as script text
           LABEL: ${{ github.event.inputs.label }}
+          CAPS: ${{ github.event.inputs.caps }}
+          REPS: ${{ github.event.inputs.reps }}
           RATE_STEPS: ${{ github.event.inputs.rate_steps }}
+          DURATION_S: ${{ github.event.inputs.duration_s }}
           SLO_MS: ${{ github.event.inputs.slo_ms }}
         run: |
           python tools/capacity_report.py caps --out caps/CAPACITY.md
+          # the run's own record of how it was started (tools/capacity_abc.py reads its label), handed out with the table
+          printf 'label=%s\ncaps=%s\nreps=%s\nrate_steps=%s\nduration_s=%s\nslo_ms=%s\ncommit=%s\n' "$LABEL" "$CAPS" "$REPS" \
+            "$RATE_STEPS" "$DURATION_S" "$SLO_MS" "$GITHUB_SHA" > caps/RUN.txt
           { echo "## Capacity test, run $LABEL (rates $RATE_STEPS per second, line $SLO_MS ms)"; echo; cat caps/CAPACITY.md; } >> "$GITHUB_STEP_SUMMARY"
       - name: Attach README, licenses and disclosures to this artifact
         id: omni_legal_export_2
@@ -134,6 +140,7 @@ jobs:
         env:
           OMNI_EXPORT_PATHS: |
             source/caps/CAPACITY.*
+            source/caps/RUN.txt
         run: python3 source/tools/artifact_legal.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
