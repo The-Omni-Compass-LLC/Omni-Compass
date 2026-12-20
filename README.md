@@ -4,7 +4,7 @@
 
 Omni-Compass is a unified mathematical governing software engine. It reads performance gauges and adjusts settings that existing controllers accept. In Kubernetes, for example, it can change the CPU target used to request application instances. Kubernetes still schedules the work.
 
-[**Inspect the benchmarks**](EVIDENCE.md) · [**Choose an engine version**](versions/README.md) · [**Every receipt, by place and engine**](source/results/RECEIPTS.md) · [**Open the software**](source/) · [**Website**](https://www.omni-compass.com/)
+[**Live benchmark engine**](https://claude.ai/artifact/PmGS8ogFLMQiuyjU2YEFn3) · [**Inspect the benchmarks**](EVIDENCE.md) · [**Choose an engine version**](versions/README.md) · [**Every receipt, by place and engine**](source/results/RECEIPTS.md) · [**Open the software**](source/) · [**Website**](https://www.omni-compass.com/)
 
 ## Use and license
 
@@ -49,7 +49,7 @@ These company-produced tests are separate. No single trial establishes a combine
 ## Read the source and verify the record
 
 - [Start here](source/START_HERE.md) · [Mechanism](source/docs/MECHANISM_OF_ACTION.md) · [Operating manual](source/docs/OMNI_COMPASS_MANUAL.md) · [C++ and Python seal](source/results/SEAL.json) · [Latest changes](source/CHANGELOG.md)
-- [Browser engine in this repository](source/docs/engine/OMNI_COMPASS_LIVE_ENGINE.html) · [Build identity](source/docs/engine/LIVE_ENGINE_VERSION.json). The build stamp points to the original repository; use the file here to inspect this snapshot. A saved experiment is playback. Live model calculations are not a new physical test.
+- [**Live benchmark engine, published**](https://claude.ai/artifact/PmGS8ogFLMQiuyjU2YEFn3) · [Browser engine in this repository](source/docs/engine/OMNI_COMPASS_LIVE_ENGINE.html) · [Build identity](source/docs/engine/LIVE_ENGINE_VERSION.json). Every copy of the page reads its build stamp from this repository's `main` and loads a newer build in place. A saved experiment is playback. Live model calculations are not a new physical test.
 - [All 26 frozen manifests and their files](versions/README.md) · [All results](source/results/) · [Full technical README](source/README.md)
 
 ```sh
