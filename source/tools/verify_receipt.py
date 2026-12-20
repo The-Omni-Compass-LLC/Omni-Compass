@@ -46,7 +46,8 @@ WORKFLOW = "/.github/workflows/archive-run.yml@refs/heads/"
 # The signers trusted, each a repository (by GitHub's number) and the one workflow in it that may sign: the archive's archive
 # workflow on any branch, and the working repository's KEDA head-to-head on main (19 December), nothing else.
 SIGNERS = ((REPOSITORY_ID, WORKFLOW),
-           ("1503601293", "/.github/workflows/keda-head-to-head.yml@refs/heads/main"))
+           ("1503601293", "/.github/workflows/keda-head-to-head.yml@refs/heads/main"),
+           ("1503601293", "/.github/workflows/receipt.yml@refs/heads/main"))
 OID = {"issuer": "1.3.6.1.4.1.57264.1.8", "signer": "1.3.6.1.4.1.57264.1.9", "repository": "1.3.6.1.4.1.57264.1.12",
        "repository_id": "1.3.6.1.4.1.57264.1.15", "owner_id": "1.3.6.1.4.1.57264.1.17", "trigger": "1.3.6.1.4.1.57264.1.20",
        "run": "1.3.6.1.4.1.57264.1.21"}

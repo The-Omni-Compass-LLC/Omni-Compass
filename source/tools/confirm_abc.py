@@ -195,8 +195,14 @@ def rig(d):
     arm (amendment of 18 October, docs/POD_START_WAIT.md), or pulled by each node at each start (the rig before it, and every
     cloud machine). Three runs on two rigs are never one table."""
     seen = set()
-    for p in Path(d).rglob("preflight.txt"):
-        lines = p.read_text(errors="replace").splitlines()
+    texts = [p.read_text(errors="replace") for p in Path(d).rglob("preflight.txt")]
+    import tarfile                                 # a receipt kept here packs its repetitions' files as raw.tar.xz
+    for tar in sorted(Path(d).rglob("raw.tar.xz")):
+        with tarfile.open(tar) as t:
+            texts += [t.extractfile(m).read().decode(errors="replace") for m in t.getmembers()
+                      if m.isfile() and m.name.rsplit("/", 1)[-1] == "preflight.txt"]
+    for text in texts:
+        lines = text.splitlines()
         img = next((ln.split("=", 1)[1] for ln in lines if ln.startswith("images=")), "pulled by each node at each start")
         # the batch rig's cores (docs/BATCH_QUEUE_PREREGISTRATION.md, amendment 5): the governor on its own core, or not
         core = "; the governor on its own core" if any(ln.startswith("cores: ") and "governor alone" in ln for ln in lines) else ""

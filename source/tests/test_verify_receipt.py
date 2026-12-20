@@ -126,7 +126,7 @@ class Certificate(unittest.TestCase):
 
 
 class WorkingRepositorySigns(unittest.TestCase):
-    """The working repository's KEDA head-to-head may sign its receipts on main; nothing else there may (19 December)."""
+    """The working repository's KEDA head-to-head and its receipt workflow may sign receipts on main; nothing else there may."""
     KEDA = dict(OURS, repository_id="1503601293", repository="https://github.com/The-Omni-Compass-LLC/Omni-Compass",
                 signer="https://github.com/The-Omni-Compass-LLC/Omni-Compass/.github/workflows/keda-head-to-head.yml@refs/heads/main",
                 trigger="workflow_dispatch")
@@ -134,9 +134,16 @@ class WorkingRepositorySigns(unittest.TestCase):
     def test_the_keda_workflow_on_main_is_accepted(self):
         self.assertEqual(vr.check_identity(vr.cert_fields(FakeCert(self.KEDA))), self.KEDA["run"])
 
+    def test_the_receipt_workflow_on_main_is_accepted(self):
+        receipt = dict(self.KEDA, signer=self.KEDA["signer"].replace("keda-head-to-head.yml", "receipt.yml"), trigger="workflow_run")
+        self.assertEqual(vr.check_identity(vr.cert_fields(FakeCert(receipt))), receipt["run"])
+
     def test_every_other_signer_in_the_working_repository_is_refused(self):
+        receipt = self.KEDA["signer"].replace("keda-head-to-head.yml", "receipt.yml")
         for change in ({"signer": self.KEDA["signer"].replace("refs/heads/main", "refs/heads/other")},   # another branch
                        {"signer": self.KEDA["signer"].replace("keda-head-to-head.yml", "verify-record.yml")},
+                       {"signer": self.KEDA["signer"].replace("keda-head-to-head.yml", "kind-orchestrators.yml")},  # a benchmark itself
+                       {"signer": receipt.replace("refs/heads/main", "refs/heads/other")},
                        {"owner_id": "71096353"}):
             with self.subTest(change=change):
                 with self.assertRaises(vr.ReceiptError):

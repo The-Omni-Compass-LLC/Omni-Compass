@@ -2,6 +2,21 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-20 (evening): every free benchmark of the archive brought over; one receipt workflow signs them all
+
+- Nine archive workflows ported to the top `../.github/workflows/` (`kind-orchestrators`, `benchmark-reps`, `kind-crane`,
+  `kind-godel`, `kind-group`, `kind-goldilocks`, `kind-cruisekube`, `capacity`, `robustness`): the SHA-256 checkout of the
+  triggering commit, every run step in `source/`, the legal export through `tools/artifact_legal.py` (the same code the
+  archive inlined), downloads under `source/`, and the three self-archiving steps removed; the tests, their steps and their
+  scripts are the archive's. Started by hand with the settings in `scripts/reruns.txt`; read-only; free on GitHub's machines.
+- `../.github/workflows/receipt.yml`: when one of them finishes (or by hand, one run or a sweep), every artifact the run handed
+  in is received, the repetitions' packed as `raw.tar.xz`, the summaries kept, the SHA-256 list signed with Sigstore and the
+  receipt saved on the branch `receipts` as `runs/run-<id>/`; rehearsed against a SHA-256 stand-in. `tools/verify_receipt.py`
+  trusts it on main (tested beside the refusals); `tools/repo.py` keeps `evidence/runs` among the places of runs made here;
+  `tools/pages.py` unpacks `raw.tar.xz` wherever a receipt keeps it; `tools/confirm_abc.py` reads each run's rig from the
+  preflight records inside `raw.tar.xz` (the KEDA tables now name their rig, pre-pulled images, as the v26 tables did; every
+  reading unchanged, both still rebuild from their receipts byte for byte).
+
 ## 2026-12-20 (results): KEDA on omni-v27, three signed runs; each run linked to the repository that made it
 
 - **The KEDA head-to-head, run A, B and C** (GitHub runs 50606526563, 50606535959, 50606546854; commit `56b84f2b0bbd`,

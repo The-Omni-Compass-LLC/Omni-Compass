@@ -26,7 +26,7 @@ WORKING_URL = f"https://github.com/{WORKING}"
 # The folders, from the top of this repository, that hold the signed receipts of runs made HERE (each signed under this
 # repository's own workflow, which tools/verify_receipt.py checks); every other run named anywhere is the archive's,
 # evidence/azure/ included (those receipts were made and signed in the archive).
-WORKING_EVIDENCE = ("evidence/keda",)
+WORKING_EVIDENCE = ("evidence/keda", "evidence/runs")
 
 
 def _working_runs() -> frozenset:

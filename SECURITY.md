@@ -16,6 +16,14 @@ request or discussion. The threats of misuse, the guards against each and what i
   access, saves the run's receipt on the separate branch `receipts`, signed with Sigstore under that workflow's identity,
   which `source/tools/verify_receipt.py` trusts beside the archive's own; a person verifies a receipt before copying it to
   `evidence/keda/` on `main`.
+- **The benchmarks brought over from the archive, started by hand only:** `kind-orchestrators.yml`, `benchmark-reps.yml`,
+  `kind-crane.yml`, `kind-godel.yml`, `kind-group.yml`, `kind-goldilocks.yml`, `kind-cruisekube.yml`, `capacity.yml` and
+  `robustness.yml` in [.github/workflows/](.github/workflows/): the archive's tests, steps and scripts unchanged, on GitHub's
+  own machines (free), each with read-only access, no timer, no push trigger, no cloud credentials and nothing saved.
+  [.github/workflows/receipt.yml](.github/workflows/receipt.yml) starts when one of them finishes (or by hand): it alone may
+  write, and only to the branch `receipts`, where it saves the run's files packed with their SHA-256 list and its Sigstore
+  signature; `source/tools/verify_receipt.py` trusts it on `main` and refuses every other signer in this repository. A person
+  verifies each receipt before copying it to `evidence/runs/` on `main`.
 - **The software:** it contains no telemetry and makes no network connection of its own except to the systems an operator
   points it at; it writes only the settings it is granted, records each before its first write and hands every one back at the
   kill switch (`source/tools/omni_switch.py`).

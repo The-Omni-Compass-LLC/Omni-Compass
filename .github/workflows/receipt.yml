@@ -1,0 +1,145 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# The receipt of every finished benchmark run, as the archive kept them (its archive-run.yml): every file the run handed in,
+# its SHA-256 list and the list's Sigstore signature, saved on the branch receipts as runs/run-<id>/, never on main.
+# It starts by itself when a run of one of the benchmark workflows below finishes (no timer), or by hand for one run
+# (run_id) or for every finished run of them not yet on the branch (run_id = sweep). In each receipt the run's summary
+# artifacts (live-reps, the capacity table, the legal notice) stay as handed in; every repetition's artifact is packed into
+# raw.tar.xz the same way every time (fixed order, owner and time), a raw file over 50 MB gzipped first as the archive did.
+# SHA256SUMS_ALL.txt lists every file; Sigstore signs it under GitHub's identity for this workflow on main
+# (source/tools/verify_receipt.py checks both). A person verifies a receipt and copies it to evidence/runs/ on main.
+name: Receipt
+on:
+  workflow_run:
+    workflows: [kind-orchestrators, benchmark-reps, kind-crane, kind-godel, kind-group, kind-goldilocks, kind-cruisekube, capacity, robustness]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id: {description: "A finished run of one of the benchmark workflows, or sweep for every finished run not yet received", required: true}
+permissions:
+  contents: write   # only to save receipts on the branch receipts (never main)
+  actions: read     # to list runs and download their artifacts
+  id-token: write   # GitHub's identity token for this job, under which Sigstore signs each receipt's sums
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+  # the benchmark workflows whose runs are received (their files, by path); a run of any other workflow is refused
+  RECEIPT_WORKFLOWS: >-
+    kind-orchestrators.yml benchmark-reps.yml kind-crane.yml kind-godel.yml kind-group.yml kind-goldilocks.yml
+    kind-cruisekube.yml capacity.yml robustness.yml
+  RECEIPT_SINCE: "2026-12-20T00:00:00Z"   # the first runs made in this repository
+  # artifacts handed out as summaries, kept as handed in; every other artifact is a repetition's and is packed
+  KEEP: "live-reps goldilocks-reps cruisekube-reps capacity legal-notice"
+jobs:
+  receipt:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Read the triggering snapshot (this repository keeps SHA-256 objects)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - name: The signing tool
+        run: python3 -m pip install -q sigstore==4.5.1 && python3 -m sigstore --version
+      - name: The runs to receive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WANT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || github.event.inputs.run_id }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          if [ "$WANT" = sweep ]; then
+            for wf in $RECEIPT_WORKFLOWS; do
+              gh api --paginate "repos/$repo/actions/workflows/$wf/runs?status=completed&created=>=$RECEIPT_SINCE&per_page=100" \
+                --jq '.workflow_runs[] | select(.conclusion != "skipped") | .id'
+            done | sort -n | awk '!seen[$0]++' > runs.txt
+          else
+            [[ "$WANT" =~ ^[0-9]+$ ]] || { echo "::error::run_id is a run number or sweep"; exit 1; }
+            echo "$WANT" > runs.txt
+          fi
+          wc -l < runs.txt
+      - name: Receive each run, sign its sums, save it on the branch receipts
+        shell: bash
+        env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"; url="https://github.com/$repo.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          top="$GITHUB_WORKSPACE"; w="$RUNNER_TEMP/receipts"; work="$RUNNER_TEMP/work"
+          have() { git -c http.extraheader="$auth" ls-remote --exit-code "$url" refs/heads/receipts >/dev/null 2>&1; }
+          on_branch() {   # the branch's tree read once per run (nothing downloaded beyond the tip's trees)
+            have || return 1
+            rm -rf "$RUNNER_TEMP/probe"; git init -q --object-format=sha256 "$RUNNER_TEMP/probe"
+            git -C "$RUNNER_TEMP/probe" -c http.extraheader="$auth" fetch -q --depth=1 --filter=blob:none --no-tags "$url" refs/heads/receipts
+            git -C "$RUNNER_TEMP/probe" ls-tree --name-only FETCH_HEAD runs/ 2>/dev/null | grep -qx "runs/run-$1"
+          }
+          got=0
+          while read -r run; do
+            path=$(gh api "repos/$repo/actions/runs/$run" --jq '.path + " " + .status') || { echo "::warning::run $run cannot be read"; continue; }
+            wf=$(basename "${path%% *}"); state="${path##* }"
+            case " $RECEIPT_WORKFLOWS " in *" $wf "*) ;; *) echo "::notice::run $run is $wf, not a benchmark this workflow receives"; continue;; esac
+            [ "$state" = completed ] || { echo "::notice::run $run is not finished ($state)"; continue; }
+            if on_branch "$run"; then echo "run $run: already received"; continue; fi
+            d="$work/run-$run"; rm -rf "$d"; mkdir -p "$d"
+            gh run download "$run" -R "$repo" -D "$d" || { echo "::warning::run $run: its files could not be read"; continue; }
+            [ -n "$(ls -A "$d")" ] || { echo "::notice::run $run handed in no files"; continue; }
+            find "$d" -type f -size +50M -exec gzip -n -9 {} \;
+            # every repetition's artifact packed, the summaries kept as handed in
+            pack=()
+            for a in "$d"/*/; do a="${a%/}"; n="$(basename "$a")"
+              case " $KEEP " in *" $n "*) ;; *) pack+=("$n");; esac
+            done
+            if [ "${#pack[@]}" -gt 0 ]; then
+              ( cd "$d" && printf '%s\0' "${pack[@]}" | sort -z |
+                tar --null -T - --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -cJf raw.tar.xz && rm -rf "${pack[@]}" )
+            fi
+            ( cd "$d" && find . -type f ! -name 'SHA256SUMS_ALL.txt*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS_ALL.txt )
+            if ! { timeout 300 python3 -m sigstore sign "$d/SHA256SUMS_ALL.txt" </dev/null >sign.log 2>&1 && [ -s "$d/SHA256SUMS_ALL.txt.sigstore.json" ]; }; then
+              echo "::warning::run $run: its sums could not be signed ($(tail -1 sign.log)); received with its sums only"
+              rm -f "$d/SHA256SUMS_ALL.txt.sigstore.json"
+            fi
+            saved=0
+            for i in 1 2 3 4 5 6 7 8 9 10; do     # several runs may finish together: each try starts from the branch as it stands
+              rm -rf "$w"; mkdir -p "$w"; cd "$w"
+              git init -q --object-format=sha256 -b receipts
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              if have; then
+                git -c http.extraheader="$auth" fetch -q --depth=1 --no-tags "$url" refs/heads/receipts
+                git reset -q --hard FETCH_HEAD
+              fi
+              mkdir -p runs; rm -rf "runs/run-$run"; cp -R "$d" "runs/run-$run"
+              for f in LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "$top/$f" .; done
+              { printf '# Receipts\n\n> %s\n\n' "$OMNI_NOTICE"
+                printf 'keda/addons-run-<id>/ holds each run of .github/workflows/keda-head-to-head.yml, runs/run-<id>/ each finished run of\n'
+                printf 'the benchmark workflows .github/workflows/receipt.yml receives. In each, SHA256SUMS_ALL.txt lists every file and\n'
+                printf 'SHA256SUMS_ALL.txt.sigstore.json signs it under the workflow that saved it. Check one from main with\n'
+                printf '`cd source && python3 tools/verify_receipt.py ../<folder>`. Only those two workflows write here; a verified receipt\n'
+                printf 'is copied to evidence/ on main.\n\n---\n\n*%s*\n' "$OMNI_NOTICE"; } > README.md
+              git add -A
+              git commit -q -m "Receipt of run $run ($wf), signed by the receipt workflow"
+              if git -c http.extraheader="$auth" push -q "$url" HEAD:refs/heads/receipts; then saved=1; break; fi
+              sleep $((i * 5 + RANDOM % 7))
+            done
+            cd "$top"
+            if [ "$saved" = 1 ]; then
+              got=$((got + 1)); echo "run $run ($wf): received, $(find "$d" -type f | wc -l) files" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::run $run could not be saved on the branch receipts; a sweep takes it again"
+            fi
+            rm -rf "$d"
+          done < runs.txt
+          echo "Received this pass: $got" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

@@ -159,11 +159,11 @@ jobs:
             mkdir -p keda; rm -rf "keda/$run"; cp -R "$src" "keda/$run"
             for f in LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "$GITHUB_WORKSPACE/$f" .; done
             { printf '# Receipts\n\n> %s\n\n' "$OMNI_NOTICE"
-              printf 'Each folder keda/addons-run-<id>/ is one KEDA head-to-head run (.github/workflows/keda-head-to-head.yml on main):\n'
-              printf 'per KEDA setup, LIVE_REPS.md and LIVE_REPS.json and every repetition'"'"'s raw files (raw.tar.xz); SHA256SUMS_ALL.txt\n'
-              printf 'lists every file and SHA256SUMS_ALL.txt.sigstore.json signs it under that workflow'"'"'s identity. Check one with\n'
-              printf '`python3 source/tools/verify_receipt.py keda/addons-run-<id>` from main. This branch is written only by that workflow;\n'
-              printf 'a verified receipt is copied to evidence/keda/ on main.\n\n---\n\n*%s*\n' "$OMNI_NOTICE"; } > README.md
+              printf 'keda/addons-run-<id>/ holds each run of .github/workflows/keda-head-to-head.yml, runs/run-<id>/ each finished run of\n'
+              printf 'the benchmark workflows .github/workflows/receipt.yml receives. In each, SHA256SUMS_ALL.txt lists every file and\n'
+              printf 'SHA256SUMS_ALL.txt.sigstore.json signs it under the workflow that saved it. Check one from main with\n'
+              printf '`cd source && python3 tools/verify_receipt.py ../<folder>`. Only those two workflows write here; a verified receipt\n'
+              printf 'is copied to evidence/ on main.\n\n---\n\n*%s*\n' "$OMNI_NOTICE"; } > README.md
             git add -A
             git commit -q -m "KEDA head-to-head receipt, run $GITHUB_RUN_ID, commit $GITHUB_SHA (signed by the workflow)"
             if git -c http.extraheader="$auth" push -q "$url" HEAD:refs/heads/receipts; then

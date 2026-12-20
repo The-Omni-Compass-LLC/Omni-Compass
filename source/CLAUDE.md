@@ -690,6 +690,14 @@ the founder overrides one in the conversation.
   `tools/verify_receipt.py` trusts that workflow on main in this repository and the archive workflow in the archive, nothing
   else. Karpenter needs real cloud machines and runs only on the founder's word; commercial optimizers (Cast AI, Spot Ocean,
   StormForge, ScaleOps, PerfectScale, Turbonomic) need their own accounts and are never modelled and called a comparison.
+- **Every free benchmark the archive ran, brought over and run again on the engine that stands** (the founder's word of 20
+  December: "Run. Build. Benchmark ... Give me all"): nine archive workflows ported to the top `.github/workflows/` (SHA-256
+  checkout, the project under source/, the tests and scripts unchanged; the port changes only the checkout, the paths and the
+  self-archiving steps, which `receipt.yml` replaces). Each test's settings are the line in `scripts/reruns.txt`, three runs A,
+  B and C. `receipt.yml` signs and saves each finished run on the branch `receipts` (`runs/run-<id>/`: the summaries as handed
+  in, every repetition's files packed as `raw.tar.xz`); verified receipts go to `../evidence/runs/`, each table is built by its
+  own tool with its recipe naming `evidence/runs/run-<id>`, and every row is reported. GPU, Azure, AWS and GCP stay off
+  without the founder's word and the cost first.
 - **Every receipt stands on the engine it ran on, by place** (`results/RECEIPTS.md`, `tools/receipts_index.py --check`):
   Kubernetes, the governors and orchestrators, the orchestrator, the data stores, the grid, the cloud, the chip. The chip
   tests ran on the card's own firmware without Kubernetes; no test has run Kubernetes on bare metal, so its gain there is an

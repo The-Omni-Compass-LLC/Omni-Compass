@@ -87,8 +87,8 @@ def _unpack_kept(scratch: pathlib.Path) -> dict:
             m = re.search(r"(?:^|-)run-(\d+)$", d.name)
             if not (m and d.is_dir()):
                 continue
-            for tar in sorted(d.glob("*/raw.tar.xz")):
-                dest = scratch / d.name / tar.parent.name
+            for tar in sorted(d.rglob("raw.tar.xz")):
+                dest = scratch / d.name / tar.parent.relative_to(d)
                 dest.mkdir(parents=True, exist_ok=True)
                 with tarfile.open(tar) as t:
                     t.extractall(dest, filter="data")
