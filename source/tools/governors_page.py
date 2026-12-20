@@ -28,7 +28,7 @@ RUNS = ROOT / "results" / "live" / "governors_runs.json"
 CATALOG_FILE = ROOT / "realms" / "catalog_v5.csv"
 from tools.omni_version import VERSIONS  # noqa: E402
 ENGINE = "omni-" + next(iter(VERSIONS))          # the engine that stands: the newest version declared
-from tools.repo import RUNS as REPO_RUNS  # noqa: E402  (the repository's name, written once)
+from tools.repo import run_url  # noqa: E402  (the repository's name, written once; a run here or in the archive)
 
 # (slug, name, register row, what it governs, native under it, its test) in the founder's order of naming, the
 # Kubernetes scheduler first because every other one stands on it
@@ -201,7 +201,7 @@ def runs_line(table):
     for r in table.get("runs", []):
         if isinstance(r, dict):
             pairs = f" ({r['paired_repetitions']} pairs)" if r.get("paired_repetitions") else ""
-            out.append(f"{r.get('tag', '?')} [{r.get('run')}]({REPO_RUNS}{r.get('run')}){pairs}")
+            out.append(f"{r.get('tag', '?')} [{r.get('run')}]({run_url(r.get('run'))}){pairs}")
             if r.get("engine"):
                 engines.add(r["engine"])
         else:
@@ -243,7 +243,7 @@ def settings_of(slug):
 
 def runs_of(slug, runs):
     r = runs.get(slug) or {}
-    return " ".join(f"[{letter}]({REPO_RUNS}{rid})" for letter, rid in sorted(r.items()) if rid)
+    return " ".join(f"[{letter}]({run_url(rid)})" for letter, rid in sorted(r.items()) if rid)
 
 
 SAME = ROOT / "results" / "orchestrators" / "ORCHESTRATORS.json"

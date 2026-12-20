@@ -288,6 +288,41 @@
    "place": "the governors and orchestrators on Kubernetes (class L)",
    "rows": [
     {
+     "benchmark": "KEDA_CPU_REQUESTS",
+     "title": "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top",
+     "engine": "omni-v27",
+     "table": "results/live/V27_KEDA_CPU_REQUESTS.md",
+     "runs": [
+      "50606526563",
+      "50606535959",
+      "50606546854"
+     ],
+     "judged": {
+      "GAIN": 5,
+      "STEADY": 5,
+      "LOSS": 2,
+      "power given": 4
+     }
+    },
+    {
+     "benchmark": "KEDA_REQUESTS",
+     "title": "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top",
+     "engine": "omni-v27",
+     "table": "results/live/V27_KEDA_REQUESTS.md",
+     "runs": [
+      "50606526563",
+      "50606535959",
+      "50606546854"
+     ],
+     "judged": {
+      "GAIN": 8,
+      "STEADY": 4,
+      "LOSS": 1,
+      "power given": 2,
+      "the runs disagree": 1
+     }
+    },
+    {
      "benchmark": "KUEUE",
      "title": "Kueue under the batch stream: Omni-Compass on top of Kueue's admission (register row 63)",
      "engine": "omni-v27",
@@ -498,30 +533,6 @@
       "42447364135",
       "42450495106",
       "42452536842"
-     ],
-     "judged": {}
-    },
-    {
-     "benchmark": "KEDA_CPU_REQUESTS",
-     "title": "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top",
-     "engine": "omni-v26",
-     "table": "results/live/V26_KEDA_CPU_REQUESTS.md",
-     "runs": [
-      "42407555127",
-      "42417962056",
-      "42427818792"
-     ],
-     "judged": {}
-    },
-    {
-     "benchmark": "KEDA_REQUESTS",
-     "title": "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top",
-     "engine": "omni-v26",
-     "table": "results/live/V26_KEDA_REQUESTS.md",
-     "runs": [
-      "42407555127",
-      "42417962056",
-      "42427818792"
      ],
      "judged": {}
     },
@@ -1470,8 +1481,8 @@
   }
  ],
  "receipts_by_engine": {
-  "omni-v27": 11,
-  "omni-v26": 71,
+  "omni-v27": 13,
+  "omni-v26": 69,
   "omni-v25": 15,
   "omni-v23": 5,
   "omni-v21": 5,

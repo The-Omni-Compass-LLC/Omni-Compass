@@ -88,7 +88,25 @@ The **+20.0%** Omni index combines work, speed and resources. The **+96.5%** ser
 | MongoDB | −7.09% | +0.04% |
 | MySQL | −12.45% | +7.94% |
 
-The **+22.2%** Kubernetes value is a nine-test subindex. The [fairness test](source/results/live/V26_FAIRNESS.md) contributes a negative score (−2.6%). The older v21 Kubernetes reading was +28.0%. The [current v27 register](source/results/THE_BENCHMARK.md) distinguishes 11 scenarios measured on the standing engine, 18 carried under the project's rules and 89 requiring a rerun. That is not 118 new v27 measurements.
+The **+22.2%** Kubernetes value is a nine-test subindex. The [fairness test](source/results/live/V26_FAIRNESS.md) contributes a negative score (−2.6%). The older v21 Kubernetes reading was +28.0%. The [current v27 register](source/results/THE_BENCHMARK.md) distinguishes 13 scenarios measured on the standing engine, 18 carried under the project's rules and 87 requiring a rerun. That is not 118 new v27 measurements.
+
+### KEDA head-to-head · v27 · live software on GitHub's machines
+
+[CPU target and requests in flight](source/results/live/V27_KEDA_CPU_REQUESTS.md) · [HTTP add-on, requests in flight](source/results/live/V27_KEDA_REQUESTS.md) · [Signed receipts](evidence/keda/)
+
+KEDA owns the autoscaler in both arms; the other arm adds Omni-Compass on top. Three separate runs (A, B, C) on 20 December 2026, ten paired repetitions each, on one commit carrying omni-v27 (digest 34548e45437a05bd). Class L: real Kubernetes (kind) on GitHub's virtual machines, no bill read. Each run's tables and raw files are signed with Sigstore by this repository's workflow; `python3 source/tools/verify_receipt.py evidence/keda/addons-run-<id>` checks them.
+
+| Gauge | CPU and requests (A · B · C) | HTTP add-on (A · B · C) |
+|---|---|---|
+| 95th-percentile response time | −35.9% · −42.2% · −43.6%, GAIN | −71.0% · −69.0% · −69.4%, GAIN |
+| Mean response time | −24.5% · −27.6% · −29.7%, GAIN | −55.9% · −55.8% · −55.9%, GAIN |
+| Worker machines | the same in all three runs, STEADY | the same in all three runs, STEADY |
+| Energy (a declared model, not a meter) | +1.6% · +1.7% · +1.7%, power given | +1.9% · +2.4% · +1.8%, power given |
+| Copies of the service (HPA replicas) | +16.3% · +14.9% · +10.5%, power given | −16.7% · −18.7% · −19.6%, GAIN |
+| Pod start wait, total | +56.6% · +67.1% · +55.7%, **LOSS** | −10.0% · −14.6% · −28.9%, GAIN by the mean |
+| Failed requests | none in any arm, STEADY | 0 · 0 · 0.012 points (run C), **LOSS** by the mean, inside the noise |
+
+Every judged row, the losses included, is in each table. These are company-produced results on rented virtual machines, not an outside review.
 
 ## 3. GPU · physical telemetry and software outcomes
 

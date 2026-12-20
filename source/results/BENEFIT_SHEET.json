@@ -1,7 +1,7 @@
 {
  "rows": [
   {
-   "date": "2026-11-28",
+   "date": "2026-12-20",
    "benchmark": "Every real test together: the Omni index",
    "benefit": "GAIN AND LOSS",
    "pct": 19.968138488,
@@ -12,6 +12,32 @@
    "what": "the headline: six real categories weighed the same (the index's resource reading)",
    "file": "results/OMNI_INDEX.md",
    "engine": "omni-v26"
+  },
+  {
+   "date": "2026-12-20",
+   "benchmark": "Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs",
+   "benefit": "GAIN, power given",
+   "pct": 79.840591634,
+   "gain": 8,
+   "loss": 0,
+   "given": 2,
+   "words": "parked-worker energy up 1.8% to 2.4% (power given); standby-model energy up 1.8% to 2.4% (power given); mean response cut 56% (GAIN); p95 cut 69% to 71% (GAIN); p99 cut 55% to 57% (GAIN); time over the line cut 94% to 98% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 93% to 100% (GAIN); replicas cut 17% to 20% (GAIN); pods started cut 11% to 28% (GAIN); pod start wait, total (s) cut 10% to 29% (GAIN)",
+   "what": "every judged gauge of the three-run table: p95, alert minutes, replicas, machines, energy",
+   "file": "results/live/V27_KEDA_REQUESTS.md",
+   "engine": "omni-v27"
+  },
+  {
+   "date": "2026-12-20",
+   "benchmark": "Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs",
+   "benefit": "GAIN AND LOSS",
+   "pct": 24.449119577,
+   "gain": 5,
+   "loss": 2,
+   "given": 4,
+   "words": "parked-worker energy up 1.6% to 1.7% (power given); standby-model energy up 1.6% to 1.7% (power given); mean response cut 25% to 30% (GAIN); p95 cut 36% to 44% (GAIN); p99 cut 39% to 41% (GAIN); time over the line cut 76% to 93% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 67% (GAIN); replicas up 11% to 16% (power given); pods started up 38% to 46% (power given); pod start wait, total (s) up 56% to 67% (LOSS); pod start wait, mean (s) up 6% to 15% (LOSS)",
+   "what": "every judged gauge of the three-run table: p95, alert minutes, replicas, machines, energy",
+   "file": "results/live/V27_KEDA_CPU_REQUESTS.md",
+   "engine": "omni-v27"
   },
   {
    "date": "2026-11-28",
@@ -401,32 +427,6 @@
    "words": "mean response cut 0.4% to 8.0% (GAIN); p95 up 5% to 11% (LOSS); pod start wait, total (s) up 10% to 23% (LOSS); second app: response time (ms), 95th percentile up 0% to 12% (LOSS); second app: failed requests (%) up 2.0% to 3.3% (LOSS); replicas up 2.0% to 4.0% (power given); pods started up 7% to 18% (power given)",
    "what": "the index's reading of this test: p95, machines, energy, and work where measured",
    "file": "results/live/V26_FAIRNESS.md",
-   "engine": "omni-v26"
-  },
-  {
-   "date": "2026-11-28",
-   "benchmark": "Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs",
-   "benefit": "GAIN, power given",
-   "pct": 26.41350553,
-   "gain": 6,
-   "loss": 0,
-   "given": 2,
-   "words": "parked-worker energy up 1.7% to 1.8% (power given); standby-model energy up 1.7% to 1.8% (power given); mean response cut 46% to 49% (GAIN); p95 cut 41% to 49% (GAIN); p99 cut 21% to 23% (GAIN); time over the line cut 64% to 70% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 59% to 71% (GAIN); replicas cut 8% to 14% (GAIN)",
-   "what": "every judged gauge of the three-run table: p95, alert minutes, replicas, machines, energy",
-   "file": "results/live/V26_KEDA_REQUESTS.md",
-   "engine": "omni-v26"
-  },
-  {
-   "date": "2026-11-28",
-   "benchmark": "Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs",
-   "benefit": "GAIN AND LOSS",
-   "pct": 7.310010949,
-   "gain": 4,
-   "loss": 1,
-   "given": 4,
-   "words": "parked-worker energy up 1.4% to 1.6% (power given); standby-model energy up 1.4% to 1.6% (power given); mean response cut 28% to 29% (GAIN); p95 cut 33% to 40% (GAIN); p99 cut 27% to 34% (GAIN); time over the line cut 54% to 82% (GAIN); replicas up 22% to 31% (power given); pods started up 56% to 74% (power given); pod start wait, total (s) up 36% to 112% (LOSS)",
-   "what": "every judged gauge of the three-run table: p95, alert minutes, replicas, machines, energy",
-   "file": "results/live/V26_KEDA_CPU_REQUESTS.md",
    "engine": "omni-v26"
   },
   {

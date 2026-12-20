@@ -38,6 +38,17 @@ class ReceiptsIndex(unittest.TestCase):
     def test_the_counts_by_engine_add_up(self):
         self.assertEqual(sum(self.rec["receipts_by_engine"].values()), sum(len(g["rows"]) for g in self.rec["groups"]))
 
+    def test_each_run_links_to_the_repository_that_made_it(self):
+        from tools import repo
+        here = sorted(repo._working_runs())
+        self.assertTrue(here, "the KEDA head-to-head receipts made here are kept under evidence/keda/")
+        for run in here:
+            self.assertTrue(repo.run_url(run).startswith(repo.WORKING_URL + "/actions/runs/"), run)
+        self.assertTrue(repo.run_url("43177138720").startswith(repo.URL + "/actions/runs/"), "an archive run (Azure) stays the archive's")
+        page = receipts_index.OUT_MD.read_text(encoding="utf-8")
+        for run in here:
+            self.assertNotIn(f"{repo.URL}/actions/runs/{run})", page, "a run made here is never linked to the archive")
+
     def test_the_page_carries_the_notice_top_and_end(self):
         text = receipts_index.OUT_MD.read_text(encoding="utf-8").strip().splitlines()
         self.assertIn("All rights reserved", "\n".join(text[:5]))

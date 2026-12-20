@@ -4,7 +4,7 @@
 
 Every benchmark's newest three-run table, the engine files its runner imports (followed import by import through the fingerprint), and whether any of them has moved since the table's own engine. A result **carries** when every one of those files has the same bytes on its engine and on omni-v27: the engine that stands runs exactly the code the table measured, and the benchmark need not run again for the version number alone. A result **runs again** when one moved; the files that moved are named. A carried record stays its own engine's, under its own engine's name. Written by `python3 tools/carry.py` from the fingerprints (`OMNI_V<n>.json`) and the tables; `verify.py` fails a push where it differs (the founder's order of 7 November, evening).
 
-On omni-v27: 11 on the engine that stands, 18 carry, 89 run again.
+On omni-v27: 13 on the engine that stands, 18 carry, 87 run again.
 
 | Benchmark | Its newest table | Its engine | The runner | Engine files it runs | Moved since its engine | On omni-v27 |
 |---|---|---|---|---:|---|---|
@@ -67,8 +67,8 @@ On omni-v27: 11 on the engine that stands, 18 carry, 89 run again.
 | KARMADA_4W_ORCH | `results/live/V25_KARMADA_4W_ORCH.json` | omni-v25 | `omni_controller/controller.py` | 16 | `omni_controller/controller.py`, `omni_controller/muscles.py` | **runs again** |
 | KARMADA_4W_TOP | `results/live/V25_KARMADA_4W_TOP.json` | omni-v25 | `omni_controller/controller.py` | 16 | `omni_controller/controller.py`, `omni_controller/muscles.py` | **runs again** |
 | KARMADA_4W_VS | `results/live/V25_KARMADA_4W_VS.json` | omni-v25 | `omni_controller/controller.py` | 16 | `omni_controller/controller.py`, `omni_controller/muscles.py` | **runs again** |
-| KEDA_CPU_REQUESTS | `results/live/V26_KEDA_CPU_REQUESTS.json` | omni-v26 | `omni_controller/controller.py` | 16 | `omni_controller/controller.py`, `omni_controller/muscles.py` | **runs again** |
-| KEDA_REQUESTS | `results/live/V26_KEDA_REQUESTS.json` | omni-v26 | `omni_controller/controller.py` | 16 | `omni_controller/controller.py`, `omni_controller/muscles.py` | **runs again** |
+| KEDA_CPU_REQUESTS | `results/live/V27_KEDA_CPU_REQUESTS.json` | omni-v27 | `omni_controller/controller.py` | 16 | none | **on the engine that stands** |
+| KEDA_REQUESTS | `results/live/V27_KEDA_REQUESTS.json` | omni-v27 | `omni_controller/controller.py` | 16 | none | **on the engine that stands** |
 | KOORDINATOR | `results/live/V26_KOORDINATOR.json` | omni-v26 | `omni_controller/controller.py` | 16 | `omni_controller/controller.py`, `omni_controller/muscles.py` | **runs again** |
 | KOORDINATOR_4W_BARE | `results/live/V12_KOORDINATOR_4W_BARE.json` | omni-v12 | `omni_controller/controller.py` | 16 | `omni_controller/capacity.py`, `omni_controller/controller.py`, `omni_controller/muscles.py`, `omnicompass/adapter.py`, `omnicompass/edge.py`, `omnicompass/immune.py`, `omnicompass/nervous_system.py` | **runs again** |
 | KOORDINATOR_4W_BOTH | `results/live/V12_KOORDINATOR_4W_BOTH.json` | omni-v12 | `omni_controller/controller.py` | 16 | `omni_controller/capacity.py`, `omni_controller/controller.py`, `omni_controller/muscles.py`, `omnicompass/adapter.py`, `omnicompass/edge.py`, `omnicompass/immune.py`, `omnicompass/nervous_system.py` | **runs again** |

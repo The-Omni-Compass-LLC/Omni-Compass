@@ -74,6 +74,8 @@ Each test below has its three-run table on a newer engine than the index's; it i
 | Real Kubernetes (GitHub) | Faults: machine down, spike, runaway pod, blind probe, ten pairs, three runs | 27.2% GAIN | 106.0% GAIN | `results/live/V27_FAULTS.json` |
 | Real Kubernetes (GitHub) | A queue of jobs: cruise, then the emergency brake, ten pairs, three runs | 9.2% GAIN | 7.4% GAIN | `results/live/V27_BATCH.json` |
 | Real Kubernetes (GitHub) | A public day of demand: the Google cluster trace of 2011 replayed one step at a time, ten pairs, three runs | 36.1% GAIN | 152.3% GAIN | `results/live/V27_TRACE_GOOGLE2011.json` |
+| Real Kubernetes (GitHub) | With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | 19.0% GAIN | 68.6% GAIN | `results/live/V27_KEDA_CPU_REQUESTS.json` |
+| Real Kubernetes (GitHub) | With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | 49.0% GAIN | 230.9% GAIN | `results/live/V27_KEDA_REQUESTS.json` |
 
 ---
 

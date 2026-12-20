@@ -177,7 +177,7 @@ def main(argv=None) -> int:
             n = check_files(folder)
             if (folder / BUNDLE).exists():
                 run = check_signature(folder, a.offline)
-                print(f"{folder}: {n} files match their sums; the sums carry a valid signature by the archive job {run}")
+                print(f"{folder}: {n} files match their sums; the sums carry a valid signature by the signing job {run}")
             else:
                 print(f"{folder}: {n} files match their sums; sums only (archived before signing began, or its signing failed)")
         except ReceiptError as e:

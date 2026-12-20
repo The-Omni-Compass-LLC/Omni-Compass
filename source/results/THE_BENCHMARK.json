@@ -1,8 +1,8 @@
 {
  "counts": {
   "carries": 18,
-  "on the engine that stands": 11,
-  "runs again": 89
+  "on the engine that stands": 13,
+  "runs again": 87
  },
  "engine": {
   "cpp_twins": 18,
@@ -12,11 +12,11 @@
  },
  "judged_on_the_engine": {
   "against my own native": {
-   "GAIN": 50,
-   "LOSS": 31,
-   "STEADY": 50,
-   "power given": 14,
-   "the runs disagree": 18
+   "GAIN": 63,
+   "LOSS": 34,
+   "STEADY": 59,
+   "power given": 20,
+   "the runs disagree": 19
   },
   "in place of a controller": {
    "GAIN": 5,
@@ -1239,32 +1239,37 @@
    {
     "against": "against my own native",
     "benchmark": "KEDA_CPU_REQUESTS",
-    "engine": "omni-v26",
+    "engine": "omni-v27",
     "files_run": 16,
-    "judged": {},
-    "moved": [
-     "omni_controller/controller.py",
-     "omni_controller/muscles.py"
-    ],
+    "judged": {
+     "GAIN": 5,
+     "LOSS": 2,
+     "STEADY": 5,
+     "power given": 4
+    },
+    "moved": [],
     "place": "the governors and orchestrators on Kubernetes (class L)",
     "runner": "omni_controller/controller.py",
-    "state": "runs again",
-    "table": "results/live/V26_KEDA_CPU_REQUESTS.json"
+    "state": "on the engine that stands",
+    "table": "results/live/V27_KEDA_CPU_REQUESTS.json"
    },
    {
     "against": "against my own native",
     "benchmark": "KEDA_REQUESTS",
-    "engine": "omni-v26",
+    "engine": "omni-v27",
     "files_run": 16,
-    "judged": {},
-    "moved": [
-     "omni_controller/controller.py",
-     "omni_controller/muscles.py"
-    ],
+    "judged": {
+     "GAIN": 8,
+     "LOSS": 1,
+     "STEADY": 4,
+     "power given": 2,
+     "the runs disagree": 1
+    },
+    "moved": [],
     "place": "the governors and orchestrators on Kubernetes (class L)",
     "runner": "omni_controller/controller.py",
-    "state": "runs again",
-    "table": "results/live/V26_KEDA_REQUESTS.json"
+    "state": "on the engine that stands",
+    "table": "results/live/V27_KEDA_REQUESTS.json"
    },
    {
     "against": "against my own native",

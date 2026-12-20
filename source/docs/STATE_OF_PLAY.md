@@ -32,10 +32,12 @@ the live evidence and the verification receipt), which `verify.py` checks agains
   - Real database cache (MongoDB under YCSB, GitHub): power given 7.1%
   - Real database buffer pool (MySQL under sysbench, GitHub): power given 12.5%
 
-**On the engine that stands (omni-v27): 0 of 26 benchmarks so far.** Every other row is that engine's own result, named in its Engine column, and runs again on the engine that stands (`scripts/reruns.txt`); results are never read across engines.
+**On the engine that stands (omni-v27): 2 of 26 benchmarks so far.** Every other row is that engine's own result, named in its Engine column, and runs again on the engine that stands (`scripts/reruns.txt`); results are never read across engines.
 
 | Benchmark | Engine | Its one number | Its word | Class |
 |---|---|---:|---|---|
+| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v27 | 79.8% | GAIN, power given | L |
+| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v27 | 24.4% | GAIN AND LOSS | L |
 | Every real test together: the Omni index | omni-v26 | 20.0% | GAIN AND LOSS | L |
 | The six organisms with the real cluster inside, 10 and 100 copies | omni-v3 | 5.3% | GAIN, power given | L, the cluster; S, the organism around it |
 | The big organisms with the real cluster inside, 1,000 copies on Azure | omni-v3 | 155.0% | GAIN | L, the cluster; S, the organism around it |
@@ -53,8 +55,6 @@ the live evidence and the verification receipt), which `verify.py` checks agains
 | Real Kubernetes, a queue of jobs | omni-v26 | 10.2% | GAIN AND LOSS | L |
 | Real Kubernetes, a public day of demand (Google 2011) | omni-v26 | 37.4% | GAIN AND LOSS | L |
 | Real Kubernetes, a noisy neighbour | omni-v26 | 2.6% | GAIN AND LOSS | L |
-| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v26 | 26.4% | GAIN, power given | L |
-| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v26 | 7.3% | GAIN AND LOSS | L |
 | Power grids (SimBench), both load models | omni-v26 | 5.8% | GAIN, power given | S |
 | PostgreSQL, the pooler's pool size | omni-v26 | 1.8% | GAIN AND LOSS | L |
 | MySQL, the buffer pool's size | omni-v26 | 12.5% | GAIN, power given | L |

@@ -42,9 +42,9 @@ The [register](source/results/THE_BENCHMARK.md) covers 118 scenarios, **not 118 
 
 | Status | Count | Interpretation |
 |---|---:|---|
-| Measured on v27 | 11 | Includes all-four, batch, fairness, faults, Kueue, Volcano and steady workloads. Read each scenario’s own result. |
+| Measured on v27 | 13 | Includes all-four, batch, fairness, faults, KEDA (both setups, 20 December), Kueue, Volcano and steady workloads. Read each scenario’s own result. |
 | Carries under the project’s rule | 18 | No changed fingerprinted file was found in the traced runner path. Keep the original engine label. Examples include Kafka and Redis. |
-| Requires another run for a v27 claim | 89 | The traced path changed. Earlier results remain valid records of their own experiments. |
+| Requires another run for a v27 claim | 87 | The traced path changed. Earlier results remain valid records of their own experiments. |
 
 [The carry check](source/tools/carry.py) follows statically identifiable imports within the fingerprint. It cannot establish equality of runtime settings, external libraries, drivers, hardware, dynamic imports or load. The v26 Azure work meter crosses **both** changed files. The v23 capped A10 path crosses **muscles.py**. That flags a reason to retest, not proof that any particular output changed. The [v27 Azure tuning pair](source/results/live/AZURE_RECORD.md#run-45500458659) is excluded from the v26 estimate and does not replace an A/B/C test.
 

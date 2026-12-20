@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools.legal import stamp as legal_stamp                                 # noqa: E402
 from tools.company_attribution import normalize as canonical_name            # noqa: E402
-from tools.repo import URL as REPO_URL                                       # noqa: E402
+from tools.repo import run_url                                             # noqa: E402  (a run here or in the archive)
 
 PACE = ROOT / "results" / "pace"
 OUT = PACE / "PACE.md"
@@ -93,7 +93,7 @@ def build(engine: int | None = None) -> str:
         L.append(f"| {b} s | {against[vs]} | " + " | ".join(str(c[w]) for _, w in WORDS)
                  + f" | [{p.with_suffix('.md').name}]({p.with_suffix('.md').name}) |")
     runs = next(iter(ts.values()))[1].get("runs", [])
-    L += ["", "The runs: " + ", ".join(f"{r['tag']} [{r['run']}]({REPO_URL}/actions/runs/{r['run']})" for r in runs)
+    L += ["", "The runs: " + ", ".join(f"{r['tag']} [{r['run']}]({run_url(r['run'])})" for r in runs)
           + (f"; every one on {runs[0]['engine']}." if runs and len({r.get('engine') for r in runs}) == 1 else "."),
           "", "## The rows a reader looks at first", ""]
     for (b, vs), (p, d) in ts.items():

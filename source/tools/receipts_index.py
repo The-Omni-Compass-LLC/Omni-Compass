@@ -10,7 +10,8 @@ most newest benchmark. You have to use the receipts ... build all the receipts e
 One page, results/RECEIPTS.md, in one order: the software on GitHub's machines (Kubernetes, the governors and
 orchestrators, Omni-Compass's own orchestrator, the data stores, the grid, the batteries and the robots), then through the
 cloud, then the chip, then what is wired and not yet run. Each row is one benchmark's standing three-run table: its engine,
-its runs A, B and C (each run's files signed on the branch raw), every judged reading counted, LOSS and the runs that
+its runs A, B and C (each run's files signed, on the archive's branch raw or here under evidence/keda/), every judged
+reading counted, LOSS and the runs that
 disagree included. Nothing is read across engines: a row is its own engine's record, whichever engine stands on main.
 Written from the records the repository already keeps (results/THE_BENCHMARK.json, results/CHIPS_BOARD.json,
 results/live/AZURE_RECORD.json and each table's own file); nothing is typed by hand.
@@ -27,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from tools import legal  # noqa: E402
-from tools.repo import URL as REPO  # noqa: E402  (the repository's address, written once)
+from tools.repo import run_url  # noqa: E402  (a run's address, here or in the archive, written once)
 
 OUT_MD, OUT_JSON = ROOT / "results" / "RECEIPTS.md", ROOT / "results" / "RECEIPTS.json"
 ORDER = ("Kubernetes (class L)", "the governors and orchestrators on Kubernetes (class L)",
@@ -116,7 +117,7 @@ def judged(d: dict) -> str:
 def runs_cell(runs: list) -> str:
     if not runs:
         return "its table names them"
-    return ", ".join(f"[{t}]({REPO}/actions/runs/{r})" for t, r in zip("ABCDEFGHIJ", runs))
+    return ", ".join(f"[{t}]({run_url(r)})" for t, r in zip("ABCDEFGHIJ", runs))
 
 
 def page(rec: dict) -> str:
@@ -125,7 +126,8 @@ def page(rec: dict) -> str:
          f"Every benchmark with a three-run receipt, **{n}** of them, each on the engine its runs were made on. The engine on "
          f"main is **{rec['engine_on_main']}**; a receipt made on an earlier engine stands as that engine's own record and is "
          "never read as another's. Each row is the benchmark's standing table: its runs A, B and C (each run's own GitHub "
-         "page; its files are kept, signed, on the branch `raw`, and `tools/verify_receipt.py` checks them), and every "
+         "page; its files are kept, signed, on the archive's branch `raw`, or, for a run made in this repository, under "
+         "`evidence/keda/`; `tools/verify_receipt.py` checks them), and every "
          "reading its table judges, counted by the one key (`tools/readings.py`): GAIN, STEADY, LOSS, power given (a "
          "resource spent that rose), and the runs that disagree. Every LOSS row is counted here and shown in its table.", "",
          "Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outside party has reviewed or approved "
@@ -144,7 +146,7 @@ def page(rec: dict) -> str:
           "Every Azure run that handed in a receipt is in [`live/AZURE_RECORD.md`](live/AZURE_RECORD.md), the tuning cases "
           "beside the counted sets; the counted sets:", "", "| Run | Engine | Set | Paired repetitions |", "|---|---|---|---:|"]
     for a in rec["azure_counted_sets"]:
-        L.append(f"| [{a['run']}]({REPO}/actions/runs/{a['run']}) | {a['engine']} | {cell(a['set'])} | {a['repetitions']} |")
+        L.append(f"| [{a['run']}]({run_url(a['run'])}) | {a['engine']} | {cell(a['set'])} | {a['repetitions']} |")
     L += ["", f"## {k + 1}. Every chip, each on its engine", "",
           "Each chip is its own benchmark ([`CHIPS_BOARD.md`](CHIPS_BOARD.md)):", "",
           "| Chip | Where | Status | Engines | Tables |", "|---|---|---|---|---|"]

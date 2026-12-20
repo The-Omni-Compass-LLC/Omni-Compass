@@ -12,11 +12,11 @@ One engine. Every scenario. Every receipt. Nothing on this page asks to be belie
 
 ## 2. Every scenario on real machines
 
-Of 118 scenarios with a three-run receipt: **11 on omni-v27**, 18 carry to it, **89 run again on it**. The rows on the engine's own receipts, by what each receipt sets side by side (as the LOSS ledger reads them, `docs/LOSS_LEDGER.md`):
+Of 118 scenarios with a three-run receipt: **13 on omni-v27**, 18 carry to it, **87 run again on it**. The rows on the engine's own receipts, by what each receipt sets side by side (as the LOSS ledger reads them, `docs/LOSS_LEDGER.md`):
 
 | Set side by side | Rows by word |
 |---|---|
-| Omni-Compass on native against native alone | GAIN 50, LOSS 31, power given 14, the runs disagree 18, STEADY 50 |
+| Omni-Compass on native against native alone | GAIN 63, LOSS 34, power given 20, the runs disagree 19, STEADY 59 |
 | Omni-Compass by itself, in place of a controller | GAIN 5, LOSS 8, power given 4, the runs disagree 3, STEADY 12 |
 | Omni-Compass on top of an orchestrator, against the orchestrator alone or compounded | none judged |
 
@@ -76,7 +76,7 @@ Of 118 scenarios with a three-run receipt: **11 on omni-v27**, 18 carry to it, *
 
 ### the governors and orchestrators on Kubernetes (class L)
 
-66 scenarios: 2 on omni-v27, 0 carry, 64 run again.
+66 scenarios: 4 on omni-v27, 0 carry, 62 run again.
 
 | Scenario | Its newest receipt | Its engine | On omni-v27 | Its rows by word (on the engine's own receipt) |
 |---|---|---|---|---|
@@ -115,8 +115,8 @@ Of 118 scenarios with a three-run receipt: **11 on omni-v27**, 18 carry to it, *
 | KARMADA_4W_ORCH | [V25_KARMADA_4W_ORCH.json](live/V25_KARMADA_4W_ORCH.json) | omni-v25 | **runs again** | — |
 | KARMADA_4W_TOP | [V25_KARMADA_4W_TOP.json](live/V25_KARMADA_4W_TOP.json) | omni-v25 | **runs again** | — |
 | KARMADA_4W_VS | [V25_KARMADA_4W_VS.json](live/V25_KARMADA_4W_VS.json) | omni-v25 | **runs again** | — |
-| KEDA_CPU_REQUESTS | [V26_KEDA_CPU_REQUESTS.json](live/V26_KEDA_CPU_REQUESTS.json) | omni-v26 | **runs again** | — |
-| KEDA_REQUESTS | [V26_KEDA_REQUESTS.json](live/V26_KEDA_REQUESTS.json) | omni-v26 | **runs again** | — |
+| KEDA_CPU_REQUESTS | [V27_KEDA_CPU_REQUESTS.json](live/V27_KEDA_CPU_REQUESTS.json) | omni-v27 | **on the engine that stands** | GAIN 5, LOSS 2, power given 4, STEADY 5 |
+| KEDA_REQUESTS | [V27_KEDA_REQUESTS.json](live/V27_KEDA_REQUESTS.json) | omni-v27 | **on the engine that stands** | GAIN 8, LOSS 1, power given 2, the runs disagree 1, STEADY 4 |
 | KOORDINATOR | [V26_KOORDINATOR.json](live/V26_KOORDINATOR.json) | omni-v26 | **runs again** | — |
 | KOORDINATOR_4W_BARE | [V12_KOORDINATOR_4W_BARE.json](live/V12_KOORDINATOR_4W_BARE.json) | omni-v12 | **runs again** | — |
 | KOORDINATOR_4W_BOTH | [V12_KOORDINATOR_4W_BOTH.json](live/V12_KOORDINATOR_4W_BOTH.json) | omni-v12 | **runs again** | — |

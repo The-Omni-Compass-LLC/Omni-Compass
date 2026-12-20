@@ -22,3 +22,27 @@ URL = f"https://github.com/{HOME}"
 RUNS = f"{URL}/actions/runs/"
 RAW = f"{URL}/blob/raw/"
 RAW_MAIN = f"https://raw.githubusercontent.com/{HOME}/main/"   # a file on main as GitHub serves it to any page, the live engine's newest build
+WORKING_URL = f"https://github.com/{WORKING}"
+# The folders, from the top of this repository, that hold the signed receipts of runs made HERE (each signed under this
+# repository's own workflow, which tools/verify_receipt.py checks); every other run named anywhere is the archive's,
+# evidence/azure/ included (those receipts were made and signed in the archive).
+WORKING_EVIDENCE = ("evidence/keda",)
+
+
+def _working_runs() -> frozenset:
+    from pathlib import Path
+    top = Path(__file__).resolve().parents[2]
+    return frozenset(d.name.rsplit("run-", 1)[1] for rel in WORKING_EVIDENCE for d in (top / rel).glob("*run-*")
+                     if d.is_dir() and d.name.rsplit("run-", 1)[1].isdigit())
+
+
+def run_url(run) -> str:
+    """A GitHub run's address: this repository's when its signed receipt is kept here (WORKING_EVIDENCE), else the
+    archive's."""
+    global _RUNS_HERE
+    if _RUNS_HERE is None:
+        _RUNS_HERE = _working_runs()
+    return f"{WORKING_URL if str(run) in _RUNS_HERE else URL}/actions/runs/{run}"
+
+
+_RUNS_HERE = None

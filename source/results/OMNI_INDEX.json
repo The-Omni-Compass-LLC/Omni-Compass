@@ -1269,6 +1269,74 @@
    "index_pct": 36.1314588938608,
    "resource_pct": 36.1314588938608,
    "service_pct": 152.2757444202184
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs",
+   "source": "results/live/V27_KEDA_CPU_REQUESTS.json",
+   "runs": [
+    "50606526563",
+    "50606535959",
+    "50606546854"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 250.63649999999993,
+     "omni": 160.6015,
+     "ratio": 1.685952993683884,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 6.0,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 158.22537499999999,
+     "omni": 160.73941666666667,
+     "ratio": 0.9837672454443952,
+     "reading": "power given in all three of our runs"
+    }
+   },
+   "index_pct": 19.018686745637915,
+   "resource_pct": 18.371169966511292,
+   "service_pct": 68.5952993683884
+  },
+  {
+   "category": "Real Kubernetes (GitHub)",
+   "test": "With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs",
+   "source": "results/live/V27_KEDA_REQUESTS.json",
+   "runs": [
+    "50606526563",
+    "50606535959",
+    "50606546854"
+   ],
+   "v1": true,
+   "measures": {
+    "speed": {
+     "native": 409.93099999999987,
+     "omni": 119.0714999999999,
+     "ratio": 3.308755413963672,
+     "reading": "GAIN in all three of our runs"
+    },
+    "machines": {
+     "native": 5.999999999999999,
+     "omni": 6.0,
+     "ratio": 1.0,
+     "reading": "STEADY, the same"
+    },
+    "energy": {
+     "native": 157.24304166666667,
+     "omni": 160.210375,
+     "ratio": 0.9801479763299039,
+     "reading": "power given in all three of our runs"
+    }
+   },
+   "index_pct": 49.012106788630724,
+   "resource_pct": 48.019444778482104,
+   "service_pct": 230.8755413963672
   }
  ]
 }

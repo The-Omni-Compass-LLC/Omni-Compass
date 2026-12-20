@@ -1182,53 +1182,53 @@ Each figure is in percent of native's mean in the least favourable of the three 
 | queue: job wait, submitted to its first pod running, 95th percentile (s) | GAIN by the mean of our three runs, beyond the noise in 0 of 3 | 296.2% | 363.9% | 52984 |
 | queue: job turnaround, submitted to done, mean (s) | GAIN in all three of our runs | 20.0% | 24.6% | 241 |
 
-## Keda Cpu Requests (omni-v26, `V26_KEDA_CPU_REQUESTS.md`, 10 paired repetitions a run)
+## Keda Cpu Requests (omni-v27, `V27_KEDA_CPU_REQUESTS.md`, 10 paired repetitions a run)
 
 | Measure | Reading | MDE, one run | MDE, all three runs | Repetitions for 5% |
 |---|---|---:|---:|---:|
 | worker nodes in service, mean | STEADY, the same | 0.0% | 0.0% | 1 |
-| node-hours | STEADY, under the floor (the three runs' mean 0.08%) | 0.7% | 0.8% | 1 |
+| node-hours | STEADY, under the floor (the three runs' mean 0.10%) | 0.5% | 0.7% | 1 |
 | energy, parked workers still on at idle power (Wh) | power given in all three of our runs | 0.7% | 0.8% | 1 |
 | energy (Wh) | power given in all three of our runs | 0.7% | 0.8% | 1 |
-| response time (ms), mean | GAIN in all three of our runs | 11.7% | 14.4% | 84 |
-| response time (ms), 95th percentile | GAIN in all three of our runs | 9.2% | 11.3% | 51 |
-| response time (ms), 99th percentile | GAIN in all three of our runs | 10.8% | 13.2% | 70 |
-| time over the response line (% of samples) | GAIN in all three of our runs | 99.3% | 122.1% | 5963 |
-| pending pods, pod-minutes | shown, not judged | 224.2% | 275.5% | 30354 |
-| utilisation (used / allocatable) | shown, not judged | 9.7% | 11.9% | 57 |
-| CPU used (cores), mean | shown, not judged | 9.7% | 11.9% | 57 |
-| CPU used with Omni's own (cores), mean | shown, not judged | 13.9% | 17.1% | 117 |
-| energy per core-hour (Wh) | shown, not judged | 4.7% | 5.8% | 14 |
-| HPA replicas, mean | power given in all three of our runs | 15.9% | 19.5% | 153 |
-| pods started | power given in all three of our runs | 61.3% | 75.4% | 2273 |
-| pod start wait, total (s) | LOSS by the mean of our three runs, beyond the noise in 2 of 3 | 89.3% | 109.8% | 4820 |
-| pod start wait, mean (s) | the runs disagree | 46.1% | 56.7% | 1287 |
-| host CPU busy, the real machine under kind (%) | shown, not judged | 12.9% | 15.9% | 101 |
+| response time (ms), mean | GAIN in all three of our runs | 11.4% | 14.1% | 79 |
+| response time (ms), 95th percentile | GAIN in all three of our runs | 9.7% | 11.9% | 57 |
+| response time (ms), 99th percentile | GAIN in all three of our runs | 11.0% | 13.6% | 74 |
+| time over the response line (% of samples) | GAIN by the mean of our three runs, beyond the noise in 2 of 3 | 130.7% | 160.6% | 10315 |
+| pending pods, pod-minutes | shown, not judged | 229.4% | 281.9% | 31785 |
+| utilisation (used / allocatable) | shown, not judged | 9.4% | 11.6% | 54 |
+| CPU used (cores), mean | shown, not judged | 9.4% | 11.6% | 54 |
+| CPU used with Omni's own (cores), mean | shown, not judged | 17.0% | 20.9% | 175 |
+| energy per core-hour (Wh) | shown, not judged | 4.9% | 6.0% | 15 |
+| HPA replicas, mean | power given in all three of our runs | 14.3% | 17.6% | 124 |
+| pods started | power given in all three of our runs | 53.9% | 66.2% | 1756 |
+| pod start wait, total (s) | LOSS in all three of our runs | 64.4% | 79.1% | 2504 |
+| pod start wait, mean (s) | LOSS by the mean of our three runs, beyond the noise in 0 of 3 | 40.5% | 49.8% | 993 |
+| host CPU busy, the real machine under kind (%) | shown, not judged | 18.2% | 22.4% | 200 |
 | host cores (the real machine under kind) | shown, not judged | 0.0% | 0.0% | 10 |
 
-## Keda Requests (omni-v26, `V26_KEDA_REQUESTS.md`, 10 paired repetitions a run)
+## Keda Requests (omni-v27, `V27_KEDA_REQUESTS.md`, 10 paired repetitions a run)
 
 | Measure | Reading | MDE, one run | MDE, all three runs | Repetitions for 5% |
 |---|---|---:|---:|---:|
 | worker nodes in service, mean | STEADY, the same | 0.0% | 0.0% | 1 |
-| node-hours | STEADY, under the floor (the three runs' mean 0.02%) | 1.0% | 1.2% | 1 |
-| energy, parked workers still on at idle power (Wh) | power given in all three of our runs | 1.3% | 1.6% | 1 |
-| energy (Wh) | power given in all three of our runs | 1.3% | 1.6% | 1 |
-| response time (ms), mean | GAIN in all three of our runs | 15.5% | 19.1% | 146 |
-| response time (ms), 95th percentile | GAIN in all three of our runs | 14.5% | 17.8% | 128 |
-| response time (ms), 99th percentile | GAIN in all three of our runs | 11.8% | 14.5% | 84 |
-| time over the response line (% of samples) | GAIN in all three of our runs | 73.8% | 90.8% | 3295 |
-| alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) | GAIN in all three of our runs | 82.2% | 101.0% | 4079 |
-| pending pods, pod-minutes | shown, not judged | 267.9% | 329.2% | 43344 |
-| utilisation (used / allocatable) | shown, not judged | 11.6% | 14.3% | 82 |
-| CPU used (cores), mean | shown, not judged | 11.6% | 14.3% | 82 |
-| CPU used with Omni's own (cores), mean | shown, not judged | 13.9% | 17.1% | 118 |
-| energy per core-hour (Wh) | shown, not judged | 4.4% | 5.4% | 12 |
-| HPA replicas, mean | GAIN in all three of our runs | 15.1% | 18.5% | 137 |
-| pods started | the runs disagree | 26.4% | 32.5% | 422 |
-| pod start wait, total (s) | the runs disagree | 58.2% | 71.5% | 2046 |
-| pod start wait, mean (s) | the runs disagree | 41.3% | 50.8% | 1031 |
-| host CPU busy, the real machine under kind (%) | shown, not judged | 13.2% | 16.2% | 106 |
+| node-hours | STEADY, under the floor (the three runs' mean 0.16%) | 0.9% | 1.1% | 1 |
+| energy, parked workers still on at idle power (Wh) | power given in all three of our runs | 1.1% | 1.3% | 1 |
+| energy (Wh) | power given in all three of our runs | 1.1% | 1.3% | 1 |
+| response time (ms), mean | GAIN in all three of our runs | 15.9% | 19.5% | 153 |
+| response time (ms), 95th percentile | GAIN in all three of our runs | 15.1% | 18.6% | 138 |
+| response time (ms), 99th percentile | GAIN in all three of our runs | 11.0% | 13.5% | 73 |
+| time over the response line (% of samples) | GAIN in all three of our runs | 94.2% | 115.8% | 5360 |
+| alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) | GAIN in all three of our runs | 97.5% | 119.8% | 5737 |
+| pending pods, pod-minutes | shown, not judged | 212.4% | 261.1% | 27263 |
+| utilisation (used / allocatable) | shown, not judged | 12.2% | 14.9% | 90 |
+| CPU used (cores), mean | shown, not judged | 12.2% | 14.9% | 90 |
+| CPU used with Omni's own (cores), mean | shown, not judged | 14.3% | 17.6% | 125 |
+| energy per core-hour (Wh) | shown, not judged | 4.0% | 4.9% | 10 |
+| HPA replicas, mean | GAIN in all three of our runs | 12.2% | 15.0% | 90 |
+| pods started | GAIN by the mean of our three runs, beyond the noise in 2 of 3 | 29.2% | 35.9% | 517 |
+| pod start wait, total (s) | GAIN by the mean of our three runs, beyond the noise in 0 of 3 | 46.9% | 57.6% | 1329 |
+| pod start wait, mean (s) | the runs disagree | 34.9% | 42.9% | 737 |
+| host CPU busy, the real machine under kind (%) | shown, not judged | 12.9% | 15.9% | 102 |
 | host cores (the real machine under kind) | shown, not judged | 0.0% | 0.0% | 10 |
 
 ## Koordinator (omni-v26, `V26_KOORDINATOR.md`, 10 paired repetitions a run)

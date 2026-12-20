@@ -53,7 +53,7 @@ def versions_and_seals():
     carry = read(SRC / "results/CARRY.json")
     check(carry["engine_standing"] == "omni-v27", "carry version")
     check(Counter(r["state"] for r in carry["rows"]) ==
-          {"on the engine that stands": 11, "carries": 18, "runs again": 89}, "carry counts")
+          {"on the engine that stands": 13, "carries": 18, "runs again": 87}, "carry counts")
     old = read(SRC / "OMNI_V26.json")["files"]
     new = read(SRC / "OMNI_V27.json")["files"]
     changed = {p for p in old.keys() | new.keys() if old.get(p) != new.get(p)}

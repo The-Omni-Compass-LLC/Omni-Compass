@@ -4,34 +4,34 @@
 
 Run and scored by The Omni-Compass LLC's own code. No outside party has reviewed or approved these results.
 
-Written by `tools/verdict_audit.py` from the three-run tables as they stand (digest `5d99e48e9e31d411`). The engine that stands is omni-v27. The rule: tools/readings.py three_run_reading: a change of 0.5% or more, the mean of the three runs' changes in percent of native, reads by the gauge's aim; under it STEADY, under the floor; every run's two values equal to 1e-09 of the value, STEADY, the same; runs that moved 0.5% or more in opposite directions, the runs disagree. Evidence strength is shown beside the word and never changes it: strong, every run the mean's way and beyond its noise (its 95% interval clear of zero); moderate, all but one; weak, one run beyond its noise; inconclusive, no run beyond its noise (a mean of 0.5% or more, not a change any one run could tell from its noise). STEADY is of three kinds: exactly the same (every run's values equal to nine decimal places), under the floor (a measured change, the three runs' mean under 0.5%) and no difference beyond the noise (a table read by an older key). The runs disagree is unresolved, never a final word: opposite directions each beyond its noise, or opposite directions inside overlapping noise.
+Written by `tools/verdict_audit.py` from the three-run tables as they stand (digest `769b51b21e385305`). The engine that stands is omni-v27. The rule: tools/readings.py three_run_reading: a change of 0.5% or more, the mean of the three runs' changes in percent of native, reads by the gauge's aim; under it STEADY, under the floor; every run's two values equal to 1e-09 of the value, STEADY, the same; runs that moved 0.5% or more in opposite directions, the runs disagree. Evidence strength is shown beside the word and never changes it: strong, every run the mean's way and beyond its noise (its 95% interval clear of zero); moderate, all but one; weak, one run beyond its noise; inconclusive, no run beyond its noise (a mean of 0.5% or more, not a change any one run could tell from its noise). STEADY is of three kinds: exactly the same (every run's values equal to nine decimal places), under the floor (a measured change, the three runs' mean under 0.5%) and no difference beyond the noise (a table read by an older key). The runs disagree is unresolved, never a final word: opposite directions each beyond its noise, or opposite directions inside overlapping noise.
 
 ## The counts
 
 | What | Count |
 |---|---|
-| Three-run tables | 434: 102 standing, 270 superseded, 60 the road, 2 taken out |
+| Three-run tables | 436: 102 standing, 272 superseded, 60 the road, 2 taken out |
 | Standing tables, Omni-Compass against its native | 65 |
-| Standing tables on the engine that stands (omni-v27) | 11 |
-| Standing tables not yet run again on omni-v27 | 91 |
-| Rows recomputed from their stored values | 13057 of 18101 |
+| Standing tables on the engine that stands (omni-v27) | 13 |
+| Standing tables not yet run again on omni-v27 | 89 |
+| Rows recomputed from their stored values | 13089 of 18151 |
 | Stored readings the key reads otherwise | 0 |
 | Markdown readings unlike their JSON twin | 0 |
 
 ### Standing tables: Omni-Compass against its native (the readings do no harm is judged by)
 
-Every word: 498 GAIN, 202 power given, 566 STEADY, 290 LOSS, 206 the runs disagree, 32 the runs differ, 668 shown, 201 tuning. The four categories are exclusive: each row has one word.
+Every word: 501 GAIN, 202 power given, 565 STEADY, 292 LOSS, 202 the runs disagree, 32 the runs differ, 668 shown, 201 tuning. The four categories are exclusive: each row has one word.
 
 | Engine | Words |
 |---|---|
-| omni-v27 | 50 GAIN, 14 power given, 50 STEADY, 31 LOSS, 18 the runs disagree, 81 shown |
-| omni-v26 | 408 GAIN, 176 power given, 476 STEADY, 198 LOSS, 166 the runs disagree, 32 the runs differ, 515 shown, 201 tuning |
+| omni-v27 | 63 GAIN, 20 power given, 59 STEADY, 34 LOSS, 19 the runs disagree, 99 shown |
+| omni-v26 | 398 GAIN, 170 power given, 466 STEADY, 197 LOSS, 161 the runs disagree, 32 the runs differ, 497 shown, 201 tuning |
 | omni-v25 | 27 GAIN, 12 power given, 30 STEADY, 55 LOSS, 7 the runs disagree, 54 shown |
 | omni-v12 | 13 GAIN, 10 STEADY, 6 LOSS, 15 the runs disagree, 18 shown |
 
 | Evidence class | Words |
 |---|---|
-| L (the real software) | 401 GAIN, 192 power given, 406 STEADY, 290 LOSS, 206 the runs disagree, 612 shown, 189 tuning |
+| L (the real software) | 404 GAIN, 192 power given, 405 STEADY, 292 LOSS, 202 the runs disagree, 612 shown, 189 tuning |
 | S (an outside simulator driven by our own runner) | 97 GAIN, 10 power given, 160 STEADY, 32 the runs differ, 56 shown, 12 tuning |
 
 Useful work, time waited and resources apart (item 8 of the work order): a resource spent or held that rose is power given, shown beside what it bought, never a gain in work.
@@ -39,9 +39,9 @@ Useful work, time waited and resources apart (item 8 of the work order): a resou
 | The gauge's direction | Words |
 |---|---|
 | a count that must never rise | 6 GAIN, 82 STEADY, 14 tuning |
-| resource spent or held | 272 GAIN, 202 power given, 217 STEADY, 64 the runs disagree, 6 the runs differ, 63 tuning |
+| resource spent or held | 273 GAIN, 202 power given, 217 STEADY, 63 the runs disagree, 6 the runs differ, 63 tuning |
 | shown | 6 STEADY, 20 the runs differ, 668 shown, 56 tuning |
-| time waited, missed or failed | 189 GAIN, 181 STEADY, 287 LOSS, 131 the runs disagree, 3 the runs differ, 39 tuning |
+| time waited, missed or failed | 191 GAIN, 180 STEADY, 289 LOSS, 128 the runs disagree, 3 the runs differ, 39 tuning |
 | work done | 30 GAIN, 80 STEADY, 3 LOSS, 11 the runs disagree, 3 the runs differ, 29 tuning |
 | work per resource | 1 GAIN |
 
@@ -49,23 +49,23 @@ Evidence strength beside the word (it never changes the word):
 
 | Word | Strength |
 |---|---|
-| GAIN | 214 strong, 96 inconclusive, 94 deterministic, reproduced in all three runs, 46 moderate, 45 weak, 3 not recomputable from runs |
-| LOSS | 117 inconclusive, 66 strong, 55 weak, 52 moderate |
+| GAIN | 213 strong, 98 inconclusive, 94 deterministic, reproduced in all three runs, 48 moderate, 45 weak, 3 not recomputable from runs |
+| LOSS | 119 inconclusive, 67 strong, 55 weak, 51 moderate |
 | power given | 101 strong, 38 inconclusive, 29 moderate, 24 weak, 10 deterministic, reproduced in all three runs |
 
-| STEADY of each kind | 215 under the floor, 351 exactly the same |
+| STEADY of each kind | 215 under the floor, 350 exactly the same |
 |---|---|
-| The runs disagree, by cause | 204 opposite directions inside overlapping noise, 2 opposite directions, each beyond its noise |
+| The runs disagree, by cause | 200 opposite directions inside overlapping noise, 2 opposite directions, each beyond its noise |
 
 ### Every comparison and status
 
 | Status, comparison | Words |
 |---|---|
-| standing | against its native | 498 GAIN, 202 power given, 566 STEADY, 290 LOSS, 206 the runs disagree, 32 the runs differ, 668 shown, 201 tuning |
+| standing | against its native | 501 GAIN, 202 power given, 565 STEADY, 292 LOSS, 202 the runs disagree, 32 the runs differ, 668 shown, 201 tuning |
 | standing | in place of a controller | 108 GAIN, 29 power given, 72 STEADY, 69 LOSS, 21 the runs disagree, 137 shown |
 | standing | the orchestrator's own | 28 GAIN, 10 power given, 86 STEADY, 76 LOSS, 35 the runs disagree, 99 shown |
 | standing | two changes at once | 57 GAIN, 25 power given, 43 STEADY, 96 LOSS, 14 the runs disagree, 99 shown |
-| superseded | against its native | 1757 GAIN, 639 power given, 2619 STEADY, 605 LOSS, 1276 the runs disagree, 80 the runs differ, 1942 shown, 1221 tuning |
+| superseded | against its native | 1767 GAIN, 645 power given, 2629 STEADY, 606 LOSS, 1281 the runs disagree, 80 the runs differ, 1960 shown, 1221 tuning |
 | superseded | in place of a controller | 179 GAIN, 35 power given, 106 STEADY, 84 LOSS, 31 the runs disagree, 201 shown |
 | superseded | the orchestrator's own | 37 GAIN, 20 power given, 126 STEADY, 111 LOSS, 45 the runs disagree, 144 shown |
 | superseded | two changes at once | 78 GAIN, 39 power given, 68 STEADY, 133 LOSS, 21 the runs disagree, 144 shown |
@@ -74,7 +74,7 @@ Evidence strength beside the word (it never changes the word):
 
 The orchestrator's own rows (ORCH) carry no Omni-Compass in either arm; two changes at once (BOTH) and in place of a controller (VS) are shown, never a reading of Omni-Compass against its native.
 
-## Every LOSS row of Omni-Compass against its native (290)
+## Every LOSS row of Omni-Compass against its native (292)
 
 | Table | Engine | Class | Gauge | Native → Omni-Compass, raw change, each run | Evidence |
 |---|---|---|---|---|---|
@@ -237,7 +237,6 @@ The orchestrator's own rows (ORCH) carry no Omni-Compass in either arm; two chan
 | `results/live/V26_KAI_4W_TOP.md` | omni-v26 | L | batch: queue finished (s) | 776.8 → 784.7 (+1.0%); 836 → 854.1 (+2.2%); 777.8 → 793.6 (+2.0%) | strong; 3 of 3 beyond the noise |
 | `results/live/V26_KAI_4W_TOP.md` | omni-v26 | L | queue: job wait, submitted to its first pod running, mean (s) | 0.8667 → 0.9333 (+7.7%); 0.9833 → 1.15 (+16.9%); 0.8333 → 0.8667 (+4.0%) | inconclusive; 0 of 3 beyond the noise |
 | `results/live/V26_KAI_4W_TOP.md` | omni-v26 | L | queue: job turnaround, submitted to done, mean (s) | 82.29 → 87.46 (+6.3%); 137.4 → 155.5 (+13.2%); 84.99 → 96.85 (+14.0%) | strong; 3 of 3 beyond the noise |
-| `results/live/V26_KEDA_CPU_REQUESTS.md` | omni-v26 | L | pod start wait, total (s) | 6.5 → 13.8 (+112.3%); 8.3 → 11.3 (+36.1%); 6.1 → 11.8 (+93.4%) | moderate; 2 of 3 beyond the noise |
 | `results/live/V26_KOORDINATOR.md` | omni-v26 | L | response time (ms), 95th percentile | 220.9 → 235.4 (+6.6%); 189 → 191.6 (+1.4%); 260.9 → 275.6 (+5.6%) | inconclusive; 0 of 3 beyond the noise |
 | `results/live/V26_KOORDINATOR.md` | omni-v26 | L | response time (ms), 99th percentile | 322.7 → 353.7 (+9.6%); 275.7 → 294.9 (+6.9%); 380.8 → 408.4 (+7.3%) | weak; 1 of 3 beyond the noise |
 | `results/live/V26_KOORDINATOR.md` | omni-v26 | L | batch: queue finished (s) | 1408 → 1449 (+2.9%); 1360 → 1420 (+4.4%); 1507 → 1508 (+0.1%) | inconclusive; 0 of 3 beyond the noise |
@@ -351,6 +350,9 @@ The orchestrator's own rows (ORCH) carry no Omni-Compass in either arm; two chan
 | `results/live/V27_FAIRNESS.md` | omni-v27 | L | second app: response time (ms), 95th percentile | 283.8 → 347.3 (+22.4%); 243.9 → 297.5 (+22.0%); 330.9 → 360.8 (+9.1%) | inconclusive; 0 of 3 beyond the noise |
 | `results/live/V27_FAIRNESS.md` | omni-v27 | L | second app: time over the response line (% of samples) | 13.35 → 14.04 (+5.1%); 12.78 → 13.47 (+5.4%); 11.64 → 12.22 (+5.0%) | inconclusive; 0 of 3 beyond the noise |
 | `results/live/V27_FAIRNESS.md` | omni-v27 | L | second app: failed requests (%) | 11.4 → 12.04 (+5.5%); 10.45 → 10.81 (+3.5%); 9.118 → 9.198 (+0.9%) | inconclusive; 0 of 3 beyond the noise |
+| `results/live/V27_KEDA_CPU_REQUESTS.md` | omni-v27 | L | pod start wait, total (s) | 7.6 → 11.9 (+56.6%); 7.3 → 12.2 (+67.1%); 7 → 10.9 (+55.7%) | strong; 3 of 3 beyond the noise |
+| `results/live/V27_KEDA_CPU_REQUESTS.md` | omni-v27 | L | pod start wait, mean (s) | 1.463 → 1.555 (+6.2%); 1.468 → 1.683 (+14.7%); 1.507 → 1.677 (+11.3%) | inconclusive; 0 of 3 beyond the noise |
+| `results/live/V27_KEDA_REQUESTS.md` | omni-v27 | L | failed requests (%) | 0.0; 0.0; 0.012195121951219513 | inconclusive; 0 of 3 beyond the noise |
 | `results/live/V27_KUEUE.md` | omni-v27 | L | response time (ms), 95th percentile | 1272 → 1326 (+4.3%); 1072 → 1199 (+11.9%); 1847 → 2002 (+8.4%) | moderate; 2 of 3 beyond the noise |
 | `results/live/V27_KUEUE.md` | omni-v27 | L | response time (ms), 99th percentile | 1795 → 1844 (+2.7%); 1560 → 1689 (+8.2%); 2571 → 2779 (+8.1%) | moderate; 2 of 3 beyond the noise |
 | `results/live/V27_KUEUE.md` | omni-v27 | L | alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) | 6.8 → 7.3 (+7.4%); 6.2 → 8 (+29.0%); 9.8 → 10.7 (+9.2%) | weak; 1 of 3 beyond the noise |
@@ -703,8 +705,8 @@ None: every stored reading is the key's reading of its stored values, and every 
 | `results/live/V26_KAI_4W_ORCH.md` | omni-v26 | standing | the orchestrator's own | L | A 42442968048 (10 reps, `f11b1b18673c`), B 42444104246 (10 reps, `f11b1b18673c`), C 42445176352 (10 reps, `f11b1b18673c`) |
 | `results/live/V26_KAI_4W_TOP.md` | omni-v26 | standing | against its native | L | A 42442968048 (10 reps, `f11b1b18673c`), B 42444104246 (10 reps, `f11b1b18673c`), C 42445176352 (10 reps, `f11b1b18673c`) |
 | `results/live/V26_KAI_4W_VS.md` | omni-v26 | standing | in place of a controller | L | A 42442968048 (10 reps, `f11b1b18673c`), B 42444104246 (10 reps, `f11b1b18673c`), C 42445176352 (10 reps, `f11b1b18673c`) |
-| `results/live/V26_KEDA_CPU_REQUESTS.md` | omni-v26 | standing | against its native | L | A 42407555127 (10 reps, `b806aadd5bbb`), B 42417962056 (10 reps, `84462b32eacc`), C 42427818792 (10 reps, `84462b32eacc`) |
-| `results/live/V26_KEDA_REQUESTS.md` | omni-v26 | standing | against its native | L | A 42407555127 (10 reps, `b806aadd5bbb`), B 42417962056 (10 reps, `84462b32eacc`), C 42427818792 (10 reps, `84462b32eacc`) |
+| `results/live/V26_KEDA_CPU_REQUESTS.md` | omni-v26 | superseded | against its native | L | A 42407555127 (10 reps, `b806aadd5bbb`), B 42417962056 (10 reps, `84462b32eacc`), C 42427818792 (10 reps, `84462b32eacc`) |
+| `results/live/V26_KEDA_REQUESTS.md` | omni-v26 | superseded | against its native | L | A 42407555127 (10 reps, `b806aadd5bbb`), B 42417962056 (10 reps, `84462b32eacc`), C 42427818792 (10 reps, `84462b32eacc`) |
 | `results/live/V26_KOORDINATOR.md` | omni-v26 | standing | against its native | L | A 42438551739 (10 reps, `f11b1b18673c`), B 42439648015 (10 reps, `f11b1b18673c`), C 42439651965 (10 reps, `f11b1b18673c`) |
 | `results/live/V26_KOORDINATOR_CGROUP.md` | omni-v26 | standing | against its native | L | A 42440716851 (10 reps, `f11b1b18673c`), B 42441844056 (10 reps, `f11b1b18673c`), C 42441848181 (10 reps, `f11b1b18673c`) |
 | `results/live/V26_KUBERAY_4W_BARE.md` | omni-v26 | standing | against its native | L | A 42447364135 (10 reps, `f11b1b18673c`), B 42450495106 (10 reps, `f11b1b18673c`), C 42452536842 (10 reps, `f11b1b18673c`) |
@@ -752,6 +754,8 @@ None: every stored reading is the key's reading of its stored values, and every 
 | `results/live/V27_BATCH.md` | omni-v27 | standing | against its native | L | A 44666372071 (10 reps, `8c3f6f107001`), B 44680386621 (10 reps, `275dad3cbbbf`), C 44695299456 (10 reps, `d05faa76e1a5`) |
 | `results/live/V27_FAIRNESS.md` | omni-v27 | standing | against its native | L | A 44664578678 (10 reps, `e8f715bbfa30`), B 44680373422 (10 reps, `275dad3cbbbf`), C 44695285715 (10 reps, `d05faa76e1a5`) |
 | `results/live/V27_FAULTS.md` | omni-v27 | standing | against its native | L | A 44666366302 (10 reps, `8c3f6f107001`), B 44680380054 (10 reps, `275dad3cbbbf`), C 44695292827 (10 reps, `d05faa76e1a5`) |
+| `results/live/V27_KEDA_CPU_REQUESTS.md` | omni-v27 | standing | against its native | L | A 50606526563 (10 reps, `56b84f2b0bbd`), B 50606535959 (10 reps, `56b84f2b0bbd`), C 50606546854 (10 reps, `56b84f2b0bbd`) |
+| `results/live/V27_KEDA_REQUESTS.md` | omni-v27 | standing | against its native | L | A 50606526563 (10 reps, `56b84f2b0bbd`), B 50606535959 (10 reps, `56b84f2b0bbd`), C 50606546854 (10 reps, `56b84f2b0bbd`) |
 | `results/live/V27_KUEUE.md` | omni-v27 | standing | against its native | L | A 44673401745 (10 reps, `7cae6a4202df`), B 44685881054 (10 reps, `fe3cbb497940`), C 44697253488 (10 reps, `919f9bc7f807`) |
 | `results/live/V27_SOLO.md` | omni-v27 | standing | in place of a controller | L | A 44664553782 (10 reps, `e8f715bbfa30`), B 44678602353 (10 reps, `fb41b2450f54`), C 44693360659 (10 reps, `d05faa76e1a5`) |
 | `results/live/V27_SOLO_VS_ON_NATIVE.md` | omni-v27 | standing | in place of a controller | L | A 44664553782 (10 reps, `e8f715bbfa30`), B 44678602353 (10 reps, `fb41b2450f54`), C 44693360659 (10 reps, `d05faa76e1a5`) |

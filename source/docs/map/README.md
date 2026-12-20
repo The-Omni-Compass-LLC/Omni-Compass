@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Every file in this repository has a map ID, an anchor and its owner. **6,432 files are mapped**: 6,412 are the property of Dubra Software Inc. / The Omni-Compass LLC and its entities, 20 are third-party files that keep their own authors' notices; 65 are the engine's fingerprinted files. 0 IDs are retired (their files left the repository; an ID is never given twice).
+Every file in this repository has a map ID, an anchor and its owner. **6,436 files are mapped**: 6,416 are the property of Dubra Software Inc. / The Omni-Compass LLC and its entities, 20 are third-party files that keep their own authors' notices; 65 are the engine's fingerprinted files. 0 IDs are retired (their files left the repository; an ID is never given twice).
 
 **How to cite a file:** by its map ID, OC-<area>-<number> (for example OC-DOC-00042), linked as `docs/map/<page>.md#oc-doc-00042`. The register behind every page is `results/REPO_MAP.json`; `python3 tools/repo_map.py` gives each new file its ID and writes the pages again, and `--check` (run by `verify.py`) fails a push where an ID moved, was given twice, or a page differs from the register.
 
@@ -83,7 +83,7 @@ Every file in this repository has a map ID, an anchor and its owner. **6,432 fil
 | results/hil | [RESULTS_HIL.md](RESULTS_HIL.md) | 275 | OC-RES-02810 | OC-RES-03084 |
 | results/injection_grid | [RESULTS_INJECTION_GRID.md](RESULTS_INJECTION_GRID.md) | 164 | OC-RES-03085 | OC-RES-04521 |
 | results/live, part 1 of 2 | [RESULTS_LIVE_1.md](RESULTS_LIVE_1.md) | 900 | OC-RES-03243 | OC-RES-04142 |
-| results/live, part 2 of 2 | [RESULTS_LIVE_2.md](RESULTS_LIVE_2.md) | 29 | OC-RES-04143 | OC-RES-04171 |
+| results/live, part 2 of 2 | [RESULTS_LIVE_2.md](RESULTS_LIVE_2.md) | 33 | OC-RES-04143 | OC-RES-04525 |
 | results/local_run | [RESULTS_LOCAL_RUN.md](RESULTS_LOCAL_RUN.md) | 6 | OC-RES-04172 | OC-RES-04177 |
 | results/model_gate | [RESULTS_MODEL_GATE.md](RESULTS_MODEL_GATE.md) | 77 | OC-RES-04178 | OC-RES-04254 |
 | results/muscles | [RESULTS_MUSCLES.md](RESULTS_MUSCLES.md) | 19 | OC-RES-04255 | OC-RES-04273 |
