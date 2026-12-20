@@ -24,6 +24,9 @@ request or discussion. The threats of misuse, the guards against each and what i
   write, and only to the branch `receipts`, where it saves the run's files packed with their SHA-256 list and its Sigstore
   signature; `source/tools/verify_receipt.py` trusts it on `main` and refuses every other signer in this repository. A person
   verifies each receipt before copying it to `evidence/runs/` on `main`.
+- **The evidence site, started by hand:** [.github/workflows/pages.yml](.github/workflows/pages.yml) renders the front pages,
+  the receipts and the tables with [site/build.py](site/build.py) and publishes them on GitHub Pages once Pages is switched on
+  for this repository. It reads the repository and writes nothing to it; its three Pages actions are GitHub's own.
 - **The software:** it contains no telemetry and makes no network connection of its own except to the systems an operator
   points it at; it writes only the settings it is granted, records each before its first write and hands every one back at the
   kill switch (`source/tools/omni_switch.py`).

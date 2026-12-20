@@ -2,6 +2,17 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-20 (night): the evidence site, for people, search engines and AI crawlers
+
+- `../site/build.py` renders the front page, the evidence page, the receipts, the register, the versions, the KEDA receipts,
+  the Omni index, the oversight line and pages, the whole system, the chips, the Azure work meter and every three-run table of
+  the engine that stands from the repository's own Markdown (nothing typed by hand), with the legal notice at the top and end
+  of every page, a canonical address, a description, schema.org data (the software on the front page, a dataset on each
+  table), `robots.txt` (every crawler allowed, the AI crawlers named), `sitemap.xml`, the live engine page, `llms.txt`,
+  `CITATION.cff`, `codemeta.json` and the license papers. Checked at a phone's width: no sideways scroll.
+- `../.github/workflows/pages.yml` publishes it on GitHub Pages, by hand, once Pages is switched on for the repository
+  (Settings, Pages, Source: GitHub Actions); read-only on the repository.
+
 ## 2026-12-20 (evening): every free benchmark of the archive brought over; one receipt workflow signs them all
 
 - Nine archive workflows ported to the top `../.github/workflows/` (`kind-orchestrators`, `benchmark-reps`, `kind-crane`,
