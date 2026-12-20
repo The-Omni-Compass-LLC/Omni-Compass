@@ -340,6 +340,12 @@ class SparseEngineCheckout(unittest.TestCase):
         workflow = yaml.safe_load((ROOT / '.github/workflows/six-kube.yml').read_text())
         checkout = next(s for s in workflow['jobs']['run']['steps'] if s.get('uses', '').startswith('actions/checkout@'))
         patterns = checkout['with']['sparse-checkout']
+        # the project may sit below the repository's top (source/ in the working repository, 19 December): a pattern with a
+        # slash before its end is anchored at the top, so it takes the project's folder in front; the others match at any depth
+        prefix = subprocess.run(['git', 'rev-parse', '--show-prefix'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        if prefix:
+            patterns = ''.join((prefix + ln.lstrip('/') if '/' in ln.rstrip('/') else ln) + '\n'
+                               for ln in patterns.splitlines() if ln.strip())
         with tempfile.TemporaryDirectory() as directory:
             tree = str(Path(directory) / 'sparse')
             def git(*args, **kwargs):
@@ -349,7 +355,7 @@ class SparseEngineCheckout(unittest.TestCase):
                 git('-C', tree, 'sparse-checkout', 'init', '--no-cone')
                 git('-C', tree, 'sparse-checkout', 'set', '--no-cone', '--stdin', input=patterns)
                 git('-C', tree, 'checkout', 'HEAD')
-                result = subprocess.run(['python3', 'tools/omni_version.py'], cwd=tree, capture_output=True, text=True)
+                result = subprocess.run(['python3', 'tools/omni_version.py'], cwd=str(Path(tree) / prefix), capture_output=True, text=True)
             finally:
                 subprocess.run(['git', '-C', str(ROOT), 'worktree', 'remove', '--force', tree], capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
