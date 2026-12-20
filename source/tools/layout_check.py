@@ -29,6 +29,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# the repository's top: the project itself, or the working repository around source/ (19 December)
+TOP = Path(subprocess.run(["git", "-c", "safe.directory=*", "rev-parse", "--show-toplevel"], cwd=ROOT, capture_output=True,
+                          text=True).stdout.strip() or ROOT).resolve()
 ROOT_ALLOWED = {
     # the front door
     "README.md", "START_HERE.md", "CHANGELOG.md", "CITATION.cff", "SECURITY.md",
@@ -111,6 +114,16 @@ def raw_branch():
                            capture_output=True, text=True)
         if r.returncode == 0 and r.stdout.strip():
             return ["results/live/raw/" + x for x in r.stdout.splitlines() if x]
+    # the archive's branch raw kept read-only beside this repository when the two object formats differ (19 December:
+    # scripts/raw_archive.sh fetch writes it inside .git as raw-archive.git)
+    common = subprocess.run(["git", "-c", "safe.directory=*", "rev-parse", "--git-common-dir"], cwd=ROOT, capture_output=True,
+                            text=True).stdout.strip()
+    mirror = (ROOT / common / "raw-archive.git") if common else None
+    if mirror and mirror.is_dir():
+        r = subprocess.run(["git", f"--git-dir={mirror}", "ls-tree", "-r", "--name-only", "refs/heads/raw"], capture_output=True,
+                           text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            return ["results/live/raw/" + x for x in r.stdout.splitlines() if x]
     return None
 
 
@@ -142,6 +155,9 @@ def main():
                 continue
             if not any(c in t for c in "./") and not (ROOT / base / t).exists():
                 continue                   # a formula's argument, u[req](k), read as a link: no file has neither a dot nor a slash
+            target = (ROOT / base / t.split("#")[0]).resolve()
+            if not target.is_relative_to(ROOT) and target.is_relative_to(TOP) and target.exists():
+                continue                   # the repository around the project (the working repository's front layer, 19 December)
             q = (base / t).as_posix()
             q = str(Path(q)).replace("\\", "/")
             norm = Path(*[x for x in Path(q).parts])

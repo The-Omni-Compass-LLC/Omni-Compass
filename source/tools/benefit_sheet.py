@@ -264,7 +264,16 @@ def boundary():
     not the day the file changed."""
     r = subprocess.run(["git", "-c", "safe.directory=*", "rev-parse", "--git-path", "shallow"], cwd=ROOT, capture_output=True, text=True)
     f = ROOT / r.stdout.strip() if r.stdout.strip() else None
-    return set(f.read_text().split()) if f and f.exists() else set()
+    out = set(f.read_text().split()) if f and f.exists() else set()
+    # the commit that brought the project into the working repository under source/ (19 December) stands in for every change
+    # made in the archive before it, the same way: a date read from it is the day of the move, not the day the result landed
+    top = subprocess.run(["git", "-c", "safe.directory=*", "rev-parse", "--show-toplevel"], cwd=ROOT, capture_output=True,
+                         text=True).stdout.strip()
+    if top and Path(top).resolve() != ROOT.resolve():
+        added = subprocess.run(["git", "-c", "safe.directory=*", "log", "--diff-filter=A", "--format=%H", "--", "README.md"],
+                               cwd=ROOT, capture_output=True, text=True).stdout.split()
+        out |= set(added[-1:])
+    return out
 
 
 def updated(path):

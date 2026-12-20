@@ -179,6 +179,9 @@ def audit() -> dict:
                 if frag and frag not in own and not frag.startswith(("L", ":~:")):
                     found[p].append(("anchor", f"#{frag} finds no heading or element on this page", "point it at the heading's own name"))
                 continue
+            target = (ROOT / base / path).resolve()
+            if not target.is_relative_to(ROOT) and target.is_relative_to(LC.TOP) and target.exists():
+                continue                                   # the repository around the project (the working repository's front layer)
             q = norm(base, path)
             if q not in present and q not in dirs:
                 found[p].append(("link", f"{t[:120]} (no such file)", "point it at the file that exists, or remove it"))

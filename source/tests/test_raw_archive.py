@@ -20,7 +20,7 @@ SCRIPT = ROOT / "scripts" / "raw_archive.sh"
 
 
 def git(cwd, *args, check=True):
-    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", RAW_ARCHIVE="")
     return subprocess.run(["git", "-c", "commit.gpgsign=false", "-c", "protocol.file.allow=always", *args], cwd=cwd,
                           capture_output=True, text=True, check=check, env=env).stdout.strip()
 
@@ -53,7 +53,7 @@ class RawArchive(unittest.TestCase):
         self.tmp.cleanup()
 
     def run_(self, *args, cwd=None, **env):
-        e = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
+        e = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", RAW_ARCHIVE="",
                  GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0="commit.gpgsign", GIT_CONFIG_VALUE_0="false",
                  GIT_CONFIG_KEY_1="protocol.file.allow", GIT_CONFIG_VALUE_1="always", **env)
         return subprocess.run(["bash", "scripts/raw_archive.sh", *args], cwd=cwd or self.repo, capture_output=True, text=True, env=e)

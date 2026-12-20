@@ -22,6 +22,13 @@
   monograph's quoted counts.
 - **Standing orders** (`CLAUDE.md`): the orders of 5, 11 and 19 December (every receipt on its own engine; the reader's order;
   this working repository and its archive).
+- **The full release check runs here, inside `source/`** (`python3 tools/release_manifest.py`): every run's raw files are read
+  from the archive's branch `raw` through a read-only copy kept inside this repository's `.git` (`scripts/raw_archive.sh fetch`;
+  Git cannot move objects between the archive's SHA-1 and this repository's SHA-256, so the copy keeps the archive's format and
+  fetches a file only when it is read; `save` and `sweep` refuse it). The script works from the project's own folder; the layout
+  check and the site audit accept a link to a file that exists in the repository around the project (`../EVIDENCE.md`,
+  `../versions/README.md`); the benefit sheet reads the import as the start of this history, so each row keeps the date its
+  result landed in the archive instead of the day of the move.
 
 ## 2026-12-19: new working repository, version directory and Azure reporting corrections
 

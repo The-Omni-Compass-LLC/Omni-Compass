@@ -22,16 +22,37 @@
 #                                              branch (trees only, nothing downloaded), then take it out of main's tree;
 #                                              RAW_SWEEP_PUSH=0 commits on main without pushing
 set -euo pipefail
-cd "$(git rev-parse --show-toplevel)"
+# the project's own folder: the repository's top, or source/ in the working repository (19 December), never the
+# repository's top when the project sits below it
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 W=results/live/raw
 REMOTE="${RAW_REMOTE:-origin}"
+# where the branch raw is read from when this repository has none of its own: the archive, where every run's raw files
+# live (tools/repo.py names it once); RAW_ARCHIVE="" turns the fallback off
+ARCHIVE="${RAW_ARCHIVE-$(python3 -c 'import sys; sys.path.insert(0, "tools"); import repo; print(repo.URL)' 2>/dev/null)}"
 REF="refs/remotes/$REMOTE/raw"
+# The archive's branch raw, kept read-only beside this repository when the two use different object formats (19 December:
+# the working repository is SHA-256, the archive SHA-1, and Git cannot move objects between them): a bare repository inside
+# this repository's .git, never tracked, its blobs fetched from the archive only when a file is read.
+MIRROR="$(cd "$(git rev-parse --git-common-dir)" && pwd)/raw-archive.git"
+G=(git)                                          # the git that holds the branch raw
+use_mirror() { G=(git --git-dir="$MIRROR"); REF="refs/heads/raw"; }
+if ! git rev-parse -q --verify "$REF" >/dev/null && [ -d "$MIRROR" ]; then use_mirror; fi
 
 fetch() {
   local i
   for i in 1 2 3 4; do
     if git ls-remote --exit-code "$REMOTE" refs/heads/raw >/dev/null 2>&1; then
       git fetch -q --depth=1 --filter=blob:none "$REMOTE" "+refs/heads/raw:$REF" && return 0
+    elif [ -n "$ARCHIVE" ] && tip=$(git ls-remote --exit-code "$ARCHIVE" refs/heads/raw 2>/dev/null | cut -f1) && [ -n "$tip" ]; then
+      there=$([ "${#tip}" -eq 64 ] && echo sha256 || echo sha1)
+      if [ "$(git rev-parse --show-object-format)" = "$there" ]; then
+        git fetch -q --depth=1 --filter=blob:none "$ARCHIVE" "+refs/heads/raw:$REF" && return 0
+      else
+        [ -d "$MIRROR" ] || git init -q --bare --object-format="$there" "$MIRROR"
+        git -C "$MIRROR" remote get-url origin >/dev/null 2>&1 || git -C "$MIRROR" remote add origin "$ARCHIVE"
+        git -C "$MIRROR" fetch -q --depth=1 --filter=blob:none origin "+refs/heads/raw:refs/heads/raw" && { use_mirror; return 0; }
+      fi
     else
       return 0                                   # no branch yet: the first sweep makes it
     fi
@@ -44,19 +65,19 @@ is_worktree() { [ -e "$W/.git" ]; }
 
 open() {
   fetch
-  git rev-parse -q --verify "$REF" >/dev/null || { echo "raw archive: no branch raw yet" >&2; return 1; }
+  "${G[@]}" rev-parse -q --verify "$REF" >/dev/null || { echo "raw archive: no branch raw yet" >&2; return 1; }
   if ! is_worktree; then
     local aside=""
     if [ -d "$W" ] && [ -n "$(ls -A "$W" 2>/dev/null)" ]; then  # files written before the branch was opened: kept, put back
       aside=$(mktemp -d); cp -a "$W/." "$aside/"
     fi
     rm -rf "$W"
-    git worktree prune
-    git worktree add -q --no-checkout --detach -f "$W" "$REF"
+    "${G[@]}" worktree prune
+    "${G[@]}" worktree add -q --no-checkout --detach -f "$W" "$REF"
     git -C "$W" sparse-checkout set --no-cone '!/*'
     git -C "$W" checkout -q
     [ -z "$aside" ] || { cp -a "$aside/." "$W/"; rm -rf "$aside"; }
-  elif [ "$(git -C "$W" rev-parse HEAD)" != "$(git rev-parse "$REF")" ]; then
+  elif [ "$(git -C "$W" rev-parse HEAD)" != "$("${G[@]}" rev-parse "$REF")" ]; then
     # opened before: brought up to the newest raw, so a run saved since then can be opened too (files written in the
     # folder and not yet saved stay; a clash with them leaves the folder where it was, and says so)
     git -C "$W" checkout -q --detach "$REF" \
@@ -69,7 +90,10 @@ open() {
   fi
 }
 
-has() { fetch; git cat-file -e "$REF:$1" 2>/dev/null; }
+has() { fetch; "${G[@]}" cat-file -e "$REF:$1" 2>/dev/null; }
+read_only() {   # the read-only copy takes no save: the archive keeps its own branch raw
+  [ "${#G[@]}" -eq 1 ] || { echo "raw archive: the branch raw here is the archive's read-only copy; save and sweep run in the archive" >&2; return 1; }
+}
 
 ID=(-c "user.name=${GIT_AUTHOR_NAME:-github-actions[bot]}" -c "user.email=${GIT_AUTHOR_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}")
 
@@ -132,6 +156,7 @@ join() {   # DIR: every file kept as parts put back whole and checked; the parts
 }
 
 save() {
+  read_only || return 1
   local dir="$1" msg="$2" idx dir_tree bytes n part tree f
   [ -d "$W/$dir" ] || { echo "raw archive: $W/$dir does not exist" >&2; return 1; }
   split_big "$dir"
@@ -170,6 +195,7 @@ save() {
 }
 
 sweep() {
+  read_only || return 1
   local main_tree raw_tree new_tree commit i
   main_tree=$(git rev-parse -q --verify "HEAD:$W" 2>/dev/null) || { echo "raw archive: main carries no raw folder"; return 0; }
   for i in 1 2 3 4 5 6; do

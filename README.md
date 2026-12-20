@@ -28,6 +28,18 @@ Omni-Compass is supervisory software. It reads how a system is performing and ad
 
 These company-produced tests are separate. No single trial establishes a combined whole-system benefit, universal capacity increase or customer bill reduction. [Loss ledger](source/docs/LOSS_LEDGER.md) · [Independent reproduction status](source/docs/REFEREE_CHECKLIST.md).
 
+## Start here, by reader
+
+| Reader | Read first | Then |
+|---|---|---|
+| CEO, board, acquirer | [Due diligence](source/docs/DUE_DILIGENCE.md) | [State of play](source/docs/STATE_OF_PLAY.md) · [claims register](source/docs/CLAIMS_REGISTER.md) · [every LOSS kept](source/docs/LOSS_LEDGER.md) · [limitations](source/docs/LIMITATIONS.md) |
+| CFO, investment committee, whoever signs the checks | [What the benchmarks establish](EVIDENCE.md) | [Benefit sheet](source/docs/BENEFIT_SHEET.md) · [every receipt, by place and engine](source/results/RECEIPTS.md) · [the Omni index](source/results/OMNI_INDEX.md) · [the Enterprise License and the pilot](source/ENTERPRISE_LICENSE.md) |
+| CTO, chief architect | [Mechanism of action](source/docs/MECHANISM_OF_ACTION.md) | [The engine that stands, omni-v27](source/docs/OMNI_V27.md) · [canonical engine](source/docs/CANONICAL_ENGINE.md) · [engine proofs](source/docs/ENGINE_PROOFS.md) · [formal status](source/docs/FORMAL_STATUS.md) · [every engine version](versions/README.md) |
+| Engineers who run the harness, SRE | [The harness](source/docs/HARNESS.md) | [The Operator's Manual](source/docs/OMNI_COMPASS_MANUAL.md) · [integration manual](source/docs/INTEGRATION_MANUAL.md) · [pilot protocol](source/docs/PILOT_PROTOCOL.md) · the commands below |
+| Security, legal, IP | [Security policy](SECURITY.md) | [Threat model](source/docs/THREAT_MODEL.md) · [safety case](source/docs/SAFETY_CASE.md) · [LICENSE](LICENSE) · [NOTICE](NOTICE) · [DISCLOSURES.md](DISCLOSURES.md) |
+| Benchmark referee | [How to read the results](source/docs/HOW_TO_READ_THE_RESULTS.md) | [Start here: source to receipts to claims](source/START_HERE.md) · [the referee's audit pack](source/docs/audit/README.md) · [every reading recomputed](source/docs/audit/STATISTICAL_VALIDATION.md) |
+| AI assistants, search engines and crawlers | [llms.txt](llms.txt) | [Every receipt as data](source/results/RECEIPTS.json) · [CITATION.cff](CITATION.cff) · [codemeta.json](codemeta.json) · [the map of every file](source/docs/map/README.md) |
+
 ## Read the source and verify the record
 
 - [Start here](source/START_HERE.md) · [Mechanism](source/docs/MECHANISM_OF_ACTION.md) · [Operating manual](source/docs/OMNI_COMPASS_MANUAL.md) · [C++ and Python seal](source/results/SEAL.json) · [Latest changes](source/CHANGELOG.md)
