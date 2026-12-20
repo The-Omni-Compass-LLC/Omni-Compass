@@ -121,9 +121,13 @@ jobs:
         with: {pattern: "cap-*", path: source/caps}
       - name: The table, one row per cap level
         working-directory: source
+        env:   # the inputs reach the shell as values, never as script text
+          LABEL: ${{ github.event.inputs.label }}
+          RATE_STEPS: ${{ github.event.inputs.rate_steps }}
+          SLO_MS: ${{ github.event.inputs.slo_ms }}
         run: |
           python tools/capacity_report.py caps --out caps/CAPACITY.md
-          { echo "## Capacity test, run ${{ github.event.inputs.label }} (rates ${{ github.event.inputs.rate_steps }} per second, line ${{ github.event.inputs.slo_ms }} ms)"; echo; cat caps/CAPACITY.md; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "## Capacity test, run $LABEL (rates $RATE_STEPS per second, line $SLO_MS ms)"; echo; cat caps/CAPACITY.md; } >> "$GITHUB_STEP_SUMMARY"
       - name: Attach README, licenses and disclosures to this artifact
         id: omni_legal_export_2
         if: "always()"

@@ -32,10 +32,14 @@ jobs:
       - name: Legal notice at the top of this job's report
         run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
       - id: r
+        env:   # the inputs reach the shell as values, never as script text
+          REPS: ${{ github.event.inputs.reps }}
+          SCENARIO: ${{ github.event.inputs.scenario }}
         run: |
-          n="${{ github.event.inputs.reps }}"; echo "reps=$(python3 -c "import json; print(json.dumps(list(range(1, int('$n') + 1))))")" | tee -a "$GITHUB_OUTPUT"
+          [[ "$REPS" =~ ^[0-9]+$ ]] || { echo "::error::reps is a whole number"; exit 1; }
+          echo "reps=$(python3 -c "import json, sys; print(json.dumps(list(range(1, int(sys.argv[1]) + 1))))" "$REPS")" | tee -a "$GITHUB_OUTPUT"
           w="1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1"   # the wandering test's schedule
-          if [ "${{ github.event.inputs.scenario }}" = long ]; then s=""; for i in 1 2 3 4 5 6 7 8; do s="$s $w"; done; w="${s# }"; fi
+          if [ "$SCENARIO" = long ]; then s=""; for i in 1 2 3 4 5 6 7 8; do s="$s $w"; done; w="${s# }"; fi
           echo "steps=$w" | tee -a "$GITHUB_OUTPUT"
       - name: Legal notice at the end of this job's report
         if: always()

@@ -10,16 +10,17 @@
 # (source/tools/verify_receipt.py checks both). A person verifies a receipt and copies it to evidence/runs/ on main.
 name: Receipt
 on:
-  workflow_run:
+  # workflow_run runs with this repository's own rights; it is safe here because the job below acts only on a run that was
+  # started by hand (workflow_dispatch: only people with write access can), in this repository, of a listed workflow, and it
+  # never runs that run's code: it reads the run's artifacts as data and checks out main's own snapshot
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
     workflows: [kind-orchestrators, benchmark-reps, kind-crane, kind-godel, kind-group, kind-goldilocks, kind-cruisekube, capacity, robustness]
     types: [completed]
   workflow_dispatch:
     inputs:
       run_id: {description: "A finished run of one of the benchmark workflows, or sweep for every finished run not yet received", required: true}
 permissions:
-  contents: write   # only to save receipts on the branch receipts (never main)
-  actions: read     # to list runs and download their artifacts
-  id-token: write   # GitHub's identity token for this job, under which Sigstore signs each receipt's sums
+  contents: read
 env:
   OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
   # the benchmark workflows whose runs are received (their files, by path); a run of any other workflow is refused
@@ -31,9 +32,18 @@ env:
   KEEP: "live-reps goldilocks-reps cruisekube-reps capacity legal-notice"
 jobs:
   receipt:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'skipped'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'workflow_dispatch' &&
+       github.event.workflow_run.repository.full_name == github.repository &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.conclusion != 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    permissions:
+      contents: write   # only to save receipts on the branch receipts (never main)
+      actions: read     # to list runs and download their artifacts
+      id-token: write   # GitHub's identity token for this job, under which Sigstore signs each receipt's sums
     steps:
       - name: Legal notice at the top of this job's report
         run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"

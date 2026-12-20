@@ -2,6 +2,18 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-20 (late night): the workflows and the Python scanned as code-scanning tools read them; every finding answered
+
+- zizmor 1.33.1 over `../.github/workflows/`: eleven high findings, each fixed at its cause (the values typed in at the start
+  of a run reach the shell as environment values in `capacity.yml` and `robustness.yml`; every write right moved to the one
+  job that needs it in `pages.yml` and `receipt.yml`; the site published through GitHub's documented Pages deployment
+  interface with the pinned upload action instead of three unpinned actions; `receipt.yml`'s `workflow_run` trigger kept with
+  its guards and its reason written on it). After: 0 high and 0 medium even at the auditor level.
+- bandit 1.9.4 over `omnicompass/`, `tools/`, `scripts/` and `benchmarks/`: 0 high; the 35 medium findings read one by one
+  in `docs/audits/STATIC_SCAN_2026-12-20.md`, none a hole (the master switch's `/tmp` default is the threat model's T4 and
+  moves with the next engine version). Both scanners now run in `../.github/workflows/verify-record.yml`; a high finding stops
+  the push. No fingerprinted file changed; omni-v27 stands.
+
 ## 2026-12-20 (night): the evidence site, for people, search engines and AI crawlers
 
 - `../site/build.py` renders the front page, the evidence page, the receipts, the register, the versions, the KEDA receipts,

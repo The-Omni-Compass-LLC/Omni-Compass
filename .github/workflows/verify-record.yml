@@ -52,4 +52,11 @@ jobs:
           "$RUNNER_TEMP/scan/bin/pip" install -q reuse==6.3.0 pip-audit==2.10.1
           "$RUNNER_TEMP/scan/bin/reuse" lint --lines
           "$RUNNER_TEMP/scan/bin/pip-audit" -r source/requirements-lock.txt --progress-spinner off
+      - name: Scan the workflows (zizmor) and the Python (bandit) as code-scanning tools read them; a high finding stops the push
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/scan/bin/pip" install -q zizmor==1.33.1 bandit==1.9.4
+          "$RUNNER_TEMP/scan/bin/zizmor" --offline .github/workflows/
+          "$RUNNER_TEMP/scan/bin/bandit" -q -r source/omnicompass source/tools source/scripts source/benchmarks --severity-level high
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
