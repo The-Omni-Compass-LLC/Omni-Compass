@@ -57,6 +57,30 @@ def main():
         run, paired, n, _ = C.load(d.parent)
         assert (run, n, paired[P95]["diff"]) == ("123", 2, -150), (run, n)
     assert C.engine("1")[1] == "unknown", "a run whose commit cannot be read is never called v1 (GitHub's gh prints nothing for it)"
+    # a run is looked up in this repository first, then the archive; a refused reply is never read as a commit; both commit
+    # formats are read (the archive's SHA-1, this repository's SHA-256)
+    import subprocess
+    from unittest import mock
+    asked = []
+
+    def gh(repo_sha, version="omni-v27 (fingerprint 34548e45437a05bd)"):
+        def run(cmd, **kw):
+            if cmd[0] == "gh":
+                repo = cmd[2].split("/actions/")[0][len("repos/"):]
+                asked.append(repo)
+                sha = repo_sha.get(repo)
+                return subprocess.CompletedProcess(cmd, 0 if sha else 1, (sha or '{"message":"Not Found"}') + "\n", "")
+            return subprocess.CompletedProcess(cmd, 0, version + "\n", "")
+        return run
+    sha256, sha1 = "ab" * 32, "cd" * 20
+    with mock.patch.object(C.subprocess, "run", gh({C.REPO_WORKING: sha256})):
+        assert C.engine("7") == (sha256[:12], "omni-v27 (fingerprint 34548e45437a05bd)"), "a SHA-256 commit of this repository is read"
+    asked.clear()
+    with mock.patch.object(C.subprocess, "run", gh({C.REPO_HOME: sha1})):
+        assert C.engine("8")[0] == sha1[:12], "a run found only in the archive is read from the archive"
+    assert asked[-1] == C.REPO_HOME and asked.count(C.REPO_HOME) == 1, asked
+    with mock.patch.object(C.subprocess, "run", gh({})):
+        assert C.engine("9") == ("?", "unknown"), "a refused reply in every repository is never read as a commit"
     assert C.verdict(C.CAPACITY, [r(18.6, 9.0, 6.0, 12.0)] * 3) == "**GAIN in all three of our runs**", "more work inside the line is a GAIN"
     assert C.verdict(C.CAPACITY, [r(18.6, -3.0, -5.0, -1.0)] * 3) == "**LOSS in all three of our runs**", "less work is a LOSS"
     assert C.verdict("batch: worker machines in service after the queue finished, mean", [r(6.0, -2.0, -2.5, -1.5)] * 3) == "**GAIN in all three of our runs**", "machines cut"

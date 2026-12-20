@@ -11,6 +11,9 @@
 - `tools/verify_receipt.py` trusts exactly two signers: the archive's archive workflow (repository 1390458092, any branch) and
   this repository's KEDA head-to-head on main (repository 1503601293); each refuses the other's workflow
   (`tests/test_verify_receipt.py`).
+- `tools/confirm_abc.py` and `tools/citylearn_abc.py` look a run up in this repository first, then the archive, read both commit
+  formats (the archive's SHA-1, this repository's SHA-256), and never read a refused reply as a commit
+  (`tests/test_confirm_abc.py`): a run made here is no longer reported as "engine unknown".
 
 ## 2026-12-19: version inheritance, request recount and public reporting
 
