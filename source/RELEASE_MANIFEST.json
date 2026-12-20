@@ -1,8 +1,8 @@
 {
  "release": "Omni-Compass",
- "release_id": "omni-compass-2d798903db9d",
- "written_at_commit": "2d798903db9d94ad401460ff8f7e8262fc3799a3bb76cf3d19c7186a72ed8196",
- "written_at": "2026-12-20T00:55:28+00:00",
+ "release_id": "omni-compass-d3d58c0fb6ee",
+ "written_at_commit": "d3d58c0fb6ee823b43ca7739af1b90c3fc8e7c183274f88b4d3e86c77db6d82a",
+ "written_at": "2026-12-20T07:21:12+00:00",
  "canonical_engine": "symmetric_verified (docs/CANONICAL_ENGINE.md)",
  "mechanism_id": "eeb924b0e69a546062bcb877deefa022aa98228c9583fd967889568857a24360",
  "mechanism_configuration": "symmetric_verified",
@@ -29,7 +29,7 @@
   "shield_sha256": "88de572557295e04eb1341e64de16b68d74e4f8fa7c2e8bbe9c1d9c0416ea6f5",
   "gpu_protocol_sha256": "def9648914043fa5beb56c7833ecf8fc1356e1a0010dd2f88db90e6725f43438",
   "preregistration_sha256": "3a51ce12b2cd15e791e64f1b07e2f94b88c5d555bd2bbb4710c216f7cc98d88d",
-  "test_suite_sha256": "05d78d86c53d369e90601ea1007281c4fec35930a0874a508a7a293306af65cc"
+  "test_suite_sha256": "be2814db30949fddf12c8edcb30de79ad7e21ee49514475274f7f0ffaef16f5e"
  },
  "files": {
   "benchmark_integrity": {
@@ -180,7 +180,7 @@
    "tools/solo_study.py": "23cdf69b05ce2ddc7cb57edbad470a5b327bca8e102cd97e27525b6574747bd0",
    "scripts/kind_bench.sh": "f452f62a90766301c76da6293719837e185afc004086fcf4e208da716a108281",
    "fleet/capture/kube_capture.sh": "0eba678bace966e4a817a0acbf675e5dc6ea90a75c833e8a67e66477c00c150c",
-   "tools/confirm_abc.py": "e4579182451bd346543327c3fa61343fac9586c364757d24dc30e5d69e850d3b",
+   "tools/confirm_abc.py": "4d69db6be38503a15de9c3ad7fc59b2febdd17e0d0f7d5e0f3dac4f0aed701e9",
    "tools/live_reps.py": "6ea47543e2099237b8eebd3a7f7c40aae7be2d29d400ba15ff39c38dd4263334",
    "tools/run_realms_v5.py": "f60c4b4c8ff3fc860f9e1b397589710ed6e40edc3af00b107928f28fc2258bb5"
   },
@@ -215,7 +215,7 @@
    "deploy/install/omni-compass-cloud.yaml": "71ec38a73c2c934077acbc4aa0a77ec58bafe51a675a0881eaf942d5122bbeec",
    "deploy/controller.yaml": "6dad145eb91cea7ec89cac9a50c6acf283e89df26591b05a356bb9f8bd410c66",
    "tools/live_reps.py": "6ea47543e2099237b8eebd3a7f7c40aae7be2d29d400ba15ff39c38dd4263334",
-   "tools/confirm_abc.py": "e4579182451bd346543327c3fa61343fac9586c364757d24dc30e5d69e850d3b",
+   "tools/confirm_abc.py": "4d69db6be38503a15de9c3ad7fc59b2febdd17e0d0f7d5e0f3dac4f0aed701e9",
    "tools/omni_exporter.py": "b06a19d155e050fcf9fc45dbf22ee71e06b9e4280394af2b3d984d56fd22bea2",
    "tests/test_omni_exporter.py": "4f1753edc45d057decc9a5c7f32d793a9a3ef6178acae342ae7904e9a5d75e82",
    "tools/omni_control.py": "ff53eb10b74e891e70222858dbd4cc8fca8a3b55b7cd424e3f56f8ceecfee1f4",
@@ -254,7 +254,7 @@
    "scripts/kind_paired.sh": "570073d5b0a132826bd29b68dc89386f597543c4b4bb7dbc17bf27af641d31a7",
    "scripts/kind_bench.sh": "f452f62a90766301c76da6293719837e185afc004086fcf4e208da716a108281",
    "tools/live_reps.py": "6ea47543e2099237b8eebd3a7f7c40aae7be2d29d400ba15ff39c38dd4263334",
-   "tools/confirm_abc.py": "e4579182451bd346543327c3fa61343fac9586c364757d24dc30e5d69e850d3b",
+   "tools/confirm_abc.py": "4d69db6be38503a15de9c3ad7fc59b2febdd17e0d0f7d5e0f3dac4f0aed701e9",
    "docs/CHANGE_CONTROL.md": "a7d8ef92ab4b6cf9a0541000c748b936fa794ffa3a5b47f07c590f7aa43dfb1d",
    "results/SEAL.json": "6597a2b41f03c01a1176fe2df186e41a04bf92702e0608b512c1750a0cd1b3a9",
    "results/LOCK_AMENDMENTS.json": "367a98f55744af54a4c2cf32d90f37b35081cff58e44e68501d095bf5b9de367"
@@ -747,7 +747,7 @@
  "physical_meter_results": "NVIDIA A100 SXM4 40 GB on Lambda, 2026-10-24, omni-v18's card governor (commit e3b05dc), one run of 10 paired repetitions (results/gpu/run-20261024T091235Z/GPU_REPS.md): every service gauge STEADY (work per energy up 0.2%, the 95th percentile up 0.2%, requests served the same), the temperature up 1.4% to 1.5% (power given); the governor wrote nothing, both knobs at their top on native (at its limit on native). The NVIDIA A10 run of 2026-10-02 (results/gpu/run-20261002T082232Z, the card controller of commit c908054, replaced since) stays as its own record",
  "verification_receipt": {
   "file": "results/VERIFY_RECEIPT.txt",
-  "sha256": "670406d900c3a4cf2104ef4192cfa933268ac8a5e99fcc1be8f2d83cc09f4dfa",
+  "sha256": "06cd815a025f641a74dd88ea27cf1a17965c6e654ec5a3d69c38db3bf4911b06",
   "passed": true
  }
 }
