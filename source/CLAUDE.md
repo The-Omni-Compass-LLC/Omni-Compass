@@ -683,8 +683,10 @@ the founder overrides one in the conversation.
   page is committed only when a person asks for it.
 - **KEDA head-to-head, free, started by hand** (the founder's word of 20 December: "go"): `../.github/workflows/keda-head-to-head.yml`
   runs native KEDA against Omni-Compass on top of KEDA on GitHub's machines (10 repetitions x 2 setups a run, three runs A, B
-  and C), hands out each run's receipt (LIVE_REPS and the raw files packed as raw.tar.xz per setup, SHA256SUMS_ALL.txt, its Sigstore signature) and saves nothing; the
-  receipts go to `../evidence/keda/addons-run-<id>/` and the three-run table is built from them (`tools/confirm_abc.py`).
+  and C). Each run's receipt (LIVE_REPS and the raw files packed as raw.tar.xz per setup, SHA256SUMS_ALL.txt, its Sigstore
+  signature) is saved by the workflow on the branch `receipts`, never on main (this session's network cannot download GitHub's
+  artifacts; git can read a branch); each is verified (`tools/verify_receipt.py`), copied to `../evidence/keda/addons-run-<id>/`
+  and the three-run table is built from them (`tools/confirm_abc.py`).
   `tools/verify_receipt.py` trusts that workflow on main in this repository and the archive workflow in the archive, nothing
   else. Karpenter needs real cloud machines and runs only on the founder's word; commercial optimizers (Cast AI, Spot Ocean,
   StormForge, ScaleOps, PerfectScale, Turbonomic) need their own accounts and are never modelled and called a comparison.

@@ -5,10 +5,10 @@
 # The arms are paired on one runner, each on a fresh six-worker kind cluster, the order rotated by repetition
 # (scripts/kind_paired.sh; docs/ADDONS_PREREGISTRATION.md). Two KEDA setups: both (the CPU target and the live requests in
 # flight) and http (the requests in flight alone). Started by hand only: no timer, no push trigger, no cloud credentials, no
-# cost (GitHub's machines are free to public repositories). It saves nothing to the repository: each run hands out its receipt
-# (LIVE_REPS and every repetition's raw files, packed as raw.tar.xz, per setup; SHA256SUMS_ALL.txt and its Sigstore
-# signature) and each repetition's raw files as artifacts; a person
-# commits the receipt to evidence/keda/ and builds the three-run table from three such runs (source/tools/confirm_abc.py).
+# cost (GitHub's machines are free to public repositories). It never writes to main. Each run's receipt (per KEDA setup,
+# LIVE_REPS and every repetition's raw files packed as raw.tar.xz; SHA256SUMS_ALL.txt over them and its Sigstore signature)
+# is saved on the branch receipts and handed out as an artifact; a person verifies it (source/tools/verify_receipt.py),
+# commits it to evidence/keda/ and builds the three-run table from three such runs (source/tools/confirm_abc.py).
 name: KEDA head-to-head
 on:
   workflow_dispatch:
@@ -90,7 +90,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write   # only to save the signed receipt on the branch receipts (never main; see the step below)
       id-token: write   # GitHub's identity token for this job, under which Sigstore signs the receipt's sums
     steps:
       - name: Legal notice at the top of this job's report
@@ -135,6 +135,44 @@ jobs:
           else
             echo "::warning::the signature could not be made; the receipt keeps its sums"; tail -5 sign.log || true
           fi
+      - name: Save the signed receipt on the branch receipts (never main), where a person verifies it and commits it to evidence/keda/
+        shell: bash
+        env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+        run: |
+          set -euo pipefail
+          run="addons-run-$GITHUB_RUN_ID"
+          src="$GITHUB_WORKSPACE/source/receipt/$run"
+          [ -f "$src/SHA256SUMS_ALL.txt" ] || { echo "no receipt to save" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          w="$RUNNER_TEMP/receipts"
+          for i in 1 2 3 4 5; do            # three runs may finish together: each try starts from the branch as it stands
+            rm -rf "$w"; mkdir -p "$w"; cd "$w"
+            git init -q --object-format=sha256 -b receipts
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            if git -c http.extraheader="$auth" ls-remote --exit-code "$url" refs/heads/receipts >/dev/null; then
+              git -c http.extraheader="$auth" fetch -q --depth=1 --no-tags "$url" refs/heads/receipts
+              git reset -q --hard FETCH_HEAD
+            fi
+            mkdir -p keda; rm -rf "keda/$run"; cp -R "$src" "keda/$run"
+            for f in LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "$GITHUB_WORKSPACE/$f" .; done
+            { printf '# Receipts\n\n> %s\n\n' "$OMNI_NOTICE"
+              printf 'Each folder keda/addons-run-<id>/ is one KEDA head-to-head run (.github/workflows/keda-head-to-head.yml on main):\n'
+              printf 'per KEDA setup, LIVE_REPS.md and LIVE_REPS.json and every repetition'"'"'s raw files (raw.tar.xz); SHA256SUMS_ALL.txt\n'
+              printf 'lists every file and SHA256SUMS_ALL.txt.sigstore.json signs it under that workflow'"'"'s identity. Check one with\n'
+              printf '`python3 source/tools/verify_receipt.py keda/addons-run-<id>` from main. This branch is written only by that workflow;\n'
+              printf 'a verified receipt is copied to evidence/keda/ on main.\n\n---\n\n*%s*\n' "$OMNI_NOTICE"; } > README.md
+            git add -A
+            git commit -q -m "KEDA head-to-head receipt, run $GITHUB_RUN_ID, commit $GITHUB_SHA (signed by the workflow)"
+            if git -c http.extraheader="$auth" push -q "$url" HEAD:refs/heads/receipts; then
+              echo "Saved on the branch receipts: keda/$run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep $((i * 7))
+          done
+          echo "::error::the receipt could not be saved on the branch receipts; it is still in this run's artifact keda-receipt"
+          exit 1
       - name: Attach README, licenses and disclosures to this artifact
         id: legal
         if: always()
