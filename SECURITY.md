@@ -10,6 +10,10 @@ request or discussion. The threats of misuse, the guards against each and what i
 - **What this repository runs on its own:** one check, [.github/workflows/verify-record.yml](.github/workflows/verify-record.yml),
   which reads files, recomputes the published arithmetic and scans licenses and dependencies. It starts no benchmark, rents no
   machine and holds no cloud credentials. The historical workflows under `source/.github/workflows/` are inactive here.
+- **One benchmark, started by hand only:** [.github/workflows/keda-head-to-head.yml](.github/workflows/keda-head-to-head.yml)
+  runs Kubernetes with KEDA, then the same with Omni-Compass on top, on GitHub's own machines, free to public repositories. It
+  has no timer and no push trigger, holds no cloud credentials and saves nothing to the repository; it hands out its receipt,
+  signed with Sigstore under that workflow's identity, which `source/tools/verify_receipt.py` trusts beside the archive's own.
 - **The software:** it contains no telemetry and makes no network connection of its own except to the systems an operator
   points it at; it writes only the settings it is granted, records each before its first write and hands every one back at the
   kill switch (`source/tools/omni_switch.py`).

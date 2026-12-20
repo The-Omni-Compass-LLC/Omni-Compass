@@ -1,0 +1,147 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# KEDA head-to-head on the engine that stands: native is Kubernetes with KEDA and its HTTP add-on owning the service's autoscaler;
+# the other arm is the same with Omni-Compass on top, whose autoscaler moves reach KEDA through the plug (scripts/kubectl_keda.py).
+# The arms are paired on one runner, each on a fresh six-worker kind cluster, the order rotated by repetition
+# (scripts/kind_paired.sh; docs/ADDONS_PREREGISTRATION.md). Two KEDA setups: both (the CPU target and the live requests in
+# flight) and http (the requests in flight alone). Started by hand only: no timer, no push trigger, no cloud credentials, no
+# cost (GitHub's machines are free to public repositories). It saves nothing to the repository: each run hands out its receipt
+# (LIVE_REPS per setup, SHA256SUMS_ALL.txt and its Sigstore signature) and every repetition's raw files as artifacts; a person
+# commits the receipt to evidence/keda/ and builds the three-run table from three such runs (source/tools/confirm_abc.py).
+name: KEDA head-to-head
+on:
+  workflow_dispatch:
+    inputs:
+      reps: {description: "Repetitions, as a JSON list", default: "[1,2,3,4,5,6,7,8,9,10]"}
+      profiles: {description: "KEDA setups, as a JSON list (both, http)", default: '["both","http"]'}
+      duration_s: {description: "Measured seconds per arm", default: "900"}
+      warmup_s: {description: "Warm-up seconds per arm", default: "120"}
+permissions:
+  contents: read
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        profile: ${{ fromJSON(github.event.inputs.profiles) }}
+        rep: ${{ fromJSON(github.event.inputs.reps) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Read the triggering snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Engine and source receipt
+        working-directory: source
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/omni_version.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - run: pip install -r source/requirements.txt
+      - uses: helm/kind-action@ef37e7f390d99f746eb8b610417061a60e82a6cc # v1
+        id: kind
+        continue-on-error: true
+        with: {install_only: true, version: v0.31.0, kubectl_version: v1.35.0}
+      - name: kind and kubectl again, if the first download was refused
+        if: steps.kind.outcome == 'failure'
+        working-directory: source
+        run: bash scripts/kind_install.sh v0.31.0 v1.35.0
+      - name: Native KEDA, then Omni-Compass on top of KEDA, one paired repetition
+        working-directory: source
+        run: bash scripts/kind_paired.sh
+        env:
+          REP: ${{ matrix.rep }}
+          ARMS: native compass
+          ADDONS: keda
+          ADDONS_PROFILE: ${{ matrix.profile }}
+          DURATION: ${{ github.event.inputs.duration_s }}
+          WARMUP: ${{ github.event.inputs.warmup_s }}
+          CLOSURE: tuning/GLOBAL_LEAGUE_PREREGISTRATION.json
+          LOADGEN: closed
+      - name: Attach README, licenses and disclosures to this artifact
+        id: legal
+        if: always()
+        env:
+          OMNI_EXPORT_PATHS: |
+            source/bench-*-${{ matrix.rep }}
+        run: python3 source/tools/artifact_legal.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "keda-${{ matrix.profile }}-${{ matrix.rep }}", path: "${{ steps.legal.outputs.paths }}"}
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+  receipt:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write   # GitHub's identity token for this job, under which Sigstore signs the receipt's sums
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Read the triggering snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - run: pip install -r source/requirements.txt && python3 -m pip install -q sigstore==4.5.1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with: {pattern: "keda-both-*", path: source/reps-both, merge-multiple: true}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with: {pattern: "keda-http-*", path: source/reps-http, merge-multiple: true}
+      - name: The receipt, one per KEDA setup, its sums and their signature
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="receipt/addons-run-$GITHUB_RUN_ID"
+          mkdir -p "$d"
+          for p in both http; do
+            [ -d "reps-$p" ] || continue
+            python3 tools/live_reps.py "reps-$p" || { echo "no receipt for setup $p (every repetition invalid?)" | tee -a "$GITHUB_STEP_SUMMARY"; continue; }
+            mkdir -p "$d/$p"
+            cp reps-$p/LIVE_REPS.* "$d/$p/"
+            { echo "## KEDA setup $p: Omni-Compass on top of KEDA against KEDA alone"; echo; cat "reps-$p/LIVE_REPS.md"; echo; } >> "$GITHUB_STEP_SUMMARY"
+          done
+          ( cd "$d" && find . -type f ! -name 'SHA256SUMS_ALL.txt*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS_ALL.txt )
+          if timeout 300 python3 -m sigstore sign "$d/SHA256SUMS_ALL.txt" </dev/null >sign.log 2>&1 && [ -s "$d/SHA256SUMS_ALL.txt.sigstore.json" ]; then
+            echo "Signed: $d/SHA256SUMS_ALL.txt.sigstore.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::the signature could not be made; the receipt keeps its sums"; tail -5 sign.log || true
+          fi
+      - name: Attach README, licenses and disclosures to this artifact
+        id: legal
+        if: always()
+        env:
+          OMNI_EXPORT_PATHS: |
+            source/receipt
+        run: python3 source/tools/artifact_legal.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: keda-receipt, path: "${{ steps.legal.outputs.paths }}"}
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

@@ -2,6 +2,16 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-20: KEDA head-to-head on the engine that stands, free and started by hand (no engine change; omni-v27 stands)
+
+- `../.github/workflows/keda-head-to-head.yml`: native Kubernetes with KEDA and its HTTP add-on owning the autoscaler, against
+  the same with Omni-Compass on top (`scripts/kind_paired.sh`, `docs/ADDONS_PREREGISTRATION.md`), on GitHub's machines, which
+  cost nothing for a public repository. Started by hand only; no timer, no push trigger, no cloud credentials; it saves nothing
+  to the repository. Each run hands out its receipt, signed with Sigstore under that workflow's identity.
+- `tools/verify_receipt.py` trusts exactly two signers: the archive's archive workflow (repository 1390458092, any branch) and
+  this repository's KEDA head-to-head on main (repository 1503601293); each refuses the other's workflow
+  (`tests/test_verify_receipt.py`).
+
 ## 2026-12-19: version inheritance, request recount and public reporting
 
 - [Version guide](../VERSIONS_AND_PROOF.md): retained and revised code, historical checkouts, tuning and Python/C++ boundaries.

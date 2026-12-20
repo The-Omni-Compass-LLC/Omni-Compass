@@ -43,6 +43,10 @@ ISSUER = "https://token.actions.githubusercontent.com"
 REPOSITORY_ID = "1390458092"          # GitHub's number for the repository tools/repo.py names (it survives a rename)
 OWNER_ID = "334396871"                # GitHub's number for the organization that owns it
 WORKFLOW = "/.github/workflows/archive-run.yml@refs/heads/"
+# The signers trusted, each a repository (by GitHub's number) and the one workflow in it that may sign: the archive's archive
+# workflow on any branch, and the working repository's KEDA head-to-head on main (19 December), nothing else.
+SIGNERS = ((REPOSITORY_ID, WORKFLOW),
+           ("1503601293", "/.github/workflows/keda-head-to-head.yml@refs/heads/main"))
 OID = {"issuer": "1.3.6.1.4.1.57264.1.8", "signer": "1.3.6.1.4.1.57264.1.9", "repository": "1.3.6.1.4.1.57264.1.12",
        "repository_id": "1.3.6.1.4.1.57264.1.15", "owner_id": "1.3.6.1.4.1.57264.1.17", "trigger": "1.3.6.1.4.1.57264.1.20",
        "run": "1.3.6.1.4.1.57264.1.21"}
@@ -86,11 +90,11 @@ def check_identity(fields: dict[str, str]) -> str:
     return the run that signed."""
     if fields.get("issuer") != ISSUER:
         raise ReceiptError(f"issued to {fields.get('issuer')!r}, not to GitHub Actions")
-    if fields.get("repository_id") != REPOSITORY_ID or fields.get("owner_id") != OWNER_ID:
+    if fields.get("owner_id") != OWNER_ID or fields.get("repository_id") not in {r for r, _ in SIGNERS}:
         raise ReceiptError(f"signed in repository {fields.get('repository')!r} (number {fields.get('repository_id')}), "
-                           f"not in The Omni-Compass LLC's repository (number {REPOSITORY_ID})")
-    if WORKFLOW not in fields.get("signer", ""):
-        raise ReceiptError(f"signed by {fields.get('signer')!r}, not by the archive workflow")
+                           f"not in The Omni-Compass LLC's repositories (numbers {', '.join(r for r, _ in SIGNERS)})")
+    if not any(fields.get("repository_id") == r and w in fields.get("signer", "") for r, w in SIGNERS):
+        raise ReceiptError(f"signed by {fields.get('signer')!r}, not by a workflow trusted to sign in that repository")
     return fields.get("run", "")
 
 

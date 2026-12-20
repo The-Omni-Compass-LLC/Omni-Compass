@@ -125,6 +125,32 @@ class Certificate(unittest.TestCase):
             vr.check_identity(vr.cert_fields(FakeCert(missing)))
 
 
+class WorkingRepositorySigns(unittest.TestCase):
+    """The working repository's KEDA head-to-head may sign its receipts on main; nothing else there may (19 December)."""
+    KEDA = dict(OURS, repository_id="1503601293", repository="https://github.com/The-Omni-Compass-LLC/Omni-Compass",
+                signer="https://github.com/The-Omni-Compass-LLC/Omni-Compass/.github/workflows/keda-head-to-head.yml@refs/heads/main",
+                trigger="workflow_dispatch")
+
+    def test_the_keda_workflow_on_main_is_accepted(self):
+        self.assertEqual(vr.check_identity(vr.cert_fields(FakeCert(self.KEDA))), self.KEDA["run"])
+
+    def test_every_other_signer_in_the_working_repository_is_refused(self):
+        for change in ({"signer": self.KEDA["signer"].replace("refs/heads/main", "refs/heads/other")},   # another branch
+                       {"signer": self.KEDA["signer"].replace("keda-head-to-head.yml", "verify-record.yml")},
+                       {"owner_id": "71096353"}):
+            with self.subTest(change=change):
+                with self.assertRaises(vr.ReceiptError):
+                    vr.check_identity(vr.cert_fields(FakeCert(dict(self.KEDA, **change))))
+
+    def test_neither_repository_lends_its_signer_to_the_other(self):
+        archive_in_working = dict(self.KEDA, signer=OURS["signer"].replace(URL, self.KEDA["repository"]))
+        keda_in_archive = dict(OURS, signer=self.KEDA["signer"].replace(self.KEDA["repository"], URL))
+        for f in (archive_in_working, keda_in_archive):
+            with self.subTest(signer=f["signer"]):
+                with self.assertRaises(vr.ReceiptError):
+                    vr.check_identity(vr.cert_fields(FakeCert(f)))
+
+
 class ArchiveSigns(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text()

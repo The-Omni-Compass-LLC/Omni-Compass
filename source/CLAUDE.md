@@ -681,6 +681,13 @@ the founder overrides one in the conversation.
   reads the branch `raw` from this repository and, when it has none, from the archive. The workflows under
   `source/.github/workflows/` are inactive; the one active check is `../.github/workflows/verify-record.yml`. A generated
   page is committed only when a person asks for it.
+- **KEDA head-to-head, free, started by hand** (the founder's word of 20 December: "go"): `../.github/workflows/keda-head-to-head.yml`
+  runs native KEDA against Omni-Compass on top of KEDA on GitHub's machines (10 repetitions x 2 setups a run, three runs A, B
+  and C), hands out each run's receipt (LIVE_REPS per setup, SHA256SUMS_ALL.txt, its Sigstore signature) and saves nothing; the
+  receipts go to `../evidence/keda/addons-run-<id>/` and the three-run table is built from them (`tools/confirm_abc.py`).
+  `tools/verify_receipt.py` trusts that workflow on main in this repository and the archive workflow in the archive, nothing
+  else. Karpenter needs real cloud machines and runs only on the founder's word; commercial optimizers (Cast AI, Spot Ocean,
+  StormForge, ScaleOps, PerfectScale, Turbonomic) need their own accounts and are never modelled and called a comparison.
 - **Every receipt stands on the engine it ran on, by place** (`results/RECEIPTS.md`, `tools/receipts_index.py --check`):
   Kubernetes, the governors and orchestrators, the orchestrator, the data stores, the grid, the cloud, the chip. The chip
   tests ran on the card's own firmware without Kubernetes; no test has run Kubernetes on bare metal, so its gain there is an
