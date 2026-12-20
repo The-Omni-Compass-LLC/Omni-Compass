@@ -208,7 +208,7 @@ In the [v26 AKS test](results/live/V26_AKS_WORK_METER.md) the controller adjuste
 
 The [v27 controller](docs/OMNI_V27.md) changed the path used by that test. The [single tuning pair with a ten-second override](../evidence/azure/STARTUP.md) is excluded; no matched three-run v27 replacement is recorded here.
 
-**Earlier comparisons.** The [v18 machine-only set](results/live/AKS_STEADY_100_OMNI_V18.md) had 97 pairs. Spending rose 1.2%, P99 latency fell 11.0% and failed requests rose from 4.758% to 4.945% (LOSS, +3.9% relative; interval includes zero). That set did not count useful work. On the [v23 A10](results/gpu/V23_A10_CAP_FULL_ABC.md) energy per served request fell in all three runs, but work per rental dollar fell in run C and latency rose. The [v21 A100](results/gpu/V21_A100_CAP_ABC.md) was a different device and test.
+**Earlier comparisons.** The [v18 machine-only set](results/live/AKS_STEADY_100_OMNI_V18.md) had 97 pairs. Spending rose 1.2%, P99 latency fell 11.0% and failed requests rose from 4.758% to 4.945% (LOSS, raw +3.9% relative; the interval includes zero). That set did not count useful work. On the [v23 A10](results/gpu/V23_A10_CAP_FULL_ABC.md) energy per served request fell in all three runs, but work per rental dollar fell in run C and latency rose. The [v21 A100](results/gpu/V21_A100_CAP_ABC.md) was a different device and test.
 
 ## Notices for every reader
 
