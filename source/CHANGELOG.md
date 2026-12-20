@@ -20,6 +20,19 @@
 - `tools/repo.py` `run_url()`: a run whose signed receipt is kept here (`WORKING_EVIDENCE`, `evidence/keda/`) links to this
   repository, every other run to the archive; used by the receipts index, the governors page and the pace index
   (`tests/test_receipts_index.py`).
+- The oversight line now reads eleven tests (the two KEDA setups joined it): alert minutes 116.6 → 87.1, down 25.3% (was nine
+  tests, down 23.1%); the pages recounted from the raw files, **33 of 33 runs** reproducing their tables, 9.53 → 7.50, down
+  21.3%, GAIN in all three of our runs (was 15.8%, GAIN by the mean). The website's numbers, the website contract,
+  `docs/WEBSITE_CLAIMS.md` and `../EVIDENCE.md` carry the new figures; the levels page, the loss ledger, chapter 16, the
+  referee's summary, the receipts page and the buyer's questions are rebuilt.
+- `tools/pages.py` reads the archive's branch raw through the read-only copy in the working repository (every file it wants
+  fetched in one batch) and a run made here from its signed receipt's `raw.tar.xz`; `tools/reproduce.py` reads a recipe's run
+  from `evidence/...` as well as the branch raw. Both KEDA tables have their recipe (`results/live/RECIPES.json`) and rebuild
+  from their receipts identical to the byte.
+- The live engine page, its stamp, its one-file copy, Appendix L and the monograph rebuilt; the three books and their PDFs
+  rebuilt (`docs/book/build_book.py`). The page's own sentence on when it is rebuilt now says what the corrected book already
+  said ("on selected input changes or by manual request when enabled"; the timer is retired), so a rebuild keeps the
+  correction made in the book on 19 December instead of undoing it.
 
 ## 2026-12-20: KEDA head-to-head on the engine that stands, free and started by hand (no engine change; omni-v27 stands)
 

@@ -133,7 +133,7 @@ Run C traded lower energy per served request for fewer served requests and slowe
 | Azure v26, 30 pairs **total**, +30.4% work per compute dollar with +24.7% compute spend. | 30 pairs per run, a 5.7% remainder, or a guaranteed invoice cut. |
 | Software v26, +20.0% composite on GitHub machines. | A bare-metal gain derived by deducting a 10% cloud overhead; there is no such paired attribution. |
 | Kubernetes v26, +22.2% index. | A measured 22.2% throughput gain for every workload. |
-| [v27 alert minutes](source/results/OVERSIGHT.md) −23.1% and [estimated page count](source/results/OVERSIGHT_PAGES.md) −15.8%. | Pod scheduling, fewer paid employees, or direct saved payroll. |
+| [v27 alert minutes](source/results/OVERSIGHT.md) −25.3% and [estimated page count](source/results/OVERSIGHT_PAGES.md) −21.3% (eleven tests, KEDA included). | Pod scheduling, fewer paid employees, or direct saved payroll. |
 | A10 v23, −1.3% physical energy per served request. | Energy saved by Azure v26 or a second improvement to add to cloud efficiency. |
 | [Modelled coverage](source/results/realms_v5/) of 1,107 muscles and seven organisms. | 1,107 measured physical servers or simultaneous fleet performance. |
 

@@ -16,27 +16,29 @@ Every benchmark runs on GitHub's own machines with nobody watching, in both arms
 | Batch queue: 240 CPU jobs and cruise | 10.77 → 11.13 | up 3.4% | LOSS by the mean of our three runs, beyond the noise in 2 of 3 | 9.7 | `results/live/V27_BATCH.json` |
 | Fairness: a noisy neighbour on the same workers | 7.70 → 7.53 | down 2.2% | the runs disagree | 440.8 | `results/live/V27_FAIRNESS.json` |
 | Faults: a machine down, a spike, a runaway pod, a blind probe | 5.77 → 4.93 | down 14.5% | GAIN by the mean of our three runs, beyond the noise in 1 of 3 | 41.5 | `results/live/V27_FAULTS.json` |
+| Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top | 0.10 → 0.03 | down 66.7% | GAIN by the mean of our three runs, beyond the noise in 0 of 3 | 1046.8 | `results/live/V27_KEDA_CPU_REQUESTS.json` |
+| Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top | 3.53 → 0.17 | down 95.3% | GAIN in all three of our runs | 180.7 | `results/live/V27_KEDA_REQUESTS.json` |
 | Kueue under the batch stream: Omni-Compass on top of Kueue's admission (register row 63) | 7.60 → 8.67 | up 14.0% | LOSS by the mean of our three runs, beyond the noise in 1 of 3 | 139.5 | `results/live/V27_KUEUE.json` |
 | Steady load: the same fixed-rate work sent to both arms | 2.10 → 0.00 | down 100.0% | GAIN by the mean of our three runs, beyond the noise in 2 of 3 | 19.7 | `results/live/V27_STEADY.json` |
 | A public day of demand: the Google cluster trace of 2011 replayed one step at a time (2 3 3 3 3 4 4 3 2 2 2 2 2 3 2 3 4 4 3 4 5 6 5 4) | 20.60 → 7.77 | down 62.3% | GAIN in all three of our runs | 79.1 | `results/live/V27_TRACE_GOOGLE2011.json` |
 | Volcano under the batch stream: Omni-Compass on top of Volcano's queues (register row 63) | 4.37 → 4.17 | down 4.6% | the runs disagree | 123.7 | `results/live/V27_VOLCANO.json` |
 | Wandering demand: load that steps up and down by one (1 2 3 2 3 4 5 6 5 4 5 6 7 8 7 6 5 4 3 4 3 2 1 2 1) | 26.30 → 19.97 | down 24.1% | GAIN in all three of our runs | 52.8 | `results/live/V27_WANDERING.json` |
 
-**Together.** Over the 9 tests the pages a repetition add up to 112.9 alert minutes on native and 86.9 with Omni-Compass on top: **down 23.1%** (our arithmetic over the tables, each test weighed by its own minutes; the two-hour test holds 25% of native's). Fewer pages in 7 of the 9 tests, to none at all in 1, the same in 0, more in 2. Each test's word is its own table's, by the one key.
+**Together.** Over the 11 tests the pages a repetition add up to 116.6 alert minutes on native and 87.1 with Omni-Compass on top: **down 25.3%** (our arithmetic over the tables, each test weighed by its own minutes; the two-hour test holds 24% of native's). Fewer pages in 9 of the 11 tests, to none at all in 1, the same in 0, more in 2. Each test's word is its own table's, by the one key.
 
 **Run by run.** The tables summed in each of our three runs (one repetition of every test, native beside Omni-Compass on native); each difference's 95% interval adds its tables' variances, each from that table's own interval and repetitions.
 
 | Run | Alert minutes, native → Omni-Compass on native, summed | Change | Difference, 95% interval (minutes) | Settings the governor wrote on its own, an hour |
 |---|---|---|---|---|
-| A | 105.80 → 77.90 | down 26.4% | −27.90 (−33.30 to −22.50) | 241 |
-| B | 107.20 → 82.90 | down 22.7% | −24.30 (−29.68 to −18.92) | 220 |
-| C | 125.80 → 99.90 | down 20.6% | −25.90 (−31.36 to −20.44) | 218 |
+| A | 108.70 → 78.00 | down 28.2% | −30.70 (−36.33 to −25.07) | 481 |
+| B | 111.80 → 83.20 | down 25.6% | −28.60 (−34.37 to −22.83) | 453 |
+| C | 129.20 → 100.10 | down 22.5% | −29.10 (−34.78 to −23.42) | 448 |
 
 **Read by the one key: GAIN in all three of our runs.** The pages fell in every run, each run's interval clear of zero. The settings the governor wrote an hour are counted over each run's measured windows (node-hours over the nodes in service), with no person touching either arm.
 
 ## Pages counted, not only minutes
 
-A person is paid by the page, not by the minute. Counted from the same runs' raw files by the rule written before the count (a page opens on a bad minute and closes after five clean ones; `docs/OVERSIGHT_PAGES_PREREGISTRATION.md`), and only from runs whose recount gives their table's own alert minutes (27 of 27), the pages a person would have been sent went from 8.67 to 7.30 a repetition of every test together: **down 15.8%, GAIN by the mean of our three runs, beyond the noise in 2 of 3** (`results/OVERSIGHT_PAGES.md`). A page stays open about as long in both arms (minutes a page, native → Omni-Compass: 12.9 → 11.3 in run A; 11.7 → 11.5 in run B; 14.6 → 12.8 in run C): Omni-Compass sends fewer pages, not shorter ones. Every alert rule declared with it reads GAIN (6 of 6).
+A person is paid by the page, not by the minute. Counted from the same runs' raw files by the rule written before the count (a page opens on a bad minute and closes after five clean ones; `docs/OVERSIGHT_PAGES_PREREGISTRATION.md`), and only from runs whose recount gives their table's own alert minutes (33 of 33), the pages a person would have been sent went from 9.53 to 7.50 a repetition of every test together: **down 21.3%, GAIN in all three of our runs** (`results/OVERSIGHT_PAGES.md`). A page stays open about as long in both arms (minutes a page, native → Omni-Compass: 11.8 → 11.1 in run A; 11.2 → 11.1 in run B; 13.7 → 12.5 in run C): Omni-Compass sends fewer pages, not shorter ones. Every alert rule declared with it reads GAIN (6 of 6).
 
 ## The people line, through the one equation
 
@@ -44,7 +46,7 @@ The bill is the sum of its lines, B = Σₖ cₖ, and each line's change counts 
 
 **Priced by what calls a person.** The people line itself is priced by time-driven activity-based costing (Kaplan and Anderson, *Harvard Business Review*, November 2004): P = w · Σⱼ Nⱼ · hⱼ + R, with Nⱼ the events a year of kind j (a page, a hand-made change of a setting, a capacity review), hⱼ the person-hours each takes (a page's whole cycle about six hours by Google's SRE book, chapter 11), w one person-hour fully loaded and R the fixed cost of an on-call rotation. The share of the bill saved on it is S(people) = κ · p · β · r: p the people's share of the run cost, β the share of their time that is answering pages and turning the knobs Omni-Compass governs (the SRE book holds on-call to at most 25% of an engineer's time), r the fall in what calls a person (the counted pages, or the minutes), κ the share of the freed time that becomes money (1 where a rotation or a head is released or the time goes to paid work, 0 where nothing changes). Only r is measured; p, β and κ are an owner's (`results/OVERSIGHT_PAGES.md` prints the product on a $100 million run cost for any of them).
 
-**The example, not a result.** At the founder's example share, 7% of the bill (no receipt carries it; it plays the part the 2.9% plays in the $100 M example), the measured fall in pages moves the bill by 0.07 × (−23.1%) = **down 1.6% of the whole bill**: on the $100 M example, about $1.6 M a year of the people's time no longer spent answering pages, at native's cost. A larger share gives a larger line in proportion (10% gives down 2.3%); an owner's own share and its own count of pages replace both numbers.
+**The example, not a result.** At the founder's example share, 7% of the bill (no receipt carries it; it plays the part the 2.9% plays in the $100 M example), the measured fall in pages moves the bill by 0.07 × (−25.3%) = **down 1.8% of the whole bill**: on the $100 M example, about $1.8 M a year of the people's time no longer spent answering pages, at native's cost. A larger share gives a larger line in proportion (10% gives down 2.5%); an owner's own share and its own count of pages replace both numbers.
 
 ## What is not claimed
 

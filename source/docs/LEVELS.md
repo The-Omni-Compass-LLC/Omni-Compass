@@ -15,7 +15,7 @@ The founder's order of 17 October: Omni-Compass is shown on top at every level, 
 | The muscle, alone (1,107 muscles, each on its own native controller, under its own load) | omni-v8 | S (our model) | 530 | 577 | 0 | 0 | 0 | no: every judged gauge GAIN or STEADY |
 | The organism, the stack: the seven organisms under three loads (own load, the climb, work waiting in line) | omni-v8 | S (our model) | 21 | 0 | 0 | 0 | 0 | no: every judged gauge GAIN or STEADY |
 | The cluster: real Kubernetes, native its own HPA and scheduler | omni-v26, omni-v27 | L | 40 | 39 | 13 | 22 | 15 | **yes: 37, listed below** |
-| The cluster with its add-ons native: KEDA, Goldilocks, CruiseKube | omni-v26 | L | 18 | 20 | 11 | 8 | 7 | **yes: 15, listed below** |
+| The cluster with its add-ons native: KEDA, Goldilocks, CruiseKube | omni-v26, omni-v27 | L | 21 | 19 | 11 | 10 | 3 | **yes: 13, listed below** |
 | A muscle inside a running service: database, broker, cache | omni-v26 | L | 170 | 81 | 83 | 6 | 32 | **yes: 38, listed below** |
 | A physical plant in an independent simulator: buildings, power grids, robot arms, drone swarms | omni-v26 | independent simulator | 101 | 164 | 10 | 0 | 0 | no LOSS; resources put in shown as power given |
 | The organism with the real cluster inside (the grid, at 1, 10, 100 and on GitHub's machines 1,000 copies) | older engines' tables; the grid runs again on the engine that stands | L, the cluster; S, the organism | – | – | – | – | – | no table on the engine that stands yet; the grid's runs on it are dispatched (results/grid_v27/DISPATCHED.json) |
@@ -83,17 +83,15 @@ Goes the other way:
 
 ### The cluster with its add-ons native: KEDA, Goldilocks, CruiseKube
 
-Native at this level: Kubernetes with the add-on as shipped and as used, its own recommendations applied. Engine: omni-v26. Evidence: L.
-Tables: `results/live/V26_KEDA_REQUESTS.md`, `results/live/V26_KEDA_CPU_REQUESTS.md`, `results/live/V26_GOLDILOCKS.md`, `results/live/V26_CRUISEKUBE.md`.
+Native at this level: Kubernetes with the add-on as shipped and as used, its own recommendations applied. Engine: omni-v26, omni-v27. Evidence: L.
+Tables: `results/live/V27_KEDA_REQUESTS.md`, `results/live/V27_KEDA_CPU_REQUESTS.md`, `results/live/V26_GOLDILOCKS.md`, `results/live/V26_CRUISEKUBE.md`.
 
 Goes the other way:
 
-- V26_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pods started (the runs disagree)
-- V26_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pod start wait, total (s) (the runs disagree)
-- V26_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pod start wait, mean (s) (the runs disagree)
-- V26_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) (the runs disagree)
-- V26_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pod start wait, total (s) (LOSS)
-- V26_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pod start wait, mean (s) (the runs disagree)
+- V27_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27): failed requests (%) (LOSS)
+- V27_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27): pod start wait, mean (s) (the runs disagree)
+- V27_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27): pod start wait, total (s) (LOSS)
+- V27_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27): pod start wait, mean (s) (LOSS)
 - V26_GOLDILOCKS.md: Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender: the A/B/C three-run table (Omni v26): pod start wait, total (s) (LOSS)
 - V26_GOLDILOCKS.md: Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender: the A/B/C three-run table (Omni v26): pod start wait, mean (s) (LOSS)
 - V26_CRUISEKUBE.md: CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations: the A/B/C three-run table (Omni v26): response time (ms), mean (LOSS)

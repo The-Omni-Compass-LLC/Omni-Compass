@@ -17,7 +17,7 @@ with the file it is read from. These notes interpret the evidence. Publish the g
 
 **Physical meter · omni-v23.** The [capped A10](../results/gpu/V23_A10_CAP_FULL_ABC.md) used 1.3% less GPU energy per served request on average at full load. Work per rental dollar changed +1.46%, +0.73% and −0.69%. Run C served fewer requests and latency rose. Do not add this result to Azure or infer facility cooling savings.
 
-**Service alerts · omni-v27.** Across nine Kubernetes tests, [summed mean alert minutes](../results/OVERSIGHT.md) fell from 112.9 to 86.9 (−23.1%). Minutes above target rose for batch (+3.4%) and Kueue (+14.0%). [Estimated pages](../results/OVERSIGHT_PAGES.md) fell 15.8% under the specified rule. Neither measures labor, payroll or headcount.
+**Service alerts · omni-v27.** Across eleven Kubernetes tests (the two KEDA setups of 20 December included), [summed mean alert minutes](../results/OVERSIGHT.md) fell from 116.6 to 87.1 (−25.3%). Minutes above target rose for batch (+3.4%) and Kueue (+14.0%). [Estimated pages](../results/OVERSIGHT_PAGES.md) fell 21.3% under the specified rule. Neither measures labor, payroll or headcount.
 
 ## A hypothetical budget
 

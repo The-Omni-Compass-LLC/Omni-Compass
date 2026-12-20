@@ -14,7 +14,9 @@ percentile of the minute, a failed request counted over, over the line), and a p
 and closes after RESET clean minutes in a row. Before any page is counted, the recount of the bad minutes must give each
 run's printed alert minutes and their 95% interval; a run that does not is named and left out, never fitted.
 
-    python3 tools/pages.py           counts from the branch raw (each file read through git, nothing checked out) and writes
+    python3 tools/pages.py           counts from the branch raw (each file read through git, nothing checked out; in the
+                                     working repository through the read-only copy scripts/raw_archive.sh keeps, and for a
+                                     run made there from its signed receipt's raw.tar.xz under evidence/) and writes
                                      results/OVERSIGHT_PAGES.json and results/OVERSIGHT_PAGES.md
     python3 tools/pages.py --check   writes the page again from the record alone (no network) and exits 1 where it differs
 """
@@ -27,6 +29,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -37,6 +40,8 @@ from omnicompass.student_t import t95  # noqa: E402
 import oversight  # noqa: E402
 
 RAW = "refs/remotes/origin/raw"
+RAW_GIT: list = []                    # the git options that reach the branch raw (set by _raw_source)
+LOCAL: dict = {}                      # run folder -> a local folder unpacked from a receipt kept under evidence/
 OUT_MD, OUT_JSON = ROOT / "results" / "OVERSIGHT_PAGES.md", ROOT / "results" / "OVERSIGHT_PAGES.json"
 PREREG = "docs/OVERSIGHT_PAGES_PREREGISTRATION.md"
 LINE_MS = 500.0                       # the line in all thirteen tables (no workflow behind them sets SLO_MS to another)
@@ -52,7 +57,44 @@ HOURS_PER_PAGE = 6.0                  # Beyer et al., Site Reliability Engineeri
 
 
 def git(*args: str, data: bytes | None = None) -> bytes:
-    return subprocess.run(["git", *args], cwd=ROOT, input=data, capture_output=True, check=True).stdout
+    return subprocess.run(["git", *RAW_GIT, *args], cwd=ROOT, input=data, capture_output=True, check=True).stdout
+
+
+def _raw_source() -> None:
+    """Where the archive's branch raw is read: this clone's own (origin/raw, or raw), or, in the working repository, whose
+    object format the archive does not share, the read-only copy scripts/raw_archive.sh keeps (.git/raw-archive.git)."""
+    global RAW, RAW_GIT
+    RAW_GIT = []
+    for ref in ("refs/remotes/origin/raw", "refs/heads/raw"):
+        if subprocess.run(["git", "rev-parse", "-q", "--verify", ref], cwd=ROOT, capture_output=True).returncode == 0:
+            RAW = ref
+            return
+    common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT,
+                            capture_output=True, text=True).stdout.strip()
+    mirror = pathlib.Path(common) / "raw-archive.git"
+    if common and mirror.is_dir():
+        RAW, RAW_GIT = "refs/heads/raw", [f"--git-dir={mirror}"]
+
+
+def _unpack_kept(scratch: pathlib.Path) -> dict:
+    """{run id: folder} for every run whose signed receipt is kept in this repository (tools/repo.py WORKING_EVIDENCE):
+    each KEDA setup's raw.tar.xz unpacked to scratch/<folder>/<setup>/, the layout the branch raw keeps."""
+    import tarfile
+    from repo import WORKING_EVIDENCE
+    out = {}
+    for rel in WORKING_EVIDENCE:
+        for d in sorted((ROOT.parent / rel).glob("*run-*")):
+            m = re.search(r"(?:^|-)run-(\d+)$", d.name)
+            if not (m and d.is_dir()):
+                continue
+            for tar in sorted(d.glob("*/raw.tar.xz")):
+                dest = scratch / d.name / tar.parent.name
+                dest.mkdir(parents=True, exist_ok=True)
+                with tarfile.open(tar) as t:
+                    t.extractall(dest, filter="data")
+            out[m.group(1)] = d.name
+            LOCAL[d.name] = scratch / d.name
+    return out
 
 
 def bad_minutes(latency: str, start: str | None, end: str | None) -> list:
@@ -123,7 +165,11 @@ def _arms(folder: str, arms: dict = ARMS) -> dict:
     """{part: {rep: {arm: directory}}} for every bench-<arm>-<rep> folder under a run that holds a latency.csv, the arms named
     by the table's own comparison."""
     out: dict = {}
-    for p in git("ls-tree", "-r", "--name-only", RAW, "--", folder).decode().splitlines():
+    if folder in LOCAL:
+        files = sorted(f"{folder}/{q.relative_to(LOCAL[folder]).as_posix()}" for q in LOCAL[folder].rglob("*") if q.is_file())
+    else:
+        files = git("ls-tree", "-r", "--name-only", RAW, "--", folder).decode().splitlines()
+    for p in files:
         if not p.endswith("/latency.csv"):
             continue
         parts = p.split("/")
@@ -136,9 +182,23 @@ def _arms(folder: str, arms: dict = ARMS) -> dict:
 
 
 def _read(paths: list) -> dict:
-    """Each path's text from the branch raw, in one git call (a file the clone lacks is fetched as git reads it)."""
+    """Each path's text from the branch raw, in one git call (a file the clone lacks is fetched as git reads it; through the
+    read-only copy, every file wanted is fetched first in one batch), or from a receipt kept here."""
+    out: dict = {}
+    for p in [p for p in paths if p.split("/", 1)[0] in LOCAL]:
+        f = LOCAL[p.split("/", 1)[0]] / p.split("/", 1)[1]
+        out[p] = f.read_text(encoding="utf-8", errors="replace") if f.is_file() else None
+    paths = [p for p in paths if p not in out]
+    if not paths:
+        return out
+    if RAW_GIT:                       # the copy holds the trees, not the files: fetch the wanted ones in one call
+        listed = git("ls-tree", RAW, "--", *paths).decode().split("\n")
+        oids = [ln.split()[2] for ln in listed if len(ln.split()) >= 3 and ln.split()[1] == "blob"]
+        if oids:
+            subprocess.run(["git", *RAW_GIT, "fetch", "-q", "--no-tags", "--no-write-fetch-head", "--filter=blob:none",
+                            "--stdin", "origin"], cwd=ROOT, input=("\n".join(oids) + "\n").encode(), capture_output=True)
     data = "".join(f"{RAW}:{p}\n" for p in paths).encode()
-    out, buf, i = {}, git("cat-file", "--batch", data=data), 0
+    buf, i = git("cat-file", "--batch", data=data), 0
     for p in paths:
         nl = buf.index(b"\n", i)
         head = buf[i:nl].split()
@@ -155,8 +215,10 @@ def _read(paths: list) -> dict:
 def count() -> dict:
     """Every table, run and repetition: the recount of the alert minutes checked against the table, then the pages."""
     subprocess.run(["bash", "scripts/raw_archive.sh", "fetch"], cwd=ROOT, check=False)
+    _raw_source()
     engine, found = oversight.tables()
-    folders = _folders()
+    scratch = pathlib.Path(tempfile.mkdtemp(prefix="pages-kept-"))
+    folders = {**_folders(), **_unpack_kept(scratch)}
     tests = []
     for f, d in found:
         R = d["rows"]
@@ -199,6 +261,9 @@ def count() -> dict:
             else:
                 one["check"] = f"the recount does not give the table's alert minutes (parts tried: {', '.join(tried) or 'none'}); left out"
         tests.append(t)
+    import shutil
+    shutil.rmtree(scratch, ignore_errors=True)
+    LOCAL.clear()
     return {"source": "tools/pages.py", "prereg": PREREG, "engine": engine, "line_ms": LINE_MS, "primary": list(PRIMARY),
             "rules": [list(r) for r in RULES], "hours_per_page": HOURS_PER_PAGE, "tests": tests}
 

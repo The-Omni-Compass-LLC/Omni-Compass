@@ -11,7 +11,8 @@ results/live/raw/). This reads how each table of the engine that stands was buil
 folder with the same tool from the same runs, and compares the rebuilt files with the committed ones. Every tool is
 deterministic, so a reproduced table is identical to the byte; any difference is printed and fails the run.
 
-Recipes: results/live/RECIPES.json for the tables written by hand (the Kubernetes, capacity and outside-simulator tables),
+Recipes: results/live/RECIPES.json for the tables written by hand (the Kubernetes, capacity and outside-simulator tables;
+a run made in this repository is named by its receipt's place from the top, evidence/keda/addons-run-<id>/<setup>),
 and results/live/FRONT_PAGE_STATE.json for the tables the front page builds itself (the five data stores).
 
   python3 tools/reproduce.py                   rebuild every table of the engine that stands and compare; exit 1 on a difference
@@ -29,6 +30,7 @@ sys.path.insert(0, str(ROOT))
 LIVE = ROOT / "results" / "live"
 ORCH = ROOT / "results" / "orchestrator"     # the orchestrator's three-arm tables (tools/three_arms_abc.py)
 RAW = LIVE / "raw"
+TOP = ROOT.parent                            # the repository's top when the project sits in source/
 RECIPES = LIVE / "RECIPES.json"
 STATE = LIVE / "FRONT_PAGE_STATE.json"
 TABLE = re.compile(r"^V(\d+)_([A-Z0-9_]+)\.md$")
@@ -65,18 +67,24 @@ def check_recipes(v: int) -> list:
     return [t for t in tables_of(v) if t not in have]
 
 
+def run_dir(run: str) -> Path:
+    """An archived run's folder: on the archive's branch raw (opened at results/live/raw/), or, for a run made in this
+    repository, its signed receipt kept from the top (evidence/<kind>/..., tools/repo.py WORKING_EVIDENCE)."""
+    return TOP / run if run.startswith("evidence/") else RAW / run
+
+
 def patterns(names) -> list:
-    """The raw folders the named tables read, as patterns for scripts/raw_archive.sh open."""
+    """The raw folders the named tables read, as patterns for scripts/raw_archive.sh open (a receipt kept here needs none)."""
     rs = recipes()
-    return sorted({"/" + r.split("/")[0] + "/" for n in names for r in rs[n]["runs"]})
+    return sorted({"/" + r.split("/")[0] + "/" for n in names for r in rs[n]["runs"] if not r.startswith("evidence/")})
 
 
 def rebuild(name: str, r: dict, scratch: Path):
     """Rebuild one table into scratch; returns [(file, 'same' | 'differs' | 'missing')]."""
-    dirs = [str(RAW / run) for run in r["runs"]]
-    missing = [d for d in dirs if not Path(d).is_dir()]
+    dirs = [str(run_dir(run)) for run in r["runs"]]
+    missing = [run for run in r["runs"] if not run_dir(run).is_dir()]
     if missing:
-        return [(name, "raw folder not opened: " + ", ".join(Path(m).relative_to(RAW).as_posix() for m in missing))]
+        return [(name, "raw folder not opened: " + ", ".join(missing))]
     out = scratch / f"{name}.md"
     p = subprocess.run([sys.executable, str(ROOT / r["tool"]), *r.get("args", []), *dirs, "--out", str(out)],
                        capture_output=True, text=True, cwd=ROOT)

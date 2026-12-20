@@ -1,5 +1,5 @@
 {
- "_about": "How each hand-built three-run table of the engine that stands was made: its tool, the tool's arguments before the run folders, and the three archived runs (folders on the branch raw) it read, A, B and C. tools/reproduce.py rebuilds each from these and compares it byte for byte; the data-store tables' recipes are the front page's own (FRONT_PAGE_STATE.json).",
+ "_about": "How each hand-built three-run table of the engine that stands was made: its tool, the tool's arguments before the run folders, and the three archived runs it read, A, B and C (folders on the archive's branch raw, or, for a run made in this repository, its signed receipt from the top: evidence/keda/...). tools/reproduce.py rebuilds each from these and compares it byte for byte; the data-store tables' recipes are the front page's own (FRONT_PAGE_STATE.json).",
  "V11_GOLDILOCKS": {
   "tool": "tools/confirm_abc.py",
   "args": [
@@ -2930,6 +2930,28 @@
    "run-44673408351",
    "run-44687723958",
    "run-44697261681"
+  ]
+ },
+ "V27_KEDA_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "evidence/keda/addons-run-50606526563/http",
+   "evidence/keda/addons-run-50606535959/http",
+   "evidence/keda/addons-run-50606546854/http"
+  ]
+ },
+ "V27_KEDA_CPU_REQUESTS": {
+  "tool": "tools/confirm_abc.py",
+  "args": [
+   "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top"
+  ],
+  "runs": [
+   "evidence/keda/addons-run-50606526563/both",
+   "evidence/keda/addons-run-50606535959/both",
+   "evidence/keda/addons-run-50606546854/both"
   ]
  }
 }

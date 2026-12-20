@@ -25,7 +25,7 @@ The number is how much more work was done for the same demand, the mean of our t
 | Omni-Compass on native | green, GAINING | **GAIN 8.5%** in all three of our runs (raw A +10.3%, B +8.2%, C +7.0%) | the 95th percentile **GAIN 13.0%** in all three of our runs (raw A −12.6%, B −14.2%, C −12.0%); machines **GAIN 3.2%** by the mean of our three runs, beyond the noise in 1 of 3 (raw A −2.0%, B −2.8%, C −4.8%); serving units **power given 4.0%** by the mean of our three runs, beyond the noise in 1 of 3 (raw A +3.3%, B +5.0%, C +3.7%) |
 | Omni-Compass direct (Omni-Compass alone on the muscles, no Kubernetes) | green, GAINING | **GAIN 6.0%** by the mean of our three runs, beyond the noise in 2 of 3 (raw A +10.0%, B +5.3%, C +2.8%) | the 95th percentile **GAIN 9.9%** by the mean of our three runs, beyond the noise in 1 of 3 (raw A −14.3%, B −7.6%, C −7.6%); machines **GAIN 2.8%** by the mean of our three runs, beyond the noise in 0 of 3 (raw A −3.0%, B −2.8%, C −2.6%); serving units **power given 3.5%** by the mean of our three runs, beyond the noise in 1 of 3 (raw A +4.6%, B +4.0%, C +1.8%) |
 
-The whole workload, composed layer by layer (a model of measurements, class S of class L and P; section 60.6): **GAIN 43.0%** over work, speed and machines, the cloud's layer entering as exactly 1 (it holds), every interval carried (+27.4% to +60.5% with the gauges correlated; `results/WHOLE_SYSTEM.md`). It is the composition's index, not a price: a bill is the sum of the costs inside a declared boundary, and neither route's bill is resolved yet (section 76.8). Every real test together, the Omni index of Omni-Compass on native reads **GAIN 20.0%**, work, speed and machines read together, its categories from real messaging **GAIN 221.1%** to the database's buffer pool **power given 12.5%** (section 60.11).
+The whole workload, composed layer by layer (a model of measurements, class S of class L and P; section 60.6): **GAIN 44.4%** over work, speed and machines, the cloud's layer entering as exactly 1 (it holds), every interval carried (+28.7% to +62.1% with the gauges correlated; `results/WHOLE_SYSTEM.md`). It is the composition's index, not a price: a bill is the sum of the costs inside a declared boundary, and neither route's bill is resolved yet (section 76.8). Every real test together, the Omni index of Omni-Compass on native reads **GAIN 20.0%**, work, speed and machines read together, its categories from real messaging **GAIN 221.1%** to the database's buffer pool **power given 12.5%** (section 60.11).
 <!-- end of the bottom line -->
  Run and scored
 by Dubra Software Inc. / The Omni-Compass LLC's own code. No outside party has reviewed or approved these results.
@@ -654,11 +654,16 @@ installed is a quarter off the bill.
   - Real database cache (MongoDB under YCSB, GitHub): power given 7.1%
   - Real database buffer pool (MySQL under sysbench, GitHub): power given 12.5%
 
-**On the engine that stands (omni-v27): 0 of 26 benchmarks so far.** Every other row is that engine's own result, named in its Engine column, and runs again on the engine that stands (`scripts/reruns.txt`); results are never read across engines.
+**On the engine that stands (omni-v27): 2 of 26 benchmarks so far.** Every other row is that engine's own result, named in its Engine column, and runs again on the engine that stands (`scripts/reruns.txt`); results are never read across engines.
 
 | Benchmark | Engine | Its one number | Its word | Class |
 |---|---|---:|---|---|
+| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v27 | 79.8% | GAIN, power given | L |
+| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v27 | 24.4% | GAIN AND LOSS | L |
 | Every real test together: the Omni index | omni-v26 | 20.0% | GAIN AND LOSS | L |
+| The six organisms with the real cluster inside, 10 and 100 copies | omni-v3 | 5.3% | GAIN, power given | L, the cluster; S, the organism around it |
+| The big organisms with the real cluster inside, 1,000 copies on Azure | omni-v3 | 155.0% | GAIN | L, the cluster; S, the organism around it |
+| The 945 modelled muscles as one tower, every muscle written at once | omni-v3 | 0.3% | GAIN | S |
 | Robustness: the two-hour run | omni-v26 | 6.0% | GAIN AND LOSS | L |
 | Robustness: the governor killed outright mid-run | omni-v26 | 1.7% | GAIN AND LOSS | L |
 | Robot arms (MuJoCo), the three untouched robots | omni-v26 | 3.8% | GAIN | S |
@@ -672,18 +677,13 @@ installed is a quarter off the bill.
 | Real Kubernetes, a queue of jobs | omni-v26 | 10.2% | GAIN AND LOSS | L |
 | Real Kubernetes, a public day of demand (Google 2011) | omni-v26 | 37.4% | GAIN AND LOSS | L |
 | Real Kubernetes, a noisy neighbour | omni-v26 | 2.6% | GAIN AND LOSS | L |
-| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v26 | 26.4% | GAIN, power given | L |
-| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v26 | 7.3% | GAIN AND LOSS | L |
 | Power grids (SimBench), both load models | omni-v26 | 5.8% | GAIN, power given | S |
 | PostgreSQL, the pooler's pool size | omni-v26 | 1.8% | GAIN AND LOSS | L |
 | MySQL, the buffer pool's size | omni-v26 | 12.5% | GAIN, power given | L |
 | MongoDB, the storage engine's cache size | omni-v26 | 7.1% | GAIN AND LOSS | L |
+| Kafka, the consumer group's size | omni-v26 | 221.1% | GAIN, power given | L |
 | Drone swarms, the three untouched cells | omni-v26 | 2.2% | GAIN | S |
 | Buildings and batteries (CityLearn), the districts with batteries | omni-v26 | 1.4% | GAIN | S |
-| Kafka, the consumer group's size | omni-v26 | 221.1% | GAIN, power given | L |
-| The six organisms with the real cluster inside, 10 and 100 copies | omni-v3 | 5.3% | GAIN, power given | L, the cluster; S, the organism around it |
-| The big organisms with the real cluster inside, 1,000 copies on Azure | omni-v3 | 155.0% | GAIN | L, the cluster; S, the organism around it |
-| The 945 modelled muscles as one tower, every muscle written at once | omni-v3 | 0.3% | GAIN | S |
 
 Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outside party has reviewed or approved these results. Preregistered means the rules were written down in our own repository before the runs; nothing was filed with any outside body.
 
@@ -962,7 +962,7 @@ differs.
 | Claim | Standing | Evidence |
 |---|---|---|
 | It sits on top of native and never replaces it | **Shown** | Every live test runs native, and Omni-Compass on top of the same native; the setting is read back at native's value at the end of every arm |
-| It does no harm: never a LOSS against native | **Not shown**: 290 rows read LOSS against its own native on the tables that stand | Each named with its cause and on the next version's list (`docs/LOSS_LEDGER.md`) |
+| It does no harm: never a LOSS against native | **Not shown**: 292 rows read LOSS against its own native on the tables that stand | Each named with its cause and on the next version's list (`docs/LOSS_LEDGER.md`) |
 | More work, faster, on real Kubernetes | **Shown** (L, omni-v26) | All four at once: work inside the response line up 31% to 50% (`results/live/V26_ALL_FOUR.md`); the 95th percentile cut in 9 of 11 Kubernetes tests (`docs/BENEFIT_SHEET.md`) |
 | More work, faster, on databases and caches | **Small** (L, omni-v26) | Redis, the cache's memory ceiling: GAIN, power given, 4.9% LOSS; PostgreSQL, the pooler's pool size: GAIN AND LOSS, 1.8% LOSS; MySQL, the buffer pool's size: GAIN, power given, 12.5% LOSS; MongoDB, the storage engine's cache size: GAIN AND LOSS, 7.1% LOSS; Kafka, the consumer group's size: GAIN, power given, 221.1% GAIN (`docs/BENEFIT_SHEET.md`) |
 | Fewer machines | **Shown in 2 tests** (L, omni-v26) | a service rightsized by CruiseKube applying its own recommendations, Omni-Compass on top, ten pairs, three runs: machines cut 0.3% to 5.3%, machine-hours cut 0.5% to 5.1%; a queue of jobs: machines cut 13% to 28%, machine-hours cut 13% to 28%, machines after the queue cut 22% to 45% |
@@ -982,6 +982,8 @@ changes.
 
 | Test (engine) | Gain | What it cost, or read LOSS |
 |---|---|---|
+| With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs (omni-v27) | mean response cut 56%; p95 cut 69% to 71%; p99 cut 55% to 57%; time over the line cut 94% to 98%; alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 93% to 100%; replicas cut 17% to 20%; pods started cut 11% to 28%; pod start wait, total (s) cut 10% to 29% | parked-worker energy up 1.8% to 2.4% (power given); standby-model energy up 1.8% to 2.4% (power given) |
+| With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs (omni-v27) | mean response cut 25% to 30%; p95 cut 36% to 44%; p99 cut 39% to 41%; time over the line cut 76% to 93%; alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 67% | parked-worker energy up 1.6% to 1.7% (power given); standby-model energy up 1.6% to 1.7% (power given); replicas up 11% to 16% (power given); pods started up 38% to 46% (power given); pod start wait, total (s) up 56% to 67% (LOSS); pod start wait, mean (s) up 6% to 15% (LOSS) |
 | Steady work (omni-v26) | mean response cut 47% to 50%; p95 cut 66% to 67%; p99 cut 71% to 73%; time over the line cut 98% to 100%; alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 100%; pods started cut 4% to 29%; pod start wait, total (s) cut 7% to 35%; pod start wait, mean (s) cut 2% to 10% | replicas up 3.2% to 4.7% (power given) |
 | Faults (omni-v26) | mean response cut 36% to 50%; p95 cut 54% to 62%; p99 cut 31% to 62%; time over the line cut 20% to 26%; alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 11% to 13% | pod start wait, total (s) up 67% to 92% (LOSS); replicas up 26% to 30% (power given); pods started up 65% to 94% (power given) |
 | Demand that wanders (omni-v26) | mean response cut 36% to 41%; p95 cut 48% to 54%; time over the line cut 29% to 37%; alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 22% to 29% | pod start wait, total (s) up 108% to 133% (LOSS); pod start wait, mean (s) up 9% to 21% (LOSS); replicas up 24% to 31% (power given); pods started up 67% to 131% (power given) |
@@ -991,8 +993,6 @@ changes.
 | A queue of jobs (omni-v26) | machines cut 13% to 28%; machine-hours cut 13% to 28%; standby-model energy cut 9% to 19%; mean response cut 5.4% to 9.9%; p95 cut 0.3% to 2.1%; machines after the queue cut 22% to 45% | alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) up 1.0% to 3.6% (LOSS); pod start wait, total (s) up 129% to 1700% (LOSS); pod start wait, mean (s) up 14% to 800% (LOSS); queue finished up 2.4% to 3.1% (LOSS); replicas up 1% to 25% (power given); pods started up 100% (power given) |
 | A public day of demand (Google 2011) (omni-v26) | mean response cut 49% to 50%; p95 cut 60% to 64%; p99 cut 47% to 54%; time over the line cut 76% to 77%; failed requests cut 8% to 15%; alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 60% to 68% | pod start wait, total (s) up 163% to 173% (LOSS); replicas up 14% to 26% (power given); pods started up 126% to 166% (power given) |
 | A noisy neighbour (omni-v26) | mean response cut 0.4% to 8.0% | p95 up 5% to 11% (LOSS); pod start wait, total (s) up 10% to 23% (LOSS); second app: response time (ms), 95th percentile up 0% to 12% (LOSS); second app: failed requests (%) up 2.0% to 3.3% (LOSS); replicas up 2.0% to 4.0% (power given); pods started up 7% to 18% (power given) |
-| With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs (omni-v26) | mean response cut 46% to 49%; p95 cut 41% to 49%; p99 cut 21% to 23%; time over the line cut 64% to 70%; alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 59% to 71%; replicas cut 8% to 14% | parked-worker energy up 1.7% to 1.8% (power given); standby-model energy up 1.7% to 1.8% (power given) |
-| With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs (omni-v26) | mean response cut 28% to 29%; p95 cut 33% to 40%; p99 cut 27% to 34%; time over the line cut 54% to 82% | parked-worker energy up 1.4% to 1.6% (power given); standby-model energy up 1.4% to 1.6% (power given); replicas up 22% to 31% (power given); pods started up 56% to 74% (power given); pod start wait, total (s) up 36% to 112% (LOSS) |
 <!-- end of results: referee_tests -->
 
 The processor given in the add-on tests was idle on machines already running. Where machines are billed by the hour, idle
@@ -2369,8 +2369,8 @@ Admissible set for a fixture with parameters p and initial state x0:
 This page states what is proved about the engine that stands, how each proof is checked by a machine, and what is still
 open. Every proof is about the algorithm the engine executes, over every input in its declared set, never over samples.
 No engine file was changed to make them: the proofs read the engine's own constants. `python3 tools/prove_engine.py`
-checks all of them in under a second and writes `results/ENGINE_PROOFS.json`. `tests/test_engine_proofs.py` runs it on
-every push, and fails a push where any claim is not proved, where a claim's premises admit no case (a vacuous proof),
+checks all of them in under a second and writes `results/ENGINE_PROOFS.json`. The release test `tests/test_engine_proofs.py`
+fails where a claim is not proved, where its premises admit no case (a vacuous proof),
 or where the stored record differs from the one the proofs produce. `tests/test_engine_properties.py` then runs the
 engine's own code on several thousand generated cases and checks every proved property on each case, with the proved
 constants. A failure there would mean the proof and the code disagree.
@@ -2705,8 +2705,7 @@ Held:
 - (T) Unsaturated: dU/dt = KP (sigma − U); V = e²/2 has dV/dt = −KP e² on that channel (Theorem 1).
 - (T) Saturated, with the U drift bounded by F[bar] < U_AUTHORITY: V decreases wherever e ≠ 0; over the declared
   parameter box F[bar] = 16.86 < 25, so this holds over the box in continuous time (Theorem 2).
-- (T, constant computed) Sampled-data RK4 controller: e_(k+1) = 0.88 eₖ + dₖ; with epsilon_h computed over the
-  frozen fixtures (V), the ultimate bound 0.0315 lies inside the 0.10 basin (Theorem 3).
+- (T recurrence; V for the numerical residual) For e_(k+1) = 0.88 eₖ + dₖ, a uniform |dₖ| ≤ ε implies limsup |eₖ| ≤ ε / (1 − 0.88) by the geometric series. The value **0.0315** uses the residual observed on the frozen fixtures (Theorem 3). It is not a uniform bound over unseen inputs. See the separate admissible-set result below.
 - (T continuous, V on frozen fixtures; conditional computer-assisted T for named coordinates) Admissibility: the later `docs/ENGINE_PROOFS.md` states E1–E2 (E), S1 (S), I1 (I[U]) and U1–U5 (U) over its declared admissible start set, with outward-rounded intervals / SMT obligations. The RK4 sampled U-error ultimate bound is at most 0.0677 on that set. This is **not** the older claim of monotone discrete U error and not a global closed-loop external plant theorem.
 - (T conditional on the named engine proof) B1 bounds the damped bath under bounded S; it does **not** supply an explicit numerical bath-amplitude bound or convergence of the full forced system.
 - (T conditional on model M1) The compass loop, one decision a beat (`docs/ENGINE_PROOFS.md`, section 1b, L1–L4): without damping, with b kp ≤ 1 on each side and the fail-up step inside the wall, the reading moves toward the centre and never past it; under a push of size D < b[min] A it is held in the ball of radius R*(D) = (A / kp) artanh(D / (b[min] A)), entered at a fixed rate per beat (practical, input-to-state stability, not convergence to a point); with no push it settles at the centre. The damped and lagging loops the live wires run are computed (class S, `results/model_gate/COMPASS_LOOP.md`), not proved.
@@ -7607,7 +7606,7 @@ differs.
 | Claim | Standing | Evidence |
 |---|---|---|
 | It sits on top of native and never replaces it | **Shown** | Every live test runs native, and Omni-Compass on top of the same native; the setting is read back at native's value at the end of every arm |
-| It does no harm: never a LOSS against native | **Not shown**: 290 rows read LOSS against its own native on the tables that stand | Each named with its cause and on the next version's list (`docs/LOSS_LEDGER.md`) |
+| It does no harm: never a LOSS against native | **Not shown**: 292 rows read LOSS against its own native on the tables that stand | Each named with its cause and on the next version's list (`docs/LOSS_LEDGER.md`) |
 | More work, faster, on real Kubernetes | **Shown** (L, omni-v26) | All four at once: work inside the response line up 31% to 50% (`results/live/V26_ALL_FOUR.md`); the 95th percentile cut in 9 of 11 Kubernetes tests (`docs/BENEFIT_SHEET.md`) |
 | More work, faster, on databases and caches | **Small** (L, omni-v26) | Redis, the cache's memory ceiling: GAIN, power given, 4.9% LOSS; PostgreSQL, the pooler's pool size: GAIN AND LOSS, 1.8% LOSS; MySQL, the buffer pool's size: GAIN, power given, 12.5% LOSS; MongoDB, the storage engine's cache size: GAIN AND LOSS, 7.1% LOSS; Kafka, the consumer group's size: GAIN, power given, 221.1% GAIN (`docs/BENEFIT_SHEET.md`) |
 | Fewer machines | **Shown in 2 tests** (L, omni-v26) | a service rightsized by CruiseKube applying its own recommendations, Omni-Compass on top, ten pairs, three runs: machines cut 0.3% to 5.3%, machine-hours cut 0.5% to 5.1%; a queue of jobs: machines cut 13% to 28%, machine-hours cut 13% to 28%, machines after the queue cut 22% to 45% |
@@ -7633,6 +7632,8 @@ tools/results_chapter.py`; the gauges behind each reading, in the table's own wo
 | Test | Class | Engine | Reading | By the index's rule | Table |
 |---|---|---|---|---:|---|
 | Every real test together: the Omni index | L | omni-v26 | **GAIN AND LOSS** | 20.0% GAIN | `results/OMNI_INDEX.md` |
+| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | L | omni-v27 | **GAIN, power given** | 79.8% GAIN | `results/live/V27_KEDA_REQUESTS.md` |
+| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | L | omni-v27 | **GAIN AND LOSS** | 24.4% GAIN | `results/live/V27_KEDA_CPU_REQUESTS.md` |
 | The six organisms with the real cluster inside, 10 and 100 copies | L | omni-v3 | **GAIN, power given** | 5.3% GAIN | `results/live/V3_SIX_KUBE.md` |
 | The big organisms with the real cluster inside, 1,000 copies on Azure | L | omni-v3 | **GAIN** | 155.0% GAIN | `results/live/V3_BIG_ORGANISM.md` |
 | The 945 modelled muscles as one tower, every muscle written at once | S | omni-v3 | **GAIN** | 0.3% GAIN | `results/realms/REALMS.md` |
@@ -7649,8 +7650,6 @@ tools/results_chapter.py`; the gauges behind each reading, in the table's own wo
 | Real Kubernetes, a queue of jobs | L | omni-v26 | **GAIN AND LOSS** | 10.2% GAIN | `results/live/V26_BATCH.md` |
 | Real Kubernetes, a public day of demand (Google 2011) | L | omni-v26 | **GAIN AND LOSS** | 37.4% GAIN | `results/live/V26_TRACE_GOOGLE2011.md` |
 | Real Kubernetes, a noisy neighbour | L | omni-v26 | **GAIN AND LOSS** | 2.6% LOSS | `results/live/V26_FAIRNESS.md` |
-| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | L | omni-v26 | **GAIN, power given** | 26.4% GAIN | `results/live/V26_KEDA_REQUESTS.md` |
-| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | L | omni-v26 | **GAIN AND LOSS** | 7.3% GAIN | `results/live/V26_KEDA_CPU_REQUESTS.md` |
 | Power grids (SimBench), both load models | S | omni-v26 | **GAIN, power given** | 5.8% GAIN | `results/live/V26_PANDAPOWER.md` |
 | PostgreSQL, the pooler's pool size | L | omni-v26 | **GAIN AND LOSS** | 1.8% LOSS | `results/live/V26_PGBENCH.md` |
 | MySQL, the buffer pool's size | L | omni-v26 | **GAIN, power given** | 12.5% LOSS | `results/live/V26_SYSBENCH.md` |
@@ -8129,7 +8128,9 @@ Every row names the engine its table ran on (read from the table). Results are n
 
 | Date | Benchmark | Engine | Benefit? | How much | Every change judged across our three runs, in words | Table |
 |---|---|---|---|---:|---|---|
-| 2026-11-28 | Every real test together: the Omni index | omni-v26 | **GAIN AND LOSS** | **20% GAIN** | the six real categories together; each stack's own words are in its row | `results/OMNI_INDEX.md` |
+| 2026-12-20 | Every real test together: the Omni index | omni-v26 | **GAIN AND LOSS** | **20% GAIN** | the six real categories together; each stack's own words are in its row | `results/OMNI_INDEX.md` |
+| 2026-12-20 | Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v27 | **GAIN, power given** | **80% GAIN** | parked-worker energy up 1.8% to 2.4% (power given); standby-model energy up 1.8% to 2.4% (power given); mean response cut 56% (GAIN); p95 cut 69% to 71% (GAIN); p99 cut 55% to 57% (GAIN); time over the line cut 94% to 98% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 93% to 100% (GAIN); replicas cut 17% to 20% (GAIN); pods started cut 11% to 28% (GAIN); pod start wait, total (s) cut 10% to 29% (GAIN) | `results/live/V27_KEDA_REQUESTS.md` |
+| 2026-12-20 | Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v27 | **GAIN AND LOSS** | **24% GAIN** | parked-worker energy up 1.6% to 1.7% (power given); standby-model energy up 1.6% to 1.7% (power given); mean response cut 25% to 30% (GAIN); p95 cut 36% to 44% (GAIN); p99 cut 39% to 41% (GAIN); time over the line cut 76% to 93% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 67% (GAIN); replicas up 11% to 16% (power given); pods started up 38% to 46% (power given); pod start wait, total (s) up 56% to 67% (LOSS); pod start wait, mean (s) up 6% to 15% (LOSS) | `results/live/V27_KEDA_CPU_REQUESTS.md` |
 | 2026-11-28 | The six organisms with the real cluster inside, 10 and 100 copies | omni-v3 | **GAIN, power given** | **5.3% GAIN** | p95 cut 32% to 52% (GAIN); time over the line cut 8% to 36% (GAIN); replicas up 0.6% (power given); failed requests cut 8.4% to 8.5% (GAIN); parked-worker energy cut 0.3% (GAIN); standby-model energy cut 0.3% (GAIN) | `results/live/V3_SIX_KUBE.md` |
 | 2026-11-28 | The big organisms with the real cluster inside, 1,000 copies on Azure | omni-v3 | **GAIN** | **155% GAIN** | p95 cut 95% to 98% (GAIN); p99 cut 97% to 98% (GAIN) | `results/live/V3_BIG_ORGANISM.md` |
 | 2026-11-28 | The 945 modelled muscles as one tower, every muscle written at once | omni-v3 | **GAIN** | **0.3% GAIN** | work per energy up 0.3% (GAIN) | `results/realms/REALMS.md` |
@@ -8146,8 +8147,6 @@ Every row names the engine its table ran on (read from the table). Results are n
 | 2026-11-28 | Real Kubernetes, a queue of jobs | omni-v26 | **GAIN AND LOSS** | **10% GAIN** | machines cut 13% to 28% (GAIN); machine-hours cut 13% to 28% (GAIN); standby-model energy cut 9% to 19% (GAIN); mean response cut 5.4% to 9.9% (GAIN); p95 cut 0.3% to 2.1% (GAIN); machines after the queue cut 22% to 45% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) up 1.0% to 3.6% (LOSS); pod start wait, total (s) up 129% to 1700% (LOSS); pod start wait, mean (s) up 14% to 800% (LOSS); queue finished up 2.4% to 3.1% (LOSS); replicas up 1% to 25% (power given); pods started up 100% (power given) | `results/live/V26_BATCH.md` |
 | 2026-11-28 | Real Kubernetes, a public day of demand (Google 2011) | omni-v26 | **GAIN AND LOSS** | **37% GAIN** | mean response cut 49% to 50% (GAIN); p95 cut 60% to 64% (GAIN); p99 cut 47% to 54% (GAIN); time over the line cut 76% to 77% (GAIN); failed requests cut 8% to 15% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 60% to 68% (GAIN); pod start wait, total (s) up 163% to 173% (LOSS); replicas up 14% to 26% (power given); pods started up 126% to 166% (power given) | `results/live/V26_TRACE_GOOGLE2011.md` |
 | 2026-11-28 | Real Kubernetes, a noisy neighbour | omni-v26 | **GAIN AND LOSS** | **2.6% LOSS** | mean response cut 0.4% to 8.0% (GAIN); p95 up 5% to 11% (LOSS); pod start wait, total (s) up 10% to 23% (LOSS); second app: response time (ms), 95th percentile up 0% to 12% (LOSS); second app: failed requests (%) up 2.0% to 3.3% (LOSS); replicas up 2.0% to 4.0% (power given); pods started up 7% to 18% (power given) | `results/live/V26_FAIRNESS.md` |
-| 2026-11-28 | Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v26 | **GAIN, power given** | **26% GAIN** | parked-worker energy up 1.7% to 1.8% (power given); standby-model energy up 1.7% to 1.8% (power given); mean response cut 46% to 49% (GAIN); p95 cut 41% to 49% (GAIN); p99 cut 21% to 23% (GAIN); time over the line cut 64% to 70% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 59% to 71% (GAIN); replicas cut 8% to 14% (GAIN) | `results/live/V26_KEDA_REQUESTS.md` |
-| 2026-11-28 | Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v26 | **GAIN AND LOSS** | **7.3% GAIN** | parked-worker energy up 1.4% to 1.6% (power given); standby-model energy up 1.4% to 1.6% (power given); mean response cut 28% to 29% (GAIN); p95 cut 33% to 40% (GAIN); p99 cut 27% to 34% (GAIN); time over the line cut 54% to 82% (GAIN); replicas up 22% to 31% (power given); pods started up 56% to 74% (power given); pod start wait, total (s) up 36% to 112% (LOSS) | `results/live/V26_KEDA_CPU_REQUESTS.md` |
 | 2026-11-28 | Power grids (SimBench), both load models | omni-v26 | **GAIN, power given** | **5.8% GAIN** | energy the loads drew cut 1.3% to 1.5% (GAIN); energy dissipated in lines and transformers cut 0.5% to 2.4% (GAIN); net import from the upstream grid cut 1% to 15% (GAIN); tap operations cut 16% to 38% (GAIN); energy dissipated in lines and transformers up 0.6% to 1.5% (power given); tap operations up 100% (power given) | `results/live/V26_PANDAPOWER.md` |
 | 2026-11-28 | PostgreSQL, the pooler's pool size | omni-v26 | **GAIN AND LOSS** | **1.8% LOSS** | p95 up 0% to 11% (LOSS); mean up 0% to 172% (LOSS); connections most at once up 0% to 87% (power given); CPU per 1,000 inside the line up 0.0% to 1.0% (power given); work inside the line up 0.1% to 3.4% (GAIN); mean cut 0% to 30% (GAIN); connections held open up 18% to 34% (power given); host CPU busy up 0.4% to 3.0% (power given); host CPU-seconds up 0.4% to 2.8% (power given); p95 cut 2.4% to 8.0% (GAIN); p99 cut 0% to 72% (GAIN); median cut 0.1% to 1.2% (GAIN); host CPU busy cut 0.2% to 1.3% (GAIN); host CPU-seconds cut 0.2% to 1.3% (GAIN); CPU per 1,000 inside the line cut 0.3% to 1.4% (GAIN) | `results/live/V26_PGBENCH.md` |
 | 2026-11-28 | MySQL, the buffer pool's size | omni-v26 | **GAIN, power given** | **12% power given** | p95 cut 0% to 43% (GAIN); p99 cut 2% to 96% (GAIN); mean cut 1% to 77% (GAIN); host CPU busy cut 0.7% to 6.9% (GAIN); host CPU-seconds cut 0.6% to 6.8% (GAIN); CPU per 1,000 inside the line cut 1% to 25% (GAIN); pool held up 39% to 141% (power given); pages holding data up 42% to 111% (power given); work inside the line up 1% to 31% (GAIN) | `results/live/V26_SYSBENCH.md` |
@@ -8196,7 +8195,7 @@ The founder's order of 17 October: Omni-Compass is shown on top at every level, 
 | The muscle, alone (1,107 muscles, each on its own native controller, under its own load) | omni-v8 | S (our model) | 530 | 577 | 0 | 0 | 0 | no: every judged gauge GAIN or STEADY |
 | The organism, the stack: the seven organisms under three loads (own load, the climb, work waiting in line) | omni-v8 | S (our model) | 21 | 0 | 0 | 0 | 0 | no: every judged gauge GAIN or STEADY |
 | The cluster: real Kubernetes, native its own HPA and scheduler | omni-v26, omni-v27 | L | 40 | 39 | 13 | 22 | 15 | **yes: 37, listed below** |
-| The cluster with its add-ons native: KEDA, Goldilocks, CruiseKube | omni-v26 | L | 18 | 20 | 11 | 8 | 7 | **yes: 15, listed below** |
+| The cluster with its add-ons native: KEDA, Goldilocks, CruiseKube | omni-v26, omni-v27 | L | 21 | 19 | 11 | 10 | 3 | **yes: 13, listed below** |
 | A muscle inside a running service: database, broker, cache | omni-v26 | L | 170 | 81 | 83 | 6 | 32 | **yes: 38, listed below** |
 | A physical plant in an independent simulator: buildings, power grids, robot arms, drone swarms | omni-v26 | independent simulator | 101 | 164 | 10 | 0 | 0 | no LOSS; resources put in shown as power given |
 | The organism with the real cluster inside (the grid, at 1, 10, 100 and on GitHub's machines 1,000 copies) | older engines' tables; the grid runs again on the engine that stands | L, the cluster; S, the organism | – | – | – | – | – | no table on the engine that stands yet; the grid's runs on it are dispatched (results/grid_v27/DISPATCHED.json) |
@@ -8264,17 +8263,15 @@ Goes the other way:
 
 #### 55.1.4 The cluster with its add-ons native: KEDA, Goldilocks, CruiseKube
 
-Native at this level: Kubernetes with the add-on as shipped and as used, its own recommendations applied. Engine: omni-v26. Evidence: L.
-Tables: `results/live/V26_KEDA_REQUESTS.md`, `results/live/V26_KEDA_CPU_REQUESTS.md`, `results/live/V26_GOLDILOCKS.md`, `results/live/V26_CRUISEKUBE.md`.
+Native at this level: Kubernetes with the add-on as shipped and as used, its own recommendations applied. Engine: omni-v26, omni-v27. Evidence: L.
+Tables: `results/live/V27_KEDA_REQUESTS.md`, `results/live/V27_KEDA_CPU_REQUESTS.md`, `results/live/V26_GOLDILOCKS.md`, `results/live/V26_CRUISEKUBE.md`.
 
 Goes the other way:
 
-- V26_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pods started (the runs disagree)
-- V26_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pod start wait, total (s) (the runs disagree)
-- V26_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pod start wait, mean (s) (the runs disagree)
-- V26_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) (the runs disagree)
-- V26_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pod start wait, total (s) (LOSS)
-- V26_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v26): pod start wait, mean (s) (the runs disagree)
+- V27_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27): failed requests (%) (LOSS)
+- V27_KEDA_REQUESTS.md: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27): pod start wait, mean (s) (the runs disagree)
+- V27_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27): pod start wait, total (s) (LOSS)
+- V27_KEDA_CPU_REQUESTS.md: Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27): pod start wait, mean (s) (LOSS)
 - V26_GOLDILOCKS.md: Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender: the A/B/C three-run table (Omni v26): pod start wait, total (s) (LOSS)
 - V26_GOLDILOCKS.md: Goldilocks: Omni-Compass on top of a service rightsized with Goldilocks and the VPA's recommender: the A/B/C three-run table (Omni v26): pod start wait, mean (s) (LOSS)
 - V26_CRUISEKUBE.md: CruiseKube: Omni-Compass on top of a service rightsized by CruiseKube applying its own recommendations: the A/B/C three-run table (Omni v26): response time (ms), mean (LOSS)
@@ -8919,6 +8916,18 @@ its runs were on, its reading, and then every judged gauge with the span of the 
 estimates, not an interval), in the key's words. Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outside party has
 reviewed or approved these results.
 
+- **With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs**
+  (`results/live/V27_KEDA_REQUESTS.md`, omni-v27): **GAIN, power given**, by the index's rule 79.8% GAIN. Parked-worker energy up
+  1.8% to 2.4% (power given); standby-model energy up 1.8% to 2.4% (power given); mean response cut 56% (GAIN); p95 cut 69% to 71%
+  (GAIN); p99 cut 55% to 57% (GAIN); time over the line cut 94% to 98% (GAIN); alert minutes (whole minutes whose 95th percentile,
+  failed requests counted over, was over the line) cut 93% to 100% (GAIN); replicas cut 17% to 20% (GAIN); pods started cut 11% to
+  28% (GAIN); pod start wait, total (s) cut 10% to 29% (GAIN).
+- **With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs**
+  (`results/live/V27_KEDA_CPU_REQUESTS.md`, omni-v27): **GAIN AND LOSS**, by the index's rule 24.4% GAIN. Parked-worker energy up
+  1.6% to 1.7% (power given); standby-model energy up 1.6% to 1.7% (power given); mean response cut 25% to 30% (GAIN); p95 cut 36%
+  to 44% (GAIN); p99 cut 39% to 41% (GAIN); time over the line cut 76% to 93% (GAIN); alert minutes (whole minutes whose 95th
+  percentile, failed requests counted over, was over the line) cut 67% (GAIN); replicas up 11% to 16% (power given); pods started
+  up 38% to 46% (power given); pod start wait, total (s) up 56% to 67% (LOSS); pod start wait, mean (s) up 6% to 15% (LOSS).
 - **A service rightsized by Goldilocks and the VPA's recommender, Omni-Compass on top, ten pairs, three runs**
   (`results/live/V26_GOLDILOCKS.md`, omni-v26): **GAIN AND LOSS**, by the index's rule 10.2% GAIN. Parked-worker energy up 1.1% to
   1.7% (power given); standby-model energy up 1.1% to 1.7% (power given); mean response cut 34% to 37% (GAIN); p95 cut 39% to 45%
@@ -8929,16 +8938,6 @@ reviewed or approved these results.
   (GAIN); machine-hours cut 0.5% to 5.1% (GAIN); standby-model energy cut 0.0% to 3.6% (GAIN); mean response up 0.5% to 1.8%
   (LOSS); p95 up 0.7% to 3.1% (LOSS); p99 up 5.8% to 8.9% (LOSS); pods started up 0% to 20% (power given); pod start wait, total
   (s) up 0% to 14% (LOSS).
-- **With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs**
-  (`results/live/V26_KEDA_REQUESTS.md`, omni-v26): **GAIN, power given**, by the index's rule 26.4% GAIN. Parked-worker energy up
-  1.7% to 1.8% (power given); standby-model energy up 1.7% to 1.8% (power given); mean response cut 46% to 49% (GAIN); p95 cut 41%
-  to 49% (GAIN); p99 cut 21% to 23% (GAIN); time over the line cut 64% to 70% (GAIN); alert minutes (whole minutes whose 95th
-  percentile, failed requests counted over, was over the line) cut 59% to 71% (GAIN); replicas cut 8% to 14% (GAIN).
-- **With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs**
-  (`results/live/V26_KEDA_CPU_REQUESTS.md`, omni-v26): **GAIN AND LOSS**, by the index's rule 7.3% GAIN. Parked-worker energy up
-  1.4% to 1.6% (power given); standby-model energy up 1.4% to 1.6% (power given); mean response cut 28% to 29% (GAIN); p95 cut 33%
-  to 40% (GAIN); p99 cut 27% to 34% (GAIN); time over the line cut 54% to 82% (GAIN); replicas up 22% to 31% (power given); pods
-  started up 56% to 74% (power given); pod start wait, total (s) up 36% to 112% (LOSS).
 <!-- end of results: addons -->
 
 ### 60.3 Omni-Compass direct: the three arms, three runs
@@ -9033,7 +9032,7 @@ the set ran to the paid cap of 100.
 **What the record shows in each place so far** (the words for each place, and what each benchmark must show, are written once and carried word for word in this manual, the README and `DISCLOSURES.md`, section 10): at the software end the benefit, the Omni index over work, speed and machines (`results/OMNI_INDEX.md`; composed layer by layer in `results/WHOLE_SYSTEM.md`), with no bill in it; on bare metal, the A10's own bill and meter on omni-v23 (`results/TWO_BILLS.md`, `results/gpu/V23_A10_CAP_FULL_ABC.md`), fully loaded: the bill STEADY, the work done inside it the runs disagree (up in two runs, down in the third, that run's lost work on the next version's list), the chip's energy for each request served GAIN in all three of our runs (the A100's three runs on omni-v21 read work and energy STEADY, `results/gpu/V21_A100_CAP_ABC.md`); through the cloud, Azure's steady set on omni-v18, 97 paired repetitions (`results/live/AKS_STEADY_100_OMNI_V18.md`) reads the bill up 1.2%, inside the noise, and the 99th percentile GAIN: it holds. What the benefit cost the chip, the energy and the wire is listed row by row in section 3b of `results/WHOLE_SYSTEM.md`. In the cloud the yardstick is the work per dollar: the work answered within the line divided by the bill, against native; a bill that rises is power given beside the work it bought, and the work must rise more.
 
 <!-- the oversight line (tools/oversight.py) -->
-**The people, counted: the oversight line** (`results/OVERSIGHT.md`, written by `tools/oversight.py` from the tables). The Omni index counts work, speed and machines, never a person; the receipts count the people too, in both arms. Across the 9 real Kubernetes tests of omni-v27, the minutes an on-call page would be open (the 3 a.m. call) went down 23.1%, fewer in 7 tests and to none in 1, and down in each of our three runs beyond the noise (GAIN in all three of our runs), while the governor turned the knobs itself (241; 220; 218 settings an hour in runs A; B; C, no person touching either arm). Counted as pages from the same runs' raw files by the rule written before the count, the pages a person would have been sent went down 15.8% (GAIN by the mean of our three runs, beyond the noise in 2 of 3; `results/OVERSIGHT_PAGES.md`): fewer pages, each open about as long. In the bill it is the people line, b = s(people) · b(people) at the owner's own share: at the founder's example of 7%, down 1.6% of the whole bill. It is not added to the index (a share of a bill and a reading of work and speed do not add), and it removes no person: a person keeps the switch.
+**The people, counted: the oversight line** (`results/OVERSIGHT.md`, written by `tools/oversight.py` from the tables). The Omni index counts work, speed and machines, never a person; the receipts count the people too, in both arms. Across the 11 real Kubernetes tests of omni-v27, the minutes an on-call page would be open (the 3 a.m. call) went down 25.3%, fewer in 9 tests and to none in 1, and down in each of our three runs beyond the noise (GAIN in all three of our runs), while the governor turned the knobs itself (481; 453; 448 settings an hour in runs A; B; C, no person touching either arm). Counted as pages from the same runs' raw files by the rule written before the count, the pages a person would have been sent went down 21.3% (GAIN in all three of our runs; `results/OVERSIGHT_PAGES.md`): fewer pages, each open about as long. In the bill it is the people line, b = s(people) · b(people) at the owner's own share: at the founder's example of 7%, down 1.8% of the whole bill. It is not added to the index (a share of a bill and a reading of work and speed do not add), and it removes no person: a person keeps the switch.
 <!-- end of the oversight line -->
 
 **A cloud is just a wire** (the founder's words of 24 October: "a big bold statement", carried in every manual). It is the wire
@@ -9058,16 +9057,16 @@ noise). The stacked run that replaces the composition is preregistered (`docs/WH
 <!-- the routes (tools/index_words.py) -->
 | Place | Measured so far (every interval carried, without the card's old run) |
 |---|---|
-| The software end: the cluster and the services on it (class L) | work **GAIN 26.9%**; speed **GAIN 302.3%**; machines **power given 42.7%**; energy **STEADY 0.0%** |
+| The software end: the cluster and the services on it (class L) | work **GAIN 26.9%**; speed **GAIN 314.5%**; machines **power given 42.7%**; energy **STEADY 0.0%** |
 | The bare metal: the card and the machine | not in the headline scope: the machine's own layer is not yet run, and the card's own three runs are read on their own bill (`results/TWO_BILLS.md`) |
 | The cloud's wire | it holds: the layer enters as exactly 1 on every gauge, its bill kept as native's |
 
 | Route | Light | The whole workload against native (its index; the gauges correlated) | Gauge by gauge |
 |---|---|---|---|
-| On site: the software end × the bare metal | green, GAINING | **GAIN 43.0%** (+27.4% to +60.5%) | work **GAIN 26.9%**; speed **GAIN 302.3%**; machines **power given 42.7%**; energy **STEADY 0.0%** |
-| Through the cloud: the software end × the cloud's wire × the bare metal at the back end | green, GAINING | **GAIN 43.0%** (+27.4% to +60.5%) | work **GAIN 26.9%**; speed **GAIN 302.3%**; machines **power given 42.7%**; energy **STEADY 0.0%**; bill **STEADY 0.0%** |
+| On site: the software end × the bare metal | green, GAINING | **GAIN 44.5%** (+28.7% to +62.1%) | work **GAIN 26.9%**; speed **GAIN 314.5%**; machines **power given 42.7%**; energy **STEADY 0.0%** |
+| Through the cloud: the software end × the cloud's wire × the bare metal at the back end | green, GAINING | **GAIN 44.5%** (+28.7% to +62.1%) | work **GAIN 26.9%**; speed **GAIN 314.5%**; machines **power given 42.7%**; energy **STEADY 0.0%**; bill **STEADY 0.0%** |
 
-By the index's rule (only what held the same way in all three of our runs enters) the same routes read **GAIN 43.1%** (+27.5% to +60.6%) on site and **GAIN 43.1%** (+27.5% to +60.6%) through the cloud. The bare metal enters both routes as no change until it is measured, so both routes today are the software end's and, through the cloud, the wire holding. Neither is a bill in money (section 76.8): a bill is the sum of the costs inside a declared boundary, and no figure is written for a place before its runs read it. Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outside party has reviewed or approved these results.
+By the index's rule (only what held the same way in all three of our runs enters) the same routes read **GAIN 44.6%** (+28.8% to +62.2%) on site and **GAIN 44.6%** (+28.8% to +62.2%) through the cloud. The bare metal enters both routes as no change until it is measured, so both routes today are the software end's and, through the cloud, the wire holding. Neither is a bill in money (section 76.8): a bill is the sum of the costs inside a declared boundary, and no figure is written for a place before its runs read it. Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outside party has reviewed or approved these results.
 <!-- end of the routes -->
 
 ### 60.7 A real database, a real message broker, a real cache
@@ -9232,6 +9231,8 @@ tools/results_chapter.py`; the gauges behind each reading, in the table's own wo
 | Test | Class | Engine | Reading | By the index's rule | Table |
 |---|---|---|---|---:|---|
 | Every real test together: the Omni index | L | omni-v26 | **GAIN AND LOSS** | 20.0% GAIN | `results/OMNI_INDEX.md` |
+| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | L | omni-v27 | **GAIN, power given** | 79.8% GAIN | `results/live/V27_KEDA_REQUESTS.md` |
+| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | L | omni-v27 | **GAIN AND LOSS** | 24.4% GAIN | `results/live/V27_KEDA_CPU_REQUESTS.md` |
 | The six organisms with the real cluster inside, 10 and 100 copies | L | omni-v3 | **GAIN, power given** | 5.3% GAIN | `results/live/V3_SIX_KUBE.md` |
 | The big organisms with the real cluster inside, 1,000 copies on Azure | L | omni-v3 | **GAIN** | 155.0% GAIN | `results/live/V3_BIG_ORGANISM.md` |
 | The 945 modelled muscles as one tower, every muscle written at once | S | omni-v3 | **GAIN** | 0.3% GAIN | `results/realms/REALMS.md` |
@@ -9248,8 +9249,6 @@ tools/results_chapter.py`; the gauges behind each reading, in the table's own wo
 | Real Kubernetes, a queue of jobs | L | omni-v26 | **GAIN AND LOSS** | 10.2% GAIN | `results/live/V26_BATCH.md` |
 | Real Kubernetes, a public day of demand (Google 2011) | L | omni-v26 | **GAIN AND LOSS** | 37.4% GAIN | `results/live/V26_TRACE_GOOGLE2011.md` |
 | Real Kubernetes, a noisy neighbour | L | omni-v26 | **GAIN AND LOSS** | 2.6% LOSS | `results/live/V26_FAIRNESS.md` |
-| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | L | omni-v26 | **GAIN, power given** | 26.4% GAIN | `results/live/V26_KEDA_REQUESTS.md` |
-| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | L | omni-v26 | **GAIN AND LOSS** | 7.3% GAIN | `results/live/V26_KEDA_CPU_REQUESTS.md` |
 | Power grids (SimBench), both load models | S | omni-v26 | **GAIN, power given** | 5.8% GAIN | `results/live/V26_PANDAPOWER.md` |
 | PostgreSQL, the pooler's pool size | L | omni-v26 | **GAIN AND LOSS** | 1.8% LOSS | `results/live/V26_PGBENCH.md` |
 | MySQL, the buffer pool's size | L | omni-v26 | **GAIN, power given** | 12.5% LOSS | `results/live/V26_SYSBENCH.md` |
@@ -9831,8 +9830,8 @@ receipts and the service gauges, read by the one key.
 - The evaluation license covers evaluation and simulation: test and staging systems, the models and `verify.py`.
 - Governing live, customer-facing traffic is production use, and production use needs the signed, paid Omni-Compass
   Enterprise License first.
-- A pilot on a production system, the read-only shadow included, runs only under a pilot agreement signed with Dubra
-  Software Inc. / Dubra Software Inc. / The Omni-Compass LLC and paid before day one (`LICENSE`, 5.4). The agreement names the systems, the
+- A pilot on a production system, the read-only shadow included, runs only under a pilot agreement signed with
+  Dubra Software Inc. / The Omni-Compass LLC and paid before day one (`LICENSE`, 5.4). The agreement names the systems, the
   dates, the rules on this page and who receives the readings, and permits nothing it does not name.
 
 #### 62.1.2 What runs, and what does not
@@ -14051,53 +14050,53 @@ Each figure is in percent of native's mean in the least favourable of the three 
 | queue: job wait, submitted to its first pod running, 95th percentile (s) | GAIN by the mean of our three runs, beyond the noise in 0 of 3 | 296.2% | 363.9% | 52984 |
 | queue: job turnaround, submitted to done, mean (s) | GAIN in all three of our runs | 20.0% | 24.6% | 241 |
 
-### 69.44 Keda Cpu Requests (omni-v26, `V26_KEDA_CPU_REQUESTS.md`, 10 paired repetitions a run)
+### 69.44 Keda Cpu Requests (omni-v27, `V27_KEDA_CPU_REQUESTS.md`, 10 paired repetitions a run)
 
 | Measure | Reading | MDE, one run | MDE, all three runs | Repetitions for 5% |
 |---|---|---:|---:|---:|
 | worker nodes in service, mean | STEADY, the same | 0.0% | 0.0% | 1 |
-| node-hours | STEADY, under the floor (the three runs' mean 0.08%) | 0.7% | 0.8% | 1 |
+| node-hours | STEADY, under the floor (the three runs' mean 0.10%) | 0.5% | 0.7% | 1 |
 | energy, parked workers still on at idle power (Wh) | power given in all three of our runs | 0.7% | 0.8% | 1 |
 | energy (Wh) | power given in all three of our runs | 0.7% | 0.8% | 1 |
-| response time (ms), mean | GAIN in all three of our runs | 11.7% | 14.4% | 84 |
-| response time (ms), 95th percentile | GAIN in all three of our runs | 9.2% | 11.3% | 51 |
-| response time (ms), 99th percentile | GAIN in all three of our runs | 10.8% | 13.2% | 70 |
-| time over the response line (% of samples) | GAIN in all three of our runs | 99.3% | 122.1% | 5963 |
-| pending pods, pod-minutes | shown, not judged | 224.2% | 275.5% | 30354 |
-| utilisation (used / allocatable) | shown, not judged | 9.7% | 11.9% | 57 |
-| CPU used (cores), mean | shown, not judged | 9.7% | 11.9% | 57 |
-| CPU used with Omni's own (cores), mean | shown, not judged | 13.9% | 17.1% | 117 |
-| energy per core-hour (Wh) | shown, not judged | 4.7% | 5.8% | 14 |
-| HPA replicas, mean | power given in all three of our runs | 15.9% | 19.5% | 153 |
-| pods started | power given in all three of our runs | 61.3% | 75.4% | 2273 |
-| pod start wait, total (s) | LOSS by the mean of our three runs, beyond the noise in 2 of 3 | 89.3% | 109.8% | 4820 |
-| pod start wait, mean (s) | the runs disagree | 46.1% | 56.7% | 1287 |
-| host CPU busy, the real machine under kind (%) | shown, not judged | 12.9% | 15.9% | 101 |
+| response time (ms), mean | GAIN in all three of our runs | 11.4% | 14.1% | 79 |
+| response time (ms), 95th percentile | GAIN in all three of our runs | 9.7% | 11.9% | 57 |
+| response time (ms), 99th percentile | GAIN in all three of our runs | 11.0% | 13.6% | 74 |
+| time over the response line (% of samples) | GAIN by the mean of our three runs, beyond the noise in 2 of 3 | 130.7% | 160.6% | 10315 |
+| pending pods, pod-minutes | shown, not judged | 229.4% | 281.9% | 31785 |
+| utilisation (used / allocatable) | shown, not judged | 9.4% | 11.6% | 54 |
+| CPU used (cores), mean | shown, not judged | 9.4% | 11.6% | 54 |
+| CPU used with Omni's own (cores), mean | shown, not judged | 17.0% | 20.9% | 175 |
+| energy per core-hour (Wh) | shown, not judged | 4.9% | 6.0% | 15 |
+| HPA replicas, mean | power given in all three of our runs | 14.3% | 17.6% | 124 |
+| pods started | power given in all three of our runs | 53.9% | 66.2% | 1756 |
+| pod start wait, total (s) | LOSS in all three of our runs | 64.4% | 79.1% | 2504 |
+| pod start wait, mean (s) | LOSS by the mean of our three runs, beyond the noise in 0 of 3 | 40.5% | 49.8% | 993 |
+| host CPU busy, the real machine under kind (%) | shown, not judged | 18.2% | 22.4% | 200 |
 | host cores (the real machine under kind) | shown, not judged | 0.0% | 0.0% | 10 |
 
-### 69.45 Keda Requests (omni-v26, `V26_KEDA_REQUESTS.md`, 10 paired repetitions a run)
+### 69.45 Keda Requests (omni-v27, `V27_KEDA_REQUESTS.md`, 10 paired repetitions a run)
 
 | Measure | Reading | MDE, one run | MDE, all three runs | Repetitions for 5% |
 |---|---|---:|---:|---:|
 | worker nodes in service, mean | STEADY, the same | 0.0% | 0.0% | 1 |
-| node-hours | STEADY, under the floor (the three runs' mean 0.02%) | 1.0% | 1.2% | 1 |
-| energy, parked workers still on at idle power (Wh) | power given in all three of our runs | 1.3% | 1.6% | 1 |
-| energy (Wh) | power given in all three of our runs | 1.3% | 1.6% | 1 |
-| response time (ms), mean | GAIN in all three of our runs | 15.5% | 19.1% | 146 |
-| response time (ms), 95th percentile | GAIN in all three of our runs | 14.5% | 17.8% | 128 |
-| response time (ms), 99th percentile | GAIN in all three of our runs | 11.8% | 14.5% | 84 |
-| time over the response line (% of samples) | GAIN in all three of our runs | 73.8% | 90.8% | 3295 |
-| alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) | GAIN in all three of our runs | 82.2% | 101.0% | 4079 |
-| pending pods, pod-minutes | shown, not judged | 267.9% | 329.2% | 43344 |
-| utilisation (used / allocatable) | shown, not judged | 11.6% | 14.3% | 82 |
-| CPU used (cores), mean | shown, not judged | 11.6% | 14.3% | 82 |
-| CPU used with Omni's own (cores), mean | shown, not judged | 13.9% | 17.1% | 118 |
-| energy per core-hour (Wh) | shown, not judged | 4.4% | 5.4% | 12 |
-| HPA replicas, mean | GAIN in all three of our runs | 15.1% | 18.5% | 137 |
-| pods started | the runs disagree | 26.4% | 32.5% | 422 |
-| pod start wait, total (s) | the runs disagree | 58.2% | 71.5% | 2046 |
-| pod start wait, mean (s) | the runs disagree | 41.3% | 50.8% | 1031 |
-| host CPU busy, the real machine under kind (%) | shown, not judged | 13.2% | 16.2% | 106 |
+| node-hours | STEADY, under the floor (the three runs' mean 0.16%) | 0.9% | 1.1% | 1 |
+| energy, parked workers still on at idle power (Wh) | power given in all three of our runs | 1.1% | 1.3% | 1 |
+| energy (Wh) | power given in all three of our runs | 1.1% | 1.3% | 1 |
+| response time (ms), mean | GAIN in all three of our runs | 15.9% | 19.5% | 153 |
+| response time (ms), 95th percentile | GAIN in all three of our runs | 15.1% | 18.6% | 138 |
+| response time (ms), 99th percentile | GAIN in all three of our runs | 11.0% | 13.5% | 73 |
+| time over the response line (% of samples) | GAIN in all three of our runs | 94.2% | 115.8% | 5360 |
+| alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) | GAIN in all three of our runs | 97.5% | 119.8% | 5737 |
+| pending pods, pod-minutes | shown, not judged | 212.4% | 261.1% | 27263 |
+| utilisation (used / allocatable) | shown, not judged | 12.2% | 14.9% | 90 |
+| CPU used (cores), mean | shown, not judged | 12.2% | 14.9% | 90 |
+| CPU used with Omni's own (cores), mean | shown, not judged | 14.3% | 17.6% | 125 |
+| energy per core-hour (Wh) | shown, not judged | 4.0% | 4.9% | 10 |
+| HPA replicas, mean | GAIN in all three of our runs | 12.2% | 15.0% | 90 |
+| pods started | GAIN by the mean of our three runs, beyond the noise in 2 of 3 | 29.2% | 35.9% | 517 |
+| pod start wait, total (s) | GAIN by the mean of our three runs, beyond the noise in 0 of 3 | 46.9% | 57.6% | 1329 |
+| pod start wait, mean (s) | the runs disagree | 34.9% | 42.9% | 737 |
+| host CPU busy, the real machine under kind (%) | shown, not judged | 12.9% | 15.9% | 102 |
 | host cores (the real machine under kind) | shown, not judged | 0.0% | 0.0% | 10 |
 
 ### 69.46 Koordinator (omni-v26, `V26_KOORDINATOR.md`, 10 paired repetitions a run)
@@ -15666,11 +15665,16 @@ the live evidence and the verification receipt), which `verify.py` checks agains
   - Real database cache (MongoDB under YCSB, GitHub): power given 7.1%
   - Real database buffer pool (MySQL under sysbench, GitHub): power given 12.5%
 
-**On the engine that stands (omni-v27): 0 of 26 benchmarks so far.** Every other row is that engine's own result, named in its Engine column, and runs again on the engine that stands (`scripts/reruns.txt`); results are never read across engines.
+**On the engine that stands (omni-v27): 2 of 26 benchmarks so far.** Every other row is that engine's own result, named in its Engine column, and runs again on the engine that stands (`scripts/reruns.txt`); results are never read across engines.
 
 | Benchmark | Engine | Its one number | Its word | Class |
 |---|---|---:|---|---|
+| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v27 | 79.8% | GAIN, power given | L |
+| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v27 | 24.4% | GAIN AND LOSS | L |
 | Every real test together: the Omni index | omni-v26 | 20.0% | GAIN AND LOSS | L |
+| The six organisms with the real cluster inside, 10 and 100 copies | omni-v3 | 5.3% | GAIN, power given | L, the cluster; S, the organism around it |
+| The big organisms with the real cluster inside, 1,000 copies on Azure | omni-v3 | 155.0% | GAIN | L, the cluster; S, the organism around it |
+| The 945 modelled muscles as one tower, every muscle written at once | omni-v3 | 0.3% | GAIN | S |
 | Robustness: the two-hour run | omni-v26 | 6.0% | GAIN AND LOSS | L |
 | Robustness: the governor killed outright mid-run | omni-v26 | 1.7% | GAIN AND LOSS | L |
 | Robot arms (MuJoCo), the three untouched robots | omni-v26 | 3.8% | GAIN | S |
@@ -15684,18 +15688,13 @@ the live evidence and the verification receipt), which `verify.py` checks agains
 | Real Kubernetes, a queue of jobs | omni-v26 | 10.2% | GAIN AND LOSS | L |
 | Real Kubernetes, a public day of demand (Google 2011) | omni-v26 | 37.4% | GAIN AND LOSS | L |
 | Real Kubernetes, a noisy neighbour | omni-v26 | 2.6% | GAIN AND LOSS | L |
-| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v26 | 26.4% | GAIN, power given | L |
-| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs | omni-v26 | 7.3% | GAIN AND LOSS | L |
 | Power grids (SimBench), both load models | omni-v26 | 5.8% | GAIN, power given | S |
 | PostgreSQL, the pooler's pool size | omni-v26 | 1.8% | GAIN AND LOSS | L |
 | MySQL, the buffer pool's size | omni-v26 | 12.5% | GAIN, power given | L |
 | MongoDB, the storage engine's cache size | omni-v26 | 7.1% | GAIN AND LOSS | L |
+| Kafka, the consumer group's size | omni-v26 | 221.1% | GAIN, power given | L |
 | Drone swarms, the three untouched cells | omni-v26 | 2.2% | GAIN | S |
 | Buildings and batteries (CityLearn), the districts with batteries | omni-v26 | 1.4% | GAIN | S |
-| Kafka, the consumer group's size | omni-v26 | 221.1% | GAIN, power given | L |
-| The six organisms with the real cluster inside, 10 and 100 copies | omni-v3 | 5.3% | GAIN, power given | L, the cluster; S, the organism around it |
-| The big organisms with the real cluster inside, 1,000 copies on Azure | omni-v3 | 155.0% | GAIN | L, the cluster; S, the organism around it |
-| The 945 modelled muscles as one tower, every muscle written at once | omni-v3 | 0.3% | GAIN | S |
 
 Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outside party has reviewed or approved these results. Preregistered means the rules were written down in our own repository before the runs; nothing was filed with any outside body.
 
@@ -15751,7 +15750,7 @@ machine (the GPU's stacks mode, `lambda-gpu.yml`), is the measurement that repla
 copied here.
 
 <!-- the oversight line (tools/oversight.py) -->
-**The people, counted: the oversight line** (`results/OVERSIGHT.md`, written by `tools/oversight.py` from the tables). The Omni index counts work, speed and machines, never a person; the receipts count the people too, in both arms. Across the 9 real Kubernetes tests of omni-v27, the minutes an on-call page would be open (the 3 a.m. call) went down 23.1%, fewer in 7 tests and to none in 1, and down in each of our three runs beyond the noise (GAIN in all three of our runs), while the governor turned the knobs itself (241; 220; 218 settings an hour in runs A; B; C, no person touching either arm). Counted as pages from the same runs' raw files by the rule written before the count, the pages a person would have been sent went down 15.8% (GAIN by the mean of our three runs, beyond the noise in 2 of 3; `results/OVERSIGHT_PAGES.md`): fewer pages, each open about as long. In the bill it is the people line, b = s(people) · b(people) at the owner's own share: at the founder's example of 7%, down 1.6% of the whole bill. It is not added to the index (a share of a bill and a reading of work and speed do not add), and it removes no person: a person keeps the switch.
+**The people, counted: the oversight line** (`results/OVERSIGHT.md`, written by `tools/oversight.py` from the tables). The Omni index counts work, speed and machines, never a person; the receipts count the people too, in both arms. Across the 11 real Kubernetes tests of omni-v27, the minutes an on-call page would be open (the 3 a.m. call) went down 25.3%, fewer in 9 tests and to none in 1, and down in each of our three runs beyond the noise (GAIN in all three of our runs), while the governor turned the knobs itself (481; 453; 448 settings an hour in runs A; B; C, no person touching either arm). Counted as pages from the same runs' raw files by the rule written before the count, the pages a person would have been sent went down 21.3% (GAIN in all three of our runs; `results/OVERSIGHT_PAGES.md`): fewer pages, each open about as long. In the bill it is the people line, b = s(people) · b(people) at the owner's own share: at the founder's example of 7%, down 1.8% of the whole bill. It is not added to the index (a share of a bill and a reading of work and speed do not add), and it removes no person: a person keeps the switch.
 <!-- end of the oversight line -->
 
 ### 75.3 Open
@@ -15935,6 +15934,8 @@ to ask of a row (whose load, which native, which window, what was spent to buy w
 | What (engine, three runs each) | Benefit? | How much | Every change judged across our three runs, in words | Table |
 |---|---|---:|---|---|
 | Every real test together: the Omni index (omni-v26) | **GAIN AND LOSS** | 20% GAIN | the six real categories together; each stack's own words are in its row | `results/OMNI_INDEX.md` |
+| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs (omni-v27) | **GAIN, power given** | 80% GAIN | parked-worker energy up 1.8% to 2.4% (power given); standby-model energy up 1.8% to 2.4% (power given); mean response cut 56% (GAIN); p95 cut 69% to 71% (GAIN); p99 cut 55% to 57% (GAIN); time over the line cut 94% to 98% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 93% to 100% (GAIN); replicas cut 17% to 20% (GAIN); pods started cut 11% to 28% (GAIN); pod start wait, total (s) cut 10% to 29% (GAIN) | `results/live/V27_KEDA_REQUESTS.md` |
+| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs (omni-v27) | **GAIN AND LOSS** | 24% GAIN | parked-worker energy up 1.6% to 1.7% (power given); standby-model energy up 1.6% to 1.7% (power given); mean response cut 25% to 30% (GAIN); p95 cut 36% to 44% (GAIN); p99 cut 39% to 41% (GAIN); time over the line cut 76% to 93% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 67% (GAIN); replicas up 11% to 16% (power given); pods started up 38% to 46% (power given); pod start wait, total (s) up 56% to 67% (LOSS); pod start wait, mean (s) up 6% to 15% (LOSS) | `results/live/V27_KEDA_CPU_REQUESTS.md` |
 | The six organisms with the real cluster inside, 10 and 100 copies (omni-v3) | **GAIN, power given** | 5.3% GAIN | p95 cut 32% to 52% (GAIN); time over the line cut 8% to 36% (GAIN); replicas up 0.6% (power given); failed requests cut 8.4% to 8.5% (GAIN); parked-worker energy cut 0.3% (GAIN); standby-model energy cut 0.3% (GAIN) | `results/live/V3_SIX_KUBE.md` |
 | The big organisms with the real cluster inside, 1,000 copies on Azure (omni-v3) | **GAIN** | 155% GAIN | p95 cut 95% to 98% (GAIN); p99 cut 97% to 98% (GAIN) | `results/live/V3_BIG_ORGANISM.md` |
 | The 945 modelled muscles as one tower, every muscle written at once (omni-v3) | **GAIN** | 0.3% GAIN | work per energy up 0.3% (GAIN) | `results/realms/REALMS.md` |
@@ -15951,8 +15952,6 @@ to ask of a row (whose load, which native, which window, what was spent to buy w
 | Real Kubernetes, a queue of jobs (omni-v26) | **GAIN AND LOSS** | 10% GAIN | machines cut 13% to 28% (GAIN); machine-hours cut 13% to 28% (GAIN); standby-model energy cut 9% to 19% (GAIN); mean response cut 5.4% to 9.9% (GAIN); p95 cut 0.3% to 2.1% (GAIN); machines after the queue cut 22% to 45% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) up 1.0% to 3.6% (LOSS); pod start wait, total (s) up 129% to 1700% (LOSS); pod start wait, mean (s) up 14% to 800% (LOSS); queue finished up 2.4% to 3.1% (LOSS); replicas up 1% to 25% (power given); pods started up 100% (power given) | `results/live/V26_BATCH.md` |
 | Real Kubernetes, a public day of demand (Google 2011) (omni-v26) | **GAIN AND LOSS** | 37% GAIN | mean response cut 49% to 50% (GAIN); p95 cut 60% to 64% (GAIN); p99 cut 47% to 54% (GAIN); time over the line cut 76% to 77% (GAIN); failed requests cut 8% to 15% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 60% to 68% (GAIN); pod start wait, total (s) up 163% to 173% (LOSS); replicas up 14% to 26% (power given); pods started up 126% to 166% (power given) | `results/live/V26_TRACE_GOOGLE2011.md` |
 | Real Kubernetes, a noisy neighbour (omni-v26) | **GAIN AND LOSS** | 2.6% LOSS | mean response cut 0.4% to 8.0% (GAIN); p95 up 5% to 11% (LOSS); pod start wait, total (s) up 10% to 23% (LOSS); second app: response time (ms), 95th percentile up 0% to 12% (LOSS); second app: failed requests (%) up 2.0% to 3.3% (LOSS); replicas up 2.0% to 4.0% (power given); pods started up 7% to 18% (power given) | `results/live/V26_FAIRNESS.md` |
-| Real Kubernetes, With its add-ons: KEDA's HTTP add-on on the live requests in flight, Omni-Compass on top, ten pairs, three runs (omni-v26) | **GAIN, power given** | 26% GAIN | parked-worker energy up 1.7% to 1.8% (power given); standby-model energy up 1.7% to 1.8% (power given); mean response cut 46% to 49% (GAIN); p95 cut 41% to 49% (GAIN); p99 cut 21% to 23% (GAIN); time over the line cut 64% to 70% (GAIN); alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line) cut 59% to 71% (GAIN); replicas cut 8% to 14% (GAIN) | `results/live/V26_KEDA_REQUESTS.md` |
-| Real Kubernetes, With its add-ons: KEDA on the CPU target and the live requests in flight, Omni-Compass on top, ten pairs, three runs (omni-v26) | **GAIN AND LOSS** | 7.3% GAIN | parked-worker energy up 1.4% to 1.6% (power given); standby-model energy up 1.4% to 1.6% (power given); mean response cut 28% to 29% (GAIN); p95 cut 33% to 40% (GAIN); p99 cut 27% to 34% (GAIN); time over the line cut 54% to 82% (GAIN); replicas up 22% to 31% (power given); pods started up 56% to 74% (power given); pod start wait, total (s) up 36% to 112% (LOSS) | `results/live/V26_KEDA_CPU_REQUESTS.md` |
 | Power grids (SimBench), both load models (omni-v26) | **GAIN, power given** | 5.8% GAIN | energy the loads drew cut 1.3% to 1.5% (GAIN); energy dissipated in lines and transformers cut 0.5% to 2.4% (GAIN); net import from the upstream grid cut 1% to 15% (GAIN); tap operations cut 16% to 38% (GAIN); energy dissipated in lines and transformers up 0.6% to 1.5% (power given); tap operations up 100% (power given) | `results/live/V26_PANDAPOWER.md` |
 | PostgreSQL, the pooler's pool size (omni-v26) | **GAIN AND LOSS** | 1.8% LOSS | p95 up 0% to 11% (LOSS); mean up 0% to 172% (LOSS); connections most at once up 0% to 87% (power given); CPU per 1,000 inside the line up 0.0% to 1.0% (power given); work inside the line up 0.1% to 3.4% (GAIN); mean cut 0% to 30% (GAIN); connections held open up 18% to 34% (power given); host CPU busy up 0.4% to 3.0% (power given); host CPU-seconds up 0.4% to 2.8% (power given); p95 cut 2.4% to 8.0% (GAIN); p99 cut 0% to 72% (GAIN); median cut 0.1% to 1.2% (GAIN); host CPU busy cut 0.2% to 1.3% (GAIN); host CPU-seconds cut 0.2% to 1.3% (GAIN); CPU per 1,000 inside the line cut 0.3% to 1.4% (GAIN) | `results/live/V26_PGBENCH.md` |
 | MySQL, the buffer pool's size (omni-v26) | **GAIN, power given** | 12% power given | p95 cut 0% to 43% (GAIN); p99 cut 2% to 96% (GAIN); mean cut 1% to 77% (GAIN); host CPU busy cut 0.7% to 6.9% (GAIN); host CPU-seconds cut 0.6% to 6.8% (GAIN); CPU per 1,000 inside the line cut 1% to 25% (GAIN); pool held up 39% to 141% (power given); pages holding data up 42% to 111% (power given); work inside the line up 1% to 31% (GAIN) | `results/live/V26_SYSBENCH.md` |
@@ -16243,7 +16242,7 @@ firmware; using it or its results to build or train a competing product (`LICENS
 License is a written agreement signed by Dubra Software Inc. / The Omni-Compass LLC and paid for; its standard terms are summarized in
 `ENTERPRISE_LICENSE.md` (production, hosted service, OEM and embedded, managed service provider, research).
 
-**May I run a pilot on my own production systems first?** Yes, under a pilot agreement signed with Dubra Software Inc. /
+**May I run a pilot on my own production systems first?** Yes, under a pilot agreement signed with
 Dubra Software Inc. / The Omni-Compass LLC and paid before the pilot's first day (`LICENSE`, section 5.4; the pilot's steps are
 `docs/PILOT_PROTOCOL.md`). A pilot agreement permits only the systems, the dates and the uses it names. It is not an
 Enterprise License: every other production use, commercialization or monetization still needs one.

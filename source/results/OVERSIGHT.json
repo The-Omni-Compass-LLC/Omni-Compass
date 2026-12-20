@@ -7,24 +7,24 @@
    1,
    5
   ],
-  "native": 8.666666666666666,
-  "omni": 7.300000000000001,
-  "change": -0.15769230769230758,
-  "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3",
-  "runs_read": 27,
-  "runs": 27,
+  "native": 9.533333333333333,
+  "omni": 7.5,
+  "change": -0.21328671328671323,
+  "reading": "GAIN in all three of our runs",
+  "runs_read": 33,
+  "runs": 33,
   "minutes_per_page": [
    [
-    12.902439024390244,
-    11.289855072463768
+    11.81521739130435,
+    11.142857142857142
    ],
    [
-    11.652173913043477,
-    11.51388888888889
+    11.18,
+    11.093333333333334
    ],
    [
-    14.627906976744187,
-    12.807692307692307
+    13.74468085106383,
+    12.5125
    ]
   ],
   "rules": [
@@ -33,28 +33,28 @@
      1,
      5
     ],
-    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    "reading": "GAIN in all three of our runs"
    },
    {
     "rule": [
      1,
      15
     ],
-    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    "reading": "GAIN in all three of our runs"
    },
    {
     "rule": [
      2,
      5
     ],
-    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    "reading": "GAIN in all three of our runs"
    },
    {
     "rule": [
      2,
      15
     ],
-    "reading": "GAIN by the mean of our three runs, beyond the noise in 2 of 3"
+    "reading": "GAIN in all three of our runs"
    },
    {
     "rule": [
@@ -191,6 +191,64 @@
     }
    ],
    "commands": 41.5
+  },
+  {
+   "test": "Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top",
+   "record": "results/live/V27_KEDA_CPU_REQUESTS.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 0.09999999999999999,
+   "omni": 0.033333333333333326,
+   "change": -0.6666666666666667,
+   "reading": "GAIN by the mean of our three runs, beyond the noise in 0 of 3",
+   "per_run": [
+    {
+     "native": 0.3,
+     "omni": 0.09999999999999998
+    },
+    {
+     "native": 0.0,
+     "omni": 0.0
+    },
+    {
+     "native": 0.0,
+     "omni": 0.0
+    }
+   ],
+   "commands": 1046.8333333333333
+  },
+  {
+   "test": "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top",
+   "record": "results/live/V27_KEDA_REQUESTS.json",
+   "runs": 3,
+   "repetitions": [
+    10,
+    10,
+    10
+   ],
+   "native": 3.533333333333333,
+   "omni": 0.16666666666666652,
+   "change": -0.9528301886792453,
+   "reading": "GAIN in all three of our runs",
+   "per_run": [
+    {
+     "native": 2.6,
+     "omni": 0.0
+    },
+    {
+     "native": 4.6,
+     "omni": 0.2999999999999998
+    },
+    {
+     "native": 3.4,
+     "omni": 0.19999999999999973
+    }
+   ],
+   "commands": 180.70000000000002
   },
   {
    "test": "Kueue under the batch stream: Omni-Compass on top of Kueue's admission (register row 63)",
@@ -339,52 +397,52 @@
   }
  ],
  "pooled": {
-  "native": 112.93333333333334,
-  "omni": 86.9,
-  "change": -0.23051948051948046,
+  "native": 116.56666666666666,
+  "omni": 87.10000000000001,
+  "change": -0.25278810408921926,
   "runs": [
    {
-    "native": 105.8,
-    "omni": 77.89999999999999,
-    "diff": -27.899999999999995,
+    "native": 108.69999999999999,
+    "omni": 78.0,
+    "diff": -30.7,
     "ci95": [
-     -33.30206281293655,
-     -22.497937187063446
+     -36.33411530077639,
+     -25.06588469922361
     ],
-    "change": -0.2637051039697542,
-    "commands_per_hour": 240.78943579609734,
-    "hours": 4.239388645207934
+    "change": -0.2824287028518859,
+    "commands_per_hour": 481.34634973660087,
+    "hours": 4.743777534096823
    },
    {
-    "native": 107.19999999999999,
-    "omni": 82.9,
-    "diff": -24.3,
+    "native": 111.80000000000001,
+    "omni": 83.2,
+    "diff": -28.599999999999998,
     "ci95": [
-     -29.684652075899894,
-     -18.915347924100107
+     -34.36775813570778,
+     -22.83224186429221
     ],
-    "change": -0.22667910447761197,
-    "commands_per_hour": 220.22763313630836,
-    "hours": 4.239250028274856
+    "change": -0.25581395348837205,
+    "commands_per_hour": 452.9432748695763,
+    "hours": 4.743861139385968
    },
    {
-    "native": 125.80000000000001,
-    "omni": 99.9,
-    "diff": -25.9,
+    "native": 129.20000000000002,
+    "omni": 100.10000000000001,
+    "diff": -29.099999999999998,
     "ci95": [
-     -31.355526533227767,
-     -20.44447346677223
+     -34.783895599999994,
+     -23.4161044
     ],
-    "change": -0.20588235294117643,
-    "commands_per_hour": 217.6693846567878,
-    "hours": 4.239916428556047
+    "change": -0.22523219814241482,
+    "commands_per_hour": 448.44307492928664,
+    "hours": 4.744860873000492
    }
   ],
   "reading": "GAIN in all three of our runs"
  },
  "count": {
-  "tests": 9,
-  "fewer": 7,
+  "tests": 11,
+  "fewer": 9,
   "to_zero": 1,
   "same": 0,
   "more": 2
@@ -397,8 +455,8 @@
  "example": {
   "share": 0.07,
   "spend_musd": 100.0,
-  "bill_change": -0.016136363636363633,
-  "musd": -1.6136363636363633,
+  "bill_change": -0.017695167286245348,
+  "musd": -1.7695167286245348,
   "label": "an example, the founder's of 3 November: the people who watch and tune the stack at 7% of the bill; no receipt carries the 7%, and an owner puts in its own share"
  },
  "sources": [
@@ -406,6 +464,8 @@
   "results/live/V27_BATCH.json",
   "results/live/V27_FAIRNESS.json",
   "results/live/V27_FAULTS.json",
+  "results/live/V27_KEDA_CPU_REQUESTS.json",
+  "results/live/V27_KEDA_REQUESTS.json",
   "results/live/V27_KUEUE.json",
   "results/live/V27_STEADY.json",
   "results/live/V27_TRACE_GOOGLE2011.json",
