@@ -26,6 +26,22 @@ on:
   workflow_call:   # one-engine.yml runs every place from one commit through these; each input as the dispatch offers it
     inputs:
       cloud: {description: "google, amazon, azure, both (google and amazon), all (those three), or a cluster built in a provider's console: oracle, digitalocean, alibaba, linode, ibm, other", default: "both", type: string, required: false}
+    secrets:
+      AWS_ACCESS_KEY_ID: {required: false}
+      AWS_SECRET_ACCESS_KEY: {required: false}
+      AZURE_CLIENT_ID: {required: false}
+      AZURE_CLIENT_SECRET: {required: false}
+      AZURE_CREDENTIALS: {required: false}
+      AZURE_SUBSCRIPTION_ID: {required: false}
+      AZURE_TENANT_ID: {required: false}
+      GCP_CREDENTIALS: {required: false}
+      GCP_PROJECT: {required: false}
+      KUBECONFIG_ALIBABA: {required: false}
+      KUBECONFIG_DIGITALOCEAN: {required: false}
+      KUBECONFIG_IBM: {required: false}
+      KUBECONFIG_LINODE: {required: false}
+      KUBECONFIG_ORACLE: {required: false}
+      KUBECONFIG_OTHER: {required: false}
 permissions:
   contents: read
 env:
@@ -75,8 +91,10 @@ jobs:
           [ "$rc" = 0 ] || { grep '^pre-flight:' preflight.log | tail -3 | while IFS= read -r l; do echo "::error::$l"; done; exit "$rc"; }
       - name: What this check found
         if: always()
+        env:
+          OC_JOB_STATUS: ${{ job.status }}
         run: |
-          if [ "${{ job.status }}" = success ]; then
+          if [ "${OC_JOB_STATUS}" = success ]; then
             echo "**Google Cloud: ready.** The key logs in, the machine type is offered and every quota has room: the conductor starts the sets." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "**Google Cloud: not ready.** Nothing built, nothing billed; the failed step above says why, and docs/GOOGLE_SETUP.md how to fix it." >> "$GITHUB_STEP_SUMMARY"
@@ -120,8 +138,10 @@ jobs:
           [ "$rc" = 0 ] || { grep '^pre-flight:' preflight.log | tail -3 | while IFS= read -r l; do echo "::error::$l"; done; exit "$rc"; }
       - name: What this check found
         if: always()
+        env:
+          OC_JOB_STATUS: ${{ job.status }}
         run: |
-          if [ "${{ job.status }}" = success ]; then
+          if [ "${OC_JOB_STATUS}" = success ]; then
             echo "**Amazon: ready.** The keys log in, the instance type is offered and the processor quota has room: the conductor starts the sets." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "**Amazon: not ready.** Nothing built, nothing billed; the failed step above says why, and docs/AMAZON_SETUP.md how to fix it." >> "$GITHUB_STEP_SUMMARY"
@@ -171,8 +191,10 @@ jobs:
         run: python3 scripts/azure_capacity.py preflight --location eastus --system-size Standard_D2s_v4 --pools Standard_D2s_v4:4
       - name: What this check found
         if: always()
+        env:
+          OC_JOB_STATUS: ${{ job.status }}
         run: |
-          if [ "${{ job.status }}" = success ]; then
+          if [ "${OC_JOB_STATUS}" = success ]; then
             echo "**Azure: ready.** The key is whole and logs in, the subscription is on, the machine is offered and the allowance holds the fleet: the conductor starts the sets." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "**Azure: not ready.** Nothing built, nothing billed; the failed step above says why, and docs/AZURE_SETUP.md how to fix it." >> "$GITHUB_STEP_SUMMARY"
@@ -213,8 +235,10 @@ jobs:
         run: KUBECONFIG="$RUNNER_TEMP/kubeconfig" PREFLIGHT_ONLY=1 REP=1 bash scripts/byoc_paired.sh
       - name: What this check found
         if: always()
+        env:
+          OC_JOB_STATUS: ${{ job.status }}
         run: |
-          if [ "${{ job.status }}" = success ]; then
+          if [ "${OC_JOB_STATUS}" = success ]; then
             echo "**$CLOUD: ready.** The kubeconfig is whole, the cluster answers and has the shape docs/BYOC_SETUP.md sets: its sets may start once its queue's switch is on." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "**$CLOUD: not ready.** Nothing measured, nothing billed; the failed step above says why, and docs/BYOC_SETUP.md how to fix it." >> "$GITHUB_STEP_SUMMARY"

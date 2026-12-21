@@ -47,9 +47,13 @@ WORKFLOW = "/.github/workflows/archive-run.yml@refs/heads/"
 # workflow on any branch, and the working repository's KEDA head-to-head on main (19 December), nothing else.
 SIGNERS = ((REPOSITORY_ID, WORKFLOW),
            ("1503601293", "/.github/workflows/keda-head-to-head.yml@refs/heads/main"),
-           ("1503601293", "/.github/workflows/receipt.yml@refs/heads/main"))
+           ("1503601293", "/.github/workflows/receipt.yml@refs/heads/main"),
+           # the one button (21 December): one engine through every place from one commit, pressed on the branch that
+           # carries that engine, so on any branch; tools/one_engine.py check then holds the certificate's commit (the
+           # digest GitHub vouches for) to the commit the receipt names, and that commit's fingerprint to its engine
+           ("1503601293", "/.github/workflows/one-engine.yml@refs/heads/"))
 OID = {"issuer": "1.3.6.1.4.1.57264.1.8", "signer": "1.3.6.1.4.1.57264.1.9", "repository": "1.3.6.1.4.1.57264.1.12",
-       "repository_id": "1.3.6.1.4.1.57264.1.15", "owner_id": "1.3.6.1.4.1.57264.1.17", "trigger": "1.3.6.1.4.1.57264.1.20",
+       "repository_id": "1.3.6.1.4.1.57264.1.15", "digest": "1.3.6.1.4.1.57264.1.13", "owner_id": "1.3.6.1.4.1.57264.1.17", "trigger": "1.3.6.1.4.1.57264.1.20",
        "run": "1.3.6.1.4.1.57264.1.21"}
 
 
@@ -105,10 +109,12 @@ class ArchiveJob:
 
     def __init__(self):
         self.run = ""
+        self.fields = {}
 
     def verify(self, cert) -> None:
         try:
-            self.run = check_identity(cert_fields(cert))
+            self.fields = cert_fields(cert)
+            self.run = check_identity(self.fields)
         except ReceiptError as e:
             from sigstore.errors import VerificationError
             raise VerificationError(str(e)) from None
@@ -151,8 +157,9 @@ def check_files(folder: Path) -> int:
     return len(listed)
 
 
-def check_signature(folder: Path, offline: bool = False) -> str:
-    """Step 2: the bundle verifies against the sums for the archive workflow's identity. Returns the run that signed."""
+def check_signature(folder: Path, offline: bool = False, fields_out: dict | None = None) -> str:
+    """Step 2: the bundle verifies against the sums for the archive workflow's identity. Returns the run that signed;
+    with fields_out, also hands back the certificate's identity fields (the commit it vouches for among them)."""
     try:
         from sigstore.models import Bundle
         from sigstore.verify import Verifier
@@ -164,6 +171,8 @@ def check_signature(folder: Path, offline: bool = False) -> str:
         Verifier.production(offline=offline).verify_artifact((folder / SUMS).read_bytes(), bundle, policy)
     except Exception as e:                                  # VerificationError and every malformed input
         raise ReceiptError(f"{folder}: the signature does not verify: {e}") from None
+    if fields_out is not None:
+        fields_out.update(policy.fields)
     return policy.run
 
 

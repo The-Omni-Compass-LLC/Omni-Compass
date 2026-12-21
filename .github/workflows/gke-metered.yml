@@ -64,12 +64,17 @@ on:
       dial: {description: "The dial of Omni-Compass on top: max, the factory tune (the whole engine, every muscle; the founder's order of 31 October for every cloud: the bill judged beside the work by the one key, never ruled), or save, the tune-down (native's work on the least resource; a changed tune, its receipts its own)", default: "max", type: string, required: false}
       loadgen: {description: "The load: open, a fixed rate of requests, the same work in both arms (every set before 31 October); meter, the work meter's rising rates with every answer counted, so the work can grow and the receipt reads the work per dollar (docs/K8S_COMPASS_PREREGISTRATION.md, the amendment of 31 October)", default: "open", type: string, required: false}
       rate_steps: {description: "The work meter's rates, requests per second, rising, one per step (loadgen meter only)", default: "", type: string, required: false}
+    secrets:
+      GCP_CREDENTIALS: {required: false}
+      GCP_PROJECT: {required: false}
 # one Google set at a time per machine-family queue (the zone), as on Azure; a push (which runs nothing) never takes a
 # dispatch's place
 concurrency:
   group: ${{ github.event_name == 'push' && format('google-register-{0}', github.run_id) || format('google-benchmark-{0}', inputs.zone || 'us-central1-a') }}
   cancel-in-progress: false
 env:
+  OC_IN_REPS: ${{ inputs.reps || '5' }}
+  OC_IN_STOP_LOOKS: ${{ inputs.stop_looks }}
   OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
 # the token reads the code and nothing else: this workflow pushes nothing, starts nothing and reads no other run
 # (docs/THREAT_MODEL.md, T9)
@@ -109,7 +114,7 @@ jobs:
               assert 1 <= int(inputs['reps']) <= 100, 'paid repetitions must be between 1 and 100'
           PY_LIMITS
       - id: r
-        run: echo "reps=$(python3 -c "import json; print(json.dumps(list(range(1, ${{ inputs.reps || '5' }} + 1))))")" >> "$GITHUB_OUTPUT"
+        run: echo "reps=$(python3 -c 'import json, os; print(json.dumps(list(range(1, int(os.environ["OC_IN_REPS"]) + 1))))')" >> "$GITHUB_OUTPUT"
       - name: Legal notice at the end of this job's report
         if: always()
         run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
@@ -171,10 +176,12 @@ jobs:
         with: {pattern: "gke-*", path: "source/prior", merge-multiple: true}
       - name: Does this repetition still run (the stopping rule)?
         id: stop
+        env:
+          OC_MATRIX_REP: ${{ matrix.rep }}
         run: |
-          if [ -z "${{ inputs.stop_looks }}" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ -z "$OC_IN_STOP_LOOKS" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           mkdir -p prior
-          python3 tools/stop_rule.py prior --rep "${{ matrix.rep }}" --looks "${{ inputs.stop_looks }}" | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/stop_rule.py prior --rep "${OC_MATRIX_REP}" --looks "$OC_IN_STOP_LOOKS" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The key is whole (its shape only; not a character of it is printed)
         if: steps.stop.outputs.run == 'true'
         env:
@@ -196,8 +203,9 @@ jobs:
           bash scripts/gke_paired.sh > paired.log 2>&1
           code=$?
           grep -v -i "warning" paired.log | tail -10 | while IFS= read -r l; do echo "::notice::$l"; done
-          [ "$code" = 0 ] || { echo "::error::repetition ${{ matrix.rep }} ended with exit $code"; exit "$code"; }
+          [ "$code" = 0 ] || { echo "::error::repetition ${OC_MATRIX_REP} ended with exit $code"; exit "$code"; }
         env:
+          OC_MATRIX_REP: ${{ matrix.rep }}
           REP: ${{ matrix.rep }}
           ARMS: ${{ inputs.arms || 'native compass' }}
           DURATION: ${{ inputs.duration_s || '900' }}
@@ -273,7 +281,7 @@ jobs:
       - run: cat reps/LIVE_REPS.md >> "$GITHUB_STEP_SUMMARY"
       - name: The stopping rule's looks
         if: inputs.stop_looks != ''
-        run: python3 tools/stop_rule.py reps --report --looks "${{ inputs.stop_looks }}" | tee reps/STOP_RULE.txt >> "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/stop_rule.py reps --report --looks "$OC_IN_STOP_LOOKS" | tee reps/STOP_RULE.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Attach README, licenses and disclosures to this artifact
         id: omni_legal_export_2
         env:

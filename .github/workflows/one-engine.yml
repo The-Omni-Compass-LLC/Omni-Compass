@@ -34,6 +34,8 @@ permissions:
   contents: read
 # one paid run at a time (each cloud's own queue holds one set at a time on its machine family's allowance; a third set waiting
 # would replace the second): dispatch A, then B once A has finished, then C. A check never waits behind a run.
+# Each place is handed the secrets its own workflow reads and no others; a place workflow is called by the repository's own
+# reference ($/), never by a path on the runner's disk.
 concurrency: {group: "${{ inputs.go == 'run' && 'one-engine-run' || format('one-engine-check-{0}', github.run_id) }}", cancel-in-progress: false}
 env:
   OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
@@ -128,53 +130,53 @@ jobs:
   check-azure:
     needs: plan
     if: needs.plan.outputs.go == 'check' && needs.plan.outputs.azure == 'true'
-    uses: ./.github/workflows/cloud-check.yml
+    uses: $/.github/workflows/cloud-check.yml
     with: {cloud: azure}
-    secrets: inherit
+    secrets: {AZURE_CREDENTIALS: "${{ secrets.AZURE_CREDENTIALS }}", AZURE_CLIENT_ID: "${{ secrets.AZURE_CLIENT_ID }}", AZURE_CLIENT_SECRET: "${{ secrets.AZURE_CLIENT_SECRET }}", AZURE_SUBSCRIPTION_ID: "${{ secrets.AZURE_SUBSCRIPTION_ID }}", AZURE_TENANT_ID: "${{ secrets.AZURE_TENANT_ID }}"}
   check-google:
     needs: plan
     if: needs.plan.outputs.go == 'check' && needs.plan.outputs.google == 'true'
-    uses: ./.github/workflows/cloud-check.yml
+    uses: $/.github/workflows/cloud-check.yml
     with: {cloud: google}
-    secrets: inherit
+    secrets: {GCP_CREDENTIALS: "${{ secrets.GCP_CREDENTIALS }}", GCP_PROJECT: "${{ secrets.GCP_PROJECT }}"}
   check-amazon:
     needs: plan
     if: needs.plan.outputs.go == 'check' && needs.plan.outputs.amazon == 'true'
-    uses: ./.github/workflows/cloud-check.yml
+    uses: $/.github/workflows/cloud-check.yml
     with: {cloud: amazon}
-    secrets: inherit
+    secrets: {AWS_ACCESS_KEY_ID: "${{ secrets.AWS_ACCESS_KEY_ID }}", AWS_SECRET_ACCESS_KEY: "${{ secrets.AWS_SECRET_ACCESS_KEY }}"}
   check-chip-1card:
     needs: plan
     if: needs.plan.outputs.go == 'check' && needs.plan.outputs.chip_1card == 'true'
-    uses: ./.github/workflows/lambda-gpu.yml
+    uses: $/.github/workflows/lambda-gpu.yml
     with: {test: 1card, mode: "${{ needs.plan.outputs.chip_1card_mode }}", tag: "${{ inputs.letter }}", dry_run: "yes", max_cost: "${{ needs.plan.outputs.chip_1card_max }}", dial: max}
-    secrets: inherit
+    secrets: {LAMBDA_API_KEY: "${{ secrets.LAMBDA_API_KEY }}", LAMBDA_SSH_PRIVATE_KEY: "${{ secrets.LAMBDA_SSH_PRIVATE_KEY }}", LAMBDA_SSH_KEY_NAME: "${{ secrets.LAMBDA_SSH_KEY_NAME }}"}
   check-chip-8card:
     needs: plan
     if: needs.plan.outputs.go == 'check' && needs.plan.outputs.chip_8card == 'true'
-    uses: ./.github/workflows/lambda-gpu.yml
+    uses: $/.github/workflows/lambda-gpu.yml
     with: {test: 8card, mode: "${{ needs.plan.outputs.chip_8card_mode }}", tag: "${{ inputs.letter }}", dry_run: "yes", max_cost: "${{ needs.plan.outputs.chip_8card_max }}", dial: max}
-    secrets: inherit
+    secrets: {LAMBDA_API_KEY: "${{ secrets.LAMBDA_API_KEY }}", LAMBDA_SSH_PRIVATE_KEY: "${{ secrets.LAMBDA_SSH_PRIVATE_KEY }}", LAMBDA_SSH_KEY_NAME: "${{ secrets.LAMBDA_SSH_KEY_NAME }}"}
 
   # the paid sets: the three clouds side by side, the same work-meter set in each
   azure:
     needs: [plan, twins]
     if: needs.plan.outputs.go == 'run' && needs.plan.outputs.azure == 'true'
-    uses: ./.github/workflows/aks-metered.yml
+    uses: $/.github/workflows/aks-metered.yml
     with: {reps: "${{ inputs.reps }}", stop_looks: "${{ inputs.stop_looks }}", loadgen: meter, rate_steps: "2 4 6 8 10 12 16 20", duration_s: "1200", tier: standard, dial: max}
-    secrets: inherit
+    secrets: {AZURE_CREDENTIALS: "${{ secrets.AZURE_CREDENTIALS }}", AZURE_CLIENT_ID: "${{ secrets.AZURE_CLIENT_ID }}", AZURE_CLIENT_SECRET: "${{ secrets.AZURE_CLIENT_SECRET }}", AZURE_SUBSCRIPTION_ID: "${{ secrets.AZURE_SUBSCRIPTION_ID }}", AZURE_TENANT_ID: "${{ secrets.AZURE_TENANT_ID }}"}
   google:
     needs: [plan, twins]
     if: needs.plan.outputs.go == 'run' && needs.plan.outputs.google == 'true'
-    uses: ./.github/workflows/gke-metered.yml
+    uses: $/.github/workflows/gke-metered.yml
     with: {reps: "${{ inputs.reps }}", stop_looks: "${{ inputs.stop_looks }}", loadgen: meter, rate_steps: "2 4 6 8 10 12 16 20", duration_s: "1200", dial: max}
-    secrets: inherit
+    secrets: {GCP_CREDENTIALS: "${{ secrets.GCP_CREDENTIALS }}", GCP_PROJECT: "${{ secrets.GCP_PROJECT }}"}
   amazon:
     needs: [plan, twins]
     if: needs.plan.outputs.go == 'run' && needs.plan.outputs.amazon == 'true'
-    uses: ./.github/workflows/eks-metered.yml
+    uses: $/.github/workflows/eks-metered.yml
     with: {reps: "${{ inputs.reps }}", stop_looks: "${{ inputs.stop_looks }}", loadgen: meter, rate_steps: "2 4 6 8 10 12 16 20", duration_s: "1200", dial: max}
-    secrets: inherit
+    secrets: {AWS_ACCESS_KEY_ID: "${{ secrets.AWS_ACCESS_KEY_ID }}", AWS_SECRET_ACCESS_KEY: "${{ secrets.AWS_SECRET_ACCESS_KEY }}"}
 
   # the chip once every cloud named has finished clean (a cloud not named is skipped and holds nothing back)
   chip-1card:
@@ -184,9 +186,9 @@ jobs:
       && contains(fromJSON('["success","skipped"]'), needs.azure.result)
       && contains(fromJSON('["success","skipped"]'), needs.google.result)
       && contains(fromJSON('["success","skipped"]'), needs.amazon.result)
-    uses: ./.github/workflows/lambda-gpu.yml
+    uses: $/.github/workflows/lambda-gpu.yml
     with: {test: 1card, mode: "${{ needs.plan.outputs.chip_1card_mode }}", tag: "${{ inputs.letter }}", dry_run: "no", max_cost: "${{ needs.plan.outputs.chip_1card_max }}", dial: max}
-    secrets: inherit
+    secrets: {LAMBDA_API_KEY: "${{ secrets.LAMBDA_API_KEY }}", LAMBDA_SSH_PRIVATE_KEY: "${{ secrets.LAMBDA_SSH_PRIVATE_KEY }}", LAMBDA_SSH_KEY_NAME: "${{ secrets.LAMBDA_SSH_KEY_NAME }}"}
   chip-8card:
     needs: [plan, twins, azure, google, amazon]
     if: >-
@@ -194,9 +196,9 @@ jobs:
       && contains(fromJSON('["success","skipped"]'), needs.azure.result)
       && contains(fromJSON('["success","skipped"]'), needs.google.result)
       && contains(fromJSON('["success","skipped"]'), needs.amazon.result)
-    uses: ./.github/workflows/lambda-gpu.yml
+    uses: $/.github/workflows/lambda-gpu.yml
     with: {test: 8card, mode: "${{ needs.plan.outputs.chip_8card_mode }}", tag: "${{ inputs.letter }}", dry_run: "no", max_cost: "${{ needs.plan.outputs.chip_8card_max }}", dial: max}
-    secrets: inherit
+    secrets: {LAMBDA_API_KEY: "${{ secrets.LAMBDA_API_KEY }}", LAMBDA_SSH_PRIVATE_KEY: "${{ secrets.LAMBDA_SSH_PRIVATE_KEY }}", LAMBDA_SSH_KEY_NAME: "${{ secrets.LAMBDA_SSH_KEY_NAME }}"}
 
   receipt:
     needs: [plan, twins, azure, google, amazon, chip-1card, chip-8card]
@@ -256,12 +258,17 @@ jobs:
           python3 tools/one_engine.py receipt one --engine "$tag" --letter "$LETTER" --run-id "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" \
             --out "$d" >> "$GITHUB_STEP_SUMMARY"
           for f in LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "$GITHUB_WORKSPACE/$f" "$d/"; done
+          # the checker, every check but the sums and their signature (made next), its page inside the signed receipt;
+          # every place's receipt rebuilt from its raw files by this commit's own tools
+          python3 tools/one_engine.py check "$d" --stage presign --out "$d/CHECK.md" >/dev/null || true
           ( cd "$d" && find . -type f ! -name 'SHA256SUMS_ALL.txt*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS_ALL.txt )
           if timeout 300 python3 -m sigstore sign "$d/SHA256SUMS_ALL.txt" </dev/null >sign.log 2>&1 && [ -s "$d/SHA256SUMS_ALL.txt.sigstore.json" ]; then
             echo "Signed: $d/SHA256SUMS_ALL.txt.sigstore.json" | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::the signature could not be made; the receipt keeps its sums"; tail -5 sign.log || true
           fi
+          # every check, the sums and the signature among them, as anyone will run it on the saved receipt
+          python3 tools/one_engine.py check "$d" --offline >> "$GITHUB_STEP_SUMMARY" || true
           echo "dir=$d" >> "$GITHUB_ENV"
       - name: Save the receipt on the branch receipts (never main)
         shell: bash

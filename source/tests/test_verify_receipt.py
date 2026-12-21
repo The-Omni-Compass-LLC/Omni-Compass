@@ -138,6 +138,13 @@ class WorkingRepositorySigns(unittest.TestCase):
         receipt = dict(self.KEDA, signer=self.KEDA["signer"].replace("keda-head-to-head.yml", "receipt.yml"), trigger="workflow_run")
         self.assertEqual(vr.check_identity(vr.cert_fields(FakeCert(receipt))), receipt["run"])
 
+    def test_the_one_button_on_any_branch_is_accepted(self):
+        one = dict(self.KEDA, signer=self.KEDA["signer"].replace("keda-head-to-head.yml@refs/heads/main", "one-engine.yml@refs/heads/omni-v26-campaign"))
+        self.assertEqual(vr.check_identity(vr.cert_fields(FakeCert(one))), one["run"])
+        archive_has_none = dict(OURS, signer=one["signer"].replace(self.KEDA["repository"], URL))
+        with self.assertRaises(vr.ReceiptError):                  # the archive repository has no one button to lend
+            vr.check_identity(vr.cert_fields(FakeCert(archive_has_none)))
+
     def test_every_other_signer_in_the_working_repository_is_refused(self):
         receipt = self.KEDA["signer"].replace("keda-head-to-head.yml", "receipt.yml")
         for change in ({"signer": self.KEDA["signer"].replace("refs/heads/main", "refs/heads/other")},   # another branch

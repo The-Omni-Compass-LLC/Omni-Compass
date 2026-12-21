@@ -68,7 +68,7 @@ LAMBDA_SWAPS = (
      "          case \"$card\" in *\"$GITHUB_SHA\"*) ;; *) echo \"::error::the card's git does not read commit $GITHUB_SHA: nothing started\"; exit 1;; esac\n"),
     ("          { echo \"The results are this run's artifacts (lambda-gpu-watch*-${{ github.run_id }}); the archive bot lands them in\"\n"
      "            echo \"the repository when the run id is added to .github/archive_request.txt.\"; } >> \"$GITHUB_STEP_SUMMARY\"\n",
-     "          { echo \"The results are this run's artifacts (lambda-gpu-${{ inputs.test }}-watch*-${{ github.run_id }}), kept 90 days; a run\"\n"
+     "          { echo \"The results are this run's artifacts (lambda-gpu-${OC_IN_TEST}-watch*-${GITHUB_RUN_ID}), kept 90 days; a run\"\n"
      "            echo \"started from one-engine.yml also saves them, with its sums signed, on the branch receipts.\"; } >> \"$GITHUB_STEP_SUMMARY\"\n"),
     ('"lambda-gpu-${{ github.job }}-${{ github.run_id }}"', '"lambda-gpu-${{ inputs.test }}-${{ github.job }}-${{ github.run_id }}"'),
 )
@@ -77,6 +77,22 @@ INPUT = re.compile(r"^      ([a-z_]+): \{(.*)\}\s*$")
 STEP = re.compile(r"^      - ")
 SHALLOW = re.compile(r"^ {0,5}\S")
 COMMENT = re.compile(r"^ {0,6}#")
+
+
+# A run's inputs reach a shell line through the environment, never pasted into it (zizmor's template-injection audit,
+# a high finding, stops a push in verify-record): each carried workflow names the inputs its shell lines read once,
+# under its own env, and the lines read the variable.
+INPUT_ENV = {
+    "aks-metered": (("OC_IN_REPS", "${{ inputs.reps || '5' }}"), ("OC_IN_STOP_LOOKS", "${{ inputs.stop_looks }}")),
+    "gke-metered": (("OC_IN_REPS", "${{ inputs.reps || '5' }}"), ("OC_IN_STOP_LOOKS", "${{ inputs.stop_looks }}")),
+    "eks-metered": (("OC_IN_REPS", "${{ inputs.reps || '5' }}"), ("OC_IN_STOP_LOOKS", "${{ inputs.stop_looks }}")),
+    "lambda-gpu": (("OC_IN_TEST", "${{ inputs.test }}"),),
+}
+INPUT_SWAPS = (
+    ("python3 -c \"import json; print(json.dumps(list(range(1, ${{ inputs.reps || '5' }} + 1))))\"",
+     "python3 -c 'import json, os; print(json.dumps(list(range(1, int(os.environ[\"OC_IN_REPS\"]) + 1))))'"),
+    ('"${{ inputs.stop_looks }}"', '"$OC_IN_STOP_LOOKS"'),
+)
 
 
 def at_source(p: str) -> str:
@@ -88,8 +104,9 @@ def at_source(p: str) -> str:
     return ("!" if neg else "") + "source/" + q
 
 
-def triggers(lines: list[str]) -> list[str]:
-    """The on: block: the dispatch kept, the same inputs offered to a caller, push and schedule dropped."""
+def triggers(lines: list[str], secrets: list[str]) -> list[str]:
+    """The on: block: the dispatch kept, the same inputs offered to a caller, push and schedule dropped; the secrets the
+    workflow reads named, so a caller hands over those and no others (never every secret it holds)."""
     out, inputs, i = [], [], 0
     while i < len(lines):
         line = lines[i]
@@ -108,7 +125,46 @@ def triggers(lines: list[str]) -> list[str]:
     out.append("    inputs:")
     for name, body in inputs:
         out.append(f"      {name}: {{{body}, type: string, required: false}}")
+    if secrets:
+        out.append("    secrets:")
+        out += [f"      {k}: {{required: false}}" for k in secrets]
     return out
+
+
+STEP_VALUE = re.compile(r"\$\{\{\s*(matrix\.[\w-]+|job\.status|steps\.[\w-]+\.outputs\.[\w-]+|needs\.[\w-]+\.outputs\.[\w-]+)\s*\}\}")
+
+
+def env_indirect(block: list[str]) -> list[str]:
+    """A step's shell reads a matrix value, the job's status or another step's output from its own environment, never
+    pasted into the script (zizmor's template-injection audit; verify-record's scan stops a push on any finding)."""
+    at = next((k for k, ln in enumerate(block) if re.match(r"^        run:", ln)), None)
+    if at is None:
+        return block
+    end = at + 1
+    while end < len(block) and (not block[end].strip() or len(block[end]) - len(block[end].lstrip()) > 8):
+        end += 1
+    names = {}
+    def name(m):
+        expr = m.group(1)
+        names[expr] = "OC_" + re.sub(r"\W", "_", expr).upper()
+        return "${" + names[expr] + "}"
+    body = [STEP_VALUE.sub(name, ln) for ln in block[at:end]]
+    if not names:
+        return block
+    for ln in block[at:end]:                                  # a value inside single quotes would stop expanding
+        for m in STEP_VALUE.finditer(ln):
+            assert ln[:m.start()].count("'") % 2 == 0, f"a step value inside single quotes: {ln.strip()[:80]!r}"
+    out = block[:at] + body + block[end:]
+    pairs = [(n, e) for e, n in sorted(names.items())]
+    k = next((k for k, ln in enumerate(out) if re.match(r"^        env:", ln)), None)
+    if k is None:
+        r = next(k for k, ln in enumerate(out) if re.match(r"^        run:", ln))
+        return out[:r] + ["        env:"] + [f"          {n}: ${{{{ {e} }}}}" for n, e in pairs] + out[r:]
+    if re.match(r"^        env:\s*\{", out[k]):
+        out[k] = out[k].replace("{", "{" + "".join(f'{n}: "${{{{ {e} }}}}", ' for n, e in pairs), 1)
+        return out
+    assert re.match(r"^        env:\s*$", out[k]), f"an env this tool does not read: {out[k].strip()[:80]!r}"
+    return out[:k + 1] + [f"          {n}: ${{{{ {e} }}}}" for n, e in pairs] + out[k + 1:]
 
 
 def step(block: list[str], stem: str) -> list[str]:
@@ -154,7 +210,7 @@ def step(block: list[str], stem: str) -> list[str]:
                         lambda x: x.group(1) + ("legal-notice-lambda-${{ inputs.test }}" if stem == "lambda-gpu" else f"legal-notice-{stem}"),
                         ln)
         out.append(ln)
-    return out
+    return env_indirect(out)
 
 
 def carry(name: str, text: str) -> str:
@@ -164,6 +220,11 @@ def carry(name: str, text: str) -> str:
         for old, new in LAMBDA_SWAPS:
             assert text.count(old) >= 1, f"lambda-gpu: a line this tool changes has moved: {old[:80]!r}"
             text = text.replace(old, new)
+    if stem in INPUT_ENV:
+        for old, new in INPUT_SWAPS:
+            text = text.replace(old, new)
+        assert text.count("\nenv:\n") == 1, f"{name}: one workflow env expected"
+        text = text.replace("\nenv:\n", "\nenv:\n" + "".join(f"  {k}: {v}\n" for k, v in INPUT_ENV[stem]), 1)
     lines = text.split("\n")
     # the header: the file's own notice, then where it comes from
     head = 0
@@ -182,7 +243,7 @@ def carry(name: str, text: str) -> str:
             while block and (not block[-1].strip() or block[-1].startswith("#")):
                 j -= 1
                 block = lines[i + 1:j]
-            out += [line] + triggers(block)
+            out += [line] + triggers(block, sorted(set(re.findall(r"secrets\.([A-Z][A-Z0-9_]*)", text)) - {"GITHUB_TOKEN"}))
             i = j
             continue
         if line.startswith("jobs:"):
@@ -210,6 +271,8 @@ def carry(name: str, text: str) -> str:
     result = "\n".join(out)
     for bad in ("github.event.inputs", "actions/checkout@", "shell: python"):
         assert bad not in result, f"{name}: {bad} left"
+    for k, _ in INPUT_ENV.get(stem, ()):
+        assert f"${k}" in result or f"${{{k}}}" in result or f'"{k}"' in result, f"{name}: {k} set and never read"
     return result
 
 

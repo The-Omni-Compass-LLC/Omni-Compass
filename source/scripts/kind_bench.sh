@@ -182,6 +182,15 @@ fi
   echo "metrics_server=$METRICS_SERVER_VERSION sha256=$METRICS_SERVER_SHA256"; echo "workers=$WORKERS"
   [ -z "$NO_RESIZE" ] || echo "in_place_resize=not served by this cluster: the power cap and the processor conveyance are off in every arm"
 } | tee "$OUT_DIR/preflight.txt"
+# the system this arm ran on, as MLPerf's system description asks for one beside every result (submission rules,
+# "<system_desc_id>.json metadata"): each node's machine type, zone, processors, memory and software, read from the
+# cluster's own record; read only, the same in every arm (tools/one_engine.py prints it in the receipt)
+kubectl get nodes -o json | jq '{server: $v.serverVersion.gitVersion, nodes: [.items[] | {name: .metadata.name,
+  instance_type: (.metadata.labels["node.kubernetes.io/instance-type"] // .metadata.labels["beta.kubernetes.io/instance-type"] // null),
+  zone: (.metadata.labels["topology.kubernetes.io/zone"] // null), region: (.metadata.labels["topology.kubernetes.io/region"] // null),
+  cpu: .status.capacity.cpu, memory: .status.capacity.memory, gpu: (.status.capacity["nvidia.com/gpu"] // null),
+  taints: [.spec.taints[]?.key], node_info: .status.nodeInfo}]}' --argjson v "$(kubectl version -o json)" > "$OUT_DIR/system.json" \
+  || echo '{"unread": "the nodes could not be read; the arm goes on and the receipt says so"}' > "$OUT_DIR/system.json"
 if [ "$PLATFORM" = kind ]; then
 # the pinned manifest, fetched once per machine (both arms of a repetition use the same file) and tried again with a pause
 # when GitHub refuses it (12 Oct: a 504 marked an arm invalid before its cluster was used); the SHA-256 check below
@@ -485,7 +494,9 @@ fi
 [ "$foreign" = "0" ] || { echo "cluster contains non-harness pods"; exit 1; }
 if [ -z "$NATIVE" ]; then
   kubectl apply -f deploy/kind/rbac-omni.yaml
-  kubectl apply -f deploy/kind/omni-headroom.yaml   # omni-v27: the stand-ins, none until the governor scales them (a cloud only)
+  if grep -q "def standin_count" omni_controller/controller.py; then   # omni-v27: the stand-ins, none until the governor scales them (a cloud only);
+    kubectl apply -f deploy/kind/omni-headroom.yaml                       # an engine with no stand-ins (omni-v26) runs the rig it ran on
+  fi
   [ -z "${TWO_APP:-}" ] || kubectl apply -f deploy/kind/rbac-omni-noisy.yaml
   [ -z "$KEDA" ] || kubectl apply -f deploy/kind/rbac-omni-keda.yaml
   [ -z "$CRANE" ] || kubectl apply -f deploy/kind/rbac-omni-crane.yaml

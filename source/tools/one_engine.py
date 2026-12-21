@@ -142,13 +142,15 @@ def plan(a) -> int:
 
 
 def _row_cell(md: Path, gauge: str) -> str:
-    """The receipt's own words for a gauge, as LIVE_REPS.md prints them (the first arm's cell)."""
+    """The receipt's own word for a gauge, as LIVE_REPS.md prints it: the last cell of the gauge's line in the paired table
+    (its means table, printed first, carries only the two arms' numbers and no word)."""
     if not md.is_file():
         return ""
     for line in md.read_text().splitlines():
         if line.startswith(f"| {gauge} |"):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            return cells[1] if len(cells) > 1 else ""
+            if len(cells) >= 6 and re.search(r"GAIN|LOSS|STEADY|EVEN|power given|disagree", cells[-1]):
+                return cells[-1]
     return ""
 
 
@@ -228,6 +230,67 @@ def chip_place(d: Path) -> dict:
     return {"read": any(p["G_pct"] is not None for p in parts), "parts": parts}
 
 
+def _commit_of(text: str) -> str:
+    m = re.search(r"^git_commit=(\S+)", text, re.M)
+    return m.group(1) if m else "unread"
+
+
+def system_of(d: Path) -> dict:
+    """The machines a place ran on, from every arm's own files: the rig's system.json and preflight.txt (scripts/kind_bench.sh)
+    and the card's receipt.json and FREEZE.json (scripts/gpu_paired.sh). MLPerf asks a system description beside every
+    result (its submission rules, "<system_desc_id>.json metadata"); this is ours, read, never typed."""
+    nodes, servers, commits, arms, unread, cards = {}, set(), [], 0, 0, set()
+    for f in sorted(d.rglob("system.json")):
+        try:
+            sysd = json.loads(f.read_text())
+        except (OSError, ValueError):
+            sysd = {}
+        if not isinstance(sysd.get("nodes"), list):
+            unread += 1
+            continue
+        arms += 1
+        servers.add(sysd.get("server") or "unread")
+        for n in sysd["nodes"]:
+            ni = n.get("node_info") or {}
+            key = (n.get("instance_type") or "unlabelled", str(n.get("cpu")), str(n.get("memory")), str(ni.get("kernelVersion")),
+                   str(ni.get("osImage")), str(ni.get("kubeletVersion")), str(ni.get("containerRuntimeVersion")), str(ni.get("architecture")))
+            nodes.setdefault(key, set()).add(n.get("zone") or n.get("region") or "no zone label")
+    for f in sorted(d.rglob("preflight.txt")):
+        commits.append(_commit_of(f.read_text(errors="replace")))
+    for f in sorted(d.rglob("FREEZE.json")):
+        try:
+            r = json.loads(f.read_text())
+            commits.append(str(r.get("commit") or "unread") + (" (uncommitted changes)" if r.get("dirty") else ""))
+        except (OSError, ValueError):
+            commits.append("unread")
+    for f in sorted(d.rglob("receipt.json")):
+        try:
+            r = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(r, dict) and r.get("gpu_name"):
+            cards.add((r.get("gpu_name"), r.get("driver"), r.get("vbios"), r.get("kernel")))
+    return {"arms_described": arms, "arms_unread": unread, "kubernetes": sorted(servers),
+            "machines": [{"instance_type": k[0], "cpu": k[1], "memory": k[2], "kernel": k[3], "os": k[4], "kubelet": k[5],
+                          "runtime": k[6], "arch": k[7], "zones": sorted(v)} for k, v in sorted(nodes.items())],
+            "cards": [{"gpu": c[0], "driver": c[1], "vbios": c[2], "kernel": c[3]} for c in sorted(cards, key=str)],
+            "commits": sorted(set(commits)), "arms_with_commit": len(commits)}
+
+
+def priced_of(d: Path, place: str) -> dict:
+    """The priced configuration (TPC's pricing rules: every price-performance figure with the prices it is built from and
+    their source): the list price each machine-hour of the bill was priced at, as the place's own receipt records it."""
+    if place.startswith("chip"):
+        return {"basis": "Lambda's own list price an hour, read before renting and refused above the plan's ceiling (the rent "
+                         "step's log); both arms run one fixed window each on the same card, so the bill is the same in both "
+                         "arms (ΔB = 0) and G = ΔW"}
+    js = next(iter(sorted(d.rglob("LIVE_REPS.json"))), None)
+    rec = json.loads(js.read_text()) if js else {}
+    pr = rec.get("priced") or {}
+    return {"price_per_node_hour_usd": pr.get("price_per_node_hour_usd"), "pool_prices_usd": pr.get("pool_prices_usd", ""),
+            "source": PAIR_BASIS.get(place, ""), "basis": pr.get("basis") or "not recorded by this receipt (made before 21 December)"}
+
+
 def receipt(a) -> int:
     root, out = Path(a.dir), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -261,6 +324,30 @@ def receipt(a) -> int:
                 g = f"{part['G_pct']:+.1f}%" if part["G_pct"] is not None else "—"
                 L.append(f"| {label}, {part['run']} | — | {_pct(part['W'])} (requests served) | the same in both arms "
                          f"(one window each at the hour's price) | E moves with W | {g} | {_word(part['W']) or '—'}; the card's meter, class P |")
+    systems = {p: system_of(root / p) for p in places}
+    priced = {p: priced_of(root / p, p) for p in places}
+    L += ["", "## The systems", "", "Read from every arm's own files (the rig's system.json and preflight.txt; the card's receipt.json "
+          "and FREEZE.json), as MLPerf asks a system description beside every result. The commit column lists every commit "
+          "any arm recorded: one commit, the one above, is the whole claim.", "",
+          "| Place | Arms described | Machines (type, processors, memory, zones) | Software on the nodes | Commit every arm ran |",
+          "|---|---:|---|---|---|"]
+    for p, sy in systems.items():
+        mach = "; ".join(f"{m['instance_type']}, {m['cpu']} processors, {m['memory']} memory, {', '.join(m['zones'])}" for m in sy["machines"])
+        soft = "; ".join(sorted({f"Kubernetes {', '.join(sy['kubernetes'])}, kubelet {m['kubelet']}, {m['runtime']}, {m['os']}, kernel "
+                                 f"{m['kernel']}, {m['arch']}" for m in sy["machines"]}))
+        if sy["cards"]:
+            mach = "; ".join(f"{c['gpu']}, driver {c['driver']}, VBIOS {c['vbios']}" for c in sy["cards"]) + (f"; {mach}" if mach else "")
+            soft = soft or "; ".join(sorted({f"kernel {c['kernel']}" for c in sy["cards"]}))
+        commits = ", ".join(f"`{c}`" for c in sy["commits"]) or "none recorded"
+        L.append(f"| {NAMES.get(p, p)} | {sy['arms_described'] or len(sy['cards'])} | {mach or 'not recorded'} | {soft or 'not recorded'} | {commits} |")
+    L += ["", "## The priced configuration", "", "Every bill is priced from the list prices below (TPC's pricing rules ask every "
+          "price-performance figure to show the prices it is built from and their source). The cloud's own invoice for the "
+          "same hours is the cloud's record; these are the prices the receipt computes with.", "",
+          "| Place | Price | Source | How the bill is built |", "|---|---|---|---|"]
+    for p, pr in priced.items():
+        price = (f"${pr['price_per_node_hour_usd']:.4f} a machine-hour" if isinstance(pr.get("price_per_node_hour_usd"), (int, float))
+                 else "—") + (f"; pools {pr['pool_prices_usd']}" if pr.get("pool_prices_usd") else "")
+        L.append(f"| {NAMES.get(p, p)} | {price} | {pr.get('source') or '—'} | {pr['basis']} |")
     tw = root / "twins" / "TWINS.md"
     if not tw.is_file():
         tw = next(iter(sorted((root / "twins").rglob("TWINS.md"))), tw) if (root / "twins").is_dir() else tw
@@ -277,12 +364,171 @@ def receipt(a) -> int:
         L += ["No row of any place's receipt reads LOSS.", ""]
     L += ["## Each place's own receipt", "", "Each place's files are beside this page, as the place's workflow handed them in; "
           "`SHA256SUMS_ALL.txt` covers every file here and its Sigstore signature signs it under this workflow "
-          "(check with `cd source && python3 tools/verify_receipt.py ../<this folder>`).", "", "---", "", f"*{NOTICE}*", ""]
+          "(check with `cd source && python3 tools/verify_receipt.py ../<this folder>`).", "",
+          "## Check it yourself", "", "From a clone at the commit above: `cd source && python3 tools/one_engine.py check <this folder>`. "
+          "It checks every file against the sums, the signature against GitHub's identity for this workflow and this commit, "
+          "the commit's own fingerprint against the engine named, the commit every arm recorded, the twins, every place's "
+          "receipt rebuilt from its raw files and the one equation computed again, and prints VALID, INCOMPLETE (a check it "
+          "could not run, named) or INVALID (a check that failed, named), as MLPerf's checker reads a submission.", "",
+          "---", "", f"*{NOTICE}*", ""]
     (out / "ONE_ENGINE.md").write_text("\n".join(L))
-    (out / "ONE_ENGINE.json").write_text(json.dumps({"engine": a.engine, "letter": a.letter, "run_id": a.run_id,
-                                                     "commit": a.commit, "places": places}, indent=1, default=str) + "\n")
+    (out / "ONE_ENGINE.json").write_text(json.dumps({"engine": a.engine, "fingerprint": engine_of_commit(), "letter": a.letter,
+                                                     "run_id": a.run_id, "commit": a.commit, "places": places,
+                                                     "systems": systems, "priced": priced}, indent=1, default=str) + "\n")
     print("\n".join(L))
     return 0
+
+
+def _same(a, b, tol=1e-6) -> bool:
+    """Two readings of one change in percent agree (the same code on the same files gives the same number)."""
+    return a is not None and b is not None and abs(float(a) - float(b)) <= tol
+
+
+def _readings(place: dict) -> dict:
+    """The numbers a place's line in the one receipt is built from."""
+    if "parts" in place:
+        return {part.get("run", str(i)): part.get("G_pct") for i, part in enumerate(place["parts"])}
+    return {k: (place.get(k) or {}).get("change_pct") for k in ("W", "B", "E")} | {"G": place.get("G_pct")}
+
+
+def check(a) -> int:
+    """MLPerf's submission checker reads a submission and says whether it is valid; this reads a one-engine receipt the same
+    way, every check run again here from the receipt's own files: VALID (every check passed), INCOMPLETE (no check failed,
+    one or more could not run here, each named) or INVALID (a check failed, named). Exit 0, 2 or 1."""
+    import os
+    import shutil
+    import tarfile
+    import tempfile
+    from tools import verify_receipt as vr
+    d = Path(a.dir).resolve()
+    rows: list[tuple[str, bool | None, str]] = []
+    add = lambda name, ok, note="": rows.append((name, ok, note))
+    try:
+        meta = json.loads((d / "ONE_ENGINE.json").read_text())
+    except (OSError, ValueError) as e:
+        meta = None
+        add("The receipt's own record (ONE_ENGINE.json)", False, f"unreadable: {e}")
+    if meta is not None:
+        commit, engine = str(meta.get("commit") or ""), str(meta.get("engine") or "")
+        if a.stage == "full":
+            try:
+                add("Every file against SHA256SUMS_ALL.txt", True, f"{vr.check_files(d)} files, every one listed and matching")
+            except vr.ReceiptError as e:
+                add("Every file against SHA256SUMS_ALL.txt", False, str(e))
+            if (d / vr.BUNDLE).exists():
+                fields: dict = {}
+                try:
+                    run = vr.check_signature(d, a.offline, fields)
+                    add("The signature (Sigstore, under GitHub's identity for this workflow)", True, f"{fields.get('signer', '')}, run {run}")
+                    dig = fields.get("digest", "")
+                    add("The commit the signature vouches for is the receipt's", (dig == commit) if dig else None,
+                        f"the certificate: {dig or 'no commit'}; the receipt: {commit}")
+                except vr.ReceiptError as e:
+                    add("The signature (Sigstore, under GitHub's identity for this workflow)",
+                        None if "needs the sigstore package" in str(e) else False, str(e))
+            else:
+                add("The signature (Sigstore, under GitHub's identity for this workflow)", False, "no signature file: the sums are unsigned")
+        fp = str(meta.get("fingerprint") or "")
+        add("The commit's fingerprint is the engine named", fp.startswith(engine + " ") if fp else False, fp or "not recorded")
+        if commit and subprocess.run(["git", "cat-file", "-e", commit + "^{commit}"], cwd=HERE, capture_output=True).returncode == 0:
+            out = subprocess.run([sys.executable, "tools/omni_version.py", "--commit", commit], cwd=HERE, capture_output=True, text=True)
+            line = (out.stdout.strip().splitlines() or [""])[0]
+            add("The commit's fingerprint, read again here from the commit", line.startswith(engine + " ") and line == fp,
+                line or out.stderr.strip()[:200])
+        else:
+            add("The commit's fingerprint, read again here from the commit", None,
+                f"commit {commit or '(none named)'} is not in this clone: fetch it, then check again")
+        tj = next(iter(sorted((d / "twins").rglob("TWINS.json"))), None) if (d / "twins").is_dir() else None
+        if tj is None:
+            add("The twins: the C++ against its Python on the commit", False, "no TWINS.json: the twin gate did not hand its files in")
+        else:
+            tw = json.loads(tj.read_text())
+            read = [t.get("reading") for t in tw.get("twins", [])]
+            add("The twins: the C++ against its Python on the commit", bool(read) and "FAIL" not in read and not tw.get("failed"),
+                f"{read.count('PASS')} PASS, {read.count('FAIL')} FAIL, {read.count('not this engine')} not this engine; {tw.get('engine', '')}")
+        for p, place in (meta.get("places") or {}).items():
+            label = NAMES.get(p, p)
+            if not place.get("read"):
+                add(f"{label}: read", None, place.get("why") or "this place was not read")
+            pd = d / p
+            now = cloud_place(pd) if p in CLOUDS else chip_place(pd)
+            add(f"{label}: the one equation computed again from its receipt", all(_same(x, y) for x, y in
+                zip(_readings(now).values(), _readings(place).values())) if place.get("read") else None,
+                ", ".join(f"{k} {v:+.3f}%" for k, v in _readings(now).items() if v is not None) or "nothing to compute")
+            tarf = pd / "raw.tar.xz"
+            if not tarf.is_file():
+                add(f"{label}: its raw files", False, "no raw.tar.xz beside its receipt")
+                continue
+            with tempfile.TemporaryDirectory() as tmp:
+                T = Path(tmp)
+                try:
+                    with tarfile.open(tarf, "r:xz") as t:
+                        t.extractall(T, filter="data")
+                except (tarfile.TarError, OSError) as e:
+                    add(f"{label}: its raw files", False, f"raw.tar.xz does not open: {e}")
+                    continue
+                sy = system_of(T)
+                add(f"{label}: every arm ran the receipt's commit", sy["commits"] == [commit] if sy["commits"] else False,
+                    f"{sy['arms_with_commit']} arms recorded {', '.join(sy['commits']) or 'no commit'}")
+                if p in CLOUDS:
+                    add(f"{label}: a system description from every arm", sy["arms_described"] > 0 and sy["arms_unread"] == 0,
+                        f"{sy['arms_described']} arms described, {sy['arms_unread']} unread")
+                if not place.get("read") or a.quick:
+                    if a.quick and place.get("read"):
+                        add(f"{label}: its receipt rebuilt from the raw files", None, "skipped (--quick)")
+                    continue
+                if p in CLOUDS:
+                    reps = T / "reps"
+                    pr = (meta.get("priced") or {}).get(p) or {}
+                    env = dict(os.environ, POOL_PRICES=str(pr.get("pool_prices_usd") or ""))
+                    if isinstance(pr.get("price_per_node_hour_usd"), (int, float)):
+                        env["PRICE_PER_NODE_HOUR"] = repr(pr["price_per_node_hour_usd"])
+                    for old in reps.glob("LIVE_REPS.*"):
+                        old.unlink()
+                    out = subprocess.run([sys.executable, "tools/live_reps.py", str(reps)], cwd=HERE, env=env, capture_output=True, text=True)
+                    fresh = T / "fresh"
+                    fresh.mkdir()
+                    for f in reps.glob("LIVE_REPS.*"):
+                        shutil.copy(f, fresh / f.name)
+                    again = cloud_place(fresh) if out.returncode == 0 else {}
+                    if again:                                 # every gauge, both arms, against the place's signed receipt
+                        mine = next(iter(sorted(pd.rglob("LIVE_REPS.json"))), None)
+                        signed = json.loads(mine.read_text()).get("paired", {}) if mine else {}
+                        rebuilt = json.loads((fresh / "LIVE_REPS.json").read_text()).get("paired", {})
+                        nums = lambda r: [r.get(k) for k in ("native", "omni", "diff") if isinstance(r.get(k), (int, float))]
+                        diff = sorted(f"{arm}: {g}" for arm, rows in signed.items() for g, r in rows.items()
+                                      if not all(math.isclose(x, y, rel_tol=1e-9, abs_tol=1e-12) for x, y in
+                                                 zip(nums(r), nums((rebuilt.get(arm) or {}).get(g) or {}))))
+                        n = sum(len(rows) for rows in signed.values())
+                        add(f"{label}: every gauge of its receipt rebuilt from the raw files", not diff and n > 0,
+                            f"{n - len(diff)} of {n} gauges the same" + (f"; differ: {'; '.join(diff)}" if diff else "")
+                            + " (this clone's tools; check from the receipt's commit)")
+                else:
+                    out = subprocess.CompletedProcess([], 0, "", "")
+                    for js in sorted(T.rglob("GPU_REPS.json")):
+                        js.unlink()
+                        out = subprocess.run([sys.executable, "tools/gpu_reps.py", str(js.parent)], cwd=HERE, capture_output=True, text=True)
+                    again = chip_place(T)
+                ok = bool(again) and all(_same(x, y) for x, y in zip(_readings(again).values(), _readings(place).values()))
+                add(f"{label}: its receipt rebuilt from the raw files, the one equation the same", ok,
+                    (", ".join(f"{k} {v:+.3f}%" for k, v in _readings(again).items() if v is not None) if again else
+                     f"the rebuild failed: {out.stderr.strip()[-200:]}") + " (this clone's tools; check from the receipt's commit)")
+    fails = [r for r in rows if r[1] is False]
+    unrun = [r for r in rows if r[1] is None]
+    verdict = "INVALID" if fails or not rows else "INCOMPLETE" if unrun else "VALID"
+    mark = {True: "PASS", False: "FAIL", None: "NOT RUN HERE"}
+    from tools.legal import NOTICE
+    L = [f"# The one receipt, checked: {d.name}", "", f"> {NOTICE}", "", f"Result is: **{verdict}**", "",
+         "| Check | Reading | What it read |", "|---|---|---|"]
+    L += [f"| {n} | {mark[ok]} | {note.replace('|', '/')} |" for n, ok, note in rows]
+    L += ["", f"Checked by tools/one_engine.py check ({'before the sums and their signature were made' if a.stage == 'presign' else 'every check'}). "
+          "Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outside party has reviewed or approved "
+          "these results.", "", "---", "", f"*{NOTICE}*", ""]
+    text = "\n".join(L)
+    if a.out:
+        Path(a.out).write_text(text)
+    print(text)
+    return 1 if verdict == "INVALID" else 2 if verdict == "INCOMPLETE" else 0
 
 
 def main(argv=None) -> int:
@@ -305,8 +551,15 @@ def main(argv=None) -> int:
     r.add_argument("--run-id", default="")
     r.add_argument("--commit", default="")
     r.add_argument("--out", required=True)
+    c = sub.add_parser("check", help="check a one-engine receipt: VALID, INCOMPLETE or INVALID, every check named")
+    c.add_argument("dir")
+    c.add_argument("--stage", choices=("full", "presign"), default="full",
+                   help="presign: every check but the sums and the signature (the receipt job, before it makes them)")
+    c.add_argument("--offline", action="store_true", help="verify the signature with the log proof it carries, no network")
+    c.add_argument("--quick", action="store_true", help="skip rebuilding each place's receipt from its raw files")
+    c.add_argument("--out", default="")
     a = ap.parse_args(argv)
-    return plan(a) if a.cmd == "plan" else receipt(a)
+    return plan(a) if a.cmd == "plan" else receipt(a) if a.cmd == "receipt" else check(a)
 
 
 if __name__ == "__main__":

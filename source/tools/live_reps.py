@@ -800,6 +800,14 @@ def main(root):
            "values": {a: {str(rep): {k: float(g[k]) if isinstance(g.get(k), (int, float, np.number)) else float("nan") for k in KEYS}
                           for rep, g in r.items()} for a, r in runs.items()}}
     out["beats"] = {a: sorted(v) for a, v in beats.items()}   # the beat each arm ran at (omni_interval.txt), for the tables
+    # the priced configuration, as TPC's pricing rules ask beside every price-performance figure: the list price each
+    # machine-hour of the bill was priced at, as the run set it (the workflow's own inputs), and where that price comes from
+    import os
+    out["priced"] = {"price_per_node_hour_usd": float(os.environ.get("PRICE_PER_NODE_HOUR", "0.096")),
+                     "pool_prices_usd": os.environ.get("POOL_PRICES", ""),
+                     "basis": "the cloud's list price per machine-hour, set by the run's inputs (PRICE_PER_NODE_HOUR, POOL_PRICES; "
+                              "each cloud's setup page names its source); every worker machine that exists is billed over the "
+                              "measured window, the same rule in both arms (tools/live_reps.py, bill)"}
     for a, r in runs.items():
         out["means"][a] = {k: float(np.nanmean([g.get(k, np.nan) for g in r.values()])) for k in KEYS}
     cloud = any(not math.isnan(m.get("machines billed, machine-hours", float("nan"))) for m in out["means"].values())
