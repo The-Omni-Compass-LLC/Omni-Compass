@@ -1,0 +1,1810 @@
+{
+ "repetitions": {
+  "compass": [
+   "1",
+   "10",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ],
+  "compassbare": [
+   "1",
+   "10",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ],
+  "native": [
+   "1",
+   "10",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ],
+  "nativebare": [
+   "1",
+   "10",
+   "2",
+   "3",
+   "4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9"
+  ]
+ },
+ "means": {
+  "compass": {
+   "worker nodes in service, mean": 11.416234619951275,
+   "node-hours": 4.786777777777778,
+   "energy, parked workers still on at idle power (Wh)": 529.6786666666667,
+   "energy (Wh)": 511.31200000000007,
+   "energy, the machine's own meter (Wh)": NaN,
+   "energy Kepler attributes to the service's pods (Wh)": NaN,
+   "energy, Kepler's reading of the machine's meter (Wh)": NaN,
+   "response time (ms), mean": 1004.6718155434031,
+   "response time (ms), 95th percentile": 3421.363999999999,
+   "response time (ms), 99th percentile": 4310.8756,
+   "time over the response line (% of samples)": 40.046673254804546,
+   "failed requests (%)": 0.010362694300518133,
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": 17.6,
+   "settings commands the governor wrote on its own (no person touched either arm)": 70.6,
+   "governor's additions decided while the service was still inside its line (% of its additions)": 11.746031746031745,
+   "pods with no machine to take them (unschedulable)": 0.0,
+   "time pods had no machine to take them, pod-minutes": 0.0,
+   "pending pods, pod-minutes": 19.151666666666667,
+   "utilisation (used / allocatable)": 0.04141165341766097,
+   "CPU used (cores), mean": 1.894819418253477,
+   "Omni's own CPU (cores), mean": 0.055580000000000004,
+   "CPU used with Omni's own (cores), mean": 1.9503994182534772,
+   "energy per core-hour (Wh)": 651.01894760003,
+   "HPA replicas, mean": 4.461457797852196,
+   "pods started": 2.0,
+   "pod start wait, total (s)": 7.1,
+   "pod start wait, mean (s)": 1.7641666666666667,
+   "host CPU busy, the real machine under kind (%)": 65.75474702982407,
+   "host cores (the real machine under kind)": 4.0,
+   "batch: queue finished (s)": 1069.2,
+   "batch: worker machines in service after the queue finished, mean": 10.68715892043934,
+   "queue: job wait, submitted to its first pod running, mean (s)": 20.416666666666664,
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": 87.7,
+   "queue: job turnaround, submitted to done, mean (s)": 338.1625,
+   "queue: jobs unfinished at the window's end": 0.0,
+   "machines billed, machine-hours": NaN,
+   "compute bill at list price ($)": NaN,
+   "work inside the response line (requests a second; the capacity test's own gauge)": NaN,
+   "work per dollar of the bill (answers inside the line for each $; the cloud's judged number)": NaN,
+   "second app: response time (ms), 95th percentile": NaN,
+   "second app: response time (ms), 99th percentile": NaN,
+   "second app: time over the response line (% of samples)": NaN,
+   "second app: failed requests (%)": NaN,
+   "robust: failed requests in the 300 s after the kill (%)": NaN,
+   "robust: time over the line in the 300 s after the kill (% of samples)": NaN
+  },
+  "compassbare": {
+   "worker nodes in service, mean": 10.368816077821325,
+   "node-hours": 4.351416666666667,
+   "energy, parked workers still on at idle power (Wh)": 527.5872916666667,
+   "energy (Wh)": 476.2435416666667,
+   "energy, the machine's own meter (Wh)": NaN,
+   "energy Kepler attributes to the service's pods (Wh)": NaN,
+   "energy, Kepler's reading of the machine's meter (Wh)": NaN,
+   "response time (ms), mean": 617.5990674233217,
+   "response time (ms), 95th percentile": 2356.7264999999993,
+   "response time (ms), 99th percentile": 3025.8522999999977,
+   "time over the response line (% of samples)": 27.71472297814625,
+   "failed requests (%)": 0.0,
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": 14.2,
+   "settings commands the governor wrote on its own (no person touched either arm)": 145.5,
+   "governor's additions decided while the service was still inside its line (% of its additions)": 21.333333333333336,
+   "pods with no machine to take them (unschedulable)": 0.0,
+   "time pods had no machine to take them, pod-minutes": 0.0,
+   "pending pods, pod-minutes": 15.530000000000001,
+   "utilisation (used / allocatable)": 0.0410585327345622,
+   "CPU used (cores), mean": 1.709460708411628,
+   "Omni's own CPU (cores), mean": 0.05454,
+   "CPU used with Omni's own (cores), mean": 1.7640007084116278,
+   "energy per core-hour (Wh)": 674.7312827899508,
+   "HPA replicas, mean": 4.618689780418478,
+   "pods started": 2.4,
+   "pod start wait, total (s)": 7.3,
+   "pod start wait, mean (s)": 2.019047619047619,
+   "host CPU busy, the real machine under kind (%)": 56.88937914312769,
+   "host cores (the real machine under kind)": 4.0,
+   "batch: queue finished (s)": 903.5,
+   "batch: worker machines in service after the queue finished, mean": 8.7804052149401,
+   "queue: job wait, submitted to its first pod running, mean (s)": 0.14166666666666666,
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": 1.0,
+   "queue: job turnaround, submitted to done, mean (s)": 210.20833333333334,
+   "queue: jobs unfinished at the window's end": 0.0,
+   "machines billed, machine-hours": NaN,
+   "compute bill at list price ($)": NaN,
+   "work inside the response line (requests a second; the capacity test's own gauge)": NaN,
+   "work per dollar of the bill (answers inside the line for each $; the cloud's judged number)": NaN,
+   "second app: response time (ms), 95th percentile": NaN,
+   "second app: response time (ms), 99th percentile": NaN,
+   "second app: time over the response line (% of samples)": NaN,
+   "second app: failed requests (%)": NaN,
+   "robust: failed requests in the 300 s after the kill (%)": NaN,
+   "robust: time over the line in the 300 s after the kill (% of samples)": NaN
+  },
+  "native": {
+   "worker nodes in service, mean": 12.000000000000004,
+   "node-hours": 5.0326666666666675,
+   "energy, parked workers still on at idle power (Wh)": 527.5690000000001,
+   "energy (Wh)": 527.5690000000001,
+   "energy, the machine's own meter (Wh)": NaN,
+   "energy Kepler attributes to the service's pods (Wh)": NaN,
+   "energy, Kepler's reading of the machine's meter (Wh)": NaN,
+   "response time (ms), mean": 719.6458587008767,
+   "response time (ms), 95th percentile": 2354.62,
+   "response time (ms), 99th percentile": 3113.359299999999,
+   "time over the response line (% of samples)": 32.68271360985049,
+   "failed requests (%)": 0.009569377990430622,
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": 14.7,
+   "settings commands the governor wrote on its own (no person touched either arm)": 0.0,
+   "governor's additions decided while the service was still inside its line (% of its additions)": NaN,
+   "pods with no machine to take them (unschedulable)": 0.0,
+   "time pods had no machine to take them, pod-minutes": 0.0,
+   "pending pods, pod-minutes": 15.26666666666667,
+   "utilisation (used / allocatable)": 0.036588224715504734,
+   "CPU used (cores), mean": 1.756234786344228,
+   "Omni's own CPU (cores), mean": 0.0,
+   "CPU used with Omni's own (cores), mean": 1.756234786344228,
+   "energy per core-hour (Wh)": 737.5726174152006,
+   "HPA replicas, mean": 4.082014094037808,
+   "pods started": 0.1,
+   "pod start wait, total (s)": 0.3,
+   "pod start wait, mean (s)": 0.3,
+   "host CPU busy, the real machine under kind (%)": 57.11026281464914,
+   "host cores (the real machine under kind)": 4.0,
+   "batch: queue finished (s)": 960.6,
+   "batch: worker machines in service after the queue finished, mean": 12.0,
+   "queue: job wait, submitted to its first pod running, mean (s)": 16.345833333333335,
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": 108.9,
+   "queue: job turnaround, submitted to done, mean (s)": 232.01666666666665,
+   "queue: jobs unfinished at the window's end": 0.0,
+   "machines billed, machine-hours": NaN,
+   "compute bill at list price ($)": NaN,
+   "work inside the response line (requests a second; the capacity test's own gauge)": NaN,
+   "work per dollar of the bill (answers inside the line for each $; the cloud's judged number)": NaN,
+   "second app: response time (ms), 95th percentile": NaN,
+   "second app: response time (ms), 99th percentile": NaN,
+   "second app: time over the response line (% of samples)": NaN,
+   "second app: failed requests (%)": NaN,
+   "robust: failed requests in the 300 s after the kill (%)": NaN,
+   "robust: time over the line in the 300 s after the kill (% of samples)": NaN
+  },
+  "nativebare": {
+   "worker nodes in service, mean": 12.000000000000007,
+   "node-hours": 5.029000000000002,
+   "energy, parked workers still on at idle power (Wh)": 525.8734166666668,
+   "energy (Wh)": 525.8734166666668,
+   "energy, the machine's own meter (Wh)": NaN,
+   "energy Kepler attributes to the service's pods (Wh)": NaN,
+   "energy, Kepler's reading of the machine's meter (Wh)": NaN,
+   "response time (ms), mean": 536.5365823539125,
+   "response time (ms), 95th percentile": 1896.8719999999998,
+   "response time (ms), 99th percentile": 2483.422499999999,
+   "time over the response line (% of samples)": 23.888026098900532,
+   "failed requests (%)": 0.0,
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": 13.2,
+   "settings commands the governor wrote on its own (no person touched either arm)": 0.0,
+   "governor's additions decided while the service was still inside its line (% of its additions)": NaN,
+   "pods with no machine to take them (unschedulable)": 0.0,
+   "time pods had no machine to take them, pod-minutes": 0.0,
+   "pending pods, pod-minutes": 12.376666666666665,
+   "utilisation (used / allocatable)": 0.03474310389961706,
+   "CPU used (cores), mean": 1.6676689871816202,
+   "Omni's own CPU (cores), mean": 0.0,
+   "CPU used with Omni's own (cores), mean": 1.6676689871816202,
+   "energy per core-hour (Wh)": 768.923492818011,
+   "HPA replicas, mean": 4.2107615209944065,
+   "pods started": 0.1,
+   "pod start wait, total (s)": 0.1,
+   "pod start wait, mean (s)": 0.1,
+   "host CPU busy, the real machine under kind (%)": 51.28983994684679,
+   "host cores (the real machine under kind)": 4.0,
+   "batch: queue finished (s)": 861.7,
+   "batch: worker machines in service after the queue finished, mean": 12.0,
+   "queue: job wait, submitted to its first pod running, mean (s)": 0.10416666666666666,
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": 0.7,
+   "queue: job turnaround, submitted to done, mean (s)": 173.3875,
+   "queue: jobs unfinished at the window's end": 0.0,
+   "machines billed, machine-hours": NaN,
+   "compute bill at list price ($)": NaN,
+   "work inside the response line (requests a second; the capacity test's own gauge)": NaN,
+   "work per dollar of the bill (answers inside the line for each $; the cloud's judged number)": NaN,
+   "second app: response time (ms), 95th percentile": NaN,
+   "second app: response time (ms), 99th percentile": NaN,
+   "second app: time over the response line (% of samples)": NaN,
+   "second app: failed requests (%)": NaN,
+   "robust: failed requests in the 300 s after the kill (%)": NaN,
+   "robust: time over the line in the 300 s after the kill (% of samples)": NaN
+  }
+ },
+ "paired": {
+  "compass": {
+   "worker nodes in service, mean": {
+    "native": 12.000000000000004,
+    "omni": 11.416234619951272,
+    "diff": -0.5837653800487308,
+    "ci95": [
+     -1.3595204729283625,
+     0.19198971283090105
+    ],
+    "significant": false
+   },
+   "node-hours": {
+    "native": 5.0326666666666675,
+    "omni": 4.786777777777777,
+    "diff": -0.24588888888888993,
+    "ci95": [
+     -0.5713946365744091,
+     0.07961685879662928
+    ],
+    "significant": false
+   },
+   "energy, parked workers still on at idle power (Wh)": {
+    "native": 527.5690000000001,
+    "omni": 529.6786666666667,
+    "diff": 2.109666666666624,
+    "ci95": [
+     0.3354577158605956,
+     3.8838756174726523
+    ],
+    "significant": true
+   },
+   "energy (Wh)": {
+    "native": 527.5690000000001,
+    "omni": 511.312,
+    "diff": -16.25700000000004,
+    "ci95": [
+     -40.67954735793958,
+     8.165547357939502
+    ],
+    "significant": false
+   },
+   "response time (ms), mean": {
+    "native": 719.6458587008767,
+    "omni": 1004.6718155434032,
+    "diff": 285.02595684252657,
+    "ci95": [
+     184.8073536465893,
+     385.2445600384639
+    ],
+    "significant": true
+   },
+   "response time (ms), 95th percentile": {
+    "native": 2354.62,
+    "omni": 3421.3639999999996,
+    "diff": 1066.7439999999995,
+    "ci95": [
+     812.4704249292075,
+     1321.0175750707913
+    ],
+    "significant": true
+   },
+   "response time (ms), 99th percentile": {
+    "native": 3113.359299999999,
+    "omni": 4310.875599999999,
+    "diff": 1197.5163000000005,
+    "ci95": [
+     882.1372007125941,
+     1512.8953992874067
+    ],
+    "significant": true
+   },
+   "time over the response line (% of samples)": {
+    "native": 32.68271360985049,
+    "omni": 40.04667325480455,
+    "diff": 7.363959644954062,
+    "ci95": [
+     4.411600396806378,
+     10.316318893101746
+    ],
+    "significant": true
+   },
+   "failed requests (%)": {
+    "native": 0.009569377990430622,
+    "omni": 0.010362694300518133,
+    "diff": 0.0007933163100875121,
+    "ci95": [
+     -0.0010011651833304403,
+     0.002587797803505464
+    ],
+    "significant": false
+   },
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": {
+    "native": 14.7,
+    "omni": 17.599999999999998,
+    "diff": 2.9,
+    "ci95": [
+     0.8364630267426754,
+     4.963536973257325
+    ],
+    "significant": true
+   },
+   "settings commands the governor wrote on its own (no person touched either arm)": {
+    "native": 0.0,
+    "omni": 70.6,
+    "diff": 70.6,
+    "ci95": [
+     39.49861959590861,
+     101.70138040409138
+    ],
+    "significant": true
+   },
+   "pods with no machine to take them (unschedulable)": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "time pods had no machine to take them, pod-minutes": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "pending pods, pod-minutes": {
+    "native": 15.26666666666667,
+    "omni": 19.15166666666667,
+    "diff": 3.8850000000000007,
+    "ci95": [
+     0.6074964866176984,
+     7.162503513382303
+    ],
+    "significant": true
+   },
+   "utilisation (used / allocatable)": {
+    "native": 0.036588224715504734,
+    "omni": 0.04141165341766097,
+    "diff": 0.004823428702156234,
+    "ci95": [
+     0.00196441157044163,
+     0.007682445833870837
+    ],
+    "significant": true
+   },
+   "CPU used (cores), mean": {
+    "native": 1.756234786344228,
+    "omni": 1.8948194182534772,
+    "diff": 0.1385846319092492,
+    "ci95": [
+     0.07509244257211488,
+     0.2020768212463835
+    ],
+    "significant": true
+   },
+   "Omni's own CPU (cores), mean": {
+    "native": 0.0,
+    "omni": 0.055580000000000004,
+    "diff": 0.055580000000000004,
+    "ci95": [
+     0.0503703237688317,
+     0.06078967623116831
+    ],
+    "significant": true
+   },
+   "CPU used with Omni's own (cores), mean": {
+    "native": 1.756234786344228,
+    "omni": 1.9503994182534772,
+    "diff": 0.19416463190924918,
+    "ci95": [
+     0.13403285997667022,
+     0.25429640384182817
+    ],
+    "significant": true
+   },
+   "energy per core-hour (Wh)": {
+    "native": 737.5726174152006,
+    "omni": 651.01894760003,
+    "diff": -86.55366981517066,
+    "ci95": [
+     -140.8938681071242,
+     -32.213471523217116
+    ],
+    "significant": true
+   },
+   "HPA replicas, mean": {
+    "native": 4.082014094037808,
+    "omni": 4.461457797852197,
+    "diff": 0.37944370381438947,
+    "ci95": [
+     -0.049562587585039675,
+     0.8084499952138187
+    ],
+    "significant": false
+   },
+   "pods started": {
+    "native": 0.1,
+    "omni": 2.0,
+    "diff": 1.9,
+    "ci95": [
+     0.10142944536501464,
+     3.698570554634985
+    ],
+    "significant": true
+   },
+   "pod start wait, total (s)": {
+    "native": 0.3,
+    "omni": 7.1,
+    "diff": 6.8,
+    "ci95": [
+     0.0408620549658858,
+     13.559137945034113
+    ],
+    "significant": true
+   },
+   "pod start wait, mean (s)": {
+    "native": 0.3,
+    "omni": 1.7641666666666667,
+    "diff": 1.4641666666666666,
+    "ci95": [
+     0.11592071864444731,
+     2.8124126146888857
+    ],
+    "significant": true
+   },
+   "host CPU busy, the real machine under kind (%)": {
+    "native": 57.11026281464914,
+    "omni": 65.75474702982407,
+    "diff": 8.644484215174938,
+    "ci95": [
+     7.291025303674381,
+     9.997943126675494
+    ],
+    "significant": true
+   },
+   "host cores (the real machine under kind)": {
+    "native": 4.0,
+    "omni": 4.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "batch: queue finished (s)": {
+    "native": 960.6,
+    "omni": 1069.2,
+    "diff": 108.6,
+    "ci95": [
+     74.05198658330698,
+     143.148013416693
+    ],
+    "significant": true
+   },
+   "batch: worker machines in service after the queue finished, mean": {
+    "native": 12.0,
+    "omni": 10.68715892043934,
+    "diff": -1.3128410795606609,
+    "ci95": [
+     -2.8024926719509664,
+     0.17681051282964466
+    ],
+    "significant": false
+   },
+   "queue: job wait, submitted to its first pod running, mean (s)": {
+    "native": 16.345833333333335,
+    "omni": 20.416666666666668,
+    "diff": 4.070833333333333,
+    "ci95": [
+     -11.561324981626193,
+     19.70299164829286
+    ],
+    "significant": false
+   },
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": {
+    "native": 108.9,
+    "omni": 87.7,
+    "diff": -21.2,
+    "ci95": [
+     -100.25271998963731,
+     57.85271998963731
+    ],
+    "significant": false
+   },
+   "queue: job turnaround, submitted to done, mean (s)": {
+    "native": 232.01666666666665,
+    "omni": 338.16249999999997,
+    "diff": 106.14583333333333,
+    "ci95": [
+     67.94906485190342,
+     144.34260181476324
+    ],
+    "significant": true
+   },
+   "queue: jobs unfinished at the window's end": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   }
+  },
+  "native|nativebare": {
+   "worker nodes in service, mean": {
+    "native": 12.000000000000007,
+    "omni": 12.000000000000005,
+    "diff": -1.9539925233402757e-15,
+    "ci95": [
+     -4.595649110005034e-15,
+     6.87664063324483e-16
+    ],
+    "significant": false
+   },
+   "node-hours": {
+    "native": 5.029000000000002,
+    "omni": 5.0326666666666675,
+    "diff": 0.003666666666666085,
+    "ci95": [
+     -0.017224259178463028,
+     0.0245575925117952
+    ],
+    "significant": false
+   },
+   "energy, parked workers still on at idle power (Wh)": {
+    "native": 525.8734166666668,
+    "omni": 527.5690000000002,
+    "diff": 1.6955833333333772,
+    "ci95": [
+     -0.16405302853923542,
+     3.55521969520599
+    ],
+    "significant": false
+   },
+   "energy (Wh)": {
+    "native": 525.8734166666668,
+    "omni": 527.5690000000002,
+    "diff": 1.6955833333333772,
+    "ci95": [
+     -0.16405302853923542,
+     3.55521969520599
+    ],
+    "significant": false
+   },
+   "response time (ms), mean": {
+    "native": 536.5365823539125,
+    "omni": 719.6458587008766,
+    "diff": 183.1092763469641,
+    "ci95": [
+     64.27388116759238,
+     301.9446715263358
+    ],
+    "significant": true
+   },
+   "response time (ms), 95th percentile": {
+    "native": 1896.8719999999998,
+    "omni": 2354.62,
+    "diff": 457.7480000000002,
+    "ci95": [
+     249.7771361049071,
+     665.7188638950934
+    ],
+    "significant": true
+   },
+   "response time (ms), 99th percentile": {
+    "native": 2483.422499999999,
+    "omni": 3113.359299999999,
+    "diff": 629.9368000000002,
+    "ci95": [
+     307.0572801781575,
+     952.8163198218429
+    ],
+    "significant": true
+   },
+   "time over the response line (% of samples)": {
+    "native": 23.888026098900532,
+    "omni": 32.68271360985048,
+    "diff": 8.794687510949949,
+    "ci95": [
+     4.785160375458545,
+     12.804214646441352
+    ],
+    "significant": true
+   },
+   "failed requests (%)": {
+    "native": 0.0,
+    "omni": 0.009569377990430622,
+    "diff": 0.009569377990430622,
+    "ci95": [
+     -0.012076555023923448,
+     0.03121531100478469
+    ],
+    "significant": false
+   },
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": {
+    "native": 13.2,
+    "omni": 14.7,
+    "diff": 1.5,
+    "ci95": [
+     0.8048463479201164,
+     2.1951536520798838
+    ],
+    "significant": true
+   },
+   "settings commands the governor wrote on its own (no person touched either arm)": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "pods with no machine to take them (unschedulable)": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "time pods had no machine to take them, pod-minutes": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "pending pods, pod-minutes": {
+    "native": 12.376666666666665,
+    "omni": 15.266666666666666,
+    "diff": 2.8899999999999997,
+    "ci95": [
+     0.8585004804988667,
+     4.921499519501133
+    ],
+    "significant": true
+   },
+   "utilisation (used / allocatable)": {
+    "native": 0.03474310389961706,
+    "omni": 0.036588224715504734,
+    "diff": 0.0018451208158876745,
+    "ci95": [
+     0.0008159260451432752,
+     0.0028743155866320738
+    ],
+    "significant": true
+   },
+   "CPU used (cores), mean": {
+    "native": 1.6676689871816202,
+    "omni": 1.7562347863442282,
+    "diff": 0.08856579916260805,
+    "ci95": [
+     0.039164450166877134,
+     0.13796714815833896
+    ],
+    "significant": true
+   },
+   "Omni's own CPU (cores), mean": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "CPU used with Omni's own (cores), mean": {
+    "native": 1.6676689871816202,
+    "omni": 1.7562347863442282,
+    "diff": 0.08856579916260805,
+    "ci95": [
+     0.039164450166877134,
+     0.13796714815833896
+    ],
+    "significant": true
+   },
+   "energy per core-hour (Wh)": {
+    "native": 768.923492818011,
+    "omni": 737.5726174152007,
+    "diff": -31.35087540281029,
+    "ci95": [
+     -47.8964839460506,
+     -14.805266859569976
+    ],
+    "significant": true
+   },
+   "HPA replicas, mean": {
+    "native": 4.2107615209944065,
+    "omni": 4.082014094037808,
+    "diff": -0.12874742695659847,
+    "ci95": [
+     -0.33022497338287116,
+     0.07273011946967425
+    ],
+    "significant": false
+   },
+   "pods started": {
+    "native": 0.1,
+    "omni": 0.1,
+    "diff": 0.0,
+    "ci95": [
+     -0.33719905100696823,
+     0.33719905100696823
+    ],
+    "significant": false
+   },
+   "pod start wait, total (s)": {
+    "native": 0.1,
+    "omni": 0.30000000000000004,
+    "diff": 0.2,
+    "ci95": [
+     -0.5387661064234064,
+     0.9387661064234065
+    ],
+    "significant": false
+   },
+   "pod start wait, mean (s)": {
+    "native": 0.1,
+    "omni": 0.30000000000000004,
+    "diff": 0.2,
+    "ci95": [
+     -0.5387661064234064,
+     0.9387661064234065
+    ],
+    "significant": false
+   },
+   "host CPU busy, the real machine under kind (%)": {
+    "native": 51.28983994684679,
+    "omni": 57.11026281464913,
+    "diff": 5.82042286780234,
+    "ci95": [
+     3.938149273250185,
+     7.702696462354496
+    ],
+    "significant": true
+   },
+   "host cores (the real machine under kind)": {
+    "native": 4.0,
+    "omni": 4.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "batch: queue finished (s)": {
+    "native": 861.7,
+    "omni": 960.6,
+    "diff": 98.9,
+    "ci95": [
+     48.003659573207045,
+     149.79634042679297
+    ],
+    "significant": true
+   },
+   "batch: worker machines in service after the queue finished, mean": {
+    "native": 12.0,
+    "omni": 12.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "queue: job wait, submitted to its first pod running, mean (s)": {
+    "native": 0.10416666666666666,
+    "omni": 16.345833333333335,
+    "diff": 16.241666666666667,
+    "ci95": [
+     -2.4555992503360393,
+     34.93893258366937
+    ],
+    "significant": false
+   },
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": {
+    "native": 0.7,
+    "omni": 108.9,
+    "diff": 108.2,
+    "ci95": [
+     -15.777778406293436,
+     232.17777840629344
+    ],
+    "significant": false
+   },
+   "queue: job turnaround, submitted to done, mean (s)": {
+    "native": 173.3875,
+    "omni": 232.01666666666665,
+    "diff": 58.62916666666665,
+    "ci95": [
+     28.668277597654956,
+     88.59005573567833
+    ],
+    "significant": true
+   },
+   "queue: jobs unfinished at the window's end": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   }
+  },
+  "compassbare|nativebare": {
+   "worker nodes in service, mean": {
+    "native": 12.000000000000007,
+    "omni": 10.368816077821327,
+    "diff": -1.6311839221786806,
+    "ci95": [
+     -2.7141435849751936,
+     -0.5482242593821673
+    ],
+    "significant": true
+   },
+   "node-hours": {
+    "native": 5.029000000000002,
+    "omni": 4.351416666666667,
+    "diff": -0.6775833333333348,
+    "ci95": [
+     -1.1289598156149678,
+     -0.22620685105170174
+    ],
+    "significant": true
+   },
+   "energy, parked workers still on at idle power (Wh)": {
+    "native": 525.8734166666668,
+    "omni": 527.5872916666668,
+    "diff": 1.7138749999999845,
+    "ci95": [
+     -0.03609545516377022,
+     3.463845455163739
+    ],
+    "significant": false
+   },
+   "energy (Wh)": {
+    "native": 525.8734166666668,
+    "omni": 476.2435416666668,
+    "diff": -49.62987500000001,
+    "ci95": [
+     -83.96455153273905,
+     -15.295198467260981
+    ],
+    "significant": true
+   },
+   "response time (ms), mean": {
+    "native": 536.5365823539125,
+    "omni": 617.5990674233216,
+    "diff": 81.06248506940908,
+    "ci95": [
+     10.008782011670277,
+     152.1161881271479
+    ],
+    "significant": true
+   },
+   "response time (ms), 95th percentile": {
+    "native": 1896.8719999999998,
+    "omni": 2356.7264999999993,
+    "diff": 459.8544999999993,
+    "ci95": [
+     190.28970898980918,
+     729.4192910101895
+    ],
+    "significant": true
+   },
+   "response time (ms), 99th percentile": {
+    "native": 2483.422499999999,
+    "omni": 3025.8522999999977,
+    "diff": 542.4297999999987,
+    "ci95": [
+     297.6509178835788,
+     787.2086821164187
+    ],
+    "significant": true
+   },
+   "time over the response line (% of samples)": {
+    "native": 23.888026098900532,
+    "omni": 27.71472297814625,
+    "diff": 3.8266968792457163,
+    "ci95": [
+     2.091716670481869,
+     5.561677088009564
+    ],
+    "significant": true
+   },
+   "failed requests (%)": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": {
+    "native": 13.2,
+    "omni": 14.2,
+    "diff": 1.0,
+    "ci95": [
+     0.17403438328220955,
+     1.8259656167177905
+    ],
+    "significant": true
+   },
+   "settings commands the governor wrote on its own (no person touched either arm)": {
+    "native": 0.0,
+    "omni": 145.5,
+    "diff": 145.5,
+    "ci95": [
+     65.94585340159823,
+     225.05414659840176
+    ],
+    "significant": true
+   },
+   "pods with no machine to take them (unschedulable)": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "time pods had no machine to take them, pod-minutes": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "pending pods, pod-minutes": {
+    "native": 12.376666666666665,
+    "omni": 15.529999999999998,
+    "diff": 3.1533333333333333,
+    "ci95": [
+     1.1407370384280027,
+     5.165929628238664
+    ],
+    "significant": true
+   },
+   "utilisation (used / allocatable)": {
+    "native": 0.03474310389961706,
+    "omni": 0.0410585327345622,
+    "diff": 0.006315428834945136,
+    "ci95": [
+     0.0034570013971668076,
+     0.009173856272723465
+    ],
+    "significant": true
+   },
+   "CPU used (cores), mean": {
+    "native": 1.6676689871816202,
+    "omni": 1.7094607084116282,
+    "diff": 0.04179172123000807,
+    "ci95": [
+     -0.017317069770441396,
+     0.10090051223045754
+    ],
+    "significant": false
+   },
+   "Omni's own CPU (cores), mean": {
+    "native": 0.0,
+    "omni": 0.05454,
+    "diff": 0.05454,
+    "ci95": [
+     0.048652404144440616,
+     0.06042759585555938
+    ],
+    "significant": true
+   },
+   "CPU used with Omni's own (cores), mean": {
+    "native": 1.6676689871816202,
+    "omni": 1.7640007084116283,
+    "diff": 0.09633172123000806,
+    "ci95": [
+     0.032150596418848154,
+     0.16051284604116797
+    ],
+    "significant": true
+   },
+   "energy per core-hour (Wh)": {
+    "native": 768.923492818011,
+    "omni": 674.731282789951,
+    "diff": -94.19221002806005,
+    "ci95": [
+     -138.81463173822686,
+     -49.569788317893234
+    ],
+    "significant": true
+   },
+   "HPA replicas, mean": {
+    "native": 4.2107615209944065,
+    "omni": 4.618689780418479,
+    "diff": 0.40792825942407235,
+    "ci95": [
+     -0.0061607385708580265,
+     0.8220172574190028
+    ],
+    "significant": false
+   },
+   "pods started": {
+    "native": 0.1,
+    "omni": 2.4,
+    "diff": 2.3,
+    "ci95": [
+     0.907649627428498,
+     3.692350372571502
+    ],
+    "significant": true
+   },
+   "pod start wait, total (s)": {
+    "native": 0.1,
+    "omni": 7.3,
+    "diff": 7.2,
+    "ci95": [
+     1.6921861178866981,
+     12.707813882113303
+    ],
+    "significant": true
+   },
+   "pod start wait, mean (s)": {
+    "native": 0.1,
+    "omni": 2.019047619047619,
+    "diff": 1.919047619047619,
+    "ci95": [
+     0.9278810751090488,
+     2.910214162986189
+    ],
+    "significant": true
+   },
+   "host CPU busy, the real machine under kind (%)": {
+    "native": 51.28983994684679,
+    "omni": 56.889379143127684,
+    "diff": 5.5995391962808965,
+    "ci95": [
+     4.0766284846549965,
+     7.122449907906796
+    ],
+    "significant": true
+   },
+   "host cores (the real machine under kind)": {
+    "native": 4.0,
+    "omni": 4.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "batch: queue finished (s)": {
+    "native": 861.7,
+    "omni": 903.5,
+    "diff": 41.8,
+    "ci95": [
+     12.738605866889316,
+     70.86139413311068
+    ],
+    "significant": true
+   },
+   "batch: worker machines in service after the queue finished, mean": {
+    "native": 12.0,
+    "omni": 8.7804052149401,
+    "diff": -3.2195947850599014,
+    "ci95": [
+     -5.0872727783399245,
+     -1.3519167917798782
+    ],
+    "significant": true
+   },
+   "queue: job wait, submitted to its first pod running, mean (s)": {
+    "native": 0.10416666666666666,
+    "omni": 0.14166666666666666,
+    "diff": 0.0375,
+    "ci95": [
+     -0.021191176816546385,
+     0.09619117681654638
+    ],
+    "significant": false
+   },
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": {
+    "native": 0.7,
+    "omni": 1.0,
+    "diff": 0.3,
+    "ci95": [
+     -0.04552620739967028,
+     0.6455262073996703
+    ],
+    "significant": false
+   },
+   "queue: job turnaround, submitted to done, mean (s)": {
+    "native": 173.3875,
+    "omni": 210.20833333333331,
+    "diff": 36.820833333333326,
+    "ci95": [
+     14.797633252211494,
+     58.844033414455154
+    ],
+    "significant": true
+   },
+   "queue: jobs unfinished at the window's end": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   }
+  },
+  "compassbare|native": {
+   "worker nodes in service, mean": {
+    "native": 12.000000000000004,
+    "omni": 10.368816077821325,
+    "diff": -1.6311839221786788,
+    "ci95": [
+     -2.7141435849751927,
+     -0.5482242593821647
+    ],
+    "significant": true
+   },
+   "node-hours": {
+    "native": 5.0326666666666675,
+    "omni": 4.351416666666666,
+    "diff": -0.6812500000000009,
+    "ci95": [
+     -1.1391171821478139,
+     -0.22338281785218783
+    ],
+    "significant": true
+   },
+   "energy, parked workers still on at idle power (Wh)": {
+    "native": 527.5690000000001,
+    "omni": 527.5872916666667,
+    "diff": 0.0182916666666074,
+    "ci95": [
+     -1.145356139920997,
+     1.1819394732542117
+    ],
+    "significant": false
+   },
+   "energy (Wh)": {
+    "native": 527.5690000000001,
+    "omni": 476.24354166666666,
+    "diff": -51.325458333333394,
+    "ci95": [
+     -85.64850280766727,
+     -17.002413858999518
+    ],
+    "significant": true
+   },
+   "response time (ms), mean": {
+    "native": 719.6458587008767,
+    "omni": 617.5990674233217,
+    "diff": -102.04679127755503,
+    "ci95": [
+     -181.80159023347963,
+     -22.29199232163043
+    ],
+    "significant": true
+   },
+   "response time (ms), 95th percentile": {
+    "native": 2354.62,
+    "omni": 2356.726499999999,
+    "diff": 2.1064999999990617,
+    "ci95": [
+     -281.5209151951623,
+     285.7339151951604
+    ],
+    "significant": false
+   },
+   "response time (ms), 99th percentile": {
+    "native": 3113.359299999999,
+    "omni": 3025.8522999999977,
+    "diff": -87.5070000000014,
+    "ci95": [
+     -488.52183316966784,
+     313.5078331696651
+    ],
+    "significant": false
+   },
+   "time over the response line (% of samples)": {
+    "native": 32.68271360985049,
+    "omni": 27.714722978146256,
+    "diff": -4.967990631704233,
+    "ci95": [
+     -8.637307285783706,
+     -1.2986739776247602
+    ],
+    "significant": true
+   },
+   "failed requests (%)": {
+    "native": 0.009569377990430622,
+    "omni": 0.0,
+    "diff": -0.009569377990430622,
+    "ci95": [
+     -0.03121531100478469,
+     0.012076555023923448
+    ],
+    "significant": false
+   },
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": {
+    "native": 14.7,
+    "omni": 14.2,
+    "diff": -0.5,
+    "ci95": [
+     -1.680196678524389,
+     0.6801966785243889
+    ],
+    "significant": false
+   },
+   "settings commands the governor wrote on its own (no person touched either arm)": {
+    "native": 0.0,
+    "omni": 145.5,
+    "diff": 145.5,
+    "ci95": [
+     65.94585340159823,
+     225.05414659840176
+    ],
+    "significant": true
+   },
+   "pods with no machine to take them (unschedulable)": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "time pods had no machine to take them, pod-minutes": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "pending pods, pod-minutes": {
+    "native": 15.26666666666667,
+    "omni": 15.530000000000003,
+    "diff": 0.2633333333333338,
+    "ci95": [
+     -1.1045158628055454,
+     1.631182529472213
+    ],
+    "significant": false
+   },
+   "utilisation (used / allocatable)": {
+    "native": 0.036588224715504734,
+    "omni": 0.0410585327345622,
+    "diff": 0.0044703080190574606,
+    "ci95": [
+     0.000754401621206682,
+     0.00818621441690824
+    ],
+    "significant": true
+   },
+   "CPU used (cores), mean": {
+    "native": 1.756234786344228,
+    "omni": 1.709460708411628,
+    "diff": -0.04677407793259998,
+    "ci95": [
+     -0.07136556753027354,
+     -0.022182588334926426
+    ],
+    "significant": true
+   },
+   "Omni's own CPU (cores), mean": {
+    "native": 0.0,
+    "omni": 0.05454,
+    "diff": 0.05454,
+    "ci95": [
+     0.048652404144440616,
+     0.06042759585555938
+    ],
+    "significant": true
+   },
+   "CPU used with Omni's own (cores), mean": {
+    "native": 1.756234786344228,
+    "omni": 1.764000708411628,
+    "diff": 0.007765922067400011,
+    "ci95": [
+     -0.020265841835299864,
+     0.035797685970099885
+    ],
+    "significant": false
+   },
+   "energy per core-hour (Wh)": {
+    "native": 737.5726174152006,
+    "omni": 674.7312827899509,
+    "diff": -62.84133462524976,
+    "ci95": [
+     -120.13744184187615,
+     -5.5452274086233615
+    ],
+    "significant": true
+   },
+   "HPA replicas, mean": {
+    "native": 4.082014094037808,
+    "omni": 4.618689780418479,
+    "diff": 0.5366756863806709,
+    "ci95": [
+     0.1632014722968081,
+     0.9101499004645337
+    ],
+    "significant": true
+   },
+   "pods started": {
+    "native": 0.1,
+    "omni": 2.4,
+    "diff": 2.3,
+    "ci95": [
+     0.7165999999999997,
+     3.8834
+    ],
+    "significant": true
+   },
+   "pod start wait, total (s)": {
+    "native": 0.3,
+    "omni": 7.3,
+    "diff": 7.0,
+    "ci95": [
+     1.1595411139192153,
+     12.840458886080786
+    ],
+    "significant": true
+   },
+   "pod start wait, mean (s)": {
+    "native": 0.3,
+    "omni": 2.019047619047619,
+    "diff": 1.719047619047619,
+    "ci95": [
+     0.4512789989857382,
+     2.9868162391094994
+    ],
+    "significant": true
+   },
+   "host CPU busy, the real machine under kind (%)": {
+    "native": 57.11026281464914,
+    "omni": 56.8893791431277,
+    "diff": -0.22088367152144314,
+    "ci95": [
+     -1.2656792929989171,
+     0.8239119499560309
+    ],
+    "significant": false
+   },
+   "host cores (the real machine under kind)": {
+    "native": 4.0,
+    "omni": 4.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "batch: queue finished (s)": {
+    "native": 960.6,
+    "omni": 903.5,
+    "diff": -57.1,
+    "ci95": [
+     -84.49511428046979,
+     -29.70488571953021
+    ],
+    "significant": true
+   },
+   "batch: worker machines in service after the queue finished, mean": {
+    "native": 12.0,
+    "omni": 8.7804052149401,
+    "diff": -3.2195947850599014,
+    "ci95": [
+     -5.0872727783399245,
+     -1.3519167917798782
+    ],
+    "significant": true
+   },
+   "queue: job wait, submitted to its first pod running, mean (s)": {
+    "native": 16.345833333333335,
+    "omni": 0.14166666666666572,
+    "diff": -16.20416666666667,
+    "ci95": [
+     -34.923172377554096,
+     2.5148390442207607
+    ],
+    "significant": false
+   },
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": {
+    "native": 108.9,
+    "omni": 1.0,
+    "diff": -107.9,
+    "ci95": [
+     -232.0256455211412,
+     16.225645521141203
+    ],
+    "significant": false
+   },
+   "queue: job turnaround, submitted to done, mean (s)": {
+    "native": 232.01666666666665,
+    "omni": 210.20833333333331,
+    "diff": -21.80833333333333,
+    "ci95": [
+     -38.05991840524931,
+     -5.556748261417347
+    ],
+    "significant": true
+   },
+   "queue: jobs unfinished at the window's end": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   }
+  },
+  "compass|nativebare": {
+   "worker nodes in service, mean": {
+    "native": 12.000000000000007,
+    "omni": 11.416234619951274,
+    "diff": -0.5837653800487328,
+    "ci95": [
+     -1.359520472928364,
+     0.1919897128308985
+    ],
+    "significant": false
+   },
+   "node-hours": {
+    "native": 5.029000000000002,
+    "omni": 4.786777777777778,
+    "diff": -0.24222222222222384,
+    "ci95": [
+     -0.5655199095395835,
+     0.0810754650951358
+    ],
+    "significant": false
+   },
+   "energy, parked workers still on at idle power (Wh)": {
+    "native": 525.8734166666668,
+    "omni": 529.6786666666668,
+    "diff": 3.805250000000001,
+    "ci95": [
+     2.5436551589447407,
+     5.066844841055261
+    ],
+    "significant": true
+   },
+   "energy (Wh)": {
+    "native": 525.8734166666668,
+    "omni": 511.3120000000001,
+    "diff": -14.561416666666663,
+    "ci95": [
+     -39.247138365765714,
+     10.124305032432389
+    ],
+    "significant": false
+   },
+   "response time (ms), mean": {
+    "native": 536.5365823539125,
+    "omni": 1004.6718155434031,
+    "diff": 468.1352331894906,
+    "ci95": [
+     295.80793667141967,
+     640.4625297075615
+    ],
+    "significant": true
+   },
+   "response time (ms), 95th percentile": {
+    "native": 1896.8719999999998,
+    "omni": 3421.3639999999996,
+    "diff": 1524.4919999999997,
+    "ci95": [
+     1159.8246359458317,
+     1889.1593640541678
+    ],
+    "significant": true
+   },
+   "response time (ms), 99th percentile": {
+    "native": 2483.422499999999,
+    "omni": 4310.875599999999,
+    "diff": 1827.4531000000002,
+    "ci95": [
+     1324.029625548846,
+     2330.8765744511543
+    ],
+    "significant": true
+   },
+   "time over the response line (% of samples)": {
+    "native": 23.888026098900532,
+    "omni": 40.046673254804546,
+    "diff": 16.15864715590401,
+    "ci95": [
+     11.890414308674572,
+     20.426880003133448
+    ],
+    "significant": true
+   },
+   "failed requests (%)": {
+    "native": 0.0,
+    "omni": 0.010362694300518133,
+    "diff": 0.010362694300518133,
+    "ci95": [
+     -0.013077720207253889,
+     0.033803108808290155
+    ],
+    "significant": false
+   },
+   "alert minutes (whole minutes whose 95th percentile, failed requests counted over, was over the line)": {
+    "native": 13.2,
+    "omni": 17.6,
+    "diff": 4.4,
+    "ci95": [
+     2.674015110147253,
+     6.125984889852748
+    ],
+    "significant": true
+   },
+   "settings commands the governor wrote on its own (no person touched either arm)": {
+    "native": 0.0,
+    "omni": 70.6,
+    "diff": 70.6,
+    "ci95": [
+     39.49861959590861,
+     101.70138040409138
+    ],
+    "significant": true
+   },
+   "pods with no machine to take them (unschedulable)": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "time pods had no machine to take them, pod-minutes": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "pending pods, pod-minutes": {
+    "native": 12.376666666666665,
+    "omni": 19.151666666666664,
+    "diff": 6.775,
+    "ci95": [
+     2.5362417245337845,
+     11.013758275466216
+    ],
+    "significant": true
+   },
+   "utilisation (used / allocatable)": {
+    "native": 0.03474310389961706,
+    "omni": 0.04141165341766097,
+    "diff": 0.006668549518043909,
+    "ci95": [
+     0.004552125558875436,
+     0.008784973477212382
+    ],
+    "significant": true
+   },
+   "CPU used (cores), mean": {
+    "native": 1.6676689871816202,
+    "omni": 1.8948194182534774,
+    "diff": 0.22715043107185723,
+    "ci95": [
+     0.17017884169145078,
+     0.28412202045226365
+    ],
+    "significant": true
+   },
+   "Omni's own CPU (cores), mean": {
+    "native": 0.0,
+    "omni": 0.055580000000000004,
+    "diff": 0.055580000000000004,
+    "ci95": [
+     0.0503703237688317,
+     0.06078967623116831
+    ],
+    "significant": true
+   },
+   "CPU used with Omni's own (cores), mean": {
+    "native": 1.6676689871816202,
+    "omni": 1.9503994182534774,
+    "diff": 0.28273043107185725,
+    "ci95": [
+     0.22619025600654064,
+     0.33927060613717386
+    ],
+    "significant": true
+   },
+   "energy per core-hour (Wh)": {
+    "native": 768.923492818011,
+    "omni": 651.0189476000301,
+    "diff": -117.90454521798094,
+    "ci95": [
+     -161.9030696180889,
+     -73.90602081787299
+    ],
+    "significant": true
+   },
+   "HPA replicas, mean": {
+    "native": 4.2107615209944065,
+    "omni": 4.461457797852198,
+    "diff": 0.250696276857791,
+    "ci95": [
+     -0.28743649828437495,
+     0.788829051999957
+    ],
+    "significant": false
+   },
+   "pods started": {
+    "native": 0.1,
+    "omni": 2.0,
+    "diff": 1.9,
+    "ci95": [
+     -0.05022358718173603,
+     3.850223587181736
+    ],
+    "significant": false
+   },
+   "pod start wait, total (s)": {
+    "native": 0.1,
+    "omni": 7.1,
+    "diff": 7.0,
+    "ci95": [
+     -0.20849238051896624,
+     14.208492380518965
+    ],
+    "significant": false
+   },
+   "pod start wait, mean (s)": {
+    "native": 0.1,
+    "omni": 1.7641666666666667,
+    "diff": 1.6641666666666666,
+    "ci95": [
+     0.30207665776184633,
+     3.026256675571487
+    ],
+    "significant": true
+   },
+   "host CPU busy, the real machine under kind (%)": {
+    "native": 51.28983994684679,
+    "omni": 65.75474702982407,
+    "diff": 14.464907082977277,
+    "ci95": [
+     12.665170660174695,
+     16.26464350577986
+    ],
+    "significant": true
+   },
+   "host cores (the real machine under kind)": {
+    "native": 4.0,
+    "omni": 4.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   },
+   "batch: queue finished (s)": {
+    "native": 861.7,
+    "omni": 1069.2,
+    "diff": 207.5,
+    "ci95": [
+     152.3442428952335,
+     262.6557571047665
+    ],
+    "significant": true
+   },
+   "batch: worker machines in service after the queue finished, mean": {
+    "native": 12.0,
+    "omni": 10.68715892043934,
+    "diff": -1.3128410795606609,
+    "ci95": [
+     -2.8024926719509664,
+     0.17681051282964466
+    ],
+    "significant": false
+   },
+   "queue: job wait, submitted to its first pod running, mean (s)": {
+    "native": 0.10416666666666666,
+    "omni": 20.416666666666664,
+    "diff": 20.312499999999996,
+    "ci95": [
+     -4.8438914255030845,
+     45.468891425503074
+    ],
+    "significant": false
+   },
+   "queue: job wait, submitted to its first pod running, 95th percentile (s)": {
+    "native": 0.7,
+    "omni": 87.7,
+    "diff": 87.0,
+    "ci95": [
+     -37.864312304196815,
+     211.8643123041968
+    ],
+    "significant": false
+   },
+   "queue: job turnaround, submitted to done, mean (s)": {
+    "native": 173.3875,
+    "omni": 338.16249999999997,
+    "diff": 164.77499999999998,
+    "ci95": [
+     121.0827240138997,
+     208.46727598610025
+    ],
+    "significant": true
+   },
+   "queue: jobs unfinished at the window's end": {
+    "native": 0.0,
+    "omni": 0.0,
+    "diff": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "significant": false
+   }
+  }
+ },
+ "beats": {
+  "compass": [],
+  "compassbare": [],
+  "native": [],
+  "nativebare": []
+ }
+}
