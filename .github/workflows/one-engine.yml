@@ -1,0 +1,271 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# One engine, every place, one commit: the receipts of the engine sold and licensed, from one run of one harness. The founder's
+# question of 21 December: one engine through Azure, Google and Amazon and onto the chip, with the Kubernetes harness, rather
+# than receipts gathered across versions. One dispatch is one run (A, B or C) of every place named, all from the commit the
+# button is pressed on, whose own fingerprint must be the engine named (tools/omni_version.py) or nothing starts.
+#   go: check  the $0 check of every place (cloud-check.yml for each cloud; lambda-gpu.yml's dry run for the chip): the keys,
+#              the logins, the plans, the quotas, Lambda's key pair and price. Nothing is built, nothing is rented.
+#   go: run    the paid sets: each cloud's work-meter set (aks-metered, gke-metered, eks-metered, the same set omni-v26's Azure
+#              receipt ran: rates 2 4 6 8 10 12 16 20 a second, 1,200 s an arm, dial max), side by side; then the chip
+#              (lambda-gpu.yml) once every cloud named has finished clean (the founder's order: the CPU side first); then one
+#              receipt (tools/one_engine.py receipt): per place W, B, E = W / B and G, every LOSS row, never two places added,
+#              its sums signed with Sigstore under this workflow and saved on the branch receipts (never main).
+# Before anything paid starts, tools/one_engine.py plan prints the most the run can cost at list price and refuses a run above
+# max_usd. Each place's workflow keeps its own ceilings and give-backs (the paid ceiling of 12 October: 1, 10 or 100 copies, at
+# most 100 repetitions; every cluster deleted and every machine given back when its run ends, whatever happens). Started by
+# hand only: no timer, no push trigger. The three-run table is built from runs A, B and C (tools/confirm_abc.py).
+name: One engine
+run-name: one engine ${{ inputs.engine }} ${{ inputs.go }} run ${{ inputs.letter }} ${{ inputs.places }}
+on:
+  workflow_dispatch:
+    inputs:
+      engine: {description: "The engine every place runs; the commit's own fingerprint must be it, or nothing starts", default: "omni-v26"}
+      go: {description: "check: the $0 check of every place (nothing built, nothing rented); run: the paid sets, the clouds first, then the chip", default: "check"}
+      letter: {description: "A, B or C: which of the three runs this is (dispatch all three on the same commit)", default: "A"}
+      places: {description: "Any of: azure google amazon chip", default: "azure google amazon chip"}
+      reps: {description: "Paired repetitions a cloud may start, 1 to 100 (the stopping rule ends the set at its look)", default: "12"}
+      stop_looks: {description: "The stopping rule's looks, in paired repetitions (tools/stop_rule.py; omni-v26's Azure sets each stopped at 10)", default: "10"}
+      chip: {description: "The chip's tests, test:mode, space-separated: 1card:cap is one A10 with an operator's cap underneath, at the usual load and fully loaded; add 8card:pooled for the eight A100s", default: "1card:cap"}
+      max_usd: {description: "Ceiling in US dollars for this run, every place at its most; above it nothing starts", default: "150"}
+permissions:
+  contents: read
+# one paid run at a time (each cloud's own queue holds one set at a time on its machine family's allowance; a third set waiting
+# would replace the second): dispatch A, then B once A has finished, then C. A check never waits behind a run.
+concurrency: {group: "${{ inputs.go == 'run' && 'one-engine-run' || format('one-engine-check-{0}', github.run_id) }}", cancel-in-progress: false}
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      go: ${{ steps.p.outputs.go }}
+      engine: ${{ steps.p.outputs.engine }}
+      azure: ${{ steps.p.outputs.azure }}
+      google: ${{ steps.p.outputs.google }}
+      amazon: ${{ steps.p.outputs.amazon }}
+      chip_1card: ${{ steps.p.outputs.chip_1card }}
+      chip_1card_mode: ${{ steps.p.outputs.chip_1card_mode }}
+      chip_1card_max: ${{ steps.p.outputs.chip_1card_max }}
+      chip_8card: ${{ steps.p.outputs.chip_8card }}
+      chip_8card_mode: ${{ steps.p.outputs.chip_8card_mode }}
+      chip_8card_max: ${{ steps.p.outputs.chip_8card_max }}
+    steps:
+      - name: Read the triggering snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: The engine from the commit's own fingerprint, and the most this run can cost
+        id: p
+        working-directory: source
+        env:
+          ENGINE: ${{ inputs.engine }}
+          GO: ${{ inputs.go }}
+          LETTER: ${{ inputs.letter }}
+          PLACES: ${{ inputs.places }}
+          REPS: ${{ inputs.reps }}
+          LOOKS: ${{ inputs.stop_looks }}
+          CHIP: ${{ inputs.chip }}
+          MAX_USD: ${{ inputs.max_usd }}
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/one_engine.py plan --engine "$ENGINE" --go "$GO" --letter "$LETTER" --places "$PLACES" --reps "$REPS" \
+            --stop-looks "$LOOKS" --chip "$CHIP" --max-usd "$MAX_USD" --github-output "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+
+  # the $0 check, each place on its own
+  check-azure:
+    needs: plan
+    if: needs.plan.outputs.go == 'check' && needs.plan.outputs.azure == 'true'
+    uses: ./.github/workflows/cloud-check.yml
+    with: {cloud: azure}
+    secrets: inherit
+  check-google:
+    needs: plan
+    if: needs.plan.outputs.go == 'check' && needs.plan.outputs.google == 'true'
+    uses: ./.github/workflows/cloud-check.yml
+    with: {cloud: google}
+    secrets: inherit
+  check-amazon:
+    needs: plan
+    if: needs.plan.outputs.go == 'check' && needs.plan.outputs.amazon == 'true'
+    uses: ./.github/workflows/cloud-check.yml
+    with: {cloud: amazon}
+    secrets: inherit
+  check-chip-1card:
+    needs: plan
+    if: needs.plan.outputs.go == 'check' && needs.plan.outputs.chip_1card == 'true'
+    uses: ./.github/workflows/lambda-gpu.yml
+    with: {test: 1card, mode: "${{ needs.plan.outputs.chip_1card_mode }}", tag: "${{ inputs.letter }}", dry_run: "yes", max_cost: "${{ needs.plan.outputs.chip_1card_max }}", dial: max}
+    secrets: inherit
+  check-chip-8card:
+    needs: plan
+    if: needs.plan.outputs.go == 'check' && needs.plan.outputs.chip_8card == 'true'
+    uses: ./.github/workflows/lambda-gpu.yml
+    with: {test: 8card, mode: "${{ needs.plan.outputs.chip_8card_mode }}", tag: "${{ inputs.letter }}", dry_run: "yes", max_cost: "${{ needs.plan.outputs.chip_8card_max }}", dial: max}
+    secrets: inherit
+
+  # the paid sets: the three clouds side by side, the same work-meter set in each
+  azure:
+    needs: plan
+    if: needs.plan.outputs.go == 'run' && needs.plan.outputs.azure == 'true'
+    uses: ./.github/workflows/aks-metered.yml
+    with: {reps: "${{ inputs.reps }}", stop_looks: "${{ inputs.stop_looks }}", loadgen: meter, rate_steps: "2 4 6 8 10 12 16 20", duration_s: "1200", tier: standard, dial: max}
+    secrets: inherit
+  google:
+    needs: plan
+    if: needs.plan.outputs.go == 'run' && needs.plan.outputs.google == 'true'
+    uses: ./.github/workflows/gke-metered.yml
+    with: {reps: "${{ inputs.reps }}", stop_looks: "${{ inputs.stop_looks }}", loadgen: meter, rate_steps: "2 4 6 8 10 12 16 20", duration_s: "1200", dial: max}
+    secrets: inherit
+  amazon:
+    needs: plan
+    if: needs.plan.outputs.go == 'run' && needs.plan.outputs.amazon == 'true'
+    uses: ./.github/workflows/eks-metered.yml
+    with: {reps: "${{ inputs.reps }}", stop_looks: "${{ inputs.stop_looks }}", loadgen: meter, rate_steps: "2 4 6 8 10 12 16 20", duration_s: "1200", dial: max}
+    secrets: inherit
+
+  # the chip once every cloud named has finished clean (a cloud not named is skipped and holds nothing back)
+  chip-1card:
+    needs: [plan, azure, google, amazon]
+    if: >-
+      always() && needs.plan.result == 'success' && needs.plan.outputs.go == 'run' && needs.plan.outputs.chip_1card == 'true'
+      && contains(fromJSON('["success","skipped"]'), needs.azure.result)
+      && contains(fromJSON('["success","skipped"]'), needs.google.result)
+      && contains(fromJSON('["success","skipped"]'), needs.amazon.result)
+    uses: ./.github/workflows/lambda-gpu.yml
+    with: {test: 1card, mode: "${{ needs.plan.outputs.chip_1card_mode }}", tag: "${{ inputs.letter }}", dry_run: "no", max_cost: "${{ needs.plan.outputs.chip_1card_max }}", dial: max}
+    secrets: inherit
+  chip-8card:
+    needs: [plan, azure, google, amazon]
+    if: >-
+      always() && needs.plan.result == 'success' && needs.plan.outputs.go == 'run' && needs.plan.outputs.chip_8card == 'true'
+      && contains(fromJSON('["success","skipped"]'), needs.azure.result)
+      && contains(fromJSON('["success","skipped"]'), needs.google.result)
+      && contains(fromJSON('["success","skipped"]'), needs.amazon.result)
+    uses: ./.github/workflows/lambda-gpu.yml
+    with: {test: 8card, mode: "${{ needs.plan.outputs.chip_8card_mode }}", tag: "${{ inputs.letter }}", dry_run: "no", max_cost: "${{ needs.plan.outputs.chip_8card_max }}", dial: max}
+    secrets: inherit
+
+  receipt:
+    needs: [plan, azure, google, amazon, chip-1card, chip-8card]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.go == 'run'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write   # only to save the signed receipt on the branch receipts (never main; see the step below)
+      id-token: write   # GitHub's identity token for this job, under which Sigstore signs the receipt's sums
+    steps:
+      - name: Read the triggering snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - run: pip install -r source/requirements.txt && python3 -m pip install -q sigstore==4.5.1
+      # each place's own files, as its workflow handed them in
+      - {uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, continue-on-error: true, with: {name: live-reps-aks, path: source/one/azure/live-reps}}
+      - {uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, continue-on-error: true, with: {pattern: "aks-*", path: source/one/azure/reps, merge-multiple: true}}
+      - {uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, continue-on-error: true, with: {name: live-reps-gke, path: source/one/google/live-reps}}
+      - {uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, continue-on-error: true, with: {pattern: "gke-*", path: source/one/google/reps, merge-multiple: true}}
+      - {uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, continue-on-error: true, with: {name: live-reps-eks, path: source/one/amazon/live-reps}}
+      - {uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, continue-on-error: true, with: {pattern: "eks-*", path: source/one/amazon/reps, merge-multiple: true}}
+      - {uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, continue-on-error: true, with: {pattern: "lambda-gpu-1card-*", path: source/one/chip-1card, merge-multiple: true}}
+      - {uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093, continue-on-error: true, with: {pattern: "lambda-gpu-8card-*", path: source/one/chip-8card, merge-multiple: true}}
+      - name: The one receipt, its sums and their signature
+        working-directory: source
+        shell: bash
+        env:
+          ENGINE: ${{ needs.plan.outputs.engine }}
+          LETTER: ${{ inputs.letter }}
+          PLACES: ${{ inputs.places }}
+        run: |
+          set -euo pipefail
+          tag="${ENGINE%% *}"
+          d="receipt/one-engine-$tag-$LETTER-run-$GITHUB_RUN_ID"
+          mkdir -p "$d"
+          for p in azure google amazon chip-1card chip-8card; do
+            [ -d "one/$p" ] || continue
+            mkdir -p "$d/$p"
+            # the place's own receipt files, and every repetition's raw files packed the same way every time, so the signed
+            # sums cover the raw data too
+            ( cd "one/$p" && find . -type f \( -name 'LIVE_REPS.*' -o -name 'STOP_RULE*' -o -name 'GPU_REPS.*' \) -print0 | sort -z |
+              xargs -0 -r cp --parents -t "../../$d/$p/" )
+            ( cd "one/$p" && find . -mindepth 1 -maxdepth 1 -print0 | sort -z |
+              tar --null -T - --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -cJf "../../$d/$p/raw.tar.xz" )
+          done
+          python3 tools/one_engine.py receipt one --engine "$tag" --letter "$LETTER" --run-id "$GITHUB_RUN_ID" --commit "$GITHUB_SHA" \
+            --out "$d" >> "$GITHUB_STEP_SUMMARY"
+          for f in LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "$GITHUB_WORKSPACE/$f" "$d/"; done
+          ( cd "$d" && find . -type f ! -name 'SHA256SUMS_ALL.txt*' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS_ALL.txt )
+          if timeout 300 python3 -m sigstore sign "$d/SHA256SUMS_ALL.txt" </dev/null >sign.log 2>&1 && [ -s "$d/SHA256SUMS_ALL.txt.sigstore.json" ]; then
+            echo "Signed: $d/SHA256SUMS_ALL.txt.sigstore.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::the signature could not be made; the receipt keeps its sums"; tail -5 sign.log || true
+          fi
+          echo "dir=$d" >> "$GITHUB_ENV"
+      - name: Save the receipt on the branch receipts (never main)
+        shell: bash
+        env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
+        run: |
+          set -euo pipefail
+          src="$GITHUB_WORKSPACE/source/$dir"; run="$(basename "$src")"
+          [ -f "$src/SHA256SUMS_ALL.txt" ] || { echo "no receipt to save" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          url="https://github.com/$GITHUB_REPOSITORY.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          w="$RUNNER_TEMP/receipts"
+          for i in 1 2 3 4 5; do            # three runs may finish together: each try starts from the branch as it stands
+            rm -rf "$w"; mkdir -p "$w"; cd "$w"
+            git init -q --object-format=sha256 -b receipts
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            if git -c http.extraheader="$auth" ls-remote --exit-code "$url" refs/heads/receipts >/dev/null; then
+              git -c http.extraheader="$auth" fetch -q --depth=1 --no-tags "$url" refs/heads/receipts
+              git reset -q --hard FETCH_HEAD
+            fi
+            mkdir -p one-engine; rm -rf "one-engine/$run"; cp -R "$src" "one-engine/$run"
+            for f in LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "$GITHUB_WORKSPACE/$f" .; done
+            grep -q 'one-engine/' README.md 2>/dev/null || { [ -f README.md ] || printf '# Receipts\n\n> %s\n\n' "$OMNI_NOTICE" > README.md
+              printf '\none-engine/one-engine-<engine>-<letter>-run-<id>/ holds each run of .github/workflows/one-engine.yml: one engine, every\nplace, one commit; ONE_ENGINE.md reads them, SHA256SUMS_ALL.txt and its Sigstore signature cover every file.\n' >> README.md; }
+            git add -A
+            if [ -s "one-engine/$run/SHA256SUMS_ALL.txt.sigstore.json" ]; then how="signed by the workflow"
+            else how="UNSIGNED: its sums only, the signature could not be made"; fi
+            git commit -q -m "One-engine receipt, run $GITHUB_RUN_ID, commit $GITHUB_SHA ($how)"
+            if git -c http.extraheader="$auth" push -q "$url" HEAD:refs/heads/receipts; then
+              echo "Saved on the branch receipts: one-engine/$run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep $((i * 7))
+          done
+          echo "::error::the receipt could not be saved on the branch receipts; it is still in this run's artifact one-engine-receipt"
+          exit 1
+      - name: Attach README, licenses and disclosures to this artifact
+        id: legal
+        if: always()
+        env:
+          OMNI_EXPORT_PATHS: |
+            source/receipt
+        run: python3 source/tools/artifact_legal.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: one-engine-receipt, path: "${{ steps.legal.outputs.paths }}", if-no-files-found: ignore}
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

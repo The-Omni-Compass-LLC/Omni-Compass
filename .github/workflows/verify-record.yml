@@ -37,6 +37,7 @@ jobs:
           python3 -B tests/test_live_self_update.py
           python3 -B tools/receipts_index.py --check
           python3 -B tests/test_receipts_index.py
+          python3 -B tests/test_one_engine.py
       - name: Verify publisher and license notices
         working-directory: source
         shell: bash
