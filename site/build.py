@@ -180,9 +180,15 @@ def page(title, desc, url, body, kind, src, out, text=""):
 (last changed {last_changed(src)}). Every number on it comes from the repository's own files; nothing here is typed in.</p>
 </main>
 <footer>{end}</footer>
+{MERMAID if 'class="mermaid"' in body else ""}
 </body>
 </html>
 """
+
+
+# the diagrams' renderer, pinned to one version, loaded only on a page that has a diagram
+MERMAID = ('<script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";'
+           'mermaid.initialize({startOnLoad: true, securityLevel: "strict"});</script>')
 
 
 def build(out: Path) -> int:
@@ -199,6 +205,8 @@ def build(out: Path) -> int:
         text = (TOP / src).read_text(encoding="utf-8")
         body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists", "toc"], output_format="html")
         body = link_fixer(src, dst, rendered)(body)
+        # a diagram written as a mermaid block is drawn in the browser, as GitHub draws it; its text stays in the page
+        body = re.sub(r'<pre><code class="language-mermaid">(.*?)</code></pre>', r'<pre class="mermaid">\1</pre>', body, flags=re.S)
         url = BASE + ("" if dst == "index.html" else dst.removesuffix("index.html"))
         target = out / dst
         target.parent.mkdir(parents=True, exist_ok=True)

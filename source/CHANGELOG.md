@@ -2,6 +2,20 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-21 (late night): the front page as the whole account of the engine, every number tied to its receipt
+
+- `../README.md` now carries, after the license: what is filed in the USA and what is claimed (the engineering of the
+  mathematics, not the laws of physics), with the license's terms on re-implementation and reverse engineering; what
+  Omni-Compass is and where it sits, beside the chip, cloud and software tools (`docs/INDUSTRY_LANDSCAPE.md`), drawn as a
+  diagram; how it works (the loop, drawn; the compass law as written in `omnicompass/compass_law.py`; the verdict; what
+  omni-v27 adds; the six-state model); every receipt by the one key with its cost; how to read any receipt; what is proved,
+  measured and open (`docs/FORMAL_STATUS.md`); what is running and what comes next; how every claim is sealed; what is here
+  to run (the governors, the kill switch, the C++ twin, the 1,107 muscles, the harness); a glossary; live status badges.
+- `../verify_archive.py` reads the register's tally, the KEDA and A10 runs, the alert minutes and the muscle count from
+  their receipts and fails the push if the front page differs.
+- The evidence site draws the front page's diagrams (`../site/build.py`, mermaid 10.9.1 pinned, loaded only on a page
+  that has one).
+
 ## 2026-12-21 (night): the front page reads the Azure receipt as an accountant would
 
 - `../README.md` shows the Azure omni-v26 receipt as work, bill and work per dollar side by side, pooled over the 30 pairs:

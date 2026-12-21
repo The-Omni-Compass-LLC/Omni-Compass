@@ -152,11 +152,33 @@ def work_decomposition():
           f"{100 * share['native']:.2f}% to {100 * share['omni']:.2f}%, {100 * timely:+.2f}% on-time per machine-hour.")
 
 
+def front_page():
+    """Every receipt number the front page states outside the Azure table, read from the receipt it names."""
+    readme = (ROOT / "README.md").read_text()
+    src = ROOT / "source"
+    bench = (src / "results" / "THE_BENCHMARK.md").read_text()
+    tally = bench.split("| Omni-Compass on native against native alone | ", 1)[1].split(" |", 1)[0]
+    check(f"reads **{tally}**" in readme, "front page: the register's tally")
+    pc = lambda x, d: f"{100 * (x['omni'] / x['native'] - 1):+.{d}f}%".replace("-", "−")
+    for f, row, d, name in (("results/live/V27_KEDA_CPU_REQUESTS.json", "response time (ms), 95th percentile", 1, "KEDA CPU p95"),
+                            ("results/live/V27_KEDA_REQUESTS.json", "response time (ms), 95th percentile", 1, "KEDA HTTP p95"),
+                            ("results/gpu/V23_A10_CAP_FULL_ABC.json", "energy per served request (J)", 2, "A10 energy per request")):
+        runs = json.loads((src / f).read_text())["rows"][row]["runs"]
+        check("**" + " · ".join(pc(r, d) for r in runs) + "**" in readme, "front page: " + name)
+    o = json.loads((src / "results" / "OVERSIGHT.json").read_text())["pooled"]
+    check(f"alert minutes **{100 * o['change']:+.1f}%**".replace("-", "−") in readme and f"({o['native']:.1f} → {o['omni']:.1f})" in readme,
+          "front page: alert minutes")
+    check("1,107 rows in 70 families" in readme and sum(1 for _ in open(src / "realms" / "catalog_v5.csv")) - 1 == 1107,
+          "front page: the muscle count")
+    print("Front page: register tally, KEDA, A10, oversight and the muscle count read from their receipts.")
+
+
 if __name__ == "__main__":
     engine_files()
     versions_and_seals()
     receipts()
     work_decomposition()
+    front_page()
     print("File integrity and summary arithmetic only; no independent benchmark rerun.")
 
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
