@@ -34,6 +34,8 @@ The estimates describe completed pairs. These records do not establish a common 
 
 **What happened to the requests?** Both arms received 351,000. Native served 196,986 within 500 ms; Omni on native served 319,455. That is 122,469 additional responses within target. The meter also recorded 68,140 vs 31,545 late responses and 85,874 vs 0 failures. [Recount by set, source files and offline verification](evidence/azure/RECOUNT.md).
 
+**Where the extra work came from.** Pooled over the 30 pairs, two factors multiply. Successful responses per billed machine-hour rose **6.22%** (265,126 in 22.842 machine-hours against 351,000 in 28.469: 11,607 against 12,329), and the share of successful responses inside 500 ms rose from **74.30% to 91.01%** (×1.2250). Together: 8,624 against 11,221 on-time responses per machine-hour, **+30.11%** (1.0622 × 1.2250 = 1.3011). The published +30.4% weighs A, B and C equally; the pooled figure weighs each machine-hour equally. A fixed hourly price cancels in either ratio. Each worker is a two-vCPU virtual machine: neither figure measures a physical processor. `python3 verify_archive.py` recomputes every number in this paragraph from the recount and the three signed aggregates.
+
 The load generator counts every request it sends. A separate latency probe supplies the latency percentiles and sampled failure percentages below. The denominators differ. Logged windows lasted 1,202–1,244 seconds, so the change in total counts differs from the change in requests per second.
 
 ### What moved together
@@ -126,6 +128,8 @@ The physical result was on one NVIDIA A10 at a 70% power cap. Energy per served 
 | P99 response time | −4.07% | −1.86% | +1.70% |
 
 Run C traded lower energy per served request for fewer served requests and slower service. [Work per rental dollar](source/results/TWO_BILLS.md) changed by +1.46%, +0.73%, −0.69%: the runs disagree. No embedded firmware improvement, guaranteed cooler chip, or financial return follows from the energy reading.
+
+**Read for the same work (post hoc, exploratory).** For the same first 2,000 requests the card used less energy with Omni-Compass in control in **15 of 15 pairs** (−1.61%, −1.40%, −0.74%; mean −1.25%), and took less time in 10 of 15 (run C took longer in all five). An outside reading proposed this after the table was written; it is a lead for a preregistered run, not a result of its own. A second implementation of the v23 clock rule, in C, agrees with all 2,433 decisions the governor logged. [The matched work and the replay](source/results/gpu/a10-v23-replay/MATCHED_WORK.md) · [Intake of the outside reading](source/docs/audits/OUTSIDE_AUDIT_2026-12-20_V27_CHIP_INTAKE.md)
 
 ## 4. Public wording and evidence boundaries
 

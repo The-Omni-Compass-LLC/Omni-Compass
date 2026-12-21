@@ -2,6 +2,20 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-21 (later): an outside reading of the v27 and chip records taken in, every number recomputed first
+
+- `docs/audits/OUTSIDE_AUDIT_2026-12-20_V27_CHIP_INTAKE.md` records a seven-page reading the founder supplied (kept in
+  `docs/audits/outside/`): what was recomputed and kept, what stands as written, what was not taken, what is open.
+- `tools/a10_matched_work.py` reads the omni-v23 capped full-load A10 runs from their three raw archives: the card's energy
+  and time for the same first 500 to 2,000 completions (`results/gpu/a10-v23-replay/MATCHED_WORK.md`, post hoc, class P: energy
+  lower in 15 of 15 pairs at 2,000, time lower in 10 of 15), and the governor's 2,433 logged decisions as
+  `results/gpu/a10-v23-replay/trace.csv`.
+- `tools/a10_ceiling_replay.c`, a second implementation of the v23 clock-ceiling rule in C, agrees with every logged
+  decision; `tests/test_a10_ceiling_replay.py` builds it, runs it and catches a ceiling moved by one 15 MHz step.
+- `EVIDENCE.md` splits the Azure omni-v26 work per dollar into its two factors, pooled: successful responses per
+  machine-hour +6.22% and their on-time share 74.30% → 91.01% (+30.11% on-time per machine-hour); `../verify_archive.py`
+  recomputes them from the recount and the signed aggregates.
+
 ## 2026-12-21: an outside audit answered at the cause: the pod start clock, strict JSON, the paired log ratio, the live engine's home
 
 - **The pod start clock.** `pilot/bench_report.py` `pod_starts` counted a pod deleted before it was ever Ready as waiting to

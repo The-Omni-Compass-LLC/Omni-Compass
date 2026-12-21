@@ -110,10 +110,42 @@ def receipts():
         print(f"v26 {score}: {value:+.4f}% (from {len(ratios)} published category ratios)")
 
 
+def work_decomposition():
+    """The 30.4% split into its two factors from the records alone: successful responses per billed machine-hour and the
+    share of them on time, pooled over the 30 counted pairs (the recount's totals, the three signed aggregates' hours)."""
+    base = ROOT / "evidence" / "azure"
+    hours = {"native": 0.0, "omni": 0.0}
+    for run in ("43005182097", "43177138720", "43364393684"):
+        lr = json.loads((base / f"run-{run}" / "live-reps-aks" / "LIVE_REPS.json").read_text().replace("NaN", "null"))
+        arm = next(iter(lr["paired"]))
+        reps = len(set(lr["repetitions"]["native"]) & set(lr["repetitions"][arm.split("|")[0]]))
+        g = lr["paired"][arm]["machines billed, machine-hours"]
+        hours["native"] += g["native"] * reps
+        hours["omni"] += g["omni"] * reps
+    rows = {}
+    for line in (base / "RECOUNT.md").read_text().splitlines():
+        cells = [c.strip().strip("*") for c in line.split("|")]
+        if len(cells) > 6 and cells[1] == "Total":
+            rows["native" if cells[2] == "Native" else "omni"] = [int(c.replace(",", "")) for c in cells[3:7]]
+    ok = {a: rows[a][0] for a in rows}
+    done = {a: rows[a][0] + rows[a][1] for a in rows}
+    per_hour = done["omni"] / hours["omni"] / (done["native"] / hours["native"]) - 1
+    share = {a: ok[a] / done[a] for a in rows}
+    timely = ok["omni"] / hours["omni"] / (ok["native"] / hours["native"]) - 1
+    text = (ROOT / "EVIDENCE.md").read_text()
+    check(f"{100 * per_hour:.2f}%" == "6.22%" and "**6.22%**" in text, "successful responses per machine-hour")
+    check(f"{100 * share['native']:.2f}% to {100 * share['omni']:.2f}%" in text, "on-time share of successes")
+    check(f"**{100 * timely:+.2f}%**" in text and f"{hours['native']:.3f}" in text and f"{hours['omni']:.3f}" in text,
+          "on-time responses per machine-hour")
+    print(f"Azure v26 decomposition: {100 * per_hour:+.2f}% successful per machine-hour, on-time share "
+          f"{100 * share['native']:.2f}% to {100 * share['omni']:.2f}%, {100 * timely:+.2f}% on-time per machine-hour.")
+
+
 if __name__ == "__main__":
     engine_files()
     versions_and_seals()
     receipts()
+    work_decomposition()
     print("File integrity and summary arithmetic only; no independent benchmark rerun.")
 
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
