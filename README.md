@@ -4,7 +4,7 @@
 
 Omni-Compass is a unified mathematical governing software engine. It reads performance gauges and adjusts settings that existing controllers accept. In Kubernetes, for example, it can change the CPU target used to request application instances. Kubernetes still schedules the work.
 
-[**Inspect the benchmarks**](EVIDENCE.md) · [**Choose an engine version**](versions/README.md) · [**Every receipt, by place and engine**](source/results/RECEIPTS.md) · [**Open the software**](source/) · [**Website**](https://www.omni-compass.com/)
+[**Live benchmark engine**](https://claude.ai/artifact/PmGS8ogFLMQiuyjU2YEFn3) · [**Inspect the benchmarks**](EVIDENCE.md) · [**Choose an engine version**](versions/README.md) · [**Every receipt, by place and engine**](source/results/RECEIPTS.md) · [**Open the software**](source/) · [**Website**](https://www.omni-compass.com/)
 
 ## Use and license
 
@@ -18,13 +18,14 @@ Omni-Compass is a unified mathematical governing software engine. It reads perfo
 
 Across three sets of ten matched pairs, the rate of successful responses within target rose **64.1%**. Estimated compute spending rose **24.7%**. That cost is already included in the 30.4%. The latency probe's 99th percentile fell **60.6%**. These are averages of three run-level changes, not a reduction in a customer's invoice.
 
-**Tradeoff:** more instances lacked a machine. Total startup waiting rose 323.3%. This measure sums overlapping waits and includes a penalty through the end of the test for instances that never became ready. It does not measure customer response time. [Inspect the pod timestamps](evidence/azure/STARTUP.md) · [All 27 gauges and intervals](source/results/live/V26_AKS_WORK_METER.md) · [Excluded attempts](EVIDENCE.md#which-repetitions-counted).
+**Tradeoff:** more instances lacked a machine. Total startup waiting rose 323.3%. This measure sums overlapping waits and includes a penalty through the end of the test for instances that never became ready. It does not measure customer response time. On 21 December 2026 the clock was fixed for one case it got wrong: a pod deleted before it was ever ready had been counted waiting to the end of the test. Read again from the same signed files, the v26 sets barely move (the pods that waited there were still waiting at the end, not deleted), while the one-repetition v27 tuning case falls from 2,085 to 518 seconds against native's 211 ([both readings, every kept run](source/results/live/POD_START_RESCORE.md)). [Inspect the pod timestamps](evidence/azure/STARTUP.md) · [All 27 gauges and intervals](source/results/live/V26_AKS_WORK_METER.md) · [Excluded attempts](EVIDENCE.md#which-repetitions-counted).
 
 **Which version should I use?** For the measured Azure comparison, follow [v26 and its exact run commits](VERSIONS_AND_PROOF.md#choose-the-record-for-the-question). For current development, use [v27](source/OMNI_V27.json). The archive preserves the earlier code and measurements. The later controller changes require their own evidence.
 
 | Evidence | What it supports | Boundary |
 |---|---|---|
 | [v27 · Current source](source/OMNI_V27.json) | [65 fingerprinted files](versions/v27/) · [benchmark register](source/results/THE_BENCHMARK.md) | [One Azure tuning pair](source/results/live/AZURE_RECORD.md#run-45500458659), excluded from the counted work meter. |
+| [v27 · KEDA head-to-head](EVIDENCE.md#keda-head-to-head--v27--live-software-on-githubs-machines) | KEDA alone against KEDA with Omni-Compass on top, three signed runs of ten pairs: 95th-percentile response time [−36% to −44%](source/results/live/V27_KEDA_CPU_REQUESTS.md) (CPU and requests) and [−69% to −71%](source/results/live/V27_KEDA_REQUESTS.md) (HTTP add-on), the same machines. | CPU used rose 51% to 62%, Omni-Compass's own included; total pod start wait rose 56% to 67% in the CPU setup (LOSS); one failed request in run C. Live software on GitHub's virtual machines, not a bill. |
 | [v26 · Azure](versions/v26/) | [Work per dollar](source/results/live/V26_AKS_WORK_METER.md): +28.3%, +34.2%, +28.8%. | Compute bill rose, not a customer invoice saving. |
 | [v26 · Software](source/results/OMNI_INDEX.md) | +20.0% composite; +96.5% service-only; Kubernetes +22.2%. | Indices on GitHub machines. Four of six broad categories declined. |
 | [v25 · Azure](versions/v25/) | [Full-control burst](source/results/live/V25_AKS_FULL_BURST.md), including losses. | A different workload from the v26 work meter. |
@@ -49,7 +50,7 @@ These company-produced tests are separate. No single trial establishes a combine
 ## Read the source and verify the record
 
 - [Start here](source/START_HERE.md) · [Mechanism](source/docs/MECHANISM_OF_ACTION.md) · [Operating manual](source/docs/OMNI_COMPASS_MANUAL.md) · [C++ and Python seal](source/results/SEAL.json) · [Latest changes](source/CHANGELOG.md)
-- [Browser engine in this repository](source/docs/engine/OMNI_COMPASS_LIVE_ENGINE.html) · [Build identity](source/docs/engine/LIVE_ENGINE_VERSION.json). The build stamp points to the original repository; use the file here to inspect this snapshot. A saved experiment is playback. Live model calculations are not a new physical test.
+- [**Live benchmark engine, published**](https://claude.ai/artifact/PmGS8ogFLMQiuyjU2YEFn3) · [Browser engine in this repository](source/docs/engine/OMNI_COMPASS_LIVE_ENGINE.html) · [Build identity](source/docs/engine/LIVE_ENGINE_VERSION.json). Every copy of the page reads its build stamp from this repository's `main` and loads a newer build in place. A saved experiment is playback. Live model calculations are not a new physical test.
 - [All 26 frozen manifests and their files](versions/README.md) · [All results](source/results/) · [Full technical README](source/README.md)
 
 ```sh

@@ -31,7 +31,7 @@ OUT = ROOT / "deploy" / "grafana" / "omni-compass-wall.json"
 W, H, COLS = 12, 8, 2
 sys.path.insert(0, str(HERE.parents[1]))
 from tools.legal import PLAIN as NOTICE   # noqa: E402  (the notice, written once in tools/legal.py, without its Markdown)
-from tools.repo import URL as REPO_URL   # noqa: E402  (the repository, written once in tools/repo.py)
+from tools.repo import LIVE   # noqa: E402  (the live benchmark engine as published, written once in tools/repo.py)
 
 
 def page_order() -> list:
@@ -205,7 +205,7 @@ def dashboard(reg: dict) -> dict:
                       {"title": "Control Panel", "type": "link",
                        "url": "${control}/", "targetBlank": True, "icon": "bolt"},
                       {"title": "Alertmanager", "type": "link", "url": "http://localhost:9093", "targetBlank": True},
-                      {"title": "Live Benchmark Engine", "type": "link", "url": f"{REPO_URL}/blob/main/docs/engine/OMNI_COMPASS_LIVE_ENGINE.html"}],
+                      {"title": "Live Benchmark Engine", "type": "link", "url": LIVE, "targetBlank": True}],
             "description": NOTICE,
             # the notice at the top and the end of the wall, where Grafana shows it (the underwriting seat of 24 October)
             "panels": [notice_panel(-1)] + signals_row() + panels + [notice_panel(max([p["gridPos"]["y"] + p["gridPos"]["h"] for p in panels] or [0]))],

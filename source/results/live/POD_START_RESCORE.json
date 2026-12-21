@@ -1,0 +1,761 @@
+{
+ "runs": [
+  {
+   "label": "Azure AKS, omni-v27 tuning case 45500458659 (one repetition, the decision every 10 s; a tuning case, never counted)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-45500458659/",
+   "omni_arm": "compass10",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 1,
+      "native": 8.0,
+      "omni": 32.0,
+      "diff": 24.0,
+      "ci95": [
+       null,
+       null
+      ]
+     },
+     "now": {
+      "repetitions": 1,
+      "native": 8.0,
+      "omni": 32.0,
+      "diff": 24.0,
+      "ci95": [
+       null,
+       null
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 1,
+      "native": 211.0,
+      "omni": 2085.0,
+      "diff": 1874.0,
+      "ci95": [
+       null,
+       null
+      ]
+     },
+     "now": {
+      "repetitions": 1,
+      "native": 211.0,
+      "omni": 518.0,
+      "diff": 307.0,
+      "ci95": [
+       null,
+       null
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 1,
+      "native": 2.65,
+      "omni": 33.166666666666664,
+      "diff": 30.516666666666666,
+      "ci95": [
+       null,
+       null
+      ]
+     },
+     "now": {
+      "repetitions": 1,
+      "native": 2.65,
+      "omni": 7.05,
+      "diff": 4.4,
+      "ci95": [
+       null,
+       null
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Azure AKS, omni-v26 work meter, run A (43005182097)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-43005182097/",
+   "omni_arm": "compass",
+   "refused": [
+    {
+     "arm": "compass",
+     "repetition": 1,
+     "why": "pod watch did not complete: pod watch history expired across a change to a watched pod"
+    },
+    {
+     "arm": "native",
+     "repetition": 2,
+     "why": "pod watch did not complete: pod watch history expired across a change to a watched pod"
+    }
+   ],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 8.0,
+      "omni": 28.2,
+      "diff": 20.2,
+      "ci95": [
+       15.716393665808738,
+       24.68360633419126
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 8.0,
+      "omni": 28.2,
+      "diff": 20.2,
+      "ci95": [
+       15.716393665808738,
+       24.68360633419126
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 233.0,
+      "omni": 1058.5,
+      "diff": 825.5,
+      "ci95": [
+       492.38876481121207,
+       1158.611235188788
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 233.0,
+      "omni": 1040.4,
+      "diff": 807.4,
+      "ci95": [
+       503.1916567366371,
+       1111.6083432633627
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 3.0816666666666666,
+      "omni": 15.158333333333335,
+      "diff": 12.076666666666666,
+      "ci95": [
+       6.894111170757551,
+       17.25922216257578
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 3.0816666666666666,
+      "omni": 14.856666666666666,
+      "diff": 11.775,
+      "ci95": [
+       7.0839818311242695,
+       16.46601816887573
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Azure AKS, omni-v26 work meter, run B (43177138720)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-43177138720/",
+   "omni_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 8.0,
+      "omni": 26.6,
+      "diff": 18.6,
+      "ci95": [
+       14.536786414671266,
+       22.663213585328737
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 8.0,
+      "omni": 26.6,
+      "diff": 18.6,
+      "ci95": [
+       14.536786414671266,
+       22.663213585328737
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 236.9,
+      "omni": 921.8,
+      "diff": 684.9,
+      "ci95": [
+       400.00442502271113,
+       969.7955749772889
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 236.9,
+      "omni": 921.8,
+      "diff": 684.9,
+      "ci95": [
+       400.00442502271113,
+       969.7955749772889
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 3.1550000000000002,
+      "omni": 13.126666666666669,
+      "diff": 9.971666666666668,
+      "ci95": [
+       5.671335522635754,
+       14.271997810697581
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 3.1550000000000002,
+      "omni": 13.126666666666669,
+      "diff": 9.971666666666668,
+      "ci95": [
+       5.671335522635754,
+       14.271997810697581
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Azure AKS, omni-v26 work meter, run C (43364393684)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-43364393684/",
+   "omni_arm": "compass",
+   "refused": [
+    {
+     "arm": "compass",
+     "repetition": 2,
+     "why": "pod watch did not complete: pod watch history expired across a change to a watched pod"
+    }
+   ],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 8.2,
+      "omni": 28.7,
+      "diff": 20.5,
+      "ci95": [
+       16.927440105470588,
+       24.072559894529412
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 8.2,
+      "omni": 28.7,
+      "diff": 20.5,
+      "ci95": [
+       16.927440105470588,
+       24.072559894529412
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 269.7,
+      "omni": 1150.5,
+      "diff": 880.8,
+      "ci95": [
+       536.481493507886,
+       1225.118506492114
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 269.7,
+      "omni": 1150.5,
+      "diff": 880.8,
+      "ci95": [
+       536.481493507886,
+       1225.118506492114
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 3.6266666666666665,
+      "omni": 16.175,
+      "diff": 12.548333333333334,
+      "ci95": [
+       7.618109677328129,
+       17.47855698933854
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 3.6266666666666665,
+      "omni": 16.175,
+      "diff": 12.548333333333334,
+      "ci95": [
+       7.618109677328129,
+       17.47855698933854
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "KEDA head-to-head, omni-v27, setup both, run A (50606526563)",
+   "source": "evidence/keda/addons-run-50606526563/both/raw.tar.xz",
+   "omni_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 5.2,
+      "omni": 7.6,
+      "diff": 2.4,
+      "ci95": [
+       1.1748950085808971,
+       3.6251049914191027
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 5.2,
+      "omni": 7.6,
+      "diff": 2.4,
+      "ci95": [
+       1.1748950085808971,
+       3.6251049914191027
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 7.6,
+      "omni": 11.9,
+      "diff": 4.3,
+      "ci95": [
+       1.9384026676844335,
+       6.661597332315566
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 7.6,
+      "omni": 11.9,
+      "diff": 4.3,
+      "ci95": [
+       1.9384026676844335,
+       6.661597332315566
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "KEDA head-to-head, omni-v27, setup http, run A (50606526563)",
+   "source": "evidence/keda/addons-run-50606526563/http/raw.tar.xz",
+   "omni_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 2.9,
+      "omni": 2.3,
+      "diff": -0.6,
+      "ci95": [
+       -0.9693830532117031,
+       -0.23061694678829675
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 2.9,
+      "omni": 2.3,
+      "diff": -0.6,
+      "ci95": [
+       -0.9693830532117031,
+       -0.23061694678829675
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 4.0,
+      "omni": 3.6,
+      "diff": -0.4,
+      "ci95": [
+       -1.7146439213718674,
+       0.9146439213718672
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 4.0,
+      "omni": 3.6,
+      "diff": -0.4,
+      "ci95": [
+       -1.7146439213718674,
+       0.9146439213718672
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "KEDA head-to-head, omni-v27, setup both, run B (50606535959)",
+   "source": "evidence/keda/addons-run-50606535959/both/raw.tar.xz",
+   "omni_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 5.0,
+      "omni": 7.3,
+      "diff": 2.3,
+      "ci95": [
+       0.36147201206688795,
+       4.238527987933112
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 5.0,
+      "omni": 7.3,
+      "diff": 2.3,
+      "ci95": [
+       0.36147201206688795,
+       4.238527987933112
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 7.3,
+      "omni": 12.2,
+      "diff": 4.9,
+      "ci95": [
+       1.520431027482943,
+       8.279568972517058
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 7.3,
+      "omni": 12.2,
+      "diff": 4.9,
+      "ci95": [
+       1.520431027482943,
+       8.279568972517058
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "KEDA head-to-head, omni-v27, setup http, run B (50606535959)",
+   "source": "evidence/keda/addons-run-50606535959/http/raw.tar.xz",
+   "omni_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 2.8,
+      "omni": 2.5,
+      "diff": -0.3,
+      "ci95": [
+       -0.8888928255633617,
+       0.28889282556336177
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 2.8,
+      "omni": 2.5,
+      "diff": -0.3,
+      "ci95": [
+       -0.8888928255633617,
+       0.28889282556336177
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 4.1,
+      "omni": 3.5,
+      "diff": -0.6,
+      "ci95": [
+       -1.8251049914191029,
+       0.6251049914191028
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 4.1,
+      "omni": 3.5,
+      "diff": -0.6,
+      "ci95": [
+       -1.8251049914191029,
+       0.6251049914191028
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "KEDA head-to-head, omni-v27, setup both, run C (50606546854)",
+   "source": "evidence/keda/addons-run-50606546854/both/raw.tar.xz",
+   "omni_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 4.7,
+      "omni": 6.5,
+      "diff": 1.8,
+      "ci95": [
+       0.6918508403648902,
+       2.90814915963511
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 4.7,
+      "omni": 6.5,
+      "diff": 1.8,
+      "ci95": [
+       0.6918508403648902,
+       2.90814915963511
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 7.0,
+      "omni": 10.9,
+      "diff": 3.9,
+      "ci95": [
+       0.7829599874239661,
+       7.017040012576034
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 7.0,
+      "omni": 10.9,
+      "diff": 3.9,
+      "ci95": [
+       0.7829599874239661,
+       7.017040012576034
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "KEDA head-to-head, omni-v27, setup http, run C (50606546854)",
+   "source": "evidence/keda/addons-run-50606546854/http/raw.tar.xz",
+   "omni_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 2.9,
+      "omni": 2.1,
+      "diff": -0.8,
+      "ci95": [
+       -1.3642419339255105,
+       -0.23575806607448968
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 2.9,
+      "omni": 2.1,
+      "diff": -0.8,
+      "ci95": [
+       -1.3642419339255105,
+       -0.23575806607448968
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 3.8,
+      "omni": 2.7,
+      "diff": -1.1,
+      "ci95": [
+       -2.3818,
+       0.18179999999999996
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 3.8,
+      "omni": 2.7,
+      "diff": -1.1,
+      "ci95": [
+       -2.3818,
+       0.18179999999999996
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools.repo import HOME, RAW_MAIN  # noqa: E402
+from tools.repo import RAW_MAIN, WORKING  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("build_live_engine", ROOT / "docs" / "engine" / "build_live_engine.py")
 ble = importlib.util.module_from_spec(spec)
@@ -36,7 +36,7 @@ class SelfUpdate(unittest.TestCase):
         self.assertEqual(head.count('<meta name="omni-live-source"'), 1)
         self.assertEqual(head.count('<script id="omniSelfUpdate">'), 1)
         self.assertIn(f'content="{RAW_MAIN}docs/engine/"', head)
-        self.assertTrue(RAW_MAIN.startswith("https://raw.githubusercontent.com/") and HOME in RAW_MAIN)
+        self.assertTrue(RAW_MAIN.startswith("https://raw.githubusercontent.com/") and WORKING in RAW_MAIN)   # the working project, never the archive
 
     def test_the_script_reads_the_build_record_the_page_carries(self):
         build = ble.embedded(PAGE, "build")

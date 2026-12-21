@@ -27,8 +27,16 @@ Rℓ(g) > 1 is toward the aim (a GAIN) at every layer alike. The layers compose 
   R(g) = ∏ℓ Rℓ(g),      G(g) = R(g) − 1,      log R(g) = Σℓ log Rℓ(g).
 
 The interval. Each table gives, per run, the paired difference d = o − n with its 95% interval [lo, hi] on n paired
-repetitions (the exact Student t, omnicompass/student_t.py), so SE(d) = (hi − lo) / (2 t₀.₉₇₅,ₙ₋₁); the delta method gives
-SE(log R) = SE(d) / o (d log(n/o)/do = −1/o and d log(o/n)/do = 1/o). The three runs A, B and C of a test are pooled by
+repetitions (the exact Student t, omnicompass/student_t.py), so SE(d) = (hi − lo) / (2 t₀.₉₇₅,ₙ₋₁). Both arms vary, so
+the first-order (delta-method) variance of the paired log ratio is Var(log Ō/N̄) ≈ Var(Ō)/o² + Var(N̄)/n² − 2 Cov(Ō, N̄)/(o n);
+the tables carry Var(d) = Var(Ō) + Var(N̄) − 2 Cov(Ō, N̄), not its three parts, and from it alone no expression is exact.
+The page takes SE(log R) = SE(d) / min(o, n), which is at least the first-order value whenever the arms' noise is not
+positively correlated (Var(log) ≤ Var(d) / min(o, n)²), and is above the value the common case gives, paired repetitions
+under one load whose arms move together in proportion (Var(log) ≤ Var(d) / (o n)). Before 21 December 2026 the page took
+SE(d) / o, which held native fixed: narrower than this where Omni-Compass raised a gauge, the same where it lowered one
+(found by an outside reader of the KEDA runs, who computed the paired value from the raw arms). From 21 December 2026 on
+tools/live_reps.py writes every repetition's value of each arm, from which the exact paired variance of the mean log
+ratio can replace this bound. The three runs A, B and C of a test are pooled by
 inverse variance (a fixed effect: μ = Σwᵢμᵢ/Σwᵢ, Var = 1/Σwᵢ, wᵢ = 1/σᵢ²); a layer with several tests takes the mean of
 their log ratios (the geometric mean of the ratios, the Omni index's rule) with Var = Σσᵢ²/k²; the layers add in the log,
 and their variances add, because every layer was measured in its own runs (independent sampling noise). The 95% interval
@@ -135,7 +143,7 @@ def log_ratio(aim, native, omni, lo, hi, n):
         return None
     t = t95(n - 1)
     se_d = (hi - lo) / (2.0 * t)
-    sigma = se_d / omni
+    sigma = se_d / min(omni, native)   # both arms vary: the bound over the smaller mean (the module's text, "The interval")
     mu = math.log(omni / native) if aim == "higher" else math.log(native / omni)
     return mu, sigma
 

@@ -135,7 +135,7 @@ jobs:
           else
             echo "::warning::the signature could not be made; the receipt keeps its sums"; tail -5 sign.log || true
           fi
-      - name: Save the signed receipt on the branch receipts (never main), where a person verifies it and commits it to evidence/keda/
+      - name: Save the receipt on the branch receipts (never main), where a person verifies it and commits it to evidence/keda/
         shell: bash
         env: {GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
         run: |
@@ -165,7 +165,9 @@ jobs:
               printf '`cd source && python3 tools/verify_receipt.py ../<folder>`. Only those two workflows write here; a verified receipt\n'
               printf 'is copied to evidence/ on main.\n\n---\n\n*%s*\n' "$OMNI_NOTICE"; } > README.md
             git add -A
-            git commit -q -m "KEDA head-to-head receipt, run $GITHUB_RUN_ID, commit $GITHUB_SHA (signed by the workflow)"
+            if [ -s "keda/$run/SHA256SUMS_ALL.txt.sigstore.json" ]; then how="signed by the workflow"
+            else how="UNSIGNED: its sums only, the signature could not be made"; fi
+            git commit -q -m "KEDA head-to-head receipt, run $GITHUB_RUN_ID, commit $GITHUB_SHA ($how)"
             if git -c http.extraheader="$auth" push -q "$url" HEAD:refs/heads/receipts; then
               echo "Saved on the branch receipts: keda/$run" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
             fi

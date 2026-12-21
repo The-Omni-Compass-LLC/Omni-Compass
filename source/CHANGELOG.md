@@ -2,6 +2,38 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-21: an outside audit answered at the cause: the pod start clock, strict JSON, the paired log ratio, the live engine's home
+
+- **The pod start clock.** `pilot/bench_report.py` `pod_starts` counted a pod deleted before it was ever Ready as waiting to
+  the end of the window. omni-v27 lowers the cap when pods wait for machines, and the pods it no longer needs are deleted
+  while they wait: the old rule counted each one waiting on after it no longer existed. A pod's wait (and its time with no
+  machine to take it) now ends at the first of Ready (or scheduled), its deletion stamp and the end of the window
+  (`tests/test_pod_starts.py`, both rules). `tools/rescore_starts.py` reads every kept run both ways from the same signed raw
+  files (`results/live/POD_START_RESCORE.md`): the omni-v27 Azure tuning case 45500458659 reads 2,085 s under the old rule
+  and 518 s now (native 211 s); the omni-v26 Azure sets and the KEDA runs barely move or not at all, because there the
+  pods that waited were not deleted. The tables already written read each run's signed summary as handed in. The omni-v27
+  reruns started on 20 December carried the old rule, so they are stopped and started again on this commit: every v27
+  table is scored once, by the rule now, and the rule was fixed before any of those runs finished.
+- **Strict JSON.** `tools/live_reps.py` writes a gauge a test does not measure as null (never NaN, which strict JSON readers
+  refuse) and names them per arm (`not_measured`); `tools/confirm_abc.py` reads both forms. Every repetition's value of each
+  arm is kept (`values`), so an exact paired variance can be read later. The signed KEDA summaries stay byte for byte.
+- **The paired log ratio.** `tools/whole_system.py` took SE(log R) = SE(d)/o, which held native fixed. It now takes
+  SE(d)/min(o, n), the bound that holds when both arms vary. Each run's own estimate is unchanged; the intervals widen
+  where Omni-Compass raised a gauge, and the pooled estimates move a little because the pooling weighs each run by its
+  inverse variance (the modelled composition, class S, reads +44.9% where it read +44.6%).
+- **Receipts say whether they are signed.** `receipt.yml` and `keda-head-to-head.yml` name a receipt UNSIGNED in its commit
+  when the signature could not be made, and `receipt.yml` no longer receives a cancelled run (a run can still be received by
+  hand).
+- **One count everywhere.** `llms.txt` read 11 / 18 / 89 beside 13 / 18 / 87; `../verify_archive.py` now fails when
+  `llms.txt`, `EVIDENCE.md` or `VERSIONS_AND_PROOF.md` states a count the register (`results/CARRY.json`) does not.
+- **Attribution.** `tools/oversight.py` named omni-v27 for the Omni index's 20.0% and 96.5%; it reads the index's own engine
+  (omni-v26) from `results/OMNI_INDEX.json`. The three manuals' currency notice names omni-v27 as the engine that stands.
+- **KEDA's price beside its speed.** `EVIDENCE.md`, `README.md` and `llms.txt` set the CPU used (+51% to +62%, Omni-Compass's
+  own included, a closed-loop load) beside the 95th-percentile gains.
+- **The live engine's home.** The page updates itself from this repository's `main` and links its files here
+  (`tools/repo.py` `RAW_MAIN`, `SOURCE`, `LIVE`; the branch `claude/interactive-animated-charts-icvnsw` carried onto main).
+- **The website's list.** `docs/WEBSITE_CLAIMS.md` lists the live site's figures an outside audit found unsupported.
+
 ## 2026-12-21: the capacity run's own record kept in its signed summary
 
 - `../.github/workflows/capacity.yml` writes `RUN.txt` (its label and settings, as the archive's save step did) beside its

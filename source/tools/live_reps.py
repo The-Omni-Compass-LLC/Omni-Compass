@@ -92,6 +92,19 @@ NEUTRAL = {"CPU used (cores), mean", "utilisation (used / allocatable)", "Omni's
 # more or less is not judged by itself. Energy per core-hour is energy over CPU used, and CPU used is not judged, so the
 # ratio is not either. A pod pending in the snapshot is waiting for a machine or is a pod the autoscaler just created and
 # is starting; the judged gauge is the scheduler's own verdict that no machine would take it (amendment 10)
+
+
+def finite_json(x):
+    """The record as strict JSON: every NaN or infinity becomes null (a gauge not measured), every other value kept as it is."""
+    if isinstance(x, dict):
+        return {k: finite_json(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [finite_json(v) for v in x]
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    return x
+
+
 def sig_word(k, mean_diff):
     """The significance column's word for a difference clear of the noise: GAIN, LOSS or power given by what the gauge is
     for (tools/readings.py: every judged gauge here is time waited, missed or failed, or a resource spent); a gauge shown
@@ -781,7 +794,11 @@ def main(root):
                 pass
             if (d / "omni_stayed_native.txt").exists():      # the governor decided at every step and wrote nothing
                 native_kept.setdefault(arm, set()).add(rep)
-    out = {"repetitions": {a: sorted(r) for a, r in runs.items()}, "means": {}, "paired": {}}
+    out = {"repetitions": {a: sorted(r) for a, r in runs.items()}, "means": {}, "paired": {},
+           # every repetition's value of each gauge, each arm (from 21 December 2026): the exact paired variance of any
+           # ratio, the log ratio of tools/whole_system.py among them, can be read from these instead of a bound
+           "values": {a: {str(rep): {k: float(g[k]) if isinstance(g.get(k), (int, float, np.number)) else float("nan") for k in KEYS}
+                          for rep, g in r.items()} for a, r in runs.items()}}
     out["beats"] = {a: sorted(v) for a, v in beats.items()}   # the beat each arm ran at (omni_interval.txt), for the tables
     for a, r in runs.items():
         out["means"][a] = {k: float(np.nanmean([g.get(k, np.nan) for g in r.values()])) for k in KEYS}
@@ -914,7 +931,11 @@ def main(root):
     rob_l, rob_o = robust_table(root, cols)
     if rob_l:
         L += rob_l; out["robust"] = rob_o
-    (root / "LIVE_REPS.json").write_text(json.dumps(out, indent=1)); (root / "LIVE_REPS.md").write_text("\n".join(_legal_stamp(L)))
+    # strict JSON: a gauge this test does not measure is null (never NaN, which strict readers refuse), and each arm names them
+    out["not_measured"] = {a: sorted(k for k, v in m.items() if isinstance(v, float) and not math.isfinite(v))
+                           for a, m in out["means"].items()}
+    (root / "LIVE_REPS.json").write_text(json.dumps(finite_json(out), indent=1, allow_nan=False))
+    (root / "LIVE_REPS.md").write_text("\n".join(_legal_stamp(L)))
     print("\n".join(L))
 
 

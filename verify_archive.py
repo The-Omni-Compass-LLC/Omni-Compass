@@ -52,8 +52,16 @@ def versions_and_seals():
             check(sha256((SRC / path).read_bytes()).hexdigest() == digest, f"{name}: {path}")
     carry = read(SRC / "results/CARRY.json")
     check(carry["engine_standing"] == "omni-v27", "carry version")
-    check(Counter(r["state"] for r in carry["rows"]) ==
-          {"on the engine that stands": 13, "carries": 18, "runs again": 87}, "carry counts")
+    states = Counter(r["state"] for r in carry["rows"])
+    check(states == {"on the engine that stands": 13, "carries": 18, "runs again": 87}, "carry counts")
+    # every front page that states the three counts states the register's own, so no two pages disagree
+    on, kept, again = states["on the engine that stands"], states["carries"], states["runs again"]
+    check(f"{on} v27 scenarios; {kept} carried with original labels; {again} need a new run" in (ROOT / "llms.txt").read_text(),
+          "llms.txt carry counts")
+    check(f"distinguishes {on} scenarios measured on the standing engine, {kept} carried under the project's rules and {again} "
+          "requiring a rerun" in (ROOT / "EVIDENCE.md").read_text(), "EVIDENCE.md carry counts")
+    check(f"| Requires another run for a v27 claim | {again} |" in (ROOT / "VERSIONS_AND_PROOF.md").read_text(),
+          "VERSIONS_AND_PROOF.md carry counts")
     old = read(SRC / "OMNI_V26.json")["files"]
     new = read(SRC / "OMNI_V27.json")["files"]
     changed = {p for p in old.keys() | new.keys() if old.get(p) != new.get(p)}

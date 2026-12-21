@@ -8,9 +8,10 @@ run, the package's metadata) reads it here, so a rename is one line, not a searc
 the repository moved from The-Omni-Compass-LLC/The-Omni-Compass to The-Omni-Compass-LLC/The-Omni-Compass-LLC, and
 eleven tools still named the old one).
 
-  HOME   historical home of published runs and the already-built browser application
-  WORKING   clean working repository; the source files are under source/
-  NAME   GitHub API target: the running workflow's repository, elsewhere WORKING"""
+  HOME     the archive: every GitHub Actions run before 20 December 2026, the branch raw and the original history (read only)
+  WORKING  the working project; its files are under source/, and the live engine updates itself from its main
+  NAME     GitHub API target: the running workflow's repository, elsewhere WORKING
+  LIVE     the live benchmark engine as published, the link a reader opens (20 December 2026: "link it to its link")"""
 from __future__ import annotations
 
 import os
@@ -18,11 +19,14 @@ import os
 HOME = "The-Omni-Compass-LLC/The-Omni-Compass-LLC"
 WORKING = "The-Omni-Compass-LLC/Omni-Compass"
 NAME = os.environ.get("GITHUB_REPOSITORY") or WORKING
-URL = f"https://github.com/{HOME}"
+URL = f"https://github.com/{HOME}"                 # the archive's runs and raw receipts live here
 RUNS = f"{URL}/actions/runs/"
 RAW = f"{URL}/blob/raw/"
-RAW_MAIN = f"https://raw.githubusercontent.com/{HOME}/main/"   # a file on main as GitHub serves it to any page, the live engine's newest build
 WORKING_URL = f"https://github.com/{WORKING}"
+SOURCE = f"{WORKING_URL}/blob/main/source/"         # a file of the working project as GitHub shows it
+SOURCE_TREE = f"{WORKING_URL}/tree/main/source/"    # a folder of the working project
+RAW_MAIN = f"https://raw.githubusercontent.com/{WORKING}/main/source/"   # a file on the working project's main as GitHub serves it to any page, the live engine's newest build
+LIVE = "https://claude.ai/artifact/PmGS8ogFLMQiuyjU2YEFn3"   # the live benchmark engine, published
 # The folders, from the top of this repository, that hold the signed receipts of runs made HERE (each signed under this
 # repository's own workflow, which tools/verify_receipt.py checks); every other run named anywhere is the archive's,
 # evidence/azure/ included (those receipts were made and signed in the archive).

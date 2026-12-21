@@ -102,9 +102,12 @@ KEDA owns the autoscaler in both arms; the other arm adds Omni-Compass on top. T
 | Mean response time | −24.5% · −27.6% · −29.7%, GAIN | −55.9% · −55.8% · −55.9%, GAIN |
 | Worker machines | the same in all three runs, STEADY | the same in all three runs, STEADY |
 | Energy (a declared model, not a meter) | +1.6% · +1.7% · +1.7%, power given | +1.9% · +2.4% · +1.8%, power given |
+| CPU used, Omni-Compass's own included | +54.4% · +54.2% · +51.1%, power given (0.85 → 1.29 to 1.32 cores; Omni-Compass's own 0.18 to 0.21) | +57.5% · +60.5% · +61.8%, power given (0.71 to 0.72 → 1.11 to 1.17 cores; Omni-Compass's own 0.07) |
 | Copies of the service (HPA replicas) | +16.3% · +14.9% · +10.5%, power given | −16.7% · −18.7% · −19.6%, GAIN |
 | Pod start wait, total | +56.6% · +67.1% · +55.7%, **LOSS** | −10.0% · −14.6% · −28.9%, GAIN by the mean |
 | Failed requests | none in any arm, STEADY | 0 · 0 · 0.012 points (run C), **LOSS** by the mean, inside the noise |
+
+The CPU row is the price of the speed, set beside it: the service used more processor, and Omni-Compass's own process is counted in it. The load generator is closed-loop (each client sends its next request when the last one returns), so faster answers bring more requests and more processor with them; this test did not count the requests served, so the extra CPU is not split here between more work and overhead. The machines in service stayed the same.
 
 Every judged row, the losses included, is in each table. These are company-produced results on rented virtual machines, not an outside review.
 

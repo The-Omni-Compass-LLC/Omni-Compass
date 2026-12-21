@@ -55,6 +55,8 @@ FRONT = [
     ("source/results/WHOLE_SYSTEM.md", "whole-system.html", "The whole system", "dataset"),
     ("source/results/CHIPS_BOARD.md", "chips.html", "The chips", "dataset"),
     ("source/results/live/V26_AKS_WORK_METER.md", "tables/V26_AKS_WORK_METER.html", "Azure AKS work per dollar (omni-v26)", "dataset"),
+    ("source/results/live/POD_START_RESCORE.md", "tables/POD_START_RESCORE.html", "Pod start wait read both ways (the rule fixed 21 December 2026)", "dataset"),
+    ("source/docs/WEBSITE_CLAIMS.md", "website-claims.html", "What the website may say, and what it must not", "page"),
     ("SECURITY.md", "security.html", "Security", "page"),
     ("MIGRATION.md", "migration.html", "Where the project moved", "page"),
 ]

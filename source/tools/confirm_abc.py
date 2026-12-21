@@ -111,12 +111,24 @@ def robust_rows(runs):
     return L, rows
 
 
+def _nan(x):
+    """A run file's null (a gauge not measured, strict JSON) read back as NaN, as the older files wrote it; nothing else changed."""
+    if isinstance(x, dict):
+        return {k: _nan(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_nan(v) for v in x]
+    return float("nan") if x is None else x
+
+
 def load(d):
     """(run id, the paired table of the Omni arm against native, repetitions) from an archived run folder."""
     f = next(Path(d).rglob("LIVE_REPS.json"), None)
     if f is None:
         raise SystemExit(f"{d}: no LIVE_REPS.json")
     j = json.loads(f.read_text())
+    for block in ("paired", "means", "capacity", "robust"):   # strict JSON (omni-v27 on) writes a gauge not measured as null
+        if block in j:
+            j[block] = _nan(j[block])
     arm = PAIR if PAIR else next((a for a in ARMS if a in j["paired"]), None)
     if arm is None or arm not in j["paired"]:
         raise SystemExit(f"{f}: no {PAIR or 'compass'} comparison in the paired table ({sorted(j['paired'])})")

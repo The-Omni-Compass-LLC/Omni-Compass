@@ -220,7 +220,8 @@ def omni_index_readings():
     """The Omni index's two readings as its own record carries them (results/OMNI_INDEX.json, tools/omni_index.py), never typed."""
     try:
         j = json.loads((ROOT / "results" / "OMNI_INDEX.json").read_text(encoding="utf-8"))
-        return {"headline": float(j["headline_pct"]), "service": float(j["service_headline_pct"])}
+        return {"headline": float(j["headline_pct"]), "service": float(j["service_headline_pct"]),
+                "engine": str(j.get("index_engine") or "")}
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -279,7 +280,7 @@ def markdown(d: dict) -> str:
           "reading of the index, a reading of work and speed on GitHub's machines that a later engine replaced); 7% is a share of a bill, "
           "not a gain. A reading and a share do "
           "not add, whatever the reading: "
-          + (f"on {eng} the Omni index reads {idx['headline']:.1f}% and its second reading {idx['service']:.1f}% "
+          + (f"on {idx['engine'] or 'its own engine'}'s tables the Omni index reads {idx['headline']:.1f}% and its second reading {idx['service']:.1f}% "
              "(`results/OMNI_INDEX.md`), neither of them a bill; " if idx else "the Omni index (`results/OMNI_INDEX.md`) is no bill; ")
           + "the people line enters G only through ΔB, as above.",
           "- **Not the people removed.** The record counts pages, not heads or salaries. An on-call rotation is staffed whether or not "

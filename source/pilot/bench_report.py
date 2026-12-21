@@ -65,15 +65,28 @@ def gauges(rows):
     return {k: float(v) for k, v in g.items()}
 
 
-def pod_starts(d):
-    """Every serving pod created in the measured window, timed from the API server's own record: wait = time its Ready
-    condition turned True - its creationTimestamp (1 s resolution); a pod not Ready by the end of the window waits until
-    the end. Reads pod_watch.json (kubectl get pods -w --output-watch-events -o json), window_start.txt, window_end.txt."""
+def pod_starts(d, legacy=False):
+    """Every serving pod created in the measured window, timed from the API server's own record: wait = the first of the
+    time its Ready condition turned True, the time the API server stamped its deletion (metadata.deletionTimestamp) and
+    the end of the window, less its creationTimestamp (1 s resolution). A pod deleted before it was ever Ready stops
+    waiting when it is deleted: nobody waits for a pod that no longer exists (the stamp includes the grace period, so its
+    wait is counted a little long, never short). A pod neither Ready nor deleted by the end of the window waits until the
+    end. The time no machine would take a pod ends the same way: scheduled, deleted, or the end of the window.
+    Reads pod_watch.json (kubectl get pods -w --output-watch-events -o json), window_start.txt, window_end.txt.
+    Before 21 December 2026 a pod deleted before Ready was counted waiting to the end of the window; tools/rescore_starts.py
+    reads every kept run both ways, from the same signed files."""
+    rec = pod_records(d)
+    return score_pod_starts(*rec, legacy=legacy) if rec else {}
+
+
+def pod_records(d):
+    """(pods, t0, t1) from an arm's pod watch: uid -> created, ready, unsched, sched and deleted stamps; None without one.
+    Read once, scored by score_pod_starts under either rule (tools/rescore_starts.py reads both from one parse)."""
     import json as _j, datetime as _dt
     from pathlib import Path as _P
     d = _P(d); f = d / "pod_watch.json"
     if not f.exists():
-        return {}
+        return None
     if (d / 'pod_watch_receipt.json').exists():
         from tools.bench_integrity import validate
         validate(d)
@@ -96,7 +109,10 @@ def pod_starts(d):
             continue
         if (m.get("labels") or {}).get("app") == "omni-headroom":   # a stand-in (omni-v27) is no pod's start and no pod's wait
             continue
-        rec = pods.setdefault(uid, {"created": ts(m["creationTimestamp"]), "ready": None, "unsched": None, "sched": None})
+        rec = pods.setdefault(uid, {"created": ts(m["creationTimestamp"]), "ready": None, "unsched": None, "sched": None,
+                                    "deleted": None})
+        if m.get("deletionTimestamp") and rec["deleted"] is None:
+            rec["deleted"] = ts(m["deletionTimestamp"])
         for c in (o.get("status", {}) or {}).get("conditions", []) or []:
             if c.get("type") == "Ready" and c.get("status") == "True" and c.get("lastTransitionTime") and rec["ready"] is None:
                 rec["ready"] = ts(c["lastTransitionTime"])
@@ -106,14 +122,26 @@ def pod_starts(d):
                 rec["unsched"] = ts(c["lastTransitionTime"]) if c.get("lastTransitionTime") else rec["created"]
             if c.get("type") == "PodScheduled" and c.get("status") == "True" and c.get("lastTransitionTime") and rec["sched"] is None:
                 rec["sched"] = ts(c["lastTransitionTime"])
-    waits = [(min(r["ready"] if r["ready"] is not None else t1, t1) - r["created"]) for r in pods.values() if t0 <= r["created"] <= t1]
+    return pods, t0, t1
+
+
+def score_pod_starts(pods, t0, t1, legacy=False):
+    """The gauges from pod_records' stamps: the rule now, or (legacy=True) the rule before 21 December 2026."""
+    pods = {u: dict(r) for u, r in pods.items()}
+    if legacy:   # the reading before 21 December 2026, kept so every kept run can be read both ways
+        for r in pods.values():
+            r["deleted"] = None
+    end = lambda r, stop: min(x for x in (stop, r["deleted"], t1) if x is not None)
+    waits = [(end(r, r["ready"]) - r["created"]) for r in pods.values() if t0 <= r["created"] <= t1]
     waits = [max(0.0, w) for w in waits]
-    stuck = [max(0.0, min(r["sched"] if r["sched"] is not None and r["sched"] >= r["unsched"] else t1, t1) - max(r["unsched"], t0))
+    stuck = [max(0.0, end(r, r["sched"] if r["sched"] is not None and r["sched"] >= r["unsched"] else None) - max(r["unsched"], t0))
              for r in pods.values() if r["unsched"] is not None and r["unsched"] <= t1]
     return {"pods started": float(len(waits)), "pod start wait, total (s)": float(sum(waits)),
             "pod start wait, mean (s)": float(sum(waits) / len(waits)) if waits else 0.0,
             "pods with no machine to take them (unschedulable)": float(len(stuck)),
             "time pods had no machine to take them, pod-minutes": float(sum(stuck)) / 60.0}
+
+
 
 
 AIM_LOWER = {   # gauges whose declared aim is lower (amounts waited, spent or held)
