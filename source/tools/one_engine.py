@@ -261,6 +261,11 @@ def receipt(a) -> int:
                 g = f"{part['G_pct']:+.1f}%" if part["G_pct"] is not None else "—"
                 L.append(f"| {label}, {part['run']} | — | {_pct(part['W'])} (requests served) | the same in both arms "
                          f"(one window each at the hour's price) | E moves with W | {g} | {_word(part['W']) or '—'}; the card's meter, class P |")
+    tw = root / "twins" / "TWINS.md"
+    if not tw.is_file():
+        tw = next(iter(sorted((root / "twins").rglob("TWINS.md"))), tw) if (root / "twins").is_dir() else tw
+    L += [""] + (tw.read_text().rstrip().splitlines() if tw.is_file() else
+                 ["## The twins", "", "Not read: the twin gate's files are not in this run (tools/twin_gate.py)."])
     L += ["", "## Every row a place's receipt reads LOSS", ""]
     any_loss = False
     for p, r in places.items():
