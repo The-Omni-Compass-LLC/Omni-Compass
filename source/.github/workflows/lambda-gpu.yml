@@ -4,7 +4,7 @@
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 name: lambda-gpu
-run-name: lambda-gpu ${{ github.event.inputs.test || '' }} ${{ github.event.inputs.mode || '' }}${{ github.event.inputs.dial == 'save' && ' save' || '' }} ${{ github.event.inputs.tag || '' }}
+run-name: lambda-gpu ${{ github.event.inputs.test || '' }} ${{ github.event.inputs.mode || '' }}${{ github.event.inputs.dial == 'save' && ' save' || '' }}${{ github.event.inputs.engine == 'cpp' && ' cpp' || '' }} ${{ github.event.inputs.tag || '' }}
 # The GPU benchmark on a rented Lambda Cloud machine, one button (Actions -> lambda-gpu -> Run workflow): the 8-GPU result
 # (scripts/gpu_8card.sh) or the one-card test (scripts/gpu_rented_run.sh), at the exact commit the button is pressed on.
 # It shows the price first and rents nothing on a dry run (the default). Otherwise it rents one machine, ships the
@@ -29,11 +29,12 @@ on:
       hil_profile: {description: "Prepared organism scales: standard or 1-10-100", default: "1-10-100"}
       give_back: {description: "giveback only: the name, or the start of the name, of the machines to give back (omni-1card-, omni-8card-, or a whole name)", default: ""}
       dial: {description: "max (the factory tune: the clock ceiling held at the top while the card serves) or save (the tune-down: the verdict's steps below the top where the card's time on a request allows)", default: "max"}
+      engine: {description: "python (the card governor omni_controller/gpu_compass.py) or cpp (the C++ chip agent cpp/agent/omni_gpu_agent: the same decisions, proved decision for decision by tests/test_cpp_gpu_agent.py, through NVIDIA's driver library)", default: "python"}
 permissions:
   contents: read
 # one run at a time per test: the one-card and the eight-card tests may rent at once (the same money, half the wait), a
 # second dispatch of the same test waits for the first; a push (which runs nothing) never takes a dispatch's place
-concurrency: {group: "lambda-gpu-${{ github.event_name }}-${{ github.event.inputs.test || 'none' }}-${{ github.event.inputs.mode || '' }}-${{ github.event.inputs.dial || 'max' }}${{ github.event.inputs.tag || '' }}", cancel-in-progress: false}
+concurrency: {group: "lambda-gpu-${{ github.event_name }}-${{ github.event.inputs.test || 'none' }}-${{ github.event.inputs.mode || '' }}-${{ github.event.inputs.dial || 'max' }}-${{ github.event.inputs.engine || 'python' }}${{ github.event.inputs.tag || '' }}", cancel-in-progress: false}
 env:
   OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
   LAMBDA_API_KEY: ${{ secrets.LAMBDA_API_KEY }}
@@ -107,10 +108,12 @@ jobs:
           DRY: ${{ github.event.inputs.dry_run }}
           HIL_PROFILE: ${{ github.event.inputs.hil_profile || '1-10-100' }}
           DIAL: ${{ github.event.inputs.dial || 'max' }}
+          ENGINE: ${{ github.event.inputs.engine || 'python' }}
         run: |
           set -euo pipefail
           echo "launched=false" >> "$GITHUB_OUTPUT"
           case "$DIAL" in max|save) ;; *) echo "::error::dial must be max or save, not $DIAL"; exit 2;; esac
+          case "$ENGINE" in python|cpp) ;; *) echo "::error::engine must be python or cpp, not $ENGINE"; exit 2;; esac
           case "$TEST:$MODE" in
             8card:pooled) SCRIPT=scripts/gpu_8card.sh; ENVS="POOLED=1"; BUDGET=10.5;;
             8card:fast)   SCRIPT=scripts/gpu_8card.sh; ENVS="FAST=1";   BUDGET=4;;
@@ -142,9 +145,10 @@ jobs:
             *) echo "unsupported HIL profile: $HIL_PROFILE (use standard or 1-10-100)"; exit 1;;
           esac
           ENVS="$ENVS OMNI_DIAL=$DIAL"    # the card governor's dial (omni_controller/gpu_compass.py --dial), recorded with the run
+          [ "$ENGINE" = cpp ] && ENVS="$ENVS OMNI_ENGINE=cpp"   # the C++ chip agent (cpp/agent), built on the machine from this commit
           TYPE="${TYPE_IN:-$([ "$TEST" = 8card ] && echo gpu_8x_a100_80gb_sxm4 || echo gpu_1x_a10)}"
           HOURS=$(python3 -c "print(float('$BUDGET') + 1)")
-          { echo "## The GPU benchmark on Lambda: $TEST, $MODE, dial $DIAL, commit \`${GITHUB_SHA::12}\`"; echo
+          { echo "## The GPU benchmark on Lambda: $TEST, $MODE, dial $DIAL, engine $ENGINE, commit \`${GITHUB_SHA::12}\`"; echo
             echo "Script \`$SCRIPT\` ${ENVS:+with \`$ENVS\`}; hour budget $BUDGET, given back at $HOURS hours at the latest."; echo; } >> "$GITHUB_STEP_SUMMARY"
           missing=""
           [ "$HAVE_API" = true ] || missing="$missing LAMBDA_API_KEY"

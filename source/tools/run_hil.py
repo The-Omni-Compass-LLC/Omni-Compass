@@ -71,6 +71,17 @@ SEED0 = 6000
 SMI_FIELDS = "timestamp,power.draw,clocks.sm,power.limit,utilization.gpu,temperature.gpu"
 
 
+
+def governor_cmd():
+    """The card governor's command: the Python chip governor (omni_controller/gpu_compass.py), or with OMNI_ENGINE=cpp the C++
+    chip agent (cpp/agent, the same decisions through NVIDIA's driver library), built from this checkout unless OMNI_GPU_AGENT
+    names one."""
+    if os.environ.get("OMNI_ENGINE") == "cpp":
+        agent = os.environ.get("OMNI_GPU_AGENT") or subprocess.run(["bash", str(ROOT / "cpp" / "agent" / "build.sh")], check=True,
+                                                                   capture_output=True, text=True).stdout.strip()
+        return [agent, "--backend", os.environ.get("OMNI_GPU_BACKEND", "auto")]
+    return [sys.executable, "-m", "omni_controller.gpu_compass"]
+
 def smi(a, *args, check=False):
     return subprocess.run(shlex.split(a.smi) + list(args), capture_output=True, text=True, timeout=30, check=check)
 
@@ -163,7 +174,7 @@ def run_arm(a, name, rows, seed, arm, d, slo_ms, start_w, step_s=None, scale=1):
     work = subprocess.Popen(wl, stdout=open(d / "workload.log", "w"), stderr=subprocess.STDOUT)
     gov = None
     if arm == "omni":
-        gov = subprocess.Popen([sys.executable, "-m", "omni_controller.gpu_compass", "--mode", "cap", "--gpus", str(a.gpu),
+        gov = subprocess.Popen([*governor_cmd(), "--mode", "cap", "--gpus", str(a.gpu),
                                 "--smi", a.smi, "--interval", str(a.interval), "--audit", str(d / "audit.jsonl"),
                                 "--kill-file", str(d / "kill"), "--latency-file", str(d / "latency.csv"),
                                 "--slo-ms", str(slo_ms), "--floor-w", str(a.floor_w)], cwd=ROOT,

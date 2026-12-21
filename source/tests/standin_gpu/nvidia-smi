@@ -12,7 +12,8 @@ Every -pl is appended to $STANDIN_SMI_STATE.writes. STANDIN_SMI_BLIND=1 makes ev
 "enforced_cap" (another authority holds enforced.power.limit at or under it), "management" (power.management, default
 Enabled), "refuse_pl" (every -pl fails), "no_enforced" (the driver does not know enforced.power.limit), "busy_clock" (while utilization is 50% or more the card
 runs no faster than this, as a real card held by its own power limit does), "util_pattern" (utilization per second,
-cycling, for a card that is busy in bursts)."""
+cycling, for a card that is busy in bursts), "reasons" (the clock-limit reasons the card reports, a hex mask, for a card
+held down by heat)."""
 import datetime, fcntl, json, os, sys, time
 
 path = os.environ["STANDIN_SMI_STATE"]
@@ -84,7 +85,7 @@ def row(g):
     v = {"index": g, "power.draw": min(lim, draw), "clocks.max.sm": top, "temperature.gpu": st["temp"], "utilization.gpu": st["util"],
          "power.limit": lim, "enforced.power.limit": min(lim, float(st.get("enforced_cap", lim))),
          "power.management": st.get("management", "Enabled"), "power.min_limit": st["min"], "power.max_limit": st["max"], "power.default_limit": st["default"],
-         "clocks_event_reasons.active": "0x0000000000000004" if lim < st["draw_w"] else "0x0000000000000000",
+         "clocks_event_reasons.active": st.get("reasons") or ("0x0000000000000004" if lim < st["draw_w"] else "0x0000000000000000"),
          "uuid": "GPU-standin-0000", "vbios_version": "00.00.00.00.00", "name": "Standin GPU", "driver_version": "0.0", "persistence_mode": "Enabled", "clocks.sm": clk,
          "timestamp": datetime.datetime.utcnow().strftime("%Y/%m/%d %H:%M:%S.%f")[:-3]}
     return ", ".join(f"{v[f]:.2f}" if isinstance(v[f], float) else str(v[f]) for f in fields)

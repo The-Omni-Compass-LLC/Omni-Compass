@@ -2,6 +2,29 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-22: the C++ chip agent, the C++ that drives a real card
+
+- `cpp/agent/` builds `omni_gpu_agent`: Omni-Compass on one NVIDIA card in C++, through NVIDIA's driver library (NVML, loaded
+  at run time, so it builds with no NVIDIA software) or the `nvidia-smi` program. It is `omni_controller/gpu_compass.py` line
+  for line, on the engine's own C++ (the compass law, the edge, the verdict, Student's t): the same reading of the card and
+  the workload, the same guards (blind fails up, heat never tightens, another writer means observe only, every write read
+  back), the same restore, the same audit records. Modes off, watch, recommend (the settings it would hold) and auto; the
+  kill switch shared with every Python governor (`tools/omni_switch.py off`, the kill file, SIGTERM; restore commands
+  registered for the watchdog); a Prometheus text file of its state.
+- `tests/test_cpp_gpu_agent.py` runs it beside the Python governor on two copies of one stand-in card, tick by tick: 7 named
+  scenarios reaching every rule (race, the compass, fail up, the steady hold under an operator's cap, the heat hold, blind
+  fail up, the verdict's trials, another writer) and seeded random ones, through `nvidia-smi` and through the driver library
+  (`tests/standin_gpu/fake_nvml.cpp` stands in for it, answering from the same card in NVML's units). Every decision,
+  verdict event, write and restore identical: 1,459 decisions in 20 random scenarios on the first full run. A broken agent
+  (one that tightens while the card is hot) is caught. `tests/test_cpp_gpu_agent_switch.py`: the switch stops it and the
+  card is back at its start limit, OFF refuses at start, the watchdog restores an agent killed with SIGKILL, watch and
+  recommend write nothing. Both run in `verify.py`.
+- `OMNI_ENGINE=cpp` runs it in the paired bench (`scripts/gpu_paired.sh`, its binary's SHA-256 and its source hashed into the
+  run's freeze), the organisms on the chip (`tools/run_hil.py`) and the fault drill; `lambda-gpu.yml` takes `engine: cpp` on
+  its run page (default `python`, unchanged). `cpp/agent/build.sh` builds it once per machine. `tests/standin_gpu/nvidia-smi`
+  takes a `reasons` key (a card held down by heat). `cpp/agent/README.md` is its manual, with the buyer's own receipt.
+- The agent is new code beside the omni-v27 fingerprint, not inside it; no engine file changed. It runs the v27 chip rules.
+
 ## 2026-12-21 (late night): the front page as the whole account of the engine, every number tied to its receipt
 
 - `../README.md` now carries, after the license: what is filed in the USA and what is claimed (the engineering of the

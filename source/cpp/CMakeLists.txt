@@ -43,3 +43,6 @@ add_executable(oc_immune tools/run_immune.cpp)
 target_link_libraries(oc_immune PRIVATE omnicompass)
 add_executable(oc_lookahead tools/run_lookahead.cpp)
 target_link_libraries(oc_lookahead PRIVATE omnicompass)
+
+# the chip agent: the C++ that drives a real card (cpp/agent)
+add_subdirectory(agent)

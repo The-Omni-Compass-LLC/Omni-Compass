@@ -166,6 +166,33 @@ def main():
     except AssertionError:
         det_edge = True
     check("negative control: parity test detects a C++ edge that narrows its cushion at once", emut != esrc and det_edge)
+    # the chip agent (cpp/agent): the C++ that drives a real card, against the Python chip governor on the same stand-in card
+    from tests import test_cpp_gpu_agent
+    agent = b / "agent" / "omni_gpu_agent"
+    asrc = (ROOT / "cpp" / "agent" / "src" / "agent.cpp").read_text()
+    amut = asrc.replace("if (heat && ceiling < ceiling_) {", "if (false && heat && ceiling < ceiling_) {")
+    (tmp / "agent_mut.cpp").write_text(amut)
+    aothers = ([str(p) for p in (ROOT / "cpp" / "src").glob("*.cpp")] +
+               [str(p) for p in (ROOT / "cpp" / "agent" / "src").glob("*.cpp") if p.name != "agent.cpp"])
+    acxx = [shutil.which("g++") or shutil.which("clang++"), "-std=c++20", "-O2", "-I", str(ROOT / "cpp" / "include"),
+            "-I", str(ROOT / "cpp" / "agent" / "include")]
+    if not agent.exists():
+        subprocess.run([*acxx, *aothers, str(ROOT / "cpp" / "agent" / "src" / "agent.cpp"),
+                        str(ROOT / "cpp" / "agent" / "tools" / "omni_gpu_agent.cpp"), "-o", str(agent), "-ldl"], check=True)
+    test_cpp_gpu_agent.main(str(agent), 3 if a.quick else 20)
+    check("C++ chip agent vs Python chip governor on one stand-in card: every decision, verdict, write and restore identical", True)
+    # negative control: an agent that tightens the clock ceiling while the card reports a heat slowdown must be caught
+    subprocess.run([*acxx, *aothers, str(tmp / "agent_mut.cpp"), str(ROOT / "cpp" / "agent" / "tools" / "omni_gpu_agent.cpp"),
+                    "-o", str(tmp / "omni_gpu_agent_mut"), "-ldl"], check=True)
+    try:
+        test_cpp_gpu_agent.named(str(tmp / "omni_gpu_agent_mut")); det_agent = False
+    except AssertionError:
+        det_agent = True
+    check("negative control: the agent test detects a C++ agent that tightens the clock while the card is hot", amut != asrc and det_agent)
+    from tests import test_cpp_gpu_agent_switch
+    test_cpp_gpu_agent_switch.main(str(agent))
+    check("kill switch on the C++ chip agent: switch off restores the card, OFF refuses at start, the watchdog restores a "
+          "killed agent, watch and recommend write nothing", True)
     from tests import test_cpp_student_t_parity
     test_cpp_student_t_parity.main(str(b / "oc_student_t"), 500 if a.quick else 3000)
     check("C++ Student's t vs Python, the 95% point for 1 to 1,000 degrees of freedom and every coverage identical", True)

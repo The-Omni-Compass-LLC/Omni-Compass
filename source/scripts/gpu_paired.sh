@@ -17,7 +17,9 @@
 #   native  no Omni process
 #   watch   Omni runs and decides, and is forbidden to write (the control: any write fails the run)
 #   omni    Omni holds the card's two wires, clock ceiling and power limit (omni_controller/gpu_compass.py --mode cap;
-#           OMNI_ENGINE=one_wire runs the earlier power-limit-only governor, omni_controller/gpu_governor.py)
+#           OMNI_ENGINE=one_wire runs the earlier power-limit-only governor, omni_controller/gpu_governor.py; OMNI_ENGINE=cpp
+#           runs the C++ chip agent, cpp/agent/omni_gpu_agent, the same decisions as gpu_compass.py through NVIDIA's driver
+#           library, built here if OMNI_GPU_AGENT does not name a built one; OMNI_GPU_BACKEND=smi makes it use nvidia-smi)
 # Three receipts, kept apart: A the governor's audit.jsonl (telemetry, six-state reading, command, shield), B its
 # actuator records (requested, return code, read-back, enforced limit, delay), C the bench's own nvidia-smi sampling
 # and the workload's requests.csv (Omni never supplies its own outcome). Refused unless power management is Enabled.
@@ -37,6 +39,11 @@ OUT="${OUT:-results/gpu/run-$(date -u +%Y%m%dT%H%M%SZ)}"
 WL_ARGS=${WORKLOAD_ARGS:-}
 export TZ=UTC
 mkdir -p "$OUT"
+if [ "${OMNI_ENGINE:-compass}" = cpp ]; then      # the C++ chip agent, built from this commit's source unless one is named
+  AGENT="${OMNI_GPU_AGENT:-}"
+  [ -n "$AGENT" ] || AGENT="$(bash cpp/agent/build.sh)" || { echo "the C++ chip agent did not build"; exit 1; }
+  sha256sum "$AGENT" > "$OUT/agent_binary.sha256"
+fi
 
 # GPU is one card ("0") or several ("0,1,2,3,4,5,6,7": one workload across the cards, one governor per card). With one
 # card every command below is the one-card command it always was
@@ -121,6 +128,12 @@ freeze() {  # every file that decides or measures, hashed; the commit; whether a
 import hashlib, json, subprocess, sys
 files = ["omni_controller/gpu_governor.py", "omni_controller/muscles.py", "omnicompass/adapter.py", "omnicompass/core.py",
          "tools/gpu_workload.py", "tools/gpu_reps.py", "scripts/gpu_paired.sh", "docs/GPU_PREREGISTRATION.md"]
+import glob, os
+if os.environ.get("OMNI_ENGINE", "compass") in ("compass", "cpp"):
+    files += ["omni_controller/gpu_compass.py", "omnicompass/compass_law.py", "omnicompass/verdict.py", "omnicompass/edge.py"]
+if os.environ.get("OMNI_ENGINE") == "cpp":     # the C++ chip agent and the engine C++ it is built on
+    files += sorted(glob.glob("cpp/agent/**/*.[ch]pp", recursive=True)) + ["cpp/agent/CMakeLists.txt", "cpp/CMakeLists.txt"]
+    files += [f"cpp/src/{n}.cpp" for n in ("compass_law", "verdict", "edge", "student_t")]
 h = {f: hashlib.sha256(open(f, "rb").read()).hexdigest() for f in files}
 git = ["git", "-c", "safe.directory=*"]   # run as root on a clone the login user owns
 st = subprocess.run(git + ["status", "--porcelain", "--"] + files, capture_output=True, text=True)
@@ -177,11 +190,15 @@ for rep in ${REP_ONLY:-$(seq 1 "$REPS")}; do
     if [ "$arm" != "native" ]; then
       mode=watch; [ "$arm" = "omni" ] && mode=cap
       rm -f "$D/kill"
-      ENGINE_MOD=omni_controller.gpu_governor; [ "${OMNI_ENGINE:-compass}" = compass ] && ENGINE_MOD=omni_controller.gpu_compass
+      case "${OMNI_ENGINE:-compass}" in
+        compass) ENGINE=($PY -m omni_controller.gpu_compass) ;;
+        cpp) ENGINE=("$AGENT" --backend "${OMNI_GPU_BACKEND:-auto}") ;;
+        *) ENGINE=($PY -m omni_controller.gpu_governor) ;;
+      esac
       # one governor per card, each on its own card's two wires, all reading the same response times
       for g in "${CARDS[@]}"; do
         sfx=""; [ "${#CARDS[@]}" = 1 ] || sfx="-$g"
-        $PY -m "$ENGINE_MOD" --mode "$mode" --gpus "$g" --smi "$SMI" --interval "$INTERVAL" \
+        "${ENGINE[@]}" --mode "$mode" --gpus "$g" --smi "$SMI" --interval "$INTERVAL" \
           --audit "$D/audit$sfx.jsonl" --kill-file "$D/kill" --latency-file "$D/latency.csv" --slo-ms "$SLO_MS" --floor-w "$ENV_FLOOR_W" ${OMNI_ARGS:-} \
           > "$D/governor$sfx.log" 2>&1 &
         gov_pids+=($!)
