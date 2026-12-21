@@ -4,6 +4,7 @@
    "label": "Azure AKS, omni-v27 tuning case 45500458659 (one repetition, the decision every 10 s; a tuning case, never counted)",
    "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-45500458659/",
    "omni_arm": "compass10",
+   "base_arm": "native",
    "refused": [],
    "gauges": {
     "pods started": {
@@ -78,6 +79,7 @@
    "label": "Azure AKS, omni-v26 work meter, run A (43005182097)",
    "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-43005182097/",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [
     {
      "arm": "compass",
@@ -163,6 +165,7 @@
    "label": "Azure AKS, omni-v26 work meter, run B (43177138720)",
    "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-43177138720/",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [],
    "gauges": {
     "pods started": {
@@ -237,6 +240,7 @@
    "label": "Azure AKS, omni-v26 work meter, run C (43364393684)",
    "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-43364393684/",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [
     {
      "arm": "compass",
@@ -317,6 +321,7 @@
    "label": "KEDA head-to-head, omni-v27, setup both, run A (50606526563)",
    "source": "evidence/keda/addons-run-50606526563/both/raw.tar.xz",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [],
    "gauges": {
     "pods started": {
@@ -391,6 +396,7 @@
    "label": "KEDA head-to-head, omni-v27, setup http, run A (50606526563)",
    "source": "evidence/keda/addons-run-50606526563/http/raw.tar.xz",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [],
    "gauges": {
     "pods started": {
@@ -465,6 +471,7 @@
    "label": "KEDA head-to-head, omni-v27, setup both, run B (50606535959)",
    "source": "evidence/keda/addons-run-50606535959/both/raw.tar.xz",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [],
    "gauges": {
     "pods started": {
@@ -539,6 +546,7 @@
    "label": "KEDA head-to-head, omni-v27, setup http, run B (50606535959)",
    "source": "evidence/keda/addons-run-50606535959/http/raw.tar.xz",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [],
    "gauges": {
     "pods started": {
@@ -613,6 +621,7 @@
    "label": "KEDA head-to-head, omni-v27, setup both, run C (50606546854)",
    "source": "evidence/keda/addons-run-50606546854/both/raw.tar.xz",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [],
    "gauges": {
     "pods started": {
@@ -687,6 +696,7 @@
    "label": "KEDA head-to-head, omni-v27, setup http, run C (50606546854)",
    "source": "evidence/keda/addons-run-50606546854/http/raw.tar.xz",
    "omni_arm": "compass",
+   "base_arm": "native",
    "refused": [],
    "gauges": {
     "pods started": {
@@ -754,6 +764,807 @@
        0.0
       ]
      }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, All four in one run (V27_ALL_FOUR), run A (44664572156)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44664572156/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 5.9,
+      "omni": 9.9,
+      "diff": 4.0,
+      "ci95": [
+       1.6638164455676865,
+       6.3361835544323135
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 5.9,
+      "omni": 9.9,
+      "diff": 4.0,
+      "ci95": [
+       1.6638164455676865,
+       6.3361835544323135
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 9.0,
+      "omni": 16.0,
+      "diff": 7.0,
+      "ci95": [
+       2.195653051662484,
+       11.804346948337516
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 9.0,
+      "omni": 16.0,
+      "diff": 7.0,
+      "ci95": [
+       2.195653051662484,
+       11.804346948337516
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, All four in one run (V27_ALL_FOUR), run B (44680366764)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44680366764/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 5.4,
+      "omni": 9.5,
+      "diff": 4.1,
+      "ci95": [
+       2.239284427968637,
+       5.960715572031362
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 5.4,
+      "omni": 9.5,
+      "diff": 4.1,
+      "ci95": [
+       2.239284427968637,
+       5.960715572031362
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 7.5,
+      "omni": 14.9,
+      "diff": 7.4,
+      "ci95": [
+       2.7373771501439235,
+       12.062622849856076
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 7.5,
+      "omni": 14.9,
+      "diff": 7.4,
+      "ci95": [
+       2.7373771501439235,
+       12.062622849856076
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, All four in one run (V27_ALL_FOUR), run C (44695279547)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44695279547/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 5.0,
+      "omni": 9.9,
+      "diff": 4.9,
+      "ci95": [
+       2.920839763940272,
+       6.879160236059729
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 5.0,
+      "omni": 9.9,
+      "diff": 4.9,
+      "ci95": [
+       2.920839763940272,
+       6.879160236059729
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 8.3,
+      "omni": 18.4,
+      "diff": 10.1,
+      "ci95": [
+       5.909360521352379,
+       14.29063947864762
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 8.3,
+      "omni": 18.4,
+      "diff": 10.1,
+      "ci95": [
+       5.909360521352379,
+       14.29063947864762
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Wandering demand (V27_WANDERING), run A (44664565856)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44664565856/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 5.6,
+      "omni": 10.5,
+      "diff": 4.9,
+      "ci95": [
+       2.651865831405964,
+       7.148134168594037
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 5.6,
+      "omni": 10.5,
+      "diff": 4.9,
+      "ci95": [
+       2.651865831405964,
+       7.148134168594037
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 8.4,
+      "omni": 16.6,
+      "diff": 8.2,
+      "ci95": [
+       4.059173686327811,
+       12.340826313672189
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 8.4,
+      "omni": 16.6,
+      "diff": 8.2,
+      "ci95": [
+       4.059173686327811,
+       12.340826313672189
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Wandering demand (V27_WANDERING), run B (44680359486)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44680359486/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 5.7,
+      "omni": 8.7,
+      "diff": 3.0,
+      "ci95": [
+       1.0338085545908813,
+       4.966191445409119
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 5.7,
+      "omni": 8.7,
+      "diff": 3.0,
+      "ci95": [
+       1.0338085545908813,
+       4.966191445409119
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 9.1,
+      "omni": 15.4,
+      "diff": 6.3,
+      "ci95": [
+       2.3813756036078177,
+       10.218624396392181
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 9.1,
+      "omni": 15.4,
+      "diff": 6.3,
+      "ci95": [
+       2.3813756036078177,
+       10.218624396392181
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Wandering demand (V27_WANDERING), run C (44695273057)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44695273057/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 5.3,
+      "omni": 10.1,
+      "diff": 4.8,
+      "ci95": [
+       3.225601778456289,
+       6.374398221543711
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 5.3,
+      "omni": 10.1,
+      "diff": 4.8,
+      "ci95": [
+       3.225601778456289,
+       6.374398221543711
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 8.3,
+      "omni": 18.8,
+      "diff": 10.5,
+      "ci95": [
+       7.157644632897334,
+       13.842355367102666
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 8.3,
+      "omni": 18.8,
+      "diff": 10.5,
+      "ci95": [
+       7.157644632897334,
+       13.842355367102666
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, The Google cluster trace of 2011 (V27_TRACE_GOOGLE2011), run A (44666378039)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44666378039/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 6.2,
+      "omni": 19.4,
+      "diff": 13.2,
+      "ci95": [
+       10.444029434119441,
+       15.955970565880557
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 6.2,
+      "omni": 19.4,
+      "diff": 13.2,
+      "ci95": [
+       10.444029434119441,
+       15.955970565880557
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 9.6,
+      "omni": 31.2,
+      "diff": 21.6,
+      "ci95": [
+       14.820705535234513,
+       28.37929446476549
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 9.6,
+      "omni": 31.2,
+      "diff": 21.6,
+      "ci95": [
+       14.820705535234513,
+       28.37929446476549
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, The Google cluster trace of 2011 (V27_TRACE_GOOGLE2011), run B (44680393256)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44680393256/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 6.6,
+      "omni": 16.9,
+      "diff": 10.3,
+      "ci95": [
+       5.941775641387883,
+       14.658224358612118
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 6.6,
+      "omni": 16.9,
+      "diff": 10.3,
+      "ci95": [
+       5.941775641387883,
+       14.658224358612118
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 10.2,
+      "omni": 26.6,
+      "diff": 16.4,
+      "ci95": [
+       8.016008215652878,
+       24.78399178434712
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 10.2,
+      "omni": 26.6,
+      "diff": 16.4,
+      "ci95": [
+       8.016008215652878,
+       24.78399178434712
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, The Google cluster trace of 2011 (V27_TRACE_GOOGLE2011), run C (44695306073)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44695306073/",
+   "omni_arm": "compass",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": {
+      "repetitions": 10,
+      "native": 6.2,
+      "omni": 18.3,
+      "diff": 12.1,
+      "ci95": [
+       8.04729383744639,
+       16.15270616255361
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 6.2,
+      "omni": 18.3,
+      "diff": 12.1,
+      "ci95": [
+       8.04729383744639,
+       16.15270616255361
+      ]
+     }
+    },
+    "pod start wait, total (s)": {
+     "old": {
+      "repetitions": 10,
+      "native": 9.3,
+      "omni": 33.3,
+      "diff": 24.0,
+      "ci95": [
+       16.056117070349035,
+       31.943882929650965
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 9.3,
+      "omni": 33.3,
+      "diff": 24.0,
+      "ci95": [
+       16.056117070349035,
+       31.943882929650965
+      ]
+     }
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     },
+     "now": {
+      "repetitions": 10,
+      "native": 0.0,
+      "omni": 0.0,
+      "diff": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Omni-Compass by itself against native (V27_SOLO), run A (44664553782)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44664553782/",
+   "omni_arm": "solo",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": null,
+     "now": null
+    },
+    "pod start wait, total (s)": {
+     "old": null,
+     "now": null
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": null,
+     "now": null
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Omni-Compass by itself against native (V27_SOLO), run B (44678602353)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44678602353/",
+   "omni_arm": "solo",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": null,
+     "now": null
+    },
+    "pod start wait, total (s)": {
+     "old": null,
+     "now": null
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": null,
+     "now": null
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Omni-Compass by itself against native (V27_SOLO), run C (44693360659)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44693360659/",
+   "omni_arm": "solo",
+   "base_arm": "native",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": null,
+     "now": null
+    },
+    "pod start wait, total (s)": {
+     "old": null,
+     "now": null
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": null,
+     "now": null
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Omni-Compass by itself against Omni-Compass on native (V27_SOLO_VS_ON_NATIVE), run A (44664553782)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44664553782/",
+   "omni_arm": "solo",
+   "base_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": null,
+     "now": null
+    },
+    "pod start wait, total (s)": {
+     "old": null,
+     "now": null
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": null,
+     "now": null
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Omni-Compass by itself against Omni-Compass on native (V27_SOLO_VS_ON_NATIVE), run B (44678602353)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44678602353/",
+   "omni_arm": "solo",
+   "base_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": null,
+     "now": null
+    },
+    "pod start wait, total (s)": {
+     "old": null,
+     "now": null
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": null,
+     "now": null
+    }
+   }
+  },
+  {
+   "label": "omni-v27, Omni-Compass by itself against Omni-Compass on native (V27_SOLO_VS_ON_NATIVE), run C (44693360659)",
+   "source": "the raw archive (The-Omni-Compass-LLC/The-Omni-Compass-LLC, branch raw), run-44693360659/",
+   "omni_arm": "solo",
+   "base_arm": "compass",
+   "refused": [],
+   "gauges": {
+    "pods started": {
+     "old": null,
+     "now": null
+    },
+    "pod start wait, total (s)": {
+     "old": null,
+     "now": null
+    },
+    "time pods had no machine to take them, pod-minutes": {
+     "old": null,
+     "now": null
     }
    }
   }

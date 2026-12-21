@@ -43,7 +43,12 @@ STALL_S = 900.0
 def backoff(failures):
     """The wait after the n-th failed request in a row: 1, 2, 4, 8, 16, then 30 s."""
     return min(30.0, 2.0 ** (failures - 1))
-LIST = ['get', 'pods', '-n', 'default', '-l', 'run=php-apache', '-o', 'json', '--request-timeout=20s']
+# the LIST straight from the API server (a PodList, its metadata.resourceVersion the server's own): `kubectl get pods -o json`
+# wraps the items in a client-side List whose resourceVersion is always empty, and an empty version can never prove a gap
+# empty, so before 21 December 2026 a gap in which nothing changed still failed the arm (Koordinator run 50671420494,
+# native 6 and compass 7: pods written 0, pods gone 0, the LIST's version '')
+LIST = ['get', '--raw', '/api/v1/namespaces/default/pods?' + urlencode({'labelSelector': 'run=php-apache'}),
+        '--request-timeout=20s']
 # A write refused by its resourceVersion precondition is read again and retried while the object is still ours: on a
 # live cluster the HPA and the Deployment controller write the same object (run 40938221203, repetition 349: the reset's
 # one patch lost that race and the arm was refused for it).

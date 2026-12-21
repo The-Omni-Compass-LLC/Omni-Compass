@@ -20,7 +20,8 @@ out of both readings alike.
   python3 tools/rescore_starts.py --out results/live/POD_START_RESCORE.md "LABEL::SOURCE::DIR" ...
 
 LABEL names the run, SOURCE says where its signed raw files are kept (printed as given), and DIR holds its bench-<arm>-<n>/
-folders at any depth (an unpacked raw.tar.xz, or a run folder of the raw archive).
+folders at any depth (an unpacked raw.tar.xz, or a run folder of the raw archive). Two more fields may follow, ::ARM::BASE,
+the arm read against the base arm (by default the first compass arm against native).
 """
 from __future__ import annotations
 
@@ -64,7 +65,7 @@ def paired(nat: dict, omni: dict):
             "diff": mean, "ci95": [mean - half, mean + half]}
 
 
-def read(label: str, source: str, d: Path) -> dict:
+def read(label: str, source: str, d: Path, omni_arm: str = "", base: str = "native") -> dict:
     got, refused = {}, []
     for (arm, rep), folder in arms(d).items():
         try:
@@ -74,12 +75,12 @@ def read(label: str, source: str, d: Path) -> dict:
             got[(arm, rep)] = {"old": score_pod_starts(*rec, legacy=True), "now": score_pod_starts(*rec)}
         except (ValueError, RuntimeError, OSError) as error:
             refused.append({"arm": arm, "repetition": rep, "why": str(error).split(";")[0]})
-    omni_arm = next((a for a in sorted({a for a, _ in got}) if a.startswith("compass")), None)
-    rec = {"label": label, "source": source, "omni_arm": omni_arm, "refused": refused, "gauges": {}}
+    omni_arm = omni_arm or next((a for a in sorted({a for a, _ in got}) if a.startswith("compass")), None)
+    rec = {"label": label, "source": source, "omni_arm": omni_arm, "base_arm": base, "refused": refused, "gauges": {}}
     for key, _ in GAUGES:
         rec["gauges"][key] = {}
         for rule in ("old", "now"):
-            nat = {r: v[rule][key] for (a, r), v in got.items() if a == "native" and key in v[rule]}
+            nat = {r: v[rule][key] for (a, r), v in got.items() if a == base and key in v[rule]}
             om = {r: v[rule][key] for (a, r), v in got.items() if a == omni_arm and key in v[rule]}
             rec["gauges"][key][rule] = paired(nat, om)
     return rec
@@ -110,13 +111,13 @@ def markdown(recs: list) -> str:
          "of the window; **now**, its wait ends at its deletion stamp (the API server's `metadata.deletionTimestamp`, which "
          "includes the grace period, so a deleted pod's wait is counted a little long, never short). A pod Ready before its "
          "deletion is read the same by both rules. Means over the repetitions both arms hold; the paired difference is "
-         "Omni-Compass on native less native, with its 95% interval (Student t). No run is pooled with another, and no "
+         "the Omni-Compass arm less the base arm (native unless the section names another), with its 95% interval (Student t). No run is pooled with another, and no "
          "engine with another. Built by `python3 tools/rescore_starts.py`.", ""]
     for rec in recs:
-        L += [f"## {rec['label']}", "", f"Signed raw files: {rec['source']}; the Omni-Compass arm `{rec['omni_arm']}`."
+        L += [f"## {rec['label']}", "", f"Signed raw files: {rec['source']}; the arm `{rec['omni_arm']}` against `{rec.get('base_arm', 'native')}`."
               + (" Left out of both readings by their own integrity check: " + "; ".join(
                   f"{x['arm']} {x['repetition']} ({x['why']})" for x in rec["refused"]) + "." if rec["refused"] else ""), "",
-              "| Gauge | Rule | Repetitions | Native | Omni-Compass on native | Change | Paired difference (95%) |",
+              "| Gauge | Rule | Repetitions | Base arm | Omni-Compass arm | Change | Paired difference (95%) |",
               "|---|---|---:|---:|---:|---:|---|"]
         for key, name in GAUGES:
             for rule in ("old", "now"):
@@ -126,7 +127,11 @@ def markdown(recs: list) -> str:
                 L.append(f"| {name} | {rule} | {p['repetitions']} | {_f(p['native'])} | {_f(p['omni'])} | {_pct(p)} | "
                          f"{p['diff']:+,.1f} ({_f(p['ci95'][0])} to {_f(p['ci95'][1])}) |")
         L.append("")
-    L += ["Where the two rules agree, no pod was deleted while it waited. Where they differ, the old rule counted time "
+    moved = [r["label"] for r in recs
+             if any((r["gauges"][k]["old"] or {}).get("omni") != (r["gauges"][k]["now"] or {}).get("omni")
+                    or (r["gauges"][k]["old"] or {}).get("native") != (r["gauges"][k]["now"] or {}).get("native") for k, _ in GAUGES)]
+    L += [f"**Of the {len(recs)} runs read here, the two rules differ in {len(moved)}**" + (": " + "; ".join(moved) + "." if moved else "."),
+          "", "Where the two rules agree, no pod was deleted while it waited. Where they differ, the old rule counted time "
           "after a pod no longer existed; the rule now is the one every table reads from 21 December 2026 on. The tables "
           "already written read each run's signed summary as it was handed in; this page is the reading beside them.", "",
           "---", "", f"*{NOTICE}*", ""]
@@ -140,8 +145,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     recs = []
     for spec in a.runs:
-        label, source, d = spec.split("::", 2)
-        recs.append(read(label, source, Path(d)))
+        label, source, d, *arms = spec.split("::")
+        recs.append(read(label, source, Path(d), *arms))
     md = markdown(recs)
     if a.out:
         a.out.write_text(md, encoding="utf-8")

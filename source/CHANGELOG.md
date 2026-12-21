@@ -2,6 +2,20 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-21 (evening): the v27 startup losses read both ways; the pod watch's gap proof fixed at its cause
+
+- `results/live/POD_START_RESCORE.md` now reads 25 runs both ways, the fifteen behind the omni-v27 Kubernetes tables whose
+  total pod start wait read LOSS among them (all four in one run, wandering demand, the Google trace, Omni-Compass by
+  itself against native and against Omni-Compass on native): the two rules differ in two runs only, the Azure tuning case
+  and omni-v26 Azure run A. The v27 Kubernetes losses stand as measured: Omni-Compass started more pods (their tables
+  read pods started power given in all three runs), each about as quick as native's. `tools/rescore_starts.py` reads any
+  arm against any base.
+- `tools/bench_integrity.py` lists the pods straight from the API server (`kubectl get --raw`, a PodList with the server's
+  own resourceVersion). `kubectl get -o json` wraps them in a client-side List whose version is always empty, so a gap in
+  the watch in which nothing changed still failed its arm: Koordinator run 50671420494 lost native 6 and compass 7 that
+  way (pods written 0, pods gone 0). `tests/test_bench_integrity.py` holds the LIST to the server's own. The reruns
+  started this morning carry the old LIST; an arm it fails is marked invalid, in either arm alike, and the runs go on.
+
 ## 2026-12-21 (later): an outside reading of the v27 and chip records taken in, every number recomputed first
 
 - `docs/audits/OUTSIDE_AUDIT_2026-12-20_V27_CHIP_INTAKE.md` records a seven-page reading the founder supplied (kept in

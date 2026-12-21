@@ -363,6 +363,24 @@ class SparseEngineCheckout(unittest.TestCase):
             self.assertIn(f"omni-{next(iter(VERSIONS))}", result.stdout, "the sparse checkout names the engine that stands")
 
 
+class ServerList(unittest.TestCase):
+    """The LIST that bridges a gap reads the API server's own PodList, whose resourceVersion is the server's; kubectl's
+    client-side List (get -o json) always carries an empty one, which can never prove a gap empty (Koordinator run
+    50671420494, 20 December 2026: two arms failed across gaps in which no pod changed)."""
+
+    def test_the_list_is_the_servers_own(self):
+        self.assertEqual(integrity.LIST[:2], ['get', '--raw'])
+        self.assertTrue(integrity.LIST[2].startswith('/api/v1/namespaces/default/pods?labelSelector=run%3Dphp-apache'))
+        self.assertNotIn('-o', integrity.LIST)
+
+    def test_an_empty_list_version_never_proves_a_gap(self):
+        live = {'one': '11'}
+        listed = {'metadata': {'resourceVersion': ''}, 'items': [{'metadata': {'uid': 'one', 'resourceVersion': '11'}}]}
+        self.assertFalse(integrity.bridge(listed, '11', live)['empty'])
+        listed['metadata']['resourceVersion'] = '14'          # the server's own version: nothing written, nothing gone
+        self.assertTrue(integrity.bridge(listed, '11', live)['empty'])
+
+
 class FailedArmEvidence(unittest.TestCase):
     def test_failed_arm_is_marked_and_all_diagnostic_hashes_verify(self):
         script = (ROOT / 'scripts/kind_bench.sh').read_text()
