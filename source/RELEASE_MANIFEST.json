@@ -1,8 +1,8 @@
 {
  "release": "Omni-Compass",
- "release_id": "omni-compass-0ad8f3a3edb0",
- "written_at_commit": "0ad8f3a3edb02d01a318fdabbec6334c77200f49842d61b51c6db99dd6d1a59b",
- "written_at": "2026-12-21T02:36:38+00:00",
+ "release_id": "omni-compass-70c80d4bebed",
+ "written_at_commit": "70c80d4bebed37504361275c9b8c2545bf64e8742f25ab2139314d0f24753913",
+ "written_at": "2026-12-21T22:01:15+00:00",
  "canonical_engine": "symmetric_verified (docs/CANONICAL_ENGINE.md)",
  "mechanism_id": "eeb924b0e69a546062bcb877deefa022aa98228c9583fd967889568857a24360",
  "mechanism_configuration": "symmetric_verified",
@@ -27,9 +27,9 @@
   "authority_map_sha256": "567dc330d59b677babd0292302f739b9ea1a761b20a17c70ec1d2c9862681079",
   "actuator_map_sha256": "c9d0b93cabd8a42839b042649d26c1a7ed124b45fc658610979d6dbcd93205d6",
   "shield_sha256": "88de572557295e04eb1341e64de16b68d74e4f8fa7c2e8bbe9c1d9c0416ea6f5",
-  "gpu_protocol_sha256": "def9648914043fa5beb56c7833ecf8fc1356e1a0010dd2f88db90e6725f43438",
+  "gpu_protocol_sha256": "7c4fdbd2262f7256dddb0c9bc7692abd852f10af2f8980b44039515a0d0372ee",
   "preregistration_sha256": "3a51ce12b2cd15e791e64f1b07e2f94b88c5d555bd2bbb4710c216f7cc98d88d",
-  "test_suite_sha256": "8d32effd5abd8f99604386a577287508818d19790d5356e1cc97038aff9ee0d0"
+  "test_suite_sha256": "da8a00a1c07b9a1d0b0f67923b48bb5c5d0774856686c994da45b698aaa9cbdf"
  },
  "files": {
   "benchmark_integrity": {
@@ -46,7 +46,7 @@
    "scripts/kind_faults.sh": "d8bb7202ac5b614250502ea8812c2748a8c3ddf84eb6ccf841ed1bbecad241c5",
    "tests/test_faults_extended.py": "7612bbcec90a98504bd1dab2219f58bddb25ba8905788661669f42e677bf0745",
    "tests/test_switch_trust.py": "bfec80f904f9facd2e1480c9f957bba8aea96b250a51b6bd0f7ae02c98ab8730",
-   "verify.py": "589f90f3578e5bb5ddea2edff46364d23b78bbbfa995507a78adc5aa95fb362c"
+   "verify.py": "2794d34a338eb2525a7412bb83d1257d32fe7481bec4d3bd84dc6a37d0b8af23"
   },
   "engine_v8_citylearn": {
    "OMNI_V8.json": "53795d66087db32c6302bfc0be24f9aee67fa7006a735a5d0483c3bea2beaaf9",
@@ -300,7 +300,7 @@
    "cpp/include/omnicompass/compass_law.hpp": "75cf1fb24fa6297d7757fc5a2c01feef2a25da693f8c89283238bdc570ed0031",
    "cpp/src/compass_law.cpp": "7cefec7e4da27aba7cfe60e58d168cb234b54ec027408c9a16b2fcfda01c02ab",
    "cpp/tools/run_compass_law.cpp": "0c02bc7f639ecff4da488620cb2f79877fb4c0a9915bc8e64f553026fb973a2c",
-   "cpp/CMakeLists.txt": "85a064134e3bdf64720c0084be03f9f1175fc55a078f62627885263873aad94f",
+   "cpp/CMakeLists.txt": "5bf46ba530d921e675f50bee160f100dfe711374947205c40b2ccbb353c05c22",
    "tests/test_cpp_compass_law_parity.py": "c9f3ce2b402a0095598b5b88e09dd96a6f35fb102addfb088b2a19973f5346db",
    "docs/engine/export_cpp_twins.py": "d0d8ad03a95c9eb462a3e0bf0cc116417400fc60e2662e574343033c7cfb7a96",
    "tools/seal.py": "ecffb61e244af01c71a01ca223e0a19d6c410cc2818c7a080ad27df8d10d27d0",
@@ -418,7 +418,7 @@
    "tools/run_realms_v5.py": "f60c4b4c8ff3fc860f9e1b397589710ed6e40edc3af00b107928f28fc2258bb5",
    "tools/run_scale.py": "3d4c8cbcdaaad772cf56269e57f98905e6af4b7b7e920384ef8af0b68af56470",
    "tools/pool_scale.py": "e45e554c61b1e7464f8c7dad7bcef397b01cfff4c57f7e7ccae965870202f69a",
-   "tools/run_hil.py": "f4e2c315bab27cd1e02879808e6c91f4daca1beccaedb0f17e014e5fd2968acf"
+   "tools/run_hil.py": "a4c851724db2761c863c2a1d44b7076a779733d0babde78c11652d9376f0663c"
   },
   "benchmark_workflows": {
    ".github/workflows/aks-client-check.yml": "6b14aac7c056fc473f44b45c2d3b87140855ed7479b4928cc32b4420d58a1c2c",
@@ -459,7 +459,7 @@
    ".github/workflows/kind-vpa.yml": "f776ca9975764174c982a0037e6bf194a323a540018c52d1622b2c925a1add33",
    ".github/workflows/kwok-scale.yml": "99be6ea16c01bffdc4b3ad80fca17d2c45536c234162f3e432df0e6fd91dd496",
    ".github/workflows/lambda-attach.yml": "e3606ee867da6ab61cf618ea7824e18b44f9529ef74251829457c3cd4af46f9b",
-   ".github/workflows/lambda-gpu.yml": "9cf55904aab5633ebe74ea97beb9207e8001391de44a527d71777df090c82987",
+   ".github/workflows/lambda-gpu.yml": "e393af848809ade9ab64bb2c20e97c09b8c0c532a519f3381a620abb2c38fb16",
    ".github/workflows/live-engine.yml": "e56ed8335c9f6832d65edd1d15432c0a41ec253d5170096d6508b21d39605618",
    ".github/workflows/live-kind-full.yml": "36473c2ad68e2785e468fe0c4d72f51fb5d07e3ce0ba6a365abda54f5464f393",
    ".github/workflows/live-kind-levers.yml": "92c9541dde49bc408d6c5823ea8ea2a3e587249354a656b948ef77056fabb3ee",
@@ -511,7 +511,7 @@
   },
   "gpu_protocol": {
    "docs/GPU_PREREGISTRATION.md": "f5faa278cf6c939e426fab7f5f7a98ac0f5b681f04fdd759c7cb47adf0c7cb38",
-   "scripts/gpu_paired.sh": "01eec495d0b496c25ad3f8a522756c0ed7711fcf5b7d6cbf5aef1f2668f2be81",
+   "scripts/gpu_paired.sh": "66f2625e722d0e8e5cddc3ab1c15926a87fcf085855496a080a0949c89deb874",
    "tools/gpu_workload.py": "3c31dc8e26f02d6e88e62b77084fb404abeb2e3ed2d094a6eb92e810edef4d88",
    "tools/gpu_reps.py": "0986c72bdf3292708d5b5a98efab70a0e9ad72ae88849897f0b525f24c846c26",
    "omni_controller/gpu_governor.py": "77ce2a36c45c0c10e0af82a2dcc38856725a28ab8450625222d24a29294594a7",
@@ -598,11 +598,11 @@
    "scripts/gpu_8card.sh": "ee51c05cfc7093a82504626e8c0b03584ee397b05ebf75311bc1bdaff2705d9a",
    "tools/wall_meter.py": "2e43e623427f20653204c180028c2cdb97d6e79ae12f4e14bdbd05198abffe42",
    "tests/test_server_power.py": "738c9a55012c55f57224624d67d076cb24f0b42ce9d7e2e8545d3003a5f460c7",
-   "scripts/gpu_fault_drill.sh": "9888826abdad6c2c70e4396622aac5087f26f9c9bd9a3f578713a9309877c169",
+   "scripts/gpu_fault_drill.sh": "4bd1a7438f2f24c0c2dc161fd6e0daca9b99b60c03526d5b092e76a8d1216696",
    "scripts/gpu_vllm.sh": "eabfbd059d23604bb061df8276f275b88dcf69620e9c8070e33ee4e11615bd94",
    "tools/llm_workload.py": "c8e3dd1a92424bccc7470230b87d060326dbb52bc93e8b1ace08ff0e712a4337",
-   "tools/run_hil.py": "f4e2c315bab27cd1e02879808e6c91f4daca1beccaedb0f17e014e5fd2968acf",
-   "tests/standin_gpu/nvidia-smi": "43724e831c907844bb9f394ca16f4e9da0c3646de97c90c2f5af8404afc18ccf",
+   "tools/run_hil.py": "a4c851724db2761c863c2a1d44b7076a779733d0babde78c11652d9376f0663c",
+   "tests/standin_gpu/nvidia-smi": "0c7d442882b60f616d7ae3d16f7af4dbaefd0f1d2a8a664c7aaecc95a7969e0e",
    "tools/run_kil.py": "efd99a493daef3fe081ed33e544cde45aeb346f17cd847fb4444504fdb18ba9f",
    "tools/omni_index.py": "dcdfffb71f83fa67651b9c01604acf1f26dac8d7da468ef8b96171b42c33c1ee",
    "tools/layout_check.py": "ba6541d0a62865b9fad4b26a1b33cf0821dac4be563ad979a97b38e5de477bea",
@@ -747,7 +747,7 @@
  "physical_meter_results": "NVIDIA A100 SXM4 40 GB on Lambda, 2026-10-24, omni-v18's card governor (commit e3b05dc), one run of 10 paired repetitions (results/gpu/run-20261024T091235Z/GPU_REPS.md): every service gauge STEADY (work per energy up 0.2%, the 95th percentile up 0.2%, requests served the same), the temperature up 1.4% to 1.5% (power given); the governor wrote nothing, both knobs at their top on native (at its limit on native). The NVIDIA A10 run of 2026-10-02 (results/gpu/run-20261002T082232Z, the card controller of commit c908054, replaced since) stays as its own record",
  "verification_receipt": {
   "file": "results/VERIFY_RECEIPT.txt",
-  "sha256": "3370188911734075a9e59db9670569b7c888462bbe6ce81482a95598bf070112",
+  "sha256": "8885b5c386a139de6ce847792a2d4985dea04e7fd25438004c2ff2bce9df29e2",
   "passed": true
  }
 }
