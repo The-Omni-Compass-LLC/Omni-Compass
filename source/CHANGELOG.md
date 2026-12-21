@@ -2,6 +2,16 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
+## 2026-12-21 (night): the front page reads the Azure receipt as an accountant would
+
+- `../README.md` shows the Azure omni-v26 receipt as work, bill and work per dollar side by side, pooled over the 30 pairs:
+  on-time answers 196,986 → 319,455 (+62.2%), machine-hours 22.842 → 28.469 (+24.6%), on-time answers per machine-hour
+  8,624 → 11,221 (+30.1%), with the arithmetic (1.622 ÷ 1.246 = 1.301); then the three sets (work +65.0%, +59.0%, +68.3%;
+  bill +27.6%, +17.9%, +28.5%; work per dollar +28.33%, +34.23%, +28.76%; average +30.4%) and why 30.4% and 30.1% both
+  appear. The startup line says what it counts: application copies started early, not customers waiting.
+- `../verify_archive.py` recomputes every cell of that front-page table from the recount and the three signed aggregates
+  and fails the push if one differs.
+
 ## 2026-12-21 (evening): the v27 startup losses read both ways; the pod watch's gap proof fixed at its cause
 
 - `results/live/POD_START_RESCORE.md` now reads 25 runs both ways, the fifteen behind the omni-v27 Kubernetes tables whose

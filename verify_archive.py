@@ -137,6 +137,17 @@ def work_decomposition():
     check(f"{100 * share['native']:.2f}% to {100 * share['omni']:.2f}%" in text, "on-time share of successes")
     check(f"**{100 * timely:+.2f}%**" in text and f"{hours['native']:.3f}" in text and f"{hours['omni']:.3f}" in text,
           "on-time responses per machine-hour")
+    # the front page's receipt table, every cell computed here from the same records
+    readme = (ROOT / "README.md").read_text()
+    pc = lambda a, b: f"{100 * (b / a - 1):+.1f}%".replace("-", "−")
+    for row, name in (
+            (f"| {ok['native']:,} | {ok['omni']:,} | **{pc(ok['native'], ok['omni'])}** |", "front page: the work"),
+            (f"| {hours['native']:.3f} | {hours['omni']:.3f} | **{pc(hours['native'], hours['omni'])}** |", "front page: the bill"),
+            (f"| {ok['native'] / hours['native']:,.0f} | {ok['omni'] / hours['omni']:,.0f} | **{pc(ok['native'] / hours['native'], ok['omni'] / hours['omni'])}** |",
+             "front page: work per dollar"),
+            (f"| {rows['native'][2]:,} | {rows['omni'][2]:,} | none failed |", "front page: failures"),
+            (f"| {rows['native'][1]:,} | {rows['omni'][1]:,} | {pc(rows['native'][1], rows['omni'][1])} |", "front page: late answers")):
+        check(row in readme, name)
     print(f"Azure v26 decomposition: {100 * per_hour:+.2f}% successful per machine-hour, on-time share "
           f"{100 * share['native']:.2f}% to {100 * share['omni']:.2f}%, {100 * timely:+.2f}% on-time per machine-hour.")
 
