@@ -91,6 +91,14 @@ row read with the house key (GAIN / STEADY / LOSS / power given, 0.5% floor) and
 with the interval clear of zero, worse in every run, no difference beyond the noise, or the runs disagree. Every row is
 shown.
 
+## 6a. Amendment of 22 December 2026, written before the second run
+
+The first run at 10 copies (run 50989041243, A, B and C) is the tuning case; it is never counted. It ran omni-v27 at its
+10-second on-site beat on a day squeezed into 43 minutes: Omni-Compass's give-back trial comes every 10 minutes and may
+take 20, so the day left it almost no room, and it changed no scaler. Two settings change for the second run, nothing
+else: each hour of the recorded day lasts 300 s (a 2-hour day), and Omni-Compass decides every 60 s, the cloud beat of
+omni-v26 behind the Azure receipt (docs/OMNI_V28_PLAN.md, section 3). The engine stays omni-v27, unchanged.
+
 ## 7. Sizes
 
 10 and 100 copies on GitHub's machines (4 cores, 16 GB). If a size is beyond what one machine's control plane can
