@@ -15,8 +15,10 @@ chmod +x "$MGR"/bin/* 2>/dev/null || true
 export PATH="$MGR/bin:$PATH"
 RUN="$OUT/copies-$COPIES-rep-$REP"; mkdir -p "$RUN"
 cp "$MGR/VERSIONS.txt" "$RUN/MANAGER_VERSIONS.txt" 2>/dev/null || true
-HELM="$MGR/bin/helm" bash standard/fetch.sh "$RUN/sources"
-python3 standard/traces.py --out "$RUN/traces" --cache "$OUT/trace-cache"
+if [ -f "$MGR/sources/SOURCES.json" ]; then cp -r "$MGR/sources" "$RUN/sources"         # read once by the build job
+else HELM="$MGR/bin/helm" bash standard/fetch.sh "$RUN/sources"; fi
+if [ -f "$MGR/traces/TRACES.json" ]; then mkdir -p "$RUN/traces"; cp "$MGR/traces/TRACES.json" "$RUN/traces/"
+else python3 standard/traces.py --out "$RUN/traces" --cache "$OUT/trace-cache"; fi
 case "$REP" in B) order="omni native" ;; *) order="native omni" ;; esac
 warm=480; [ "$COPIES" -ge 50 ] && warm=1200
 for arm in $order; do

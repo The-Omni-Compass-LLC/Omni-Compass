@@ -40,10 +40,13 @@ from trace_schedule import levels, one_step  # noqa: E402  the repository's own 
 UA = {"User-Agent": "omni-compass-benchmark/1.0 (public trace reader)"}
 WIKI_URL = ("https://wikimedia.org/api/rest_v1/metrics/pageviews/aggregate/en.wikipedia/all-access/user/hourly/"
             "2019070100/2019070200")
-AZURE_URL = ("https://azurepublicdatasettraces.blob.core.windows.net/azurepublicdatasetv2/azurefunctions_dataset2019/"
-             "azurefunctions-dataset2019.tar.xz")
+# Microsoft's own download (AzurePublicDataset/AzureFunctionsDataset2019.md): its release on GitHub; the older blob address
+# refuses public access since 2026
+AZURE_URL = ("https://github.com/Azure/AzurePublicDataset/releases/download/dataset-functions-2019/"
+             "azurefunctions_dataset2019_azurefunctions-dataset2019.tar.xz")
 AZURE_MEMBER = "invocations_per_function_md.anon.d01.csv"
-ALIBABA_URL = "http://aliopentrace.oss-cn-beijing.aliyuncs.com/v2018Traces/batch_task.tar.gz"
+ALIBABA_URL = "http://aliopentrace.oss-cn-beijing.aliyuncs.com/v2018Traces/batch_task.tar.gz"   # alibaba/clusterdata fetchData.sh
+ALIBABA_SHA256 = "7c4b32361bd1ec2083647a8f52a6854a03bc125ca5c202652316c499fbf978c6"          # its published checksum (trace_2018.md)
 GOOGLE_RECEIPT = ROOT / "results" / "traces" / "google2011" / "schedule.json"
 LAYER = {"wikipedia": "web", "azure2019": "functions", "alibaba2018": "batch", "google2011": "data"}
 
@@ -110,6 +113,8 @@ def azure(cache: Path):
 
 def alibaba(cache: Path):
     p = fetch(ALIBABA_URL, cache / "alibaba2018_batch_task.tar.gz")
+    if sha256(p) != ALIBABA_SHA256:
+        raise SystemExit(f"alibaba2018: batch_task.tar.gz is {sha256(p)}, Alibaba publishes {ALIBABA_SHA256}; the run stops")
     counts = [0] * 24
     with tarfile.open(p, "r:gz") as tf:
         m = next(x for x in tf.getmembers() if x.isfile())

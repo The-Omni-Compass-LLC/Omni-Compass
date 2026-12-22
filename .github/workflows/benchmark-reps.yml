@@ -183,6 +183,17 @@ jobs:
       - name: Build the native managers and the pinned tools
         working-directory: source
         run: bash standard/build_managers.sh ../managers
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - working-directory: source
+        run: pip install -r requirements.txt
+      - name: The makers' files and the four public recordings, read once for every arm (nothing substituted)
+        working-directory: source
+        run: |
+          set -euo pipefail
+          HELM="$PWD/../managers/bin/helm" bash standard/fetch.sh ../managers/sources
+          python3 standard/traces.py --out ../managers/traces --cache "$RUNNER_TEMP/trace-cache"
+          cat ../managers/sources/SOURCES.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: {name: standard-managers, path: managers, retention-days: 3}
       - name: Legal notice at the end of this job's report
