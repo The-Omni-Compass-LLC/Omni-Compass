@@ -114,13 +114,27 @@ own muscles with their own controllers, Kubernetes and every public manager of s
 The stack organism is not run: it is the tower with the spine three more times (1,908 muscles, 56% the spine), so it would
 weigh the spine four times without adding a muscle; the 100 stacks give the multi-site scale. Each arm three times (A, B, C).
 
-| Platform | Native | Omni on top | Runs (A, B, C) |
+| Platform | Native: the tower (1,107 muscles) + Kubernetes + every manager | Omni arm: Omni-Compass on top of that same native (the tower + Kubernetes + every manager, all running) | Runs (A, B, C) |
 |---|---|---|---|
 | Azure | 1 | 1 | 6 |
 | Amazon AWS | 1 | 1 | 6 |
 | Google Cloud | 1 | 1 | 6 |
 | 8x H100 (bare metal, Kubernetes on the machine) | 1 | 1 | 6 |
 | **Total** | **4** | **4** | **24** |
+
+**What runs in each arm, in the founder's words of 22 December, so nothing is left out again:**
+
+- **Native** = the tower's 1,107 muscles, each with its own native controller, **plus Kubernetes, plus every public
+  scheduler, scaler, orchestrator and manager** of section 6.
+- **Omni arm** = **Omni-Compass on top of that same native**: the tower's 1,107 muscles, plus Kubernetes, plus every manager,
+  all still running, with Omni-Compass added on top.
+- **Nothing is taken out of the Omni arm.** The only difference between the two arms is Omni-Compass on top. (The A10 and
+  A100 chip runs of omni-v21 and omni-v23 had no Kubernetes and no manager in either arm: native was the card's firmware and
+  the organisms' modelled controllers alone. That is not repeated.)
+- **The start gate refuses any run where a piece is missing.** Before the measured window opens, in both arms, the run checks
+  that the tower is built at 100 stacks with all 1,107 muscles, that Kubernetes is up, and that every manager of section 6 is
+  running, and records the list; on the chip it also checks the GPU Operator, DCGM and all eight cards. A run with any piece
+  missing is refused, and on a rented machine the machine is given back at once.
 
 The receipt breaks the one run down by home realm (compute 444, distribution 277, energy 249, robotics 137), by family, and
 the spine group (267) on its own row, so a loss in one realm cannot hide under a gain in another. The two arms side by side
