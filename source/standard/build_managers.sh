@@ -11,6 +11,12 @@ set -euo pipefail
 OUT="${1:?OUT_DIR}"; mkdir -p "$OUT/bin"; OUT="$(cd "$OUT" && pwd)"
 SRC="$(mktemp -d)"; trap 'rm -rf "$SRC"' EXIT
 export GOFLAGS=-trimpath CGO_ENABLED=0 GOTOOLCHAIN=auto
+if ! command -v go >/dev/null 2>&1; then     # GitHub's images keep Go in the tool cache; GOTOOLCHAIN fetches the release each needs
+  gobin="$(ls -d /opt/hostedtoolcache/go/*/x64/bin 2>/dev/null | sort -V | tail -1)"
+  [ -n "$gobin" ] || { echo "no Go found" >&2; exit 1; }
+  export PATH="$gobin:$PATH"
+fi
+go version
 KWOK_VERSION=v0.8.0
 KWOKCTL_SHA256=d5743166c657283d6e827c7c4c20cacfd9009fd94830f06718ca7b2c7099461f
 build() {   # name repo tag dir pkg out

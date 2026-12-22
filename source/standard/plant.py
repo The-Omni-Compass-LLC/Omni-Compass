@@ -53,6 +53,7 @@ A_FN, FN_TARGET = 60.0, 10.0
 J_PEAK = 2
 JOB_SHAPES = [("hibench-wordcount", 4, 120), ("hibench-kmeans", 4, 240), ("terasort", 8, 300), ("tpcds-q", 4, 180)]
 IDLE_W, MAX_W = 100.0, 300.0
+PATCH_WORKERS, PATCH_BATCH = 8, 3000    # the share writes go out 8 at a time, at most 3,000 a pass
 TRACE_NAMES = ["wikipedia", "azure2019", "alibaba2018", "google2011"]
 
 
@@ -142,6 +143,8 @@ class Plant:
         self.backlog = defaultdict(float)
         self.jobs_made = 0
         self.ev = open(self.out / "events.jsonl", "a")
+        from concurrent.futures import ThreadPoolExecutor
+        self.pool = ThreadPoolExecutor(max_workers=PATCH_WORKERS)
 
     # ---- time and demand ----
     def k(self, now=None):
@@ -201,12 +204,16 @@ class Plant:
                     if p["ready"] and not p["job"] and p["r"] != ready.get(p["svc"], 0)]
             todo_jobs = [(p["ns"], p["name"], 1) for p in self.pods.values() if p["job"] and p["ready"] and p["r"] != 1]
             nodes = [n for n, v in self.nodes.items() if not v["annotated"]]
-        for ns, name, r in todo + todo_jobs:
+        def one(item):
+            ns, name, r = item
             try:
                 self.api.patch(f"/api/v1/namespaces/{ns}/pods/{name}", {"metadata": {"annotations": {"omni.io/r": str(r)}}})
-                self.writes += 1
+                return 1
             except Exception:  # noqa: BLE001  the pod went away; the next pass sees it
-                pass
+                return 0
+        work = (todo + todo_jobs)[:PATCH_BATCH]          # a bounded pass, so a burst never stalls the day's clock
+        if work:
+            self.writes += sum(self.pool.map(one, work))
         for n in nodes:
             try:
                 self.api.patch(f"/api/v1/nodes/{n}", {"metadata": {"annotations": {
@@ -334,15 +341,11 @@ class Plant:
         if appf.tell() == 0:
             appf.write("t,step,app,demand_m,served_m,ready_pods,req_m,worst_rho,p95_ms,fail\n")
         end = self.t0 + 24 * STEP_S + self.a.tail_s
-        last_step, last_tick = -1, 0.0
-        while time.time() < end and not self.stop.is_set():
-            now = time.time()
-            self.keep_annotations()
-            if now - self.t0 >= 0 and self.k(now) != last_step:
-                last_step = self.k(now)
-                if self.a.batch:
-                    threading.Thread(target=self.make_jobs, args=(last_step,), daemon=True).start()
-            if now - last_tick >= TICK_S:
+
+        def gauge_loop():
+            last_tick = 0.0
+            while not self.stop.is_set():
+                now = time.time()
                 dt = now - last_tick if last_tick else TICK_S
                 last_tick = now
                 with self.lock:
@@ -350,7 +353,10 @@ class Plant:
                     ready = dict(self.svc_ready)
                 for q in queues:
                     self.backlog[q] = max(0.0, self.backlog[q] + (A_PEAK * self.m(3, now) - ready.get(q, 0) * MU) * dt)
-                g = self.gauges(now)
+                try:
+                    g = self.gauges(now)
+                except Exception as e:  # noqa: BLE001  a reading that fails is skipped, never invented
+                    print(f"gauges: {e!r}", file=sys.stderr); time.sleep(TICK_S); continue
                 e = now - self.t0
                 ok = 1 if g["fail"] < 0.01 else 0
                 lat.write(f"{e:.2f},{g['p95']:.1f},{ok}\n"); lat.flush()
@@ -361,6 +367,16 @@ class Plant:
                     appf.write(f"{e:.1f},{self.k(now)},{app},{v['demand_m']:.0f},{v['served_m']:.0f},{v['pods']},{v['req_m']:.0f},"
                                f"{v['worst_rho']:.4f},{v.get('p95_ms', 0):.1f},{v['fail']:.5f}\n")
                 appf.flush()
+                time.sleep(max(0.0, TICK_S - (time.time() - now)))
+        threading.Thread(target=gauge_loop, daemon=True).start()
+        last_step = -1
+        while time.time() < end and not self.stop.is_set():
+            now = time.time()
+            if now - self.t0 >= 0 and self.k(now) != last_step:
+                last_step = self.k(now)
+                if self.a.batch:
+                    threading.Thread(target=self.make_jobs, args=(last_step,), daemon=True).start()
+            self.keep_annotations()
             time.sleep(1.0)
         self.stop.set(); srv.shutdown(); self.api.close()
 
