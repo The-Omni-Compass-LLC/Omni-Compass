@@ -141,8 +141,12 @@ def main(argv=None) -> int:
             pairs.append({"run": r.name, "error": nat.get("error") or omni.get("error")})
             continue
         ch = {k: pct(omni[k], nat[k]) for k in HIGHER_BETTER if k in nat}
+        # both arms serve the same recorded demand; useful work moves only with the share that failed (the ticks of
+        # the two arms land a little differently, which must not read as work)
+        ch["useful_work"] = (1 - omni["failed_share"]) / (1 - nat["failed_share"]) - 1 if nat["failed_share"] < 1 else 0.0
         g = (1 + ch["useful_work"]) / (1 + ch["node_hours"]) - 1 if ch["node_hours"] > -1 else math.inf
         ch["G"] = g
+        ch["work_per_node_hour"] = g
         pairs.append({"run": r.name, "native": nat, "omni": omni, "change": ch})
     good = [p for p in pairs if "change" in p]
     summary = {k: reading(k, [p["change"][k] for p in good]) for k in HIGHER_BETTER if good}
