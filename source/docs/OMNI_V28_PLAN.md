@@ -108,18 +108,26 @@ documented mechanism, read beside Omni-Compass's place on top of it: what govern
 
 ## 8. The campaign: one run, one receipt
 
-| Platform | Native: everything real, no Omni | Everything plus Omni on top | Organisms |
-|---|---|---|---|
-| Azure | 7 | 7 | 14 |
-| Amazon AWS | 7 | 7 | 14 |
-| Google Cloud | 7 | 7 | 14 |
-| 8x H100 (bare metal, Kubernetes on the machine, one organism per card) | 7 | 7 | 14 |
-| **Total** | **28** | **28** | **56**, each at 10 and at 100 copies |
+**Decided by the founder, 22 December:** one organism, **the tower** (the whole catalog once: 1,107 muscles, the 267 spine
+muscles among them once, and 840 that live in one realm only), at **100 stacks**, two ways on each platform: native (the tower's
+own muscles with their own controllers, Kubernetes and every public manager of section 6) and Omni-Compass on top of all of it.
+The stack organism is not run: it is the tower with the spine three more times (1,908 muscles, 56% the spine), so it would
+weigh the spine four times without adding a muscle; the 100 stacks give the multi-site scale. Each arm three times (A, B, C).
 
-Each arm three times (A, B, C), the two arms side by side at the same time where the platform allows (twin clusters in one
-region) and alternated on the one machine. Native set up as each vendor recommends, its settings published. The bill from
-each cloud's own billing export; energy from the card's own meter. The kill switch pulled, Omni killed outright, a machine
-dropped and a burst sent inside the runs. Omni-Compass's own CPU, memory and API calls reported. Every row shown.
+| Platform | Native | Omni on top | Runs (A, B, C) |
+|---|---|---|---|
+| Azure | 1 | 1 | 6 |
+| Amazon AWS | 1 | 1 | 6 |
+| Google Cloud | 1 | 1 | 6 |
+| 8x H100 (bare metal, Kubernetes on the machine) | 1 | 1 | 6 |
+| **Total** | **4** | **4** | **24** |
+
+The receipt breaks the one run down by home realm (compute 444, distribution 277, energy 249, robotics 137), by family, and
+the spine group (267) on its own row, so a loss in one realm cannot hide under a gain in another. The two arms side by side
+where the platform allows (twin clusters in one region) and alternated on the one machine. Native set up as each vendor
+recommends, its settings published. The bill from each cloud's own billing export; energy from the card's own meter. The kill
+switch pulled, Omni killed outright, a machine dropped and a burst sent inside the runs. Omni-Compass's own CPU, memory and
+API calls reported. Every row shown.
 
 **The bar, set now:** no confirmed LOSS on response time or failed requests anywhere; work per dollar a confirmed GAIN on at
 least two of the three clouds; energy per unit of work a confirmed GAIN on the chip; restore 100%; C++ equal to Python
@@ -185,10 +193,10 @@ Each is the bar the same place must meet or beat in the campaign, read by the on
 
 | Where | Sizes | Cost |
 |---|---|---|
-| GitHub's machines | 10, 100, 1,000 stacks, both arms, three runs | $0 (a public repository's standard runners are free; 20 jobs at once, 6 hours a job) |
-| Three clouds | 10 and 100 stacks, both arms, three runs | about $570 at 10 and $5,100 at 100: about $5,700 |
-| 8x H100 | 10 and 100 stacks, both arms, three runs | about $900 to $1,900 at $36.72 an hour |
-| **Paid total** | | **about $6,600 to $7,600**, each part priced exactly before anything is rented |
+| GitHub's machines | the tower at 100 and 500 stacks, both arms, three runs | $0 (a public repository's standard runners are free; 20 jobs at once, 6 hours a job) |
+| Three clouds | the tower at 100 stacks, both arms, three runs (18 runs) | about $1,300 to $1,800 |
+| 8x H100 | the tower at 100 stacks, both arms, three runs (6 runs) | about $500 to $700 at $36.72 an hour |
+| **Paid total** | **24 runs** | **about $1,800 to $2,500**, each part priced exactly, line by line, after the GitHub rehearsal has measured the machines the tower takes at 100 stacks |
 
 ## 9. Order
 
