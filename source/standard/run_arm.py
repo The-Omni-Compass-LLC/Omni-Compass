@@ -82,7 +82,10 @@ class Arm:
 
     @property
     def kubectl(self):
-        return str(self.out / "kwok" / "clusters" / self.name / "bin" / "kubectl")
+        own = self.out / "kwok" / "clusters" / self.name / "bin" / "kubectl"
+        if own.exists():                 # kwokctl downloads one only when the machine has none of its own
+            return str(own)
+        return shutil.which("kubectl") or str(own)
 
     def k(self, *args, **kw):
         return sh([self.kubectl, *args], env=self.env, **kw)

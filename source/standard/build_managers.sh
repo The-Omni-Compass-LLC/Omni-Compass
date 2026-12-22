@@ -38,6 +38,12 @@ if [ ! -x "$OUT/bin/kwokctl" ]; then
   echo "$KWOKCTL_SHA256  $OUT/bin/kwokctl" | sha256sum -c - && chmod +x "$OUT/bin/kwokctl"
   echo "kwokctl kubernetes-sigs/kwok@$KWOK_VERSION sha256 $KWOKCTL_SHA256" >> "$OUT/VERSIONS.txt"
 fi
+if [ ! -x "$OUT/bin/kubectl" ]; then     # the cluster's own version, checked against the checksum the release publishes
+  base=https://dl.k8s.io/release/v1.37.4/bin/linux/amd64
+  curl -fsSL --retry 4 -o "$OUT/bin/kubectl" "$base/kubectl"
+  echo "$(curl -fsSL --retry 4 "$base/kubectl.sha256")  $OUT/bin/kubectl" | sha256sum -c - && chmod +x "$OUT/bin/kubectl"
+  echo "kubectl v1.37.4 (dl.k8s.io, its published SHA-256)" >> "$OUT/VERSIONS.txt"
+fi
 if [ ! -x "$OUT/bin/helm" ]; then
   GOBIN="$OUT/bin" go install helm.sh/helm/v3/cmd/helm@v3.16.3
   echo "helm helm.sh/helm/v3@v3.16.3 (go install)" >> "$OUT/VERSIONS.txt"

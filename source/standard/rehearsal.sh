@@ -34,3 +34,4 @@ for arm in $order; do
 done
 rm -rf "$OUT/trace-cache"
 python3 standard/score.py "$RUN" --out "$RUN/SCORE.json" | tee "$RUN/SCORE.txt" || echo "scorecard failed" | tee -a "$RUN/ERRORS.txt"
+if [ -s "$RUN/ERRORS.txt" ]; then cat "$RUN/ERRORS.txt"; exit 1; fi     # an arm that broke fails the job: never a green run
