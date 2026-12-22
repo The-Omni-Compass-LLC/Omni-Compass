@@ -129,6 +129,11 @@ class SmiDevice : public Device {
  public:
   explicit SmiDevice(std::string smi) : smi_(std::move(smi)), base_(split_ws(smi_)) {}
   std::string name() const override { return "nvidia-smi (" + smi_ + ")"; }
+  int count() override {
+    Run r = call({"--query-gpu=index", "--format=csv,noheader,nounits"}, 10);
+    if (!r.ran || r.rc != 0) return 0;
+    return static_cast<int>(py_splitlines(py_strip(r.out)).size());
+  }
 
   Run call(const std::vector<std::string>& args, double timeout) {
     std::vector<std::string> argv = base_;

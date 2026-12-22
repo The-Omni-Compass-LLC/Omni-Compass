@@ -45,7 +45,12 @@ omni_gpu_agent --mode off                                                       
 | `recommend` | Watch, plus at the end the clock ceiling and power limit it would hold, and how many settings it would have written. |
 | `auto` | Writes its decisions to the card (`cap` is accepted too, the Python governor's word). |
 
-One agent per card: `--gpus 3` governs card 3. Eight cards, eight agents.
+Several cards, one process: `--gpus 3` governs card 3, `--gpus 0,1,2,3` those four, `--gpus all` every card the driver
+lists. Each card keeps its own decisions, its own audit (`audit.jsonl` becomes `audit-0.jsonl`, `audit-1.jsonl`, ...) and its
+own restore; a card whose write is refused hands back alone while the others go on; one kill switch stops them all, and the
+watchdog holds every card's restore commands. `tests/test_cpp_gpu_agent.py` holds three cards in one process, each under its
+own load, to three Python governors, decision for decision; `tests/test_cpp_gpu_agent_switch.py` kills a three-card agent
+outright and checks the watchdog puts all three back.
 
 **The workload's response times** come from a probe file the workload writes, one row per request:
 `elapsed_seconds,latency_ms,ok[,service_ms]` (`service_ms`, the card's own time on the request, feeds the verdict's paired

@@ -39,6 +39,7 @@ struct Api {
   nvmlReturn_t (*shutdown)() = nullptr;
   const char* (*error_string)(nvmlReturn_t) = nullptr;
   nvmlReturn_t (*handle)(unsigned int, nvmlDevice_t*) = nullptr;
+  nvmlReturn_t (*device_count)(unsigned int*) = nullptr;
   nvmlReturn_t (*power_usage)(nvmlDevice_t, unsigned int*) = nullptr;
   nvmlReturn_t (*temperature)(nvmlDevice_t, int, unsigned int*) = nullptr;
   nvmlReturn_t (*utilization)(nvmlDevice_t, nvmlUtilization_t*) = nullptr;
@@ -79,6 +80,10 @@ class NvmlDevice : public Device {
     if (a_.lib) dlclose(a_.lib);
   }
   std::string name() const override { return "NVML (libnvidia-ml.so.1)"; }
+  int count() override {
+    unsigned int n = 0;
+    return (a_.device_count && a_.device_count(&n) == NVML_SUCCESS) ? static_cast<int>(n) : 0;
+  }
 
   nvmlDevice_t dev(int g) {
     nvmlDevice_t d = nullptr;
@@ -205,6 +210,7 @@ std::unique_ptr<Device> make_nvml_device(std::string* why) {
   bind(a.lib, a.shutdown, "nvmlShutdown");
   bind(a.lib, a.error_string, "nvmlErrorString");
   bind(a.lib, a.handle, "nvmlDeviceGetHandleByIndex_v2", "nvmlDeviceGetHandleByIndex");
+  bind(a.lib, a.device_count, "nvmlDeviceGetCount_v2", "nvmlDeviceGetCount");
   bind(a.lib, a.power_usage, "nvmlDeviceGetPowerUsage");
   bind(a.lib, a.temperature, "nvmlDeviceGetTemperature");
   bind(a.lib, a.utilization, "nvmlDeviceGetUtilizationRates");

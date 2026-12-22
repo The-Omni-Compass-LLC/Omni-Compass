@@ -110,6 +110,27 @@ def main(exe):
     back_as_read(r2, "after the watchdog")
     print(f"watchdog: the agent was killed with the limit at {lowered:.0f} W and could not restore; the watchdog ran its "
           "registered commands and the card is back at 150 W, clocks reset")
+    # several cards in one process: killed outright with every card lowered, the watchdog puts every card back
+    r4 = Rig(exe)
+    s4 = r4.st(); s4["limit"] = {"0": 150.0, "1": 150.0, "2": 150.0}; r4.state.write_text(json.dumps(s4))
+    p5 = subprocess.Popen([exe, "--mode", "auto", "--backend", "smi", "--smi", SMI, "--gpus", "0,1,2", "--interval", "0.4",
+                           "--floor-w", "105", "--learn-samples", "5", "--audit", str(r4.d / "m.jsonl"),
+                           "--kill-file", str(r4.d / "kill")], env=r4.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    t0 = time.time()
+    while time.time() - t0 < 4.0:
+        time.sleep(0.2)
+    r4.set(util=70)
+    while time.time() - t0 < 40 and not all(v < 150.0 for v in r4.st()["limit"].values()):
+        time.sleep(0.2)
+    lowered = dict(r4.st()["limit"])
+    assert all(v < 150.0 for v in lowered.values()), f"not every card was lowered: {lowered}"
+    os.kill(p5.pid, signal.SIGKILL); p5.wait(timeout=10)
+    wd = r4.switch("watchdog", "--once", "--stale", "5")
+    assert wd.returncode == 0, f"watchdog: {wd.returncode} {wd.stdout} {wd.stderr}"
+    back = r4.st()
+    assert all(v == 150.0 for v in back["limit"].values()) and not back.get("clock_lock"), back
+    print(f"several cards: one agent held 3 cards (limits {sorted(set(lowered.values()))} W) and was killed outright; the watchdog "
+          "ran every card's registered commands and all 3 are back at 150 W, clocks reset")
     # watch and recommend: nothing written
     for mode in ("watch", "recommend"):
         r3 = Rig(exe)

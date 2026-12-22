@@ -4,7 +4,9 @@
 // Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 // All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 //
-// omni_gpu_agent: Omni-Compass on one NVIDIA card, in C++, on top of the card's own firmware.
+// omni_gpu_agent: Omni-Compass on NVIDIA cards, in C++, on top of each card's own firmware: one card (--gpus 0), several
+// (--gpus 0,1,2,3) or every card the driver lists (--gpus all), one process; with several cards each card's audit and
+// metrics file take its number (audit.jsonl -> audit-0.jsonl, audit-1.jsonl, ...).
 //
 //   omni_gpu_agent --mode watch --gpus 0 --latency-file probe.csv --slo-ms 800           decide and record, write nothing
 //   omni_gpu_agent --mode recommend ...                                                  ... and report the settings it would hold
@@ -109,7 +111,7 @@ int main(int argc, char** argv) {
       else throw std::invalid_argument("unknown flag --" + k);
     }
     a.mode = parse_mode(mode);
-    a.gpu = std::stoi(gpus.substr(0, gpus.find(',')));
+    a.gpu = gpus == "all" ? 0 : std::stoi(gpus.substr(0, gpus.find(',')));
   } catch (const std::exception& e) {
     std::cerr << "omni_gpu_agent: " << e.what() << "\n";
     return 2;
@@ -121,22 +123,56 @@ int main(int argc, char** argv) {
   const std::string refused = master::refusal(NAME);
   if (!refused.empty()) { std::cerr << refused << "\n"; return 1; }
 
-  std::unique_ptr<Device> dev;
+  std::shared_ptr<Device> dev;
   std::string why;
   if (backend == "nvml" || backend == "auto") dev = make_nvml_device(&why);
   if (!dev && backend == "nvml") { std::cerr << "omni_gpu_agent: " << why << "\n"; return 1; }
   if (!dev) dev = make_smi_device(smi);
 
-  std::unique_ptr<GpuAgent> gov;
-  try {
-    gov = std::make_unique<GpuAgent>(a, std::move(dev));
-  } catch (const std::exception& e) {
-    std::cerr << e.what() << "\n";
-    return 1;
+  // the cards: one, a list (0,1,2,3), or all the driver lists. One agent per card, all in this one process, each with its
+  // own decisions, audit and restore, all under one kill switch: the multi-card form of the one-governor-per-card runs
+  std::vector<int> cards;
+  if (gpus == "all") {
+    for (int g = 0; g < dev->count(); ++g) cards.push_back(g);
+  } else {
+    size_t at = 0;
+    while (at <= gpus.size()) {
+      size_t comma = gpus.find(',', at);
+      std::string one = gpus.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+      if (!one.empty()) cards.push_back(std::stoi(one));
+      if (comma == std::string::npos) break;
+      at = comma + 1;
+    }
   }
-  // what puts the card back if this process dies without doing it itself (the watchdog runs it)
+  if (cards.empty()) { std::cerr << "omni_gpu_agent: no card to govern\n"; return 1; }
+  auto per_card = [&](const std::string& path, int g) {
+    if (cards.size() == 1 || path.empty()) return path;
+    auto dot = path.rfind('.');
+    auto slash = path.rfind('/');
+    if (dot == std::string::npos || (slash != std::string::npos && dot < slash)) return path + "-" + std::to_string(g);
+    return path.substr(0, dot) + "-" + std::to_string(g) + path.substr(dot);
+  };
+  std::vector<std::unique_ptr<GpuAgent>> govs;
+  for (int g : cards) {
+    Args ag = a;
+    ag.gpu = g;
+    ag.audit = per_card(a.audit, g);
+    ag.metrics_file = per_card(a.metrics_file, g);
+    try {
+      govs.push_back(std::make_unique<GpuAgent>(ag, dev));
+    } catch (const std::exception& e) {
+      std::cerr << "card " << g << ": " << e.what() << "\n";
+      for (auto& done : govs) done->restore();          // a card refused at start: the ones already standing hand back
+      return 1;
+    }
+  }
+  // what puts every card back if this process dies without doing it itself (the watchdog runs it)
   std::vector<std::vector<std::string>> back;
-  if (a.mode == Mode::autopilot) back = gov->device().restore_commands(a.gpu, gov->start_w());
+  if (a.mode == Mode::autopilot)
+    for (auto& gv : govs) {
+      auto cmds = dev->restore_commands(gv->gpu(), gv->start_w());
+      back.insert(back.end(), cmds.begin(), cmds.end());
+    }
   master::register_running(NAME, back, std::max(60.0, 5 * a.interval));
 
   struct sigaction sa {};
@@ -145,29 +181,42 @@ int main(int argc, char** argv) {
   sigaction(SIGINT, &sa, nullptr);
 
   const double t0 = now_s();
-  bool failed = false;
-  while (!g_stop && !exists(a.kill_file) && !master::is_off() && (a.duration <= 0 || now_s() - t0 < a.duration)) {
+  std::vector<bool> active(govs.size(), true), failed(govs.size(), false), ok(govs.size(), true);
+  auto any_active = [&] { for (bool x : active) if (x) return true; return false; };
+  while (any_active() && !g_stop && !exists(a.kill_file) && !master::is_off() && (a.duration <= 0 || now_s() - t0 < a.duration)) {
     if (stdin_steps) {
       std::string line;
       if (!std::getline(std::cin, line)) break;
     }
-    try {
-      master::heartbeat();
-      gov->step();
-    } catch (const WriteFailed& e) {
-      gov->audit({{"fatal", std::string("write failed: ") + e.what()}});
-      failed = true;
-      break;
-    } catch (const std::exception& e) {     // a failed decision is logged; the kill path still runs
-      gov->audit({{"error", e.what()}});
+    master::heartbeat();
+    for (size_t i = 0; i < govs.size(); ++i) {
+      if (!active[i]) continue;
+      try {
+        govs[i]->step();
+      } catch (const WriteFailed& e) {                   // this card's arm ends and it hands back; the others go on
+        govs[i]->audit({{"fatal", std::string("write failed: ") + e.what()}});
+        failed[i] = true;
+        active[i] = false;
+        ok[i] = govs[i]->restore();
+      } catch (const std::exception& e) {                // a failed decision is logged; the kill path still runs
+        govs[i]->audit({{"error", e.what()}});
+      }
     }
     if (stdin_steps) { std::cout << "step" << std::endl; continue; }
     const double end = now_s() + a.interval;
     while (now_s() < end && !g_stop && !exists(a.kill_file) && !master::is_off())
       std::this_thread::sleep_for(std::chrono::milliseconds(200));
   }
-  const bool ok = gov->restore();
-  if (a.mode == Mode::recommend) gov->recommendation();
+  for (size_t i = 0; i < govs.size(); ++i) {
+    if (active[i]) ok[i] = govs[i]->restore();
+    if (a.mode == Mode::recommend) govs[i]->recommendation();
+  }
   master::unregister();
-  return gov->foreign() ? 5 : !ok ? 3 : failed ? 4 : 0;
+  bool foreign = false, all_ok = true, any_failed = false;
+  for (size_t i = 0; i < govs.size(); ++i) {
+    foreign = foreign || govs[i]->foreign();
+    all_ok = all_ok && ok[i];
+    any_failed = any_failed || failed[i];
+  }
+  return foreign ? 5 : !all_ok ? 3 : any_failed ? 4 : 0;
 }

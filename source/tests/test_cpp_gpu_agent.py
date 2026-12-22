@@ -18,6 +18,9 @@ Each scenario runs twice for the C++ agent: through the nvidia-smi program (--ba
 (--backend nvml), the library stood in for by tests/standin_gpu/fake_nvml.cpp, which answers from the same stand-in card in
 NVML's own units. So the agent's NVML path, the one a real card uses, is held to the Python governor decision for decision.
 
+Several cards: one C++ agent governing three cards from one process (--gpus 0,1,2) against three Python governors, one per
+card, each card under its own load, every card's decisions and writes held equal (omni-v28 is multi-stack only).
+
 Usage: python tests/test_cpp_gpu_agent.py OMNI_GPU_AGENT [random_scenarios]"""
 import json, math, os, random, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -260,6 +263,81 @@ def fuzz(exe, seed):
     return x.finish(f"random scenario {seed} (dial {dial}, {backend})")
 
 
+class MultiPair:
+    """Several cards: one Python governor per card (as the eight-card runs start them, all reading one probe) against one C++
+    agent governing every card from one process (--gpus 0,1,2), each card under its own load."""
+
+    def __init__(self, exe, state, cards, backend="smi", extra=()):
+        self.d = Path(tempfile.mkdtemp())
+        self.cards = cards
+        self.sp, self.sc, self.lp, self.lc = self.d / "p.json", self.d / "c.json", self.d / "p.csv", self.d / "c.csv"
+        for s_ in (self.sp, self.sc):
+            s_.write_text(json.dumps(state))
+        common = ["--smi", SMI, "--interval", "1", "--floor-w", "105", "--learn-samples", "5", *extra]
+        os.environ["STANDIN_SMI_STATE"] = str(self.sp)
+        self.py = [GpuCompass(parser().parse_args(["--mode", "cap", "--gpus", str(g), *common, "--audit", str(self.d / f"p-{g}.jsonl"),
+                                                   "--kill-file", str(self.d / "kill-p"), "--latency-file", str(self.lp),
+                                                   "--slo-ms", "800"])) for g in cards]
+        env = {**os.environ, "STANDIN_SMI_STATE": str(self.sc), "OMNI_MASTER_OFF": str(self.d / "switch" / "OFF"),
+               "OMNI_REGISTRY": str(self.d / "running")}
+        if backend == "nvml":
+            env.update(LD_LIBRARY_PATH=fake_nvml(), FAKE_NVML_SMI=SMI)
+        self.cpp = subprocess.Popen([exe, "--mode", "auto", "--backend", backend, "--gpus", ",".join(map(str, cards)), *common,
+                                     "--audit", str(self.d / "c.jsonl"), "--kill-file", str(self.d / "kill-c"),
+                                     "--latency-file", str(self.lc), "--slo-ms", "800", "--stdin-steps"],
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+        self.ticks = 0
+
+    set = Pair.set
+
+    def latency(self, rows, age=0.0):
+        Pair.latency(self, rows, age)
+
+    def step(self):
+        os.environ["STANDIN_SMI_STATE"] = str(self.sp)
+        for g in self.py:
+            g.step()
+        self.cpp.stdin.write("\n"); self.cpp.stdin.flush()
+        assert self.cpp.stdout.readline().strip() == "step", "the C++ agent did not answer the step"
+        self.ticks += 1
+
+    def finish(self, what):
+        os.environ["STANDIN_SMI_STATE"] = str(self.sp)
+        oks = [g.restore() for g in self.py]
+        self.cpp.stdin.close()
+        rc = self.cpp.wait(timeout=60)
+        want = 5 if any(g.foreign for g in self.py) else 0 if all(oks) else 3
+        assert rc == want, f"{what}: C++ exit {rc}, the Python governors' would be {want}"
+        rules = set()
+        for g in self.cards:
+            p_, c_ = records(self.d / f"p-{g}.jsonl"), records(self.d / f"c-{g}.jsonl")
+            compare(p_, c_, f"{what}, card {g}")
+            rules |= {r["decision"][str(g)]["decided_by"] for r in p_ if "decision" in r}
+        wp = (self.d / "p.json.writes").read_text() if (self.d / "p.json.writes").exists() else ""
+        wc = (self.d / "c.json.writes").read_text() if (self.d / "c.json.writes").exists() else ""
+        assert wp == wc, f"{what}: the cards received different writes\nPython:\n{wp}\nC++:\n{wc}"
+        return {"ticks": self.ticks, "cards": len(self.cards), "writes": len(wp.splitlines()), "rules": sorted(rules)}
+
+
+def multi_card(exe, backend="smi", n=3):
+    """n cards, each its own load: one saturated, one busy, one at partial load; then the loads trade places, one card
+    reports heat, and the response times cross the line."""
+    cards = list(range(n))
+    st = {**BASE, "limit": {str(g): 150.0 for g in cards}, "util_by_gpu": {str(g): [100, 70, 40][g % 3] for g in cards},
+          "draw_w_by_gpu": {str(g): [220.0, 180.0, 600.0][g % 3] for g in cards}}
+    x = MultiPair(exe, st, cards, backend=backend)
+    for i in range(45):
+        if i == 15:
+            x.set(util_by_gpu={str(g): [40, 100, 70][g % 3] for g in cards})
+        if i == 25:
+            x.set(reasons="0x0000000000000040")
+        if i == 32:
+            x.set(reasons=None)
+        x.latency(calm(900.0 if 38 <= i < 41 else 100.0))
+        x.step()
+    return x.finish(f"{n} cards in one process ({backend})")
+
+
 # the rule each named scenario is there to reach: a scenario that stops reaching it fails, so the test cannot quietly stop
 # covering a rule
 MUST = {"race, pace, fail up": {"race", "compass", "fail_up"}, "operator's cap, saturated": {"steady_under_limit"},
@@ -277,6 +355,10 @@ def main(exe, n_random=12):
             print(f"C++ agent ({backend}) = Python governor, {name}: {r['ticks']} decisions, {r['writes']} writes, "
                   f"rules {', '.join(r['rules'])}")
             out[f"{name} ({backend})"] = r
+    for backend in ("smi", "nvml"):
+        r = multi_card(exe, backend, 3)
+        print(f"C++ agent, {r['cards']} cards in one process ({backend}) = {r['cards']} Python governors: {r['ticks']} decisions a "
+              f"card, {r['writes']} writes, rules {', '.join(r['rules'])}")
     rules, ticks = set(), 0
     for seed in range(1, n_random + 1):
         r = fuzz(exe, seed)

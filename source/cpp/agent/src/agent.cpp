@@ -51,7 +51,7 @@ Json event_json(const omnicompass::VerdictEvent& e) {
 }
 }  // namespace
 
-GpuAgent::GpuAgent(const Args& a, std::unique_ptr<Device> dev)
+GpuAgent::GpuAgent(const Args& a, std::shared_ptr<Device> dev)
     : a_(a), dev_(std::move(dev)), g_(a.gpu),
       verdict_(a.allow, a.verdict_samples, a.verdict_every, a.verdict_recheck),
       brain_(omnicompass::Band{0.0, 1.0, 0.4, 0.05}, a.interval, 2.0 * a.interval, 1.0, std::nullopt, 1.0, 0.3),

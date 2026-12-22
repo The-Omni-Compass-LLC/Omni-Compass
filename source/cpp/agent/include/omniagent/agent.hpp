@@ -58,13 +58,14 @@ struct Refused : std::runtime_error { using std::runtime_error::runtime_error; }
 
 class GpuAgent {
  public:
-  GpuAgent(const Args& a, std::unique_ptr<Device> dev);
+  GpuAgent(const Args& a, std::shared_ptr<Device> dev);   // one device (the driver) shared by every card's agent
   void step();
   bool restore();
   void audit(const JsonObj& rec);
   void recommendation();                   // recommend mode: the settings it would hold now
   bool foreign() const { return foreign_; }
   double start_w() const { return start_; }
+  int gpu() const { return g_; }
   Device& device() { return *dev_; }
 
  private:
@@ -77,7 +78,7 @@ class GpuAgent {
   void metrics(const std::optional<Reading>& r, std::optional<double> p, double ceiling, double lid, const std::string& who);
 
   Args a_;
-  std::unique_ptr<Device> dev_;
+  std::shared_ptr<Device> dev_;
   int g_;
   std::ofstream log_;
   long writes_ = 0, would_writes_ = 0;

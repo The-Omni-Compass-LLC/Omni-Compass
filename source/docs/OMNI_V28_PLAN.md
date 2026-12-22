@@ -10,6 +10,10 @@ to the history as the road to it.
 
 ## 1. What omni-v28 is
 
+**Multi-stack only.** The founder's order of 22 December: "No one organism run nowhere in this new version ... It has to be 10 and
+100 only ... This is a multi-stack governor that will only be on multiple stacks." Every omni-v28 run, tuning or counted, is
+at 10 or 100 stacks, and the Python governor and the C++ agent are built to govern many stacks and many cards as one body.
+
 One engine, frozen and fingerprinted, that carries every receipt: the clouds, the chip on bare metal, Kubernetes, the
 governors and orchestrators, the data stores, the grid, the batteries and the robots. Built in Python and in C++, each C++
 piece proved decision for decision against its Python before any run counts. It takes from each earlier engine the part
@@ -63,7 +67,7 @@ GAIN or STEADY on every service gauge.
 
 | Knob | Today | Candidate | Test |
 |---|---|---|---|
-| Heartbeat on site | 10 s (factory beat, since v24) | 60 s (v12's pace) | **T1**: the batch tuning case, the two beats side by side (started 22 December, runs 50935618985 and 50935622697) |
+| Heartbeat on site | 10 s (factory beat, since v24) | 60 s (v12's pace) | **T1**, first look on one stack (runs 50935618985 at 60 s and 50935622697 at 10 s, 22 December, ten pairs each, not counted): at 60 s the 95th percentile went from +14.2% (clear LOSS) to +4.4% (noise) and job turnaround from +12.8% to +3.3% (both clear LOSS), machine-hours from -27.1% (clear GAIN) to -9.5% (noise). The beat is a cause, not the whole fix. Repeated at 10 and 100 stacks with the batch guard |
 | Placement before asking | v27 on, v26 off | on or off | **T2**: the Kubernetes autoscaler tuning case, v27 against v26 |
 | Chip lid headroom | 10% over the busy draw | 20%, or no lid while the load swings | **T3**: the modelled card (`realms/gpu_card.py`, class S) for the direction; confirmed only on the 8x H100 |
 | Chip dial | max | max or save | the A100 tune-down (6 GAIN, 0 LOSS) against the A10 max |
@@ -110,7 +114,7 @@ documented mechanism, read beside Omni-Compass's place on top of it: what govern
 | Amazon AWS | 7 | 7 | 14 |
 | Google Cloud | 7 | 7 | 14 |
 | 8x H100 (bare metal, Kubernetes on the machine, one organism per card) | 7 | 7 | 14 |
-| **Total** | **28** | **28** | **56**, each at 100 copies |
+| **Total** | **28** | **28** | **56**, each at 10 and at 100 copies |
 
 Each arm three times (A, B, C), the two arms side by side at the same time where the platform allows (twin clusters in one
 region) and alternated on the one machine. Native set up as each vendor recommends, its settings published. The bill from
@@ -121,10 +125,70 @@ dropped and a burst sent inside the runs. Omni-Compass's own CPU, memory and API
 least two of the three clouds; energy per unit of work a confirmed GAIN on the chip; restore 100%; C++ equal to Python
 100%. Whatever the runs read is what the receipt says.
 
-**First, free:** the whole design on GitHub's machines (the cloud arms on kind; the chip arms' Kubernetes side with the
-stand-in card), read by the founder before anything is rented. **Then, on the founder's word, prices first:** the three
-clouds (about $5,100 with the three runs) and the 8x H100 (about $500 to $1,100 at $36.72 an hour); about $5,600 to $6,200
-in all. Each cloud's CPU quota raised for 100 copies beforehand.
+**First, free:** the whole design on GitHub's machines at 10, 100 and 1,000 stacks (section 8a), read by the founder before
+anything is rented. **Then, on the founder's word, prices first:** the three clouds and the 8x H100 at 10 and 100 stacks
+(section 8c). Each cloud's CPU quota raised for 100 stacks beforehand.
+
+## 8a. The arms, written out
+
+**Every arm, native:** the maxed stack (section 6) on every organism, one manager per job. **Omni:** the same stack with
+Omni-Compass on top: the Python Kubernetes governor over every stack in the cluster as one body, and on a card the C++ chip
+agent over every card in one process (`omni_gpu_agent --gpus all`). Sizes 10 and 100 stacks everywhere; on GitHub also 1,000.
+
+**The cloud, written once and the same on all three.** A fresh cluster per arm in one region, the two arms side by side,
+small general machines at list price as on the Azure receipt, a work pool under the cloud's own machine manager, the bill
+from the cloud's own billing export:
+
+| | Azure | Amazon | Google |
+|---|---|---|---|
+| Kubernetes | AKS | EKS | GKE |
+| Machines | `Standard_D2s_v4` (2 CPU, 8 GB, $0.096/h), eastus | `m5.large` (2 CPU, 8 GB, $0.096/h), us-east-1 | `e2-standard-2` (2 CPU, 8 GB), us-central1 |
+| Native machine manager | node auto-provisioning (Karpenter) | Karpenter | the cluster autoscaler with node auto-provisioning (no official Karpenter on Google) |
+| Bill | Cost Management export | Cost and Usage Report | billing export |
+| Workflow | `aks-metered.yml` | `eks-metered.yml` | `gke-metered.yml` (stored; switched on by the founder's word) |
+
+**The chip, 8x H100, bare metal.** One machine, Kubernetes on it (a single-node cluster), NVIDIA's GPU Operator, device
+plugin and DCGM exporter, the KAI scheduler for the cards, Kueue with JobSet and LeaderWorkerSet for the jobs, vLLM with
+llm-d for AI serving, GPU sharing (MIG or time-slicing, HAMi), Intel's Kubernetes Power Manager on the host's processors,
+every other manager of the maxed stack on the organisms' work, the card's firmware under all of it. One organism per card,
+seven cards; the arms alternated on the one machine. Energy from each card's own meter, and the whole machine's from its
+management board where Lambda exposes it. Workflow `lambda-gpu.yml` with `engine: cpp` (stored; switched on by the
+founder's word).
+
+**GitHub's machines (free): 10, 100 and 1,000 stacks.** A GitHub machine is 4 processors and 16 GB. At 10 stacks
+everything is real: real pods on kind, every manager, real requests (class L). At 100 and 1,000 stacks no free machine
+holds the pods, so the machines and pods are KWOK's (the Kubernetes project's own tool: real Node and Pod objects in the
+real API server, nothing behind them; `scripts/kwok_scale.sh` has run 500 nodes): the control plane and every manager that
+can act on KWOK's nodes are real, and Karpenter and the cluster autoscaler have KWOK providers of their own, but the load and
+the response times are modelled. So at 100 and 1,000 stacks on GitHub the managers' decisions, the machine counts and the
+fighting gauges are real software (class L), and the service and energy rows are modelled (class S), marked so on every row.
+The counted service and energy proof at 100 stacks is the paid clouds' and the chip's.
+
+## 8b. The metrics omni-v28 starts from, taken from each engine's receipts
+
+Each is the bar the same place must meet or beat in the campaign, read by the one key.
+
+| Place | Receipt | Engine | The number |
+|---|---|---|---|
+| Cloud | Azure work meter, three sets of ten pairs | v26 | work per dollar +30.1% pooled (+28.3%, +34.2%, +28.8%); work +62.2%, bill +24.6%; response time, failed requests, alert minutes GAIN in all three runs; pods waiting and pod start wait LOSS in all three |
+| Kubernetes | KEDA head-to-head, three runs of ten pairs | v27 | 95th percentile -36% to -44% (CPU and requests), -69% to -71% (web add-on); CPU used +51% to +62%; pod start wait LOSS in the CPU setup |
+| Kubernetes, batch | the 11 four-way tests | v27 | machine-hours -17.3% and energy -11.9% (median, Omni on top of a manager); 95th percentile +5.7% (LOSS, the batch hole) |
+| Kubernetes, batch | the default scheduler | v12 | 4 LOSS against 9 on v25 to v27, on the same 22 gauges |
+| Chip | A10 under an operator's cap, three runs of five pairs | v23 | energy per served request -0.78% to -1.79% in all three |
+| Chip | A100 tune-down, three runs of ten pairs | v21 | 6 GAIN, 0 LOSS |
+| Chip, organisms on the card | A10 stacks, fully loaded | v23 | the card's 95th percentile and work LOSS by the mean in robotics, the spine and the tower |
+| Data stores | best in 4 of 12 | v26 | |
+| Omni-Compass by itself | three arms | v18 | 9 GAIN, 0 LOSS |
+| The mechanism | the formal checks | v27 code | 16 properties PROVED; one counterexample (the trial's cover), its fix PROVED |
+
+## 8c. The bill
+
+| Where | Sizes | Cost |
+|---|---|---|
+| GitHub's machines | 10, 100, 1,000 stacks, both arms, three runs | $0 (a public repository's standard runners are free; 20 jobs at once, 6 hours a job) |
+| Three clouds | 10 and 100 stacks, both arms, three runs | about $570 at 10 and $5,100 at 100: about $5,700 |
+| 8x H100 | 10 and 100 stacks, both arms, three runs | about $900 to $1,900 at $36.72 an hour |
+| **Paid total** | | **about $6,600 to $7,600**, each part priced exactly before anything is rented |
 
 ## 9. Order
 

@@ -39,6 +39,7 @@ class Device {
  public:
   virtual ~Device() = default;
   virtual std::string name() const = 0;
+  virtual int count() = 0;                                             // cards the driver lists (0: none readable)
   virtual std::optional<Reading> query(int g, bool enforced) = 0;      // nullopt: the card cannot be read
   virtual std::map<std::string, std::string> snapshot(int g) = 0;      // field -> value, "unsupported" where refused
   virtual std::optional<std::string> throttle(int g) = 0;              // the clock-limit reasons, a hex mask

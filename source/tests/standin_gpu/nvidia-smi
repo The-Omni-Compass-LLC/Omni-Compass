@@ -13,7 +13,8 @@ Every -pl is appended to $STANDIN_SMI_STATE.writes. STANDIN_SMI_BLIND=1 makes ev
 Enabled), "refuse_pl" (every -pl fails), "no_enforced" (the driver does not know enforced.power.limit), "busy_clock" (while utilization is 50% or more the card
 runs no faster than this, as a real card held by its own power limit does), "util_pattern" (utilization per second,
 cycling, for a card that is busy in bursts), "reasons" (the clock-limit reasons the card reports, a hex mask, for a card
-held down by heat)."""
+held down by heat), "util_by_gpu" and "draw_w_by_gpu" (one card's own utilization and unlimited draw, by its index, for
+several cards each under its own load)."""
 import datetime, fcntl, json, os, sys, time
 
 path = os.environ["STANDIN_SMI_STATE"]
@@ -76,6 +77,9 @@ def row(g):
     st = json.load(open(path)); lim = float(st["limit"][g])
     if st.get("util_pattern"):                                  # utilization changing second by second, cycling
         st["util"] = st["util_pattern"][int(time.time()) % len(st["util_pattern"])]
+    for k in ("util", "draw_w"):                                # one card's own load and draw, where given per card
+        if g in st.get(k + "_by_gpu", {}):
+            st[k] = st[k + "_by_gpu"][g]
     top = float(st.get("clock_top", 1695.0))
     lock = st.get("clock_lock", {}).get(g)
     clk = min(top, lock[1]) if lock else top
