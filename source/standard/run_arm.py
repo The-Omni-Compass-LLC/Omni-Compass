@@ -1,0 +1,336 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""One arm of the standard organism on one machine (docs/STANDARD_ORGANISM_PREREGISTRATION.md).
+
+  native  Kubernetes with every manager that has work to do here: the HPA on each web service, the metrics server,
+          the machine autoscaler (cluster-autoscaler, its KWOK provider), the size recommender (VPA, recommend only),
+          the descheduler (its chart's default policy), KEDA on the queue and the functions, Kueue on the batch jobs
+          (each when its binary is present; the run's manifest says which ran).
+  omni    the same native, every manager left running, with Omni-Compass on top (omni_controller, nodepool mode: the
+          HPA targets and the machines, through standard/node_lever.py).
+
+The cluster is a real control plane (kube-apiserver, etcd, scheduler, controller manager, kwokctl's binary runtime) with
+KWOK nodes; the load is modelled by standard/plant.py (class S). Usage:
+  python3 standard/run_arm.py --arm native|omni --copies N --sources DIR --traces TRACES.json --managers BIN --out DIR
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+KUBE_VERSION = "v1.37.4"
+KWOK_TAG = "v0.8.0"
+VPA_TAG = "vertical-pod-autoscaler-1.8.1"
+DESCHED_TAG = "v0.37.0"
+KEDA_TAG = "v2.21.2"
+KUEUE_TAG = "v0.21.2"
+NODE_CPU, NODE_MEM = "8", "32Gi"
+CA_PROFILE = ["--scan-interval=10s", "--scale-down-unneeded-time=2m", "--scale-down-delay-after-add=2m",
+              "--skip-nodes-with-local-storage=false", "--enable-csi-node-aware-scheduling=false", "--skip-nodes-with-system-pods=false", "--kube-client-qps=50",
+              "--kube-client-burst=100"]
+CM_TUNING = ["kube-controller-manager=concurrent-horizontal-pod-autoscaler-syncs=20",
+             "kube-controller-manager=kube-api-qps=100", "kube-controller-manager=kube-api-burst=200"]
+
+
+def sh(cmd, **kw):
+    print("+", " ".join(map(str, cmd)) if isinstance(cmd, list) else cmd, flush=True)
+    return subprocess.run(cmd, check=True, **kw)
+
+
+def fetch(url: str, dest: Path) -> Path:
+    if not dest.exists():
+        for t in range(4):
+            try:
+                with urllib.request.urlopen(url, timeout=60) as r:
+                    dest.write_bytes(r.read())
+                break
+            except Exception as e:  # noqa: BLE001
+                print(f"fetch {url}: {e}", file=sys.stderr)
+                if t == 3:
+                    raise
+                time.sleep(5 * (t + 1))
+    return dest
+
+
+class Arm:
+    def __init__(self, a):
+        self.a = a
+        self.out = Path(a.out).resolve(); self.out.mkdir(parents=True, exist_ok=True)
+        self.work = self.out / "work"; self.work.mkdir(exist_ok=True)
+        self.bin = Path(a.managers).resolve()
+        self.kwokctl = shutil.which(a.kwokctl) or a.kwokctl
+        self.name = f"std-{a.arm}"
+        self.env = dict(os.environ, KWOK_WORKDIR=str(self.out / "kwok"), KWOK_KUBE_VERSION=KUBE_VERSION)
+        self.kubeconfig = self.out / "kubeconfig"
+        self.env["KUBECONFIG"] = str(self.kubeconfig)
+        self.procs = []
+        self.ran = {}
+        self.port_off = 0 if a.arm == "native" else 1    # each arm's managers on their own ports
+
+    @property
+    def kubectl(self):
+        return str(self.out / "kwok" / "clusters" / self.name / "bin" / "kubectl")
+
+    def k(self, *args, **kw):
+        return sh([self.kubectl, *args], env=self.env, **kw)
+
+    def k_quiet(self, *args):
+        return subprocess.run([self.kubectl, *args], env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+
+    def spawn(self, name, cmd, env=None):
+        log = open(self.out / f"{name}.log", "w")
+        p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env or self.env, cwd=str(ROOT))
+        self.procs.append((name, p))
+        print(f"started {name} (pid {p.pid})", flush=True)
+        return p
+
+    # ---- the cluster ----
+    def cluster(self):
+        src = self.work / "kwok-stages"; src.mkdir(exist_ok=True)
+        base = f"https://raw.githubusercontent.com/kubernetes-sigs/kwok/{KWOK_TAG}/kustomize/stage"
+        for n, d in (("pod-ready", "pod/fast"), ("pod-complete", "pod/fast"), ("pod-delete", "pod/fast"),
+                     ("node-initialize", "node/fast"), ("node-heartbeat-with-lease", "node/heartbeat-with-lease")):
+            fetch(f"{base}/{d}/{n}.yaml", src / f"{n}.yaml")
+        sh([sys.executable, str(HERE / "usage.py"), "stages", "--kwok-src", str(src), "--out", str(self.work / "kwok-config.yaml")])
+        cmd = [self.kwokctl, "create", "cluster", "--name", self.name, "--runtime", "binary", "--enable-metrics-server",
+               "--enable-crds=Metric,ClusterResourceUsage,ResourceUsage", "--config", str(self.work / "kwok-config.yaml"),
+               "--kubeconfig", str(self.kubeconfig), "--wait", "5m"]
+        for x in CM_TUNING:
+            cmd += ["--extra-args", x]
+        sh(cmd, env=self.env)
+        mr = fetch(f"https://raw.githubusercontent.com/kubernetes-sigs/kwok/{KWOK_TAG}/kustomize/metrics/resource/metrics-resource.yaml",
+                   self.work / "metrics-resource.yaml")
+        self.k("apply", "-f", str(mr))
+        # the organism holds about 180 services a copy; kwokctl's default service range holds 254. A second range for the
+        # services, through Kubernetes' own ServiceCIDR object (GA since 1.33), the same in both arms
+        sc = self.work / "service-cidr.json"
+        sc.write_text(json.dumps({"apiVersion": "networking.k8s.io/v1", "kind": "ServiceCIDR", "metadata": {"name": "organism"},
+                                  "spec": {"cidrs": ["10.96.0.0/12"]}}))
+        self.k("apply", "-f", str(sc))
+
+    # ---- the native managers ----
+    def ca(self, max_nodes):
+        tmpl = {"apiVersion": "v1", "kind": "List", "items": [{
+            "apiVersion": "v1", "kind": "Node",
+            "metadata": {"name": "std8", "labels": {"type": "kwok", "kwok-nodegroup": "std8", "kubernetes.io/os": "linux",
+                                                    "kubernetes.io/arch": "amd64", "node.kubernetes.io/instance-type": "std8"},
+                         "annotations": {"cluster-autoscaler.kwok.nodegroup/min-count": str(self.a.min_nodes),
+                                         "cluster-autoscaler.kwok.nodegroup/max-count": str(max_nodes),
+                                         "cluster-autoscaler.kwok.nodegroup/desired-count": str(self.a.min_nodes),
+                                         "node.alpha.kubernetes.io/ttl": "0"}},
+            "spec": {},   # no NoSchedule mark: every node of this cluster is a work machine (a NoSchedule mark reads as a control plane)
+            "status": {"allocatable": {"cpu": NODE_CPU, "memory": NODE_MEM, "pods": "110"},
+                       "capacity": {"cpu": NODE_CPU, "memory": NODE_MEM, "pods": "110"},
+                       "nodeInfo": {"architecture": "amd64", "operatingSystem": "linux"}}}]}
+        cfg = ("apiVersion: v1alpha1\nreadNodesFrom: configmap\nnodegroups:\n  fromNodeLabelKey: kwok-nodegroup\n"
+               "nodes:\n  skipTaint: true\nconfigmap:\n  name: kwok-provider-templates\nkwok:\n  install: false\n")
+        cms = [{"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "kwok-provider-config", "namespace": "kube-system"},
+                "data": {"config": cfg}},
+               {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "kwok-provider-templates", "namespace": "kube-system"},
+                "data": {"templates": json.dumps(tmpl)}}]
+        p = self.work / "ca-config.json"; p.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": cms}))
+        self.k("apply", "-f", str(p))
+        env = dict(self.env, POD_NAMESPACE="kube-system", KWOK_PROVIDER_MODE="local")
+        self.spawn("cluster-autoscaler", [str(self.bin / "cluster-autoscaler"), f"--kubeconfig={self.kubeconfig}",
+                                          "--cloud-provider=kwok", "--namespace=kube-system", f"--max-nodes-total={max_nodes}",
+                                          "--v=2", f"--address=127.0.0.1:{18085 + self.port_off}", *CA_PROFILE], env=env)
+        self.ran["cluster-autoscaler"] = "cluster-autoscaler-1.37.0 (kwok provider)"
+
+    def vpa(self, objs_path: Path):
+        exe = self.bin / "vpa-recommender"
+        if not exe.exists():
+            return
+        crd = fetch(f"https://raw.githubusercontent.com/kubernetes/autoscaler/{VPA_TAG}/vertical-pod-autoscaler/deploy/vpa-v1-crd-gen.yaml",
+                    self.work / "vpa-crd.yaml")
+        self.k("apply", "--server-side", "-f", str(crd))
+        self.k("wait", "--for=condition=Established", "crd/verticalpodautoscalers.autoscaling.k8s.io", "--timeout=60s")
+        self.k("apply", "--server-side", "-f", str(objs_path))
+        self.spawn("vpa-recommender", [str(exe), f"--kubeconfig={self.kubeconfig}", "--v=1",
+                                        f"--address=127.0.0.1:{18942 + self.port_off}"])
+        self.ran["vpa-recommender"] = f"{VPA_TAG} (recommend only, updateMode Off)"
+
+    def descheduler(self):
+        exe = self.bin / "descheduler"
+        if not exe.exists():
+            return
+        import yaml
+        vals = yaml.safe_load(fetch(f"https://raw.githubusercontent.com/kubernetes-sigs/descheduler/{DESCHED_TAG}/charts/descheduler/values.yaml",
+                                    self.work / "descheduler-values.yaml").read_text())
+        pol = {"apiVersion": "descheduler/v1alpha2", "kind": "DeschedulerPolicy"}
+        pol.update({k: v for k, v in vals["deschedulerPolicy"].items() if v is not None})
+        p = self.work / "descheduler-policy.yaml"; p.write_text(yaml.safe_dump(pol))
+        self.spawn("descheduler", [str(exe), f"--kubeconfig={self.kubeconfig}", f"--policy-config-file={p}",
+                                   "--descheduling-interval=2m", "--v=1",
+                                   f"--secure-port={20258 + self.port_off}"])
+        self.ran["descheduler"] = f"{DESCHED_TAG} (its chart's default policy, every 2 minutes)"
+
+    # ---- the organism ----
+    def organism(self):
+        objs = self.work / "organism.yaml"
+        sh([sys.executable, str(HERE / "render.py"), "--sources", self.a.sources, "--copies", str(self.a.copies),
+            "--out", str(objs), "--manifest", str(self.out / "organism.json")])
+        man = json.loads((self.out / "organism.json").read_text())
+        # namespaces first, then everything (server-side, in parts the API server takes comfortably)
+        import yaml
+        docs = list(yaml.safe_load_all(objs.read_text()))
+        ns = [d for d in docs if d and d["kind"] == "Namespace"]
+        rest = [d for d in docs if d and d["kind"] != "Namespace"]
+        (self.work / "ns.yaml").write_text("---\n".join(yaml.safe_dump(d) for d in ns))
+        self.k("apply", "--server-side", "-f", str(self.work / "ns.yaml"))
+        part = 1500
+        for i in range(0, len(rest), part):
+            f = self.work / f"objs-{i // part:03d}.yaml"
+            f.write_text("---\n".join(yaml.safe_dump(d) for d in rest[i:i + part]))
+            for t in range(4):
+                r = subprocess.run([self.kubectl, "apply", "--server-side", "--force-conflicts", "-f", str(f)], env=self.env,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                if r.returncode == 0:
+                    break
+                print(f"apply part {i // part}: {r.stderr[-400:]}", file=sys.stderr); time.sleep(5)
+        vpas = [{"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
+                 "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
+                 "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": "Deployment", "name": d["metadata"]["name"]},
+                          "updatePolicy": {"updateMode": "Off"}}}
+                for d in rest if d["kind"] == "HorizontalPodAutoscaler"]
+        vp = self.work / "vpa-objects.yaml"; vp.write_text("---\n".join(yaml.safe_dump(d) for d in vpas))
+        return man, vp
+
+    def keda_objects(self):
+        """ScaledObjects for the queue consumers and the functions (only if KEDA runs)."""
+        import yaml
+        objs = []
+        for c in range(1, self.a.copies + 1):
+            objs.append(("omb", c, "consumers", "500", 1, 10))
+            for f in ("aes", "auth", "fibonacci"):
+                objs.append(("functions", c, f, "10", 0, 20))
+        docs = [{"apiVersion": "keda.sh/v1alpha1", "kind": "ScaledObject",
+                 "metadata": {"name": name, "namespace": f"{layer}-{c:03d}"},
+                 "spec": {"scaleTargetRef": {"name": name}, "minReplicaCount": lo, "maxReplicaCount": hi, "pollingInterval": 15,
+                          "triggers": [{"type": "metrics-api", "metadata": {
+                              "url": f"http://127.0.0.1:{self.a.plant_port}/v?svc={layer}-{c:03d}/{name}",
+                              "valueLocation": "value", "targetValue": tv}}]}}
+                for layer, c, name, tv, lo, hi in objs]
+        p = self.work / "keda-objects.yaml"; p.write_text("---\n".join(yaml.safe_dump(d) for d in docs))
+        return p
+
+    def run(self):
+        t_start = time.time()
+        self.cluster()
+        max_nodes = self.a.max_nodes or max(20, self.a.copies * 12)
+        self.ca(max_nodes)
+        man, vpa_objs = self.organism()
+        self.vpa(vpa_objs)
+        self.descheduler()
+        if (self.bin / "keda-operator").exists() and (self.bin / "keda-adapter").exists() and self.a.keda:
+            import keda_local  # standard/keda_local.py
+            keda_local.start(self)
+            for t in range(20):        # the ScaledObject CRD may take a moment to be served
+                if self.k_quiet("apply", "--server-side", "-f", str(self.keda_objects())) == 0:
+                    break
+                time.sleep(3)
+        kueue_on = (self.bin / "kueue").exists() and self.a.kueue
+        if kueue_on:
+            import kueue_local  # standard/kueue_local.py
+            kueue_local.start(self)
+        t0 = time.time() + self.a.warmup_s
+        sh([sys.executable, str(HERE / "usage.py"), "usage", "--traces", self.a.traces, "--t0", f"{t0:.1f}",
+            "--out", str(self.work / "usage.yaml")])
+        self.k("apply", "-f", str(self.work / "usage.yaml"))
+        plant_cmd = [sys.executable, str(HERE / "plant.py"), "--traces", self.a.traces, "--out", str(self.out),
+                     "--t0", f"{t0:.1f}", "--copies", str(self.a.copies), "--kubectl", self.kubectl,
+                     "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else [])
+        plant = self.spawn("plant", plant_cmd)
+        omni = None
+        if self.a.arm == "omni":
+            time.sleep(max(0.0, t0 - time.time() - self.a.omni_lead_s))
+            ctl = [sys.executable, "-m", "omni_controller.controller", "--kubectl", self.kubectl, "--mode", "nodepool",
+                   "--active-nodes-only", "--law", "compass", "--min-nodes", str(self.a.min_nodes), "--max-nodes", str(max_nodes),
+                   "--max-node-step", "1", "--node-scale-cmd", f"{sys.executable} standard/node_lever.py {{n}}",
+                   "--latency-file", str(self.out / "latency.csv"), "--slo-ms", "500", "--latency-window-s", "20",
+                   "--audit", str(self.out / "omni_audit.jsonl"), "--kill-file", str(self.out / "omni.kill")]
+            if self.a.omni_interval:
+                ctl += ["--interval", str(self.a.omni_interval)]
+            env = dict(self.env, KUBECTL=self.kubectl, OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"))
+            omni = self.spawn("omni", ctl, env=env)
+        print(f"bin 0 at {time.strftime('%H:%M:%S', time.localtime(t0))}", flush=True)
+        plant.wait()
+        if omni is not None:
+            (self.out / "omni.kill").write_text("end of the measured day\n")
+            try:
+                omni.wait(timeout=120)
+            except subprocess.TimeoutExpired:
+                omni.terminate()
+        self.collect(man, t0, t_start)
+
+    def collect(self, man, t0, t_start):
+        try:
+            for what in ("nodes", "hpa -A", "pods -A"):
+                with open(self.out / f"final_{what.split()[0]}.txt", "w") as f:
+                    subprocess.run([self.kubectl, "get", *what.split(), "--no-headers"], env=self.env, stdout=f,
+                                   stderr=subprocess.DEVNULL, timeout=300)
+        except Exception as e:  # noqa: BLE001
+            print(f"collect: {e}", file=sys.stderr)
+        (self.out / "RUN.json").write_text(json.dumps({
+            "arm": self.a.arm, "copies": self.a.copies, "t0": t0, "warmup_s": self.a.warmup_s, "kube": KUBE_VERSION,
+            "step_s": float(os.environ.get("STD_STEP_S", "108")),
+            "kwok": KWOK_TAG, "managers_ran": self.ran, "organism": man, "wall_s": round(time.time() - t_start, 1),
+            "omni_interval": self.a.omni_interval or "factory beat"}, indent=1))
+
+    def stop(self):
+        for name, p in reversed(self.procs):
+            if p.poll() is None:
+                p.send_signal(signal.SIGTERM)
+        time.sleep(3)
+        for name, p in self.procs:
+            if p.poll() is None:
+                p.kill()
+        logs = self.out / "kwok" / "clusters" / self.name / "logs"
+        if logs.exists():
+            shutil.copytree(logs, self.out / "control-plane-logs", dirs_exist_ok=True)
+        subprocess.run([self.kwokctl, "delete", "cluster", "--name", self.name], env=self.env,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--arm", choices=["native", "omni"], required=True)
+    ap.add_argument("--copies", type=int, required=True)
+    ap.add_argument("--sources", required=True)
+    ap.add_argument("--traces", required=True)
+    ap.add_argument("--managers", required=True, help="directory with the managers' binaries")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--kwokctl", default="kwokctl")
+    ap.add_argument("--min-nodes", type=int, default=2)
+    ap.add_argument("--max-nodes", type=int, default=0)
+    ap.add_argument("--warmup-s", type=float, default=480.0)
+    ap.add_argument("--omni-lead-s", type=float, default=120.0, help="Omni-Compass starts this long before bin 0")
+    ap.add_argument("--omni-interval", default="")
+    ap.add_argument("--plant-port", type=int, default=8090)
+    ap.add_argument("--keda", action="store_true")
+    ap.add_argument("--kueue", action="store_true")
+    a = ap.parse_args(argv)
+    sys.path.insert(0, str(HERE))
+    arm = Arm(a)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # a stopped run still tears its cluster down
+    try:
+        arm.run()
+    finally:
+        arm.stop()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

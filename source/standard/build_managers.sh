@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# The standard organism's native managers, built from their official release tags (the same code their released images
+# carry), and the pinned tools: kwokctl (checked against its SHA-256) and helm (built from its release module).
+# Usage: bash standard/build_managers.sh OUT_DIR       (writes OUT_DIR/bin/* and OUT_DIR/VERSIONS.txt)
+set -euo pipefail
+OUT="${1:?OUT_DIR}"; mkdir -p "$OUT/bin"; OUT="$(cd "$OUT" && pwd)"
+SRC="$(mktemp -d)"; trap 'rm -rf "$SRC"' EXIT
+export GOFLAGS=-trimpath CGO_ENABLED=0 GOTOOLCHAIN=auto
+KWOK_VERSION=v0.8.0
+KWOKCTL_SHA256=d5743166c657283d6e827c7c4c20cacfd9009fd94830f06718ca7b2c7099461f
+build() {   # name repo tag dir pkg out
+  local name=$1 repo=$2 tag=$3 dir=$4 pkg=$5 out=$6
+  [ -x "$OUT/bin/$out" ] && { echo "$out: already built"; return 0; }
+  [ -d "$SRC/$name" ] || git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" "https://github.com/$repo.git" "$SRC/$name"
+  ( cd "$SRC/$name/$dir" && go build -o "$OUT/bin/$out" "$pkg" )
+  echo "$out $repo@$tag $(git -C "$SRC/$name" rev-parse HEAD)" | tee -a "$OUT/VERSIONS.txt"
+}
+build ca      kubernetes/autoscaler        cluster-autoscaler-1.37.0    cluster-autoscaler       .             cluster-autoscaler
+build vpa     kubernetes/autoscaler        vertical-pod-autoscaler-1.8.1 vertical-pod-autoscaler ./pkg/recommender vpa-recommender
+build desched kubernetes-sigs/descheduler  v0.37.0                      .                        ./cmd/descheduler descheduler
+build keda    kedacore/keda                v2.21.2                      .                        ./cmd/operator keda-operator
+build keda    kedacore/keda                v2.21.2                      .                        ./cmd/adapter  keda-adapter
+build kueue   kubernetes-sigs/kueue        v0.21.2                      .                        ./cmd/kueue    kueue
+go clean -cache
+if [ ! -x "$OUT/bin/kwokctl" ]; then
+  curl -fsSL --retry 4 -o "$OUT/bin/kwokctl" "https://github.com/kubernetes-sigs/kwok/releases/download/$KWOK_VERSION/kwokctl-linux-amd64"
+  echo "$KWOKCTL_SHA256  $OUT/bin/kwokctl" | sha256sum -c - && chmod +x "$OUT/bin/kwokctl"
+  echo "kwokctl kubernetes-sigs/kwok@$KWOK_VERSION sha256 $KWOKCTL_SHA256" >> "$OUT/VERSIONS.txt"
+fi
+if [ ! -x "$OUT/bin/helm" ]; then
+  GOBIN="$OUT/bin" go install helm.sh/helm/v3/cmd/helm@v3.16.3
+  echo "helm helm.sh/helm/v3@v3.16.3 (go install)" >> "$OUT/VERSIONS.txt"
+fi
+ls -la "$OUT/bin"

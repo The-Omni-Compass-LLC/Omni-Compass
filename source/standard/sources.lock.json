@@ -1,0 +1,70 @@
+{
+ "what": "The makers' own Kubernetes files of the seven standard web applications, pinned to a commit and to the git object of the exact file or folder used (docs/STANDARD_ORGANISM_PREREGISTRATION.md). standard/fetch.sh refuses any source whose object differs.",
+ "helm": "v3.16",
+ "apps": {
+  "boutique": {
+   "name": "Online Boutique (Google)",
+   "repo": "GoogleCloudPlatform/microservices-demo",
+   "commit": "5b608cb1dfe317d05e4f1bb8c99b7618452fde87",
+   "path": "release/kubernetes-manifests.yaml",
+   "kind": "manifest",
+   "git_object": "635bf6cc5203dffa16f0a6de9f2b21627e128e5b",
+   "tag": "v0.10.7"
+  },
+  "teastore": {
+   "name": "TeaStore (University of Wuerzburg / SPEC Research Group)",
+   "repo": "DescartesResearch/TeaStore",
+   "commit": "14648b79406db9be0cbbbc1620dd6a688b74109c",
+   "path": "examples/kubernetes/teastore-clusterip.yaml",
+   "kind": "manifest",
+   "git_object": "3d2116c590894362f37f2c74239ca267e4fa754e",
+   "tag": "v1.4.2"
+  },
+  "sockshop": {
+   "name": "Sock Shop (Weaveworks)",
+   "repo": "microservices-demo/microservices-demo",
+   "commit": "9dff06fae4981921caec6a62393a6ebfce4b3e3f",
+   "path": "deploy/kubernetes/complete-demo.yaml",
+   "kind": "manifest",
+   "git_object": "457f09faf364150ba1b73cbcf8003098b2c41853",
+   "tag": null
+  },
+  "hotel": {
+   "name": "DeathStarBench Hotel Reservation (Cornell)",
+   "repo": "delimitrou/DeathStarBench",
+   "commit": "6ecb09706140f8730b5385c08f1386c654c3c526",
+   "path": "hotelReservation/kubernetes",
+   "kind": "manifest-dir",
+   "git_object": "dbd04802d8e8362f6c91a373138f3d4008cb42c3",
+   "tag": null
+  },
+  "social": {
+   "name": "DeathStarBench Social Network (Cornell)",
+   "repo": "delimitrou/DeathStarBench",
+   "commit": "6ecb09706140f8730b5385c08f1386c654c3c526",
+   "path": "socialNetwork/helm-chart/socialnetwork",
+   "kind": "chart",
+   "git_object": "8a9646831a260c330f9c5fa059a592e23d69ac2a",
+   "tag": null
+  },
+  "media": {
+   "name": "DeathStarBench Media Service (Cornell)",
+   "repo": "delimitrou/DeathStarBench",
+   "commit": "6ecb09706140f8730b5385c08f1386c654c3c526",
+   "path": "mediaMicroservices/helm-chart/mediamicroservices",
+   "kind": "chart",
+   "git_object": "c6fa27f1106a8da40c88c3977b8d513f73749bde",
+   "tag": null
+  },
+  "trainticket": {
+   "name": "TrainTicket (Fudan University)",
+   "repo": "FudanSELab/train-ticket",
+   "commit": "fa8d9efb35b2ed5ec1d18f60510167767c8fb2bf",
+   "path": "deployment/kubernetes-manifests/k8s-with-jaeger",
+   "kind": "manifest-dir",
+   "git_object": "501eed41d299411cff26388c6c2ac9b568d69a45",
+   "tag": "v1.0.0"
+  }
+ },
+ "helm_build": "go install helm.sh/helm/v3/cmd/helm@v3.16.3 (a source build reports its version as v3.16)"
+}

@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""The standard organism's scorecard (docs/STANDARD_ORGANISM_PREREGISTRATION.md). Class S: the cluster and every manager
+are the real programs; the machines are KWOK nodes and the work is modelled (standard/plant.py).
+
+Per arm, over the measured day (bins 0..23, the warm-up excluded):
+  useful work      requests served without failing, summed over the day (each application's modelled demand x
+                   (1 - its failed share)), in demand-millicore-seconds;
+  bill             node-hours (every KWOK node in service, 8 cores each);
+  work per dollar  useful work / node-hours; the headline G = (1 + d_work) / (1 + d_bill) - 1;
+  energy           modelled kWh (100 W idle, 300 W busy per node);
+  response time    the organism's p95 (traffic-weighted), mean over the day and the share of time over the 500 ms line;
+  failed requests  share of the day's demand that failed;
+  scaling scorecard (SPEC Research Group's elasticity metrics, Herbst et al.): on the web services' CPU, demand d(t) is
+                   what the scalers' own target asks for (modelled use / 0.5) and supply s(t) the ready pods' requests;
+                   under- and over-provisioning accuracy (mean (d-s)+/d and (s-d)+/d) and time share, and the number of
+                   supply changes per hour (jitter);
+  waiting pods     pod-minutes spent Pending.
+Pairs: omni against native in the same repetition (A, B, C); each gauge's change in %; read with the house key
+(GAIN / STEADY / LOSS / power given, 0.5% floor) and across A, B and C: the same sign in all three with every 95%
+interval clear of zero, no difference beyond the noise, or the runs disagree.
+Usage: python3 standard/score.py RUN_DIR [RUN_DIR ...] --out SCORE.json   (each RUN_DIR holds native/ and omni/)
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+STEP_S_DEFAULT = 108.0
+FLOOR = 0.005
+HIGHER_BETTER = {"useful_work": True, "work_per_node_hour": True, "G": True, "node_hours": False, "energy_kwh": False,
+                 "p95_mean_ms": False, "slo_time_share": False, "failed_share": False, "under_accuracy": False,
+                 "over_accuracy": False, "under_time_share": False, "over_time_share": False, "jitter_per_h": False,
+                 "pending_pod_min": False}
+
+
+def arm_score(d: Path) -> dict:
+    run = json.loads((d / "RUN.json").read_text()) if (d / "RUN.json").exists() else {}
+    ticks = list(csv.DictReader(open(d / "ticks.csv")))
+    apps = list(csv.DictReader(open(d / "apps.csv")))
+    day_end = 24 * float(run.get("step_s", STEP_S_DEFAULT))
+    tk = [r for r in ticks if 0.0 <= float(r["t"]) < day_end]
+    if len(tk) < 2:
+        return {"error": "no measured ticks"}
+    node_s = energy_j = p95_sum = slo_t = pend_s = span = 0.0
+    for a, b in zip(tk, tk[1:]):
+        dt = float(b["t"]) - float(a["t"])
+        span += dt
+        node_s += int(a["nodes"]) * dt
+        energy_j += float(a["power_w"]) * dt
+        p95_sum += float(a["p95_ms"]) * dt
+        slo_t += dt if float(a["p95_ms"]) > 500.0 else 0.0
+        pend_s += int(a["pending"]) * dt
+    by_t = defaultdict(list)
+    for r in apps:
+        t = float(r["t"])
+        if 0.0 <= t < day_end:
+            by_t[t].append(r)
+    ts = sorted(by_t)
+    work = demand_tot = failed = 0.0
+    under = over = under_t = over_t = 0.0
+    changes, last_supply = 0, None
+    for t0, t1 in zip(ts, ts[1:]):
+        dt = t1 - t0
+        rows = by_t[t0]
+        dem = sum(float(r["demand_m"]) for r in rows)
+        fail = sum(float(r["demand_m"]) * float(r["fail"]) for r in rows)
+        work += (dem - fail) * dt; demand_tot += dem * dt; failed += fail * dt
+        d_cpu = sum(float(r["demand_m"]) / 0.5 for r in rows)       # what the scalers' 50% target asks for
+        s_cpu = sum(float(r["req_m"]) for r in rows)
+        if d_cpu > 0:
+            under += max(0.0, d_cpu - s_cpu) / d_cpu * dt; over += max(0.0, s_cpu - d_cpu) / d_cpu * dt
+            under_t += dt if s_cpu < d_cpu else 0.0; over_t += dt if s_cpu > d_cpu else 0.0
+        if last_supply is not None and abs(s_cpu - last_supply) > 1e-6:
+            changes += 1
+        last_supply = s_cpu
+    aspan = (ts[-1] - ts[0]) if len(ts) > 1 else 1.0
+    # every total is put on the same day length (both arms' ticks land a little differently)
+    nh = node_s / span * day_end / 3600.0
+    work = work / aspan * day_end
+    demand_tot = demand_tot / aspan * day_end
+    failed = failed / aspan * day_end
+    return {"useful_work": work, "demand": demand_tot, "failed_share": failed / demand_tot if demand_tot else 0.0,
+            "node_hours": nh, "work_per_node_hour": work / nh if nh else 0.0, "energy_kwh": energy_j / span * day_end / 3.6e6,
+            "p95_mean_ms": p95_sum / span, "slo_time_share": slo_t / span, "pending_pod_min": pend_s / span * day_end / 60.0,
+            "under_accuracy": under / aspan, "over_accuracy": over / aspan, "under_time_share": under_t / aspan,
+            "over_time_share": over_t / aspan, "jitter_per_h": changes / (aspan / 3600.0), "measured_s": span,
+            "copies": run.get("copies"), "managers_ran": run.get("managers_ran", {})}
+
+
+def pct(o, n):
+    if n == 0:
+        return 0.0 if o == 0 else math.copysign(math.inf, o)
+    return (o - n) / abs(n)
+
+
+def reading(key, deltas):
+    hb = HIGHER_BETTER.get(key, True)
+    good = [(d if hb else -d) for d in deltas]
+    mean = sum(good) / len(good)
+    if len(good) >= 2:
+        sd = math.sqrt(sum((g - mean) ** 2 for g in good) / (len(good) - 1))
+        t = {2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776}.get(len(good), 2.0)
+        half = t * sd / math.sqrt(len(good))
+    else:
+        half = math.inf
+    if abs(mean) < FLOOR:
+        word = "STEADY"
+    else:
+        word = "GAIN" if mean > 0 else ("power given" if key in ("node_hours", "energy_kwh") else "LOSS")
+    signs = {1 if g > FLOOR else (-1 if g < -FLOOR else 0) for g in good}
+    if len(good) >= 2 and mean - half > 0:
+        conf = "better in every run, interval clear of zero"
+    elif len(good) >= 2 and mean + half < 0:
+        conf = "worse in every run, interval clear of zero"
+    elif len(signs - {0}) > 1:
+        conf = "the runs disagree"
+    else:
+        conf = "no difference beyond the noise"
+    return {"mean_change_good_direction": mean, "ci95_half": half, "word": word, "across_runs": conf}
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("runs", nargs="+")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    pairs = []
+    for r in a.runs:
+        r = Path(r)
+        nat, omni = arm_score(r / "native"), arm_score(r / "omni")
+        if "error" in nat or "error" in omni:
+            pairs.append({"run": r.name, "error": nat.get("error") or omni.get("error")})
+            continue
+        ch = {k: pct(omni[k], nat[k]) for k in HIGHER_BETTER if k in nat}
+        g = (1 + ch["useful_work"]) / (1 + ch["node_hours"]) - 1 if ch["node_hours"] > -1 else math.inf
+        ch["G"] = g
+        pairs.append({"run": r.name, "native": nat, "omni": omni, "change": ch})
+    good = [p for p in pairs if "change" in p]
+    summary = {k: reading(k, [p["change"][k] for p in good]) for k in HIGHER_BETTER if good}
+    out = {"class": "S (real control plane and managers, KWOK nodes, modelled load)", "pairs": pairs, "summary": summary}
+    Path(a.out).write_text(json.dumps(out, indent=1))
+    for k, v in summary.items():
+        print(f"{k:20s} {v['mean_change_good_direction'] * 100:+8.2f}%  ±{v['ci95_half'] * 100:6.2f}  {v['word']:12s} {v['across_runs']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

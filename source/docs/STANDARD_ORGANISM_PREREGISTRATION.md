@@ -1,0 +1,101 @@
+# The standard organism: preregistration (omni-v28 rehearsal on GitHub's machines)
+
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
+Written before any run. Every rule below is the same for both arms. The code is `standard/`. The founder's order of
+22 December 2026: stack every standard test the industry knows into one organism, Kubernetes and every native manager
+on it, Omni-Compass on top; run it on GitHub's machines at 10 and 100 copies first, then a flat 10 copies on Azure, AWS,
+Google and the 8× H100 chip.
+
+## 1. What this run is and is not
+
+- **Class S.** The control plane (kube-apiserver, etcd, scheduler, controller manager, Kubernetes 1.37.4) and every
+  manager are the real programs, built from their release tags. The machines are **KWOK nodes** (the Kubernetes
+  project's own tool for clusters at scale, v0.8.0). The work is **modelled** (`standard/plant.py`). So this run proves
+  the wiring and shows how the real managers and Omni-Compass decide at 10 and 100 copies; its response times, failures
+  and energy are modelled, never measured. The paid runs (clouds, chip) are where the apps run for real.
+- It is never compared with a result of another engine or another harness.
+
+## 2. The organism (one copy)
+
+The seven standard web applications, from their makers' own Kubernetes files, pinned (`standard/sources.lock.json`:
+commit and the git object of the exact file or folder; `standard/fetch.sh` refuses anything else):
+
+| Application | Maker | Pinned | Pods |
+|---|---|---|---|
+| Online Boutique | Google | v0.10.7 | 12 |
+| TeaStore | University of Würzburg / SPEC Research Group | v1.4.2 | 7 |
+| Sock Shop | Weaveworks | commit 9dff06f | 14 |
+| DeathStarBench Hotel Reservation | Cornell | commit 6ecb097 | 19 |
+| DeathStarBench Social Network | Cornell | commit 6ecb097 (its chart, helm 3.16.3) | 27 |
+| DeathStarBench Media Service | Cornell | commit 6ecb097 (its chart, helm 3.16.3) | 33 |
+| TrainTicket | Fudan University | v1.0.0 (k8s-with-jaeger) | 64 |
+
+The data, queue, function and batch layers of the standard tests, at their default topologies (`standard/render.py`):
+YCSB on Cassandra (3 nodes), TPC-C-style orders through HammerDB on PostgreSQL, pgbench on PostgreSQL, memtier on Redis,
+the OpenMessaging Benchmark on Kafka (3 brokers, driver, 2 workers, the consumers), the vSwarm functions aes, auth and
+fibonacci, and the batch jobs of HiBench (word count, k-means), TeraSort and TPC-DS-derived queries. TPC-derived work is
+labelled "derived, not comparable to published TPC results".
+
+Rules (applied identically to every copy, counted in each run's `organism.json`): kept kinds Deployment, StatefulSet,
+Service, ConfigMap, Secret, ServiceAccount; claims and host paths become emptyDir; the maker's placement is replaced by
+the KWOK nodes; missing CPU and memory requests: the limits if given (what Kubernetes does), else 100m and 128Mi; roles by
+image name (data, infra, load, web).
+
+## 3. Native (both arms)
+
+Kubernetes, and every manager that has work to do here:
+
+| Manager | Version | Setting |
+|---|---|---|
+| HPA, one per web service | Kubernetes 1.37.4 | CPU 50%, from the maker's replicas (at least 1) to 10 |
+| metrics server | kwokctl's (v0.7.1) | 15 s |
+| cluster-autoscaler, KWOK provider | 1.37.0 | 8-core 32 GiB nodes, floor 2, scan 10 s, scale-down after 2 min |
+| VPA recommender | 1.8.1 | recommend only (updateMode Off) |
+| descheduler | v0.37.0 | its Helm chart's default policy, every 2 min |
+| KEDA operator and metrics adapter | v2.21.2 | metrics-api scalers: the queue's backlog, the functions' requests |
+| Kueue | v0.21.2 | batch/job; one ClusterQueue, 16 cores and 64 GiB a copy |
+
+The controller manager runs 20 HPA workers and 100 API calls a second (both arms), so a thousand scalers are served.
+
+## 4. Omni-Compass on top (the omni arm)
+
+The same native with nothing taken out, and `omni_controller` (omni-v27, unchanged) in nodepool mode with the compass
+law: it moves the HPAs' targets and the machines in service, through `standard/node_lever.py` (the rule of
+`scripts/kind_nodepool.sh`, read once per call). Its response-time feed is the organism's modelled p95, its line 500 ms.
+Its heartbeat is the factory beat unless the run names one.
+
+## 5. The load (modelled, `standard/plant.py`)
+
+Four public recordings, 24 hourly counts of their first day each, turned into the day's load by the repository's rule
+(`tools/trace_schedule.py`: levels 1..8 by min and max, one step a bin toward the level; multiplier = step / 8):
+English Wikipedia page views of 1 July 2019 drive the web applications; the Azure Functions trace 2019 the functions;
+the Alibaba cluster trace 2018 (batch tasks) the batch layer; the Google cluster trace 2011 the databases and the queue.
+A recording that cannot be read stops the run; nothing is substituted. Each bin lasts 108 s: the day takes 43.2 min,
+after a warm-up (8 min at 10 copies, 20 min at 100) that is not scored.
+
+Demand of a service: U x its CPU request x the multiplier (U = 2.0 web, 0.6 data and infra, 0.8 load). Each pod's CPU
+reading (KWOK's ClusterResourceUsage) is that demand shared by the service's ready pods. Service time BASE 50 ms / (1 - rho),
+rho = demand / (ready pods x request x 2), capped at 0.95; above rho 1 the share 1 - 1/rho fails; an application's time is
+its slowest web service's, its p95 three times the mean. Queue: 400 messages a second at peak, 100 per consumer.
+Functions: 60 requests a second at peak. Batch: 2 jobs a bin a copy at peak, cycling the four shapes (4 to 8 pods of
+1 core, 120 to 300 s). Power: 100 W idle to 300 W busy per node.
+
+## 6. The scorecard (`standard/score.py`)
+
+Useful work (demand served without failing), node-hours (the bill), work per node-hour and the headline
+G = (1 + d_work) / (1 + d_bill) - 1, modelled energy, the organism's p95 and the share of time over 500 ms, failed
+requests, the SPEC Research Group's scaling scorecard (under- and over-provisioning accuracy and time share, jitter) and
+pod-minutes waiting. Pairs: native and Omni back to back on the same machine (A and C native first, B Omni first). Each
+row read with the house key (GAIN / STEADY / LOSS / power given, 0.5% floor) and across A, B and C: better in every run
+with the interval clear of zero, worse in every run, no difference beyond the noise, or the runs disagree. Every row is
+shown.
+
+## 7. Sizes
+
+10 and 100 copies on GitHub's machines (4 cores, 16 GB). If a size is beyond what one machine's control plane can
+carry, the run says so and that is the result for that size.
+
+---
+
+*© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com*

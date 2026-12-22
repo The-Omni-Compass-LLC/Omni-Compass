@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# One repetition of the standard organism on one machine: the makers' files fetched and checked, the four public
+# recordings read, then native and Omni on top back to back (A and C: native first; B: Omni first), then the pair's
+# scorecard. Class S: real control plane and managers, KWOK nodes, modelled load (docs/STANDARD_ORGANISM_PREREGISTRATION.md).
+# Usage: bash standard/rehearsal.sh COPIES REP MANAGERS_DIR OUT_DIR
+set -euo pipefail
+COPIES="${1:?COPIES}"; REP="${2:?REP}"; MGR="$(cd "${3:?MANAGERS_DIR}" && pwd)"; OUT="${4:?OUT_DIR}"
+mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+chmod +x "$MGR"/bin/* 2>/dev/null || true
+export PATH="$MGR/bin:$PATH"
+RUN="$OUT/copies-$COPIES-rep-$REP"; mkdir -p "$RUN"
+cp "$MGR/VERSIONS.txt" "$RUN/MANAGER_VERSIONS.txt" 2>/dev/null || true
+HELM="$MGR/bin/helm" bash standard/fetch.sh "$RUN/sources"
+python3 standard/traces.py --out "$RUN/traces" --cache "$OUT/trace-cache"
+case "$REP" in B) order="omni native" ;; *) order="native omni" ;; esac
+warm=480; [ "$COPIES" -ge 50 ] && warm=1200
+for arm in $order; do
+  extra=()
+  [ -n "${OMNI_INTERVAL:-}" ] && extra+=(--omni-interval "$OMNI_INTERVAL")
+  if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
+       --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" --keda --kueue "${extra[@]}" \
+       > "$RUN/$arm.log" 2>&1; then
+    echo "arm $arm ended with an error (its log is kept: $arm.log)" | tee -a "$RUN/ERRORS.txt"
+  fi
+  tail -5 "$RUN/$arm.log" || true
+  rm -rf "$RUN/$arm/kwok" "$RUN/$arm/work"/objs-* "$RUN/$arm/work/organism.yaml"
+done
+rm -rf "$OUT/trace-cache"
+python3 standard/score.py "$RUN" --out "$RUN/SCORE.json" | tee "$RUN/SCORE.txt" || echo "scorecard failed" | tee -a "$RUN/ERRORS.txt"
