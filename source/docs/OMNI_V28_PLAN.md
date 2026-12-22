@@ -75,11 +75,16 @@ GAIN or STEADY on every service gauge.
 
 ## 6. The industry's tools: what runs in native, what cannot, and what is studied instead
 
+**One native: the maxed stack** (the founder's decision of 22 December: "I want maxed stack only ... Max stack shows the typical inside of it"). Every public manager below is on every organism's native, one manager per job, and the omni arm is the same stack with Omni-Compass on top.
+
 **Runs in native (real, open source, one manager per job):** Kubernetes' scheduler and Horizontal Pod Autoscaler; the
 Vertical Pod Autoscaler in recommend mode (so it does not fight the autoscaler); KEDA; Karpenter (on Amazon, and on Azure
 as its node auto-provisioning); the cluster autoscaler (Google); Kueue; Volcano; NVIDIA's KAI scheduler; Koordinator;
 Crane; Godel; KubeRay; Karmada and Open Cluster Management where a run has more than one cluster; on the chip NVIDIA's GPU
-Operator, device plugin and DCGM, under the card's own firmware.
+Operator, device plugin and DCGM, under the card's own firmware. Added for omni-v28 (public, real): in-place pod resize; the
+Descheduler; the Knative autoscaler; Apache YuniKorn; JobSet and LeaderWorkerSet; vLLM with llm-d; NVIDIA Dynamo's parts;
+GPU sharing (MIG, time-slicing, HAMi); Intel's Kubernetes Power Manager; kube-green; the cluster proportional autoscaler;
+the Linux CPU governor; OpenCost and DCGM as meters.
 
 **Cannot be run without a paid license, so studied, not benchmarked:** IBM Turbonomic (Kubeturbo); Cast AI; ScaleOps;
 PerfectScale; StormForge; Spot Ocean; NVIDIA Run:ai. For each, `docs/INDUSTRY_LANDSCAPE.md` gets its published claims and
