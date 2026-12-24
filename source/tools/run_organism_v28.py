@@ -4,7 +4,7 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""Run the omni-v28 organism (realms/catalog_v28.csv, 1,358 muscles) in the realm harness as one body.
+"""Run the omni-v28 organism (v28/catalog_v28.csv, 1,358 muscles) in the realm harness as one body.
 
   python3 tools/run_organism_v28.py                    development seeds 11 12 13 (a look; never reported)
   python3 tools/run_organism_v28.py --seeds 11 --out DIR
@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT))
 from realms.harness import catalog, run_organism, paired_organism, interval  # noqa: E402
 
 DEV_SEEDS = [11, 12, 13]
-CATALOG = ROOT / "realms" / "catalog_v28.csv"
+CATALOG = ROOT / "v28" / "catalog_v28.csv"
 
 
 def groups(rows):

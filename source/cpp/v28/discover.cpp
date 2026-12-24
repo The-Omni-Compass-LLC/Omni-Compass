@@ -9,7 +9,7 @@
 //   omni_discover --realms DIR [--facts FILE | --kubectl PATH] [--record FILE] [--json FILE]
 //
 // Read only: it lists and gets through kubectl and never writes to the cluster. It reads the same data as the Python
-// (realms/managers_v28.csv, wires_v28.csv, discovery_v28.csv, catalog_v28.csv) and writes the same report, byte for byte
+// (v28/managers_v28.csv, wires_v28.csv, discovery_v28.csv, catalog_v28.csv) and writes the same report, byte for byte
 // (tools/discover_v28_parity.py proves it on recorded and generated facts).
 #include <algorithm>
 #include <cstdio>
@@ -367,7 +367,7 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string realms = "realms", facts_path, record, json_out, kubectl = "kubectl";
+  std::string realms = "v28", facts_path, record, json_out, kubectl = "kubectl";
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
     auto next = [&]() -> std::string {

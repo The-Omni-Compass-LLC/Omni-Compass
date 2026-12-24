@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""The v28 wires on a live cluster, end to end: watch, recommend, auto with the kill switch, auto killed outright.
+
+  python3 tools/wire_v28_livetest.py --kubectl PATH --out DIR [--managers hpa,keda,kueue]
+
+1 watch       snapshot every setting; nothing written
+2 recommend   plan every move; a second snapshot must equal the first (nothing written)
+3 auto, then the kill switch: moves one step at a time; mid-run tools/omni_switch.py off; the wire hands every setting
+              back and reads them again; a fresh snapshot must equal the first, every touched object's whole spec too
+4 auto, then killed outright (SIGKILL, no chance to hand back): tools/omni_switch.py watchdog --once runs the restore
+              commands the wire registered before its first write; a fresh snapshot must equal the first
+Every move is checked to have stayed inside its safe range and gone the asked way. Writes DIR/LIVE_WIRE_TEST.json.
+The master switch and its registry are kept in DIR, apart from any other governor on the machine.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from omni_v28.wires import NOT_SET, quantity  # noqa: E402
+
+PY = sys.executable
+
+
+def wire(args, env, **kw):
+    return subprocess.run([PY, str(ROOT / "tools" / "wire_v28.py"), *args], env=env, capture_output=True, text=True, **kw)
+
+
+def snapshot(state, a, env):
+    r = wire(["--managers", a.managers, "--mode", "watch", "--state", str(state), "--kubectl", a.kubectl], env)
+    if r.returncode != 0:
+        raise SystemExit(r.stderr)
+    return json.loads((state / "snapshot.json").read_text())
+
+
+def same(s0, s1):
+    """Every setting and every touched object's spec as in s0."""
+    k = lambda e: (e["muscle_id"], e["namespace"], e["name"])  # noqa: E731
+    a = {k(e): e["original"] for e in s0["entries"]}
+    b = {k(e): e["original"] for e in s1["entries"]}
+    spec_a = {x: json.dumps(v, sort_keys=True) for x, v in s0["objects"].items()}
+    spec_b = {x: json.dumps(v, sort_keys=True) for x, v in s1["objects"].items()}
+    settings_diff = sorted(str(x) for x in set(a) | set(b) if a.get(x) != b.get(x))
+    spec_diff = sorted(x for x in set(spec_a) | set(spec_b) if spec_a.get(x) != spec_b.get(x))
+    return {"settings": len(a), "objects": len(spec_a), "settings_differ": settings_diff, "specs_differ": spec_diff,
+            "equal": not settings_diff and not spec_diff}
+
+
+def check_writes(writes, wires_more, direction):
+    """Every write inside its range and the asked way."""
+    bad = []
+    for w in writes:
+        if not w["ok"]:
+            bad.append({"write": w, "why": "refused by the API server"})
+            continue
+        q = quantity(w["to"])
+        lo, hi = quantity(w["range"][0]), quantity(w["range"][1])
+        if q and lo and hi and not (lo[0] <= q[0] <= hi[0]):
+            bad.append({"write": w, "why": "outside the safe range"})
+        f = quantity(w["from"]) if w["from"] != NOT_SET else None
+        sign = wires_more[w["muscle_id"]]
+        want = (1 if direction == "more" else -1) * (1 if sign == "+" else -1)
+        if f and q and (q[0] - f[0]) * want < 0:
+            bad.append({"write": w, "why": "the wrong way"})
+    return bad
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--kubectl", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--managers", default="hpa,keda,kueue")
+    a = ap.parse_args()
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, OMNI_MASTER_OFF=str(out / "switch" / "OFF"), OMNI_REGISTRY=str(out / "switch" / "running"))
+    switch = [PY, str(ROOT / "tools" / "omni_switch.py")]
+    subprocess.run(switch + ["on"], env=env, capture_output=True)
+    import csv
+    wires_more = {w["muscle_id"]: w["more_capacity"] for w in csv.DictReader((ROOT / "v28/wires_v28.csv").open())}
+    report = {"managers": a.managers}
+
+    s0 = snapshot(out / "s0", a, env)
+    report["1 watch"] = {"settings read": len(s0["entries"]), "objects": len(s0["objects"]), "copies": s0["copies"],
+                         "left native": len(s0["refused"]),
+                         "left native, why": sorted({r["why"] for r in s0["refused"]})}
+
+    r = wire(["--managers", a.managers, "--mode", "recommend", "--state", str(out / "rec"), "--kubectl", a.kubectl,
+              "--direction", "more"], env)
+    planned = [x for x in r.stdout.splitlines() if x.startswith("  V28-")]
+    report["2 recommend"] = {"moves planned": len(planned), "examples": planned[:6],
+                             "cluster unchanged": same(s0, snapshot(out / "s1", a, env))}
+
+    # 3: auto, then the kill switch
+    p = subprocess.Popen([PY, str(ROOT / "tools/wire_v28.py"), "--managers", a.managers, "--mode", "auto", "--state",
+                          str(out / "auto1"), "--kubectl", a.kubectl, "--direction", "more", "--steps", "3",
+                          "--hold", "20"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    time.sleep(30)
+    mid = snapshot(out / "mid1", a, env)
+    moved = same(s0, mid)
+    t0 = time.time()
+    sw = subprocess.run(switch + ["off", "--reason", "live wire test", "--wait", "120"], env=env, capture_output=True,
+                        text=True)
+    log, _ = p.communicate(timeout=180)
+    hb = json.loads((out / "auto1" / "handback.json").read_text())
+    writes = json.loads((out / "auto1" / "writes.json").read_text())
+    subprocess.run(switch + ["on"], env=env, capture_output=True)
+    report["3 auto, then the kill switch"] = {
+        "writes": len(writes), "write steps": sorted({w["step"] for w in writes}),
+        "settings moved while running": len(moved["settings_differ"]), "objects changed while running": len(moved["specs_differ"]),
+        "writes outside range, the wrong way or refused": check_writes(writes, wires_more, "more"),
+        "switch off took s": round(time.time() - t0, 1), "switch exit": sw.returncode,
+        "hand-back": hb, "after": same(s0, snapshot(out / "s3", a, env)), "wire log": log.splitlines()[-4:]}
+
+    # 4: auto, then killed outright; the watchdog restores
+    p = subprocess.Popen([PY, str(ROOT / "tools/wire_v28.py"), "--managers", a.managers, "--mode", "auto", "--state",
+                          str(out / "auto2"), "--kubectl", a.kubectl, "--direction", "less", "--steps", "3",
+                          "--hold", "20"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    time.sleep(30)
+    mid2 = same(s0, snapshot(out / "mid2", a, env))
+    os.kill(p.pid, signal.SIGKILL)
+    p.wait()
+    time.sleep(1)
+    wd = subprocess.run(switch + ["watchdog", "--once"], env=env, capture_output=True, text=True)
+    writes2 = json.loads((out / "auto2" / "writes.json").read_text()) if (out / "auto2" / "writes.json").exists() else []
+    report["4 auto, then SIGKILL; the watchdog restores"] = {
+        "writes before the kill": len(writes2), "settings moved while running": len(mid2["settings_differ"]),
+        "writes outside range, the wrong way or refused": check_writes(writes2, wires_more, "less"),
+        "watchdog exit": wd.returncode, "watchdog said": wd.stdout.strip().splitlines()[-3:],
+        "after": same(s0, snapshot(out / "s4", a, env))}
+
+    ok = (report["2 recommend"]["cluster unchanged"]["equal"]
+          and report["3 auto, then the kill switch"]["settings moved while running"] > 0
+          and not report["3 auto, then the kill switch"]["writes outside range, the wrong way or refused"]
+          and report["3 auto, then the kill switch"]["after"]["equal"]
+          and report["4 auto, then SIGKILL; the watchdog restores"]["settings moved while running"] > 0
+          and not report["4 auto, then SIGKILL; the watchdog restores"]["writes outside range, the wrong way or refused"]
+          and report["4 auto, then SIGKILL; the watchdog restores"]["after"]["equal"])
+    report["all held"] = ok
+    (out / "LIVE_WIRE_TEST.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
+    print(json.dumps({k: (v if k == "all held" else "...") for k, v in report.items()}))
+    for k in ("3 auto, then the kill switch", "4 auto, then SIGKILL; the watchdog restores"):
+        r = report[k]
+        print(k, "| moved:", r["settings moved while running"], "| bad writes:",
+              len(r["writes outside range, the wrong way or refused"]), "| after equal:", r["after"]["equal"])
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

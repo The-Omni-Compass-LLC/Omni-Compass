@@ -14,8 +14,8 @@
 Read only: it lists and gets, and never writes, patches, deletes or creates anything. Every manager registers itself with
 Kubernetes in some way: its own object types (CRDs), an aggregated API (APIService), a leader-election lease, a status
 ConfigMap, or its own Deployment. One signal is enough; a manager that runs outside the cluster is still seen by its CRD,
-its API or its lease. The signals are data (realms/discovery_v28.csv), the muscles are data (realms/wires_v28.csv,
-realms/managers_v28.csv, realms/catalog_v28.csv), so the Python and the C++ read the same files and report the same thing.
+its API or its lease. The signals are data (v28/discovery_v28.csv), the muscles are data (v28/wires_v28.csv,
+v28/managers_v28.csv, v28/catalog_v28.csv), so the Python and the C++ read the same files and report the same thing.
 
 The facts are one per line, "<kind> <value>", sorted:
   crd <plural.group>   apiservice <name> <Available status>   deploy|ds|lease|configmap|pod <namespace>/<name>
@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REALMS = ROOT / "realms"
+REALMS = ROOT / "v28"
 QUERIES = [
     ("crd", ["get", "crd", "-o", "jsonpath={range .items[*]}crd {.metadata.name}{\"\\n\"}{end}"]),
     ("apiservice", ["get", "apiservices", "-o",

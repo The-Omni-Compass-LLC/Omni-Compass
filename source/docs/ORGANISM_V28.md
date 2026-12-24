@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-**Status: built, not run as a benchmark. Nothing on this page is a result.** The engine is still omni-v27 (its 65
+**Status: built and tested on live clusters; not run as a benchmark. Nothing on this page is a result.** The engine is still omni-v27 (its 65
 fingerprinted files are untouched). This page describes the organism omni-v28 will be run on, the rule that fixed its
 muscles, and the self-wiring steps that are built and tested. Built 24 December 2026 on the founder's order: "Put it all
 into one big organism ... 1,358 ... stack it all and wire it all and build it all."
@@ -19,7 +19,7 @@ into one big organism ... 1,358 ... stack it all and wire it all and build it al
 A muscle is one knob on one body that a native controller already moves, which Omni-Compass may move on top of it within a
 safe range and always hand back. The tower holds each kind of knob once, on a modelled body. The 251 added muscles sit on
 the stack's real software: each of the 103 services is its own body, and a manager's setting is a knob on that manager.
-Where a tower muscle is the same kind of knob, the added row names it (`kin_in_tower` in `realms/wires_v28.csv`), so a
+Where a tower muscle is the same kind of knob, the added row names it (`kin_in_tower` in `v28/wires_v28.csv`), so a
 reader sees every pairing.
 
 The 103 services, by application: Online Boutique 10, TeaStore 5, Sock Shop 8, DeathStarBench hotel 8, DeathStarBench
@@ -68,24 +68,32 @@ The 148 settings, by manager:
 - **Size:** 1,358 is the founder's number. The first pass listed 176 settings and the rule kept 127; 23 more documented
   settings were then added to the list, and the rule keeps 150 of the 199. The first 148 in order are in the organism. The
   other 2 (the cluster-proportional-autoscaler's minimum and maximum) are written out as next in line, and 49 are out with
-  their reason. Every one of the 199 is in `realms/candidates_v28.csv`. The list is not every setting these managers have;
+  their reason. Every one of the 199 is in `v28/candidates_v28.csv`. The list is not every setting these managers have;
   it is every setting written down so far.
 
 ## 3. What is built and tested
 
 | Piece | File | Test | What it showed |
 |---|---|---|---|
-| The organism | `tools/organism_v28.py` writes `realms/catalog_v28.csv`, `wires_v28.csv`, `candidates_v28.csv`, `managers_v28.csv`, `results/organism_v28/ORGANISM_V28.json` | `--check` rebuilds and compares; checks: 1,358 rows, the tower byte for byte, ids unique, added names unique and new, every added muscle has a wire with a range and a hand-back | all checks pass |
+| The organism | `tools/organism_v28.py` writes `v28/catalog_v28.csv`, `wires_v28.csv`, `candidates_v28.csv`, `managers_v28.csv`, `results/organism_v28/ORGANISM_V28.json` | `--check` rebuilds and compares; checks: 1,358 rows, the tower byte for byte, ids unique, added names unique and new, every added muscle has a wire with a range and a hand-back | all checks pass |
 | The organism in the harness | `tools/run_organism_v28.py` | all 1,358 as one body in `realms/harness.py`, development seeds 11 to 13 (never reported), three arms | about 97 s a seed; Omni watching wrote nothing and equalled native on every seed; nothing written after the kill switch; every setting handed back |
-| Self-wiring step 1: find | `tools/discover_v28.py`; signals in `realms/discovery_v28.csv` | read a live one-copy standard stack (real Kubernetes control plane, KWOK nodes, every manager the stack runs) | found 7 of the 27 managers (5 running, 2 installed only), 103 of 103 services; read only |
+| Self-wiring step 1: find | `tools/discover_v28.py`; signals in `v28/discovery_v28.csv` | read a live one-copy standard stack (real Kubernetes control plane, KWOK nodes, every manager the stack runs) | found 7 of the 27 managers (5 running, 2 installed only), 103 of 103 services; read only |
 | Self-wiring step 2: snapshot | `tools/snapshot_v28.py` | the same live stack | read 119 settings (all 99 pod-scaler targets, KEDA's, Kueue's), 16 the operator never set (recorded as not set), 126 kept in flags or the card and read by their own wire |
-| C++ twin of step 1 | `cpp/v28/discover.cpp` (built on its own, no omni-v27 file touched) | `tools/discover_v28_parity.py`: the live cluster's facts, the empty and the full cluster, 500 generated cases | identical bytes on every case; reads the same 439 facts from the live cluster as the Python |
+| C++ twin of step 1 | `cpp/v28/discover.cpp` (built on its own, no omni-v27 file touched) | `tools/discover_v28_parity.py`: two live clusters' facts (cluster autoscaler, Karpenter), the empty and the full cluster, 500 generated cases | identical bytes on every case; reads the same 439 facts from the live cluster as the Python |
+| Self-wiring steps 3 to 5: move within range, hand back | `omni_v28/wires.py` (the pure planning), `tools/wire_v28.py` (watch, recommend, auto, under the master switch) | `tools/wire_v28_livetest.py` on a live one-copy stack, twice: with the cluster autoscaler (pod scaler, KEDA, Kueue) and with Karpenter (the same and Karpenter's NodePool) | with Karpenter: 137 settings read in 105 objects; recommend planned 123 moves and wrote nothing; auto wrote 126 settings, every one inside its range and the asked way, none refused by the API server; the kill switch handed all back in 6.6 s, and after a SIGKILL the watchdog ran the registered commands; both times every setting and every touched object's whole spec equal to before |
+| C++ twin of the planning | `cpp/v28/wire.cpp` | `tools/wire_v28_parity.py`: all 251 added muscles' wires, every kind of present value, 1, 10 and 100 copies, both directions, four step sizes, plus 3,000 random cases | 159,624 of 159,624 moves, patches and hand-backs identical, byte for byte |
+| Karpenter in the stack | `standard/karpenter_local.py`; `standard/run_arm.py --node-manager karpenter`; built by `standard/build_managers.sh` (kubernetes-sigs/karpenter v1.16.0, its KWOK provider) | a live one-copy stack with Karpenter as the machine manager | its NodePool brought up 9 machines of the cluster autoscaler arm's own type (8 cores, 32 GiB); 572 pods running |
 
 Two things the tests showed that must be read with them:
 
 - **The 103 services do not move in the model.** In the realm harness the engine leaves a pod-scaler-target muscle on a
   modelled server pool native in an organism run; the 17 tower muscles of the same kind stay native too. Their test is the
   real stack, where the pod scaler's target is the omni-v27 engine's main live wire.
+- **A wire hands back only what it wrote.** Each setting's hand-back command is put in the master switch's registry, on
+  disk and read back, just before that setting's first write; a setting whose record cannot be read back is not written. A
+  field the operator never set is removed again from the shallowest part that was missing, so no empty parent is left.
+  KEDA's trigger metadata holds strings only, so a value written there where none was set is written as a string (the
+  wire table's `write_as`); the first live run found this when the API server refused a number, and nothing was changed.
 - **Discovery sees a manager only by what it leaves in the API.** On the GitHub stack, Kueue, the VPA recommender and the
   descheduler run as local processes with leader election off, so Kueue and the VPA read as installed only and the
   descheduler is not seen. On a buyer's cluster they run as Deployments, which discovery sees.
@@ -94,8 +102,10 @@ Two things the tests showed that must be read with them:
 
 | Step | State |
 |---|---|
-| Self-wiring step 3, move within range, and step 4, hand back, for the 150 manager settings and the 4 KEDA targets | **not built.** The engine drives 101 of the 251 added muscles today (the 99 pod-scaler targets, the card's power and clock); the rest stay native until their wire is built and passes its test (watch, recommend, then auto; native against Omni on top, three runs) |
-| The 20 managers not yet in the stack (Karpenter, Volcano, KAI, Koordinator, Crane, KubeRay, Knative, YuniKorn, JobSet and LeaderWorkerSet, vLLM, llm-d, Dynamo, HAMi, the GPU Operator, the Power Manager, the proportional autoscaler, and the three out by the rule) | **not in the stack.** Each joins native with its maker's recommended settings, one manager per job |
+| Wires for settings kept outside the API (the scheduler's, the controller manager's and the cluster autoscaler's flags, the card through NVML, the host's power profiles) | **not built** in the v28 wire layer; the card's power and clock are driven by omni-v27's chip agent. A flag wire restarts its manager with the new flag, so it waits on the brain's slower beat |
+| The brain choosing the direction | **not built.** `tools/wire_v28.py` moves in the direction the operator gives; in the v28 engine the compass law and the verdict's trials choose it, under the do-no-harm rule |
+| The C++ executor of the wires (reading objects, writing patches, the registry) | **not built.** The C++ plans every move and hand-back the Python plans; the writing is Python today |
+| The 19 managers not yet in the stack (Volcano, KAI, Koordinator, Crane, KubeRay, Knative, YuniKorn, JobSet and LeaderWorkerSet, vLLM, llm-d, Dynamo, HAMi, the GPU Operator, the Power Manager, the proportional autoscaler, and the three out by the rule) | **not in the stack.** Each joins native with its maker's recommended settings, one manager per job |
 | The live Kubernetes governor in C++ | **not built.** The cluster governor runs in Python; C++ has the chip agent (proved decision for decision) and the 18 sealed twins |
 | The engine itself | **omni-v27, unchanged.** The v28 engine changes in the plan (the beat per lever, the batch guard) are not made |
 | The paid runs (Azure, Amazon, Google, 8x Hopper, 8x Blackwell) | **not started**; the founder's word and the price come first |
@@ -108,7 +118,14 @@ python3 tools/run_organism_v28.py                              # development see
 python3 tools/discover_v28.py --record facts.txt --json report.json     # on a live cluster, read only
 python3 tools/snapshot_v28.py --out snapshot.json                # on a live cluster, read only
 python3 tools/discover_v28_parity.py --facts results/organism_v28/facts/standard_1copy_native_live.txt
+python3 tools/wire_v28.py --managers karpenter,keda,kueue --mode recommend --direction more   # on a live cluster, writes nothing
+python3 tools/wire_v28_livetest.py --kubectl PATH --out DIR --managers karpenter,hpa,keda,kueue # writes, then hands back
+python3 tools/wire_v28_parity.py
 ```
+
+The v28 tables live in `v28/`, outside the engine's folders: while omni-v27 stands, a file added under `realms/` would make
+every checkout read as a different engine (`tools/omni_version.py`). They join the engine's fingerprint when omni-v28 is
+declared.
 
 ---
 

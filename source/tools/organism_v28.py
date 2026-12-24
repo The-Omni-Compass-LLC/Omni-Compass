@@ -6,7 +6,7 @@
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 """The omni-v28 organism: one body of 1,358 muscles (docs/ORGANISM_V28.md).
 
-  python3 tools/organism_v28.py            build realms/catalog_v28.csv, realms/wires_v28.csv, realms/candidates_v28.csv
+  python3 tools/organism_v28.py            build v28/catalog_v28.csv, v28/wires_v28.csv, v28/candidates_v28.csv
                                            and results/organism_v28/ORGANISM_V28.json, and check them
   python3 tools/organism_v28.py --check    rebuild in memory and fail if any written file differs or any rule is broken
 
@@ -42,7 +42,7 @@ The rule for the managers' settings, written before the count:
 
 Every added muscle also carries a template, preset and knob so the realm harness (realms/harness.py) runs all 1,358 as
 modelled bodies (class S); its real wire (object, field, range, direction, how it is found, how it is handed back) is in
-realms/wires_v28.csv. engine_wire_today says whether the omni-v27 engine already drives it (the pod scaler's target, the
+v28/wires_v28.csv. engine_wire_today says whether the omni-v27 engine already drives it (the pod scaler's target, the
 card's power and clock) or whether its wire is v28 work. Nothing here is a result.
 """
 from __future__ import annotations
@@ -57,10 +57,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TOWER = ROOT / "realms" / "catalog_v5.csv"
-OUT_CATALOG = ROOT / "realms" / "catalog_v28.csv"
-OUT_WIRES = ROOT / "realms" / "wires_v28.csv"
-OUT_CANDIDATES = ROOT / "realms" / "candidates_v28.csv"
-OUT_MANAGERS = ROOT / "realms" / "managers_v28.csv"
+OUT_CATALOG = ROOT / "v28" / "catalog_v28.csv"
+OUT_WIRES = ROOT / "v28" / "wires_v28.csv"
+OUT_CANDIDATES = ROOT / "v28" / "candidates_v28.csv"
+OUT_MANAGERS = ROOT / "v28" / "managers_v28.csv"
 OUT_MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
 SIZE = 1358
 TOWER_SIZE = 1107
@@ -384,7 +384,7 @@ SETTINGS = [
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
 WIRE_FIELDS = ["muscle_id", "group", "software", "body", "object", "field", "unit", "native_default", "low", "high",
-               "more_capacity", "found_by", "in_stack_today", "engine_wire_today", "kin_in_tower", "restore", "note"]
+               "more_capacity", "write_as", "found_by", "in_stack_today", "engine_wire_today", "kin_in_tower", "restore", "note"]
 CANDIDATE_FIELDS = ["order", "manager", "setting", "object", "field", "status", "reason", "muscle_id", "kin_in_tower"]
 RESTORE = "read before the first write, kept on disk, written back on reset, on the kill switch and by the watchdog"
 
@@ -493,6 +493,12 @@ def build():
     return tower_text, tower, cat_rows, wire_rows, cand_rows, kept
 
 
+def write_as(obj, field):
+    """How a value is written when the operator never set it: KEDA's trigger metadata holds strings only (its API server
+    refuses a number there); every other field takes the number itself."""
+    return "string" if obj == "ScaledObject" and ".metadata." in field else ""
+
+
 def to_csv(fields, rows):
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
@@ -506,6 +512,8 @@ def render_all():
     tower_text, tower, cat_rows, wire_rows, cand_rows, kept = build()
     added_csv = to_csv(CATALOG_FIELDS, cat_rows)
     catalog_text = tower_text.rstrip("\n") + "\n" + added_csv.split("\n", 1)[1]
+    for w in wire_rows:
+        w["write_as"] = write_as(w["object"], w["field"])
     wires_text = to_csv(WIRE_FIELDS, wire_rows)
     cands_text = to_csv(CANDIDATE_FIELDS, cand_rows)
     managers_text = to_csv(["manager", "software", "found_by", "in_stack_today", "muscles"],

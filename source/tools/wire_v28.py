@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""The v28 wires against a cluster: watch, recommend, or auto, under the master switch (docs/ORGANISM_V28.md).
+
+  python3 tools/wire_v28.py --managers keda,kueue --mode watch     --state DIR
+  python3 tools/wire_v28.py --managers keda,kueue --mode recommend --state DIR --direction more
+  python3 tools/wire_v28.py --managers keda,kueue --mode auto      --state DIR --direction more --steps 2 --hold 20
+  python3 tools/wire_v28.py --handback DIR/snapshot.json                     put every setting back from a snapshot
+
+watch      reads every setting of the chosen managers (steps 1 to 3) and writes the snapshot; writes nothing to the cluster
+recommend  also plans each move (step 4) and prints the patches; writes nothing to the cluster
+auto       registers with the master switch (omnicompass/master.py) the commands that put every setting back, then moves
+           one step at a time, checking the switch before every write; at the end, on the switch, on SIGTERM or SIGINT it
+           hands every setting back (step 5) and reads them again to prove it. If it dies, tools/omni_switch.py watchdog
+           runs the registered commands for it.
+
+The direction (more or less capacity) is given here by the operator: this is the wire, not the brain. In the v28 engine the
+brain (the compass law and the verdict's trials) chooses it. Only settings kept in a Kubernetes object are moved by this
+tool; a setting in a process's flags or on the card has its own wire.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from omnicompass import master  # noqa: E402
+from omni_v28.wires import NOT_SET, absent_from, field_path, guard_for, locate, plan_handback, plan_move, patch_for  # noqa: E402
+
+RESOURCE = {"HorizontalPodAutoscaler": "horizontalpodautoscalers.autoscaling", "ScaledObject": "scaledobjects.keda.sh",
+            "ClusterQueue": "clusterqueues.kueue.x-k8s.io", "NodePool": "nodepools.karpenter.sh",
+            "RayCluster": "rayclusters.ray.io"}
+
+
+def wires_for(managers):
+    rows = list(csv.DictReader((ROOT / "v28" / "wires_v28.csv").open()))
+    out = []
+    for w in rows:
+        key = w["body"] if w["group"] == "manager setting" else ("hpa" if w["object"] == "HorizontalPodAutoscaler" else "keda")
+        if key in managers and w["object"] in RESOURCE:
+            out.append(w)
+    return out
+
+
+class Cluster:
+    def __init__(self, kubectl):
+        self.kubectl = kubectl
+        self.cache = {}
+
+    def items(self, resource, fresh=False):
+        if fresh or resource not in self.cache:
+            r = subprocess.run([self.kubectl, "get", resource, "-A", "-o", "json"], capture_output=True, text=True,
+                               timeout=120)
+            self.cache[resource] = json.loads(r.stdout)["items"] if r.returncode == 0 else []
+        return self.cache[resource]
+
+    def patch_cmd(self, resource, ns, name, ptype, body):
+        cmd = [self.kubectl, "patch", resource, name, "--type", ptype, "-p", body]
+        return cmd + (["-n", ns] if ns else [])
+
+
+def objects_for(cluster, w):
+    res = RESOURCE[w["object"]]
+    out = []
+    for o in cluster.items(res):
+        md = o["metadata"]
+        ns = md.get("namespace", "")
+        if w["group"] == "scaled service":                  # one service's own object, in every copy
+            app, svc = w["body"].split("-NNN/")
+            ref = (o.get("spec", {}).get("scaleTargetRef") or {}).get("name")
+            if ref != svc or not (ns.startswith(app + "-") and ns[len(app) + 1:].isdigit()):
+                continue
+        out.append(o)
+    return out
+
+
+def snapshot(cluster, wires):
+    entries, refused = [], []
+    suffixes = {o["metadata"].get("namespace", "").rsplit("-", 1)[-1]
+                for o in cluster.items(RESOURCE["HorizontalPodAutoscaler"])}
+    copies = len({s for s in suffixes if s.isdigit()}) or 1
+    objects = {}
+    for w in wires:
+        objs = objects_for(cluster, w)
+        if not objs:
+            refused.append({"muscle_id": w["muscle_id"], "why": "object absent"})
+            continue
+        for o in objs:
+            locs = locate(o, field_path(w["object"], w["field"]))
+            if not locs:
+                refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"],
+                                "why": "not set inside a list: no item to move it in; stays native"})
+                continue
+            ptr, val, inl = locs[0]
+            key = f"{RESOURCE[w['object']]}/{o['metadata'].get('namespace', '')}/{o['metadata']['name']}"
+            objects[key] = o.get("spec", {})
+            entries.append({"muscle_id": w["muscle_id"], "resource": RESOURCE[w["object"]],
+                            "namespace": o["metadata"].get("namespace", ""), "name": o["metadata"]["name"],
+                            "field": w["field"], "path": field_path(w["object"], w["field"]), "pointer": ptr,
+                            "in_list": inl, "original": val,
+                            "absent_from": absent_from(o, ptr) if val == NOT_SET else None,
+                            "guard": list(guard_for(o, ptr)) if inl and guard_for(o, ptr) else None})
+    return {"copies": copies, "entries": entries, "refused": refused, "objects": objects}
+
+
+def restore_commands(cluster, snap):
+    cmds = []
+    for e in snap["entries"]:
+        ptype, body = plan_handback(e)
+        cmd = cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)
+        if cmd not in cmds:
+            cmds.append(cmd)
+    return cmds
+
+
+def run_cmds(cmds):
+    bad = 0
+    for c in cmds:
+        r = subprocess.run(c, capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            bad += 1
+            print(f"  failed: {' '.join(c[1:4])}: {r.stderr.strip()[:200]}")
+    return bad
+
+
+def reread(cluster, snap):
+    """Every snapshot entry read again from the cluster, (muscle_id, object, original, now), and every touched object's
+    whole spec compared with the snapshot's (a difference is listed as ("spec", object, "as before", "changed"))."""
+    cluster.cache.clear()
+    out = []
+    for e in snap["entries"]:
+        objs = [o for o in cluster.items(e["resource"]) if o["metadata"]["name"] == e["name"]
+                and o["metadata"].get("namespace", "") == e["namespace"]]
+        locs = locate(objs[0], e["path"]) if objs else []
+        out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], locs[0][1] if locs else NOT_SET))
+    for key, spec in snap.get("objects", {}).items():
+        res, ns, name = key.split("/", 2)
+        objs = [o for o in cluster.items(res) if o["metadata"]["name"] == name and o["metadata"].get("namespace", "") == ns]
+        now = objs[0].get("spec", {}) if objs else None
+        if json.dumps(now, sort_keys=True) != json.dumps(spec, sort_keys=True):
+            out.append(("spec", key, "as before", "changed"))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--managers", default="keda,kueue", help="comma list: hpa, keda, kueue, karpenter, kuberay")
+    ap.add_argument("--mode", choices=["watch", "recommend", "auto"], default="watch")
+    ap.add_argument("--direction", choices=["more", "less"], default="more")
+    ap.add_argument("--steps", type=int, default=1)
+    ap.add_argument("--step", type=float, default=0.1, help="each step as a share of the safe range")
+    ap.add_argument("--hold", type=float, default=10.0, help="seconds between steps (and after the last)")
+    ap.add_argument("--state", default=str(Path.home() / ".omni-v28"))
+    ap.add_argument("--kubectl", default="kubectl")
+    ap.add_argument("--handback", help="a snapshot.json to put back, then exit")
+    a = ap.parse_args()
+    cluster = Cluster(a.kubectl)
+
+    if a.handback:
+        snap = json.loads(Path(a.handback).read_text())
+        bad = run_cmds(restore_commands(cluster, snap))
+        diff = [r for r in reread(cluster, snap) if r[2] != r[3]]
+        print(f"handback: {len(snap['entries'])} settings, {bad} writes refused (a removal of a field never written is "
+              f"refused and is already back), {len(diff)} not back")
+        sys.exit(1 if diff else 0)
+
+    state = Path(a.state)
+    state.mkdir(parents=True, exist_ok=True)
+    wires = wires_for(set(a.managers.split(",")))
+    snap = snapshot(cluster, wires)
+    (state / "snapshot.json").write_text(json.dumps(snap, indent=1) + "\n")
+    print(f"{a.mode}: {len(wires)} wires, {len(snap['entries'])} settings read in {snap['copies']} copies, "
+          f"{len(snap['refused'])} left native ({sorted({r['why'] for r in snap['refused']})})")
+    if a.mode == "watch":
+        return
+
+    wmap = {w["muscle_id"]: w for w in wires}
+    current = {i: e["original"] for i, e in enumerate(snap["entries"])}
+
+    def plans():
+        out = []
+        for i, e in enumerate(snap["entries"]):
+            p = plan_move(wmap[e["muscle_id"]], current[i], snap["copies"], a.direction, a.step)
+            out.append((i, e, p))
+        return out
+
+    if a.mode == "recommend":
+        moved = 0
+        for i, e, p in plans():
+            if "value" in p and p["value"] != current[i]:
+                moved += 1
+                print(f"  {e['muscle_id']} {e['namespace']}/{e['name']} {e['field']}: {current[i]} -> {p['value']} "
+                      f"(range {p['low']}..{p['high']})")
+        print(f"recommend: {moved} moves planned, nothing written")
+        return
+
+    master.refuse_if_off("omni-v28 wire")
+    restore = []                         # grows before each setting's first write: only what was written is put back
+    master.register("omni-v28 wire", restore=restore, stale_s=max(60.0, 3 * a.hold))
+    touched = set()
+    handed = {"done": False}
+
+    def record_restore(i, e):
+        """Put this setting's hand-back command in the master switch's registry, on disk, before its first write.
+        Returns False (and the setting is not written) if the record cannot be read back."""
+        if i in touched:
+            return True
+        ptype, body = plan_handback(e)
+        cmd = cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)
+        if cmd not in restore:
+            restore.append(cmd)
+        master._ME["rec"]["restore"] = restore
+        master.heartbeat()
+        try:
+            on_disk = json.loads(Path(master._ME["path"]).read_text())["restore"]
+        except (OSError, ValueError, KeyError):
+            return False
+        if cmd in on_disk:
+            touched.add(i)
+            return True
+        return False
+
+    def handback(why):
+        if handed["done"]:
+            return
+        handed["done"] = True
+        bad = run_cmds(restore)
+        diff = [r for r in reread(cluster, snap) if r[2] != r[3]]
+        rec = {"why": why, "settings": len(snap["entries"]), "written": len(touched), "hand-back commands": len(restore),
+               "failed_writes": bad, "not_back": [list(r) for r in diff]}
+        (state / "handback.json").write_text(json.dumps(rec, indent=1) + "\n")
+        print(f"handback ({why}): {len(snap['entries'])} settings, {bad} failed writes, {len(diff)} not back")
+
+    def on_signal(signum, _frame):
+        handback(f"signal {signum}")
+        sys.exit(0)
+
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
+    log = []
+    try:
+        for step in range(1, a.steps + 1):
+            for i, e, p in plans():
+                if master.is_off():
+                    handback("master switch OFF")
+                    return
+                if "value" not in p or p["value"] == current[i]:
+                    continue
+                if not record_restore(i, e):
+                    log.append({"step": step, "muscle_id": e["muscle_id"], "object": f"{e['namespace']}/{e['name']}",
+                                "from": current[i], "to": p["value"], "range": [p["low"], p["high"]], "ok": False,
+                                "error": "hand-back not recorded on disk; not written"})
+                    continue
+                ptype, body = patch_for(e["pointer"], e["in_list"], current[i], p["value"],
+                                        tuple(e["guard"]) if e["guard"] else None)
+                r = subprocess.run(cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body),
+                                   capture_output=True, text=True, timeout=60)
+                ok = r.returncode == 0
+                log.append({"step": step, "muscle_id": e["muscle_id"], "object": f"{e['namespace']}/{e['name']}",
+                            "from": current[i], "to": p["value"], "range": [p["low"], p["high"]], "ok": ok,
+                            "error": r.stderr.strip()[:200] if not ok else ""})
+                if ok:
+                    current[i] = p["value"]
+            master.heartbeat()
+            (state / "writes.json").write_text(json.dumps(log, indent=1) + "\n")
+            print(f"auto step {step}: {sum(1 for x in log if x['step'] == step and x['ok'])} writes")
+            end = time.time() + a.hold
+            while time.time() < end:
+                if master.is_off():
+                    handback("master switch OFF")
+                    return
+                master.heartbeat()
+                time.sleep(1.0)
+    finally:
+        handback("end of run")
+
+
+if __name__ == "__main__":
+    main()

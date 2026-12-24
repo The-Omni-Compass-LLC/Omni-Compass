@@ -33,6 +33,8 @@ import argparse
 import json
 import math
 import os
+import atexit
+import signal
 import subprocess
 import sys
 import threading
@@ -68,13 +70,23 @@ def milli(q) -> float:
     return float(q) * 1000.0
 
 
+def _die_with_parent():
+    """The child gets SIGTERM when the plant goes, however it goes (Linux prctl PR_SET_PDEATHSIG)."""
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGTERM)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 class Api:
     """The API server through one `kubectl proxy` (plain HTTP on 127.0.0.1)."""
 
     def __init__(self, kubectl: str, port: int):
         self.base = f"http://127.0.0.1:{port}"
         self.proc = subprocess.Popen([kubectl, "proxy", f"--port={port}", "--accept-hosts=^127\\.0\\.0\\.1$"],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, preexec_fn=_die_with_parent)
+        atexit.register(self.close)          # a stopped plant never leaves its proxy holding the port
         for _ in range(100):
             try:
                 urllib.request.urlopen(self.base + "/version", timeout=2).read()
@@ -122,7 +134,8 @@ class Api:
                 time.sleep(1)
 
     def close(self):
-        self.proc.terminate()
+        if self.proc.poll() is None:
+            self.proc.terminate()
 
 
 class Plant:
@@ -394,6 +407,7 @@ def main(argv=None) -> int:
     ap.add_argument("--batch", action="store_true")
     ap.add_argument("--kueue", action="store_true")
     a = ap.parse_args(argv)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # a stopped plant runs its exit handlers
     Plant(a).run()
     return 0
 

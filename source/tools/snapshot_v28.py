@@ -8,7 +8,7 @@
 
   python3 tools/snapshot_v28.py --out snapshot.json [--kubectl PATH]
 
-For each muscle of realms/wires_v28.csv whose setting lives in a Kubernetes object (the pod scaler's HorizontalPodAutoscaler,
+For each muscle of v28/wires_v28.csv whose setting lives in a Kubernetes object (the pod scaler's HorizontalPodAutoscaler,
 KEDA's ScaledObject, Kueue's ClusterQueue, Karpenter's NodePool, Volcano's and KAI's Queue, KubeRay's RayCluster), it reads
 the value in every copy and writes it down with the object it came from. A field the operator never set is written down as
 not set, so handing back means removing what Omni-Compass wrote, not inventing a value. Settings kept in a process's flags
@@ -73,7 +73,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--kubectl", default="kubectl")
     a = ap.parse_args()
-    wires = list(csv.DictReader((ROOT / "realms" / "wires_v28.csv").open()))
+    wires = list(csv.DictReader((ROOT / "v28" / "wires_v28.csv").open()))
     cache = {}
 
     def items(resource):

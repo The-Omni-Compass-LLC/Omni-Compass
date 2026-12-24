@@ -1,0 +1,231 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""The v28 wire: the five steps every manager setting takes (docs/ORGANISM_V28.md section 4).
+
+  1 find       tools/discover_v28.py (the manager is on the cluster)
+  2 read       locate(): where the setting lives in its object, and its value (or "not set")
+  3 snapshot   the read values, kept on disk and in the kill switch's registry as the commands that put them back,
+               before the first write
+  4 move       plan_move(): one step toward more or less capacity, inside the wire's safe range, in the setting's own
+               type and unit; refused, never guessed, when the range cannot be sized or the field is not there to move
+  5 hand back  plan_handback(): every setting written back to its snapshot value; a setting the operator never set is
+               removed again, so nothing Omni-Compass wrote is left behind
+
+The functions here are pure (no cluster): the C++ twin (cpp/v28/wire.cpp) computes the same moves and the same patches,
+and tools/wire_v28_parity.py proves it. tools/wire_v28.py drives them against a cluster through kubectl, in watch,
+recommend or auto, under the master switch (omnicompass/master.py).
+"""
+from __future__ import annotations
+
+import json
+import re
+
+NOT_SET = "not set"
+QTY = re.compile(r"^(-?\d+(?:\.\d+)?)([A-Za-z%]*)$")
+SIDE = {"+": 1, "-": -1}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# step 2: read
+def _segments(field):
+    """wires_v28.csv's field notation, cut into (key, selector) pairs. selector: None for a plain key, "" for every item
+    of a list, or a name: the list item whose name, type or resource name it is."""
+    out = []
+    for part in field.replace("].", "]/").replace(".", "/").split("/"):
+        if not part:
+            continue
+        if "[" in part:
+            key, sel = part.split("[", 1)
+            out.append((key, sel.rstrip("]")))
+        else:
+            out.append((part, None))
+    return out
+
+
+def _item_matches(item, sel):
+    return sel == "" or (isinstance(item, dict) and sel in (item.get("name"), item.get("type"),
+                                                           (item.get("resource") or {}).get("name")))
+
+
+def locate(obj, field):
+    """Where the field lives in obj: a list of (JSON pointer, value, in_list). A field missing on a path of plain keys
+    comes back once with value NOT_SET and its would-be pointer (it can be set with a merge); missing under a list
+    selector it comes back as nothing (there is no item to set it in)."""
+    found = [("", obj, False)]
+    for key, sel in _segments(field):
+        nxt = []
+        for ptr, cur, inl in found:
+            if cur == NOT_SET:
+                if sel is None:
+                    nxt.append((ptr + "/" + key, NOT_SET, inl))
+                continue
+            v = cur.get(key) if isinstance(cur, dict) else None
+            if v is None:
+                if sel is None and isinstance(cur, dict):
+                    nxt.append((ptr + "/" + key, NOT_SET, inl))
+                continue
+            if sel is None:
+                nxt.append((ptr + "/" + key, v, inl))
+            elif isinstance(v, list):
+                for i, item in enumerate(v):
+                    if _item_matches(item, sel):
+                        nxt.append((f"{ptr}/{key}/{i}", item, True))
+        found = nxt
+    return found
+
+
+def field_path(obj_kind, field):
+    """A wire's field made exact for its object (the HPA's CPU metric names its resource one level down)."""
+    if obj_kind == "HorizontalPodAutoscaler" and field == "spec.metrics[cpu].target.averageUtilization":
+        return "spec.metrics[cpu].resource.target.averageUtilization"
+    return field
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# step 4: move
+def quantity(v):
+    """(number, suffix, kind) for a value a wire can move: an int, a float, or a string such as "16", "500", "64Gi";
+    None for anything else (a named choice, a duration string, NOT_SET)."""
+    if isinstance(v, bool) or v is None or v == NOT_SET:
+        return None
+    if isinstance(v, int):
+        return float(v), "", "int"
+    if isinstance(v, float):
+        return v, "", "float"
+    if isinstance(v, str):
+        m = QTY.match(v.strip())
+        if m:
+            return float(m.group(1)), m.group(2), ("str-int" if "." not in m.group(1) else "str-float")
+    return None
+
+
+def fmt_number(x):
+    """A float as both twins write it: four decimals, trailing zeros cut."""
+    s = f"{x:.4f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+def like(original_kind, suffix, x):
+    """x in the original's own type: an int stays an int (rounded), a string keeps its unit."""
+    if original_kind in ("int", "str-int"):
+        n = int(round(x))
+        return n if original_kind == "int" else f"{n}{suffix}"
+    if original_kind == "float":
+        return float(fmt_number(x))
+    return f"{fmt_number(x)}{suffix}"
+
+
+def bound(text, base, copies):
+    """A wire's low or high as a number: a plain number; "N a copy" (N times the copies); "the stack's" or "stack" (the
+    snapshot's own value), with "x K" times it. None when it cannot be sized (the card's, the operator's, a choice)."""
+    t = str(text).strip()
+    q = quantity(t)
+    if q and not q[1]:
+        return q[0]
+    m = re.match(r"^(-?\d+(?:\.\d+)?) a copy$", t)
+    if m:
+        return float(m.group(1)) * copies
+    m = re.match(r"^(?:the stack's|stack)(?: x (\d+(?:\.\d+)?))?$", t)
+    if m and base is not None:
+        return base * (float(m.group(1)) if m.group(1) else 1.0)
+    return None
+
+
+def plan_move(wire, value, copies, direction, step):
+    """One step for one setting. Returns {"value": new} or {"refused": why}. value is the setting's present value (the
+    snapshot's, or the last one written); when it == NOT_SET the wire's documented native default is the base."""
+    more = wire["more_capacity"]
+    if more not in SIDE:
+        return {"refused": "a named choice: moved only by the brain's trial, not by a direction"}
+    if direction not in ("more", "less"):
+        return {"refused": f"unknown direction {direction!r}"}
+    base_q = quantity(value) if value != NOT_SET else quantity(wire["native_default"].split(" ")[0])
+    if base_q is None:
+        return {"refused": "the present value is not a number this wire can move"}
+    base, suffix, kind = base_q
+    if value == NOT_SET:                    # a field the operator never set: a plain number, or a string where the
+        integral = float(base).is_integer()  # object holds only strings (the wire's write_as)
+        if wire.get("write_as") == "string":
+            kind, suffix = ("str-int" if integral else "str-float"), ""
+        else:
+            kind, suffix = ("int" if integral else "float"), ""
+    lo, hi = bound(wire["low"], base, copies), bound(wire["high"], base, copies)
+    if lo is None or hi is None:
+        return {"refused": "the safe range cannot be sized here"}
+    if lo > hi:
+        lo, hi = hi, lo
+    sign = SIDE[more] * (1 if direction == "more" else -1)
+    x = min(hi, max(lo, base + sign * step * (hi - lo)))
+    return {"value": like(kind, suffix, x), "low": like(kind, suffix, lo), "high": like(kind, suffix, hi)}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# the patches (steps 4 and 5)
+def _merge_doc(pointer, value):
+    keys = [k for k in pointer.split("/") if k]
+    doc = value
+    for k in reversed(keys):
+        doc = {k: doc}
+    return doc
+
+
+def patch_for(pointer, in_list, old, new, guard=None):
+    """(type, body) for kubectl patch: a merge patch on a path of plain keys (it creates or, with None, removes the
+    field), a JSON patch on a list item (with a test on the item's identity first, so a reordered list is never written
+    to the wrong item)."""
+    if not in_list:
+        return "merge", json.dumps(_merge_doc(pointer, None if new == NOT_SET else new), separators=(",", ":"))
+    ops = []
+    if guard:
+        ops.append({"op": "test", "path": guard[0], "value": guard[1]})
+    if new == NOT_SET:
+        ops.append({"op": "remove", "path": pointer})
+    else:
+        ops.append({"op": "replace" if old != NOT_SET else "add", "path": pointer, "value": new})
+    return "json", json.dumps(ops, separators=(",", ":"))
+
+
+def guard_for(obj, pointer):
+    """The identity test for a list item: the item's name (or type, or resource name) at the pointer's list level."""
+    parts = pointer.split("/")
+    for i in range(len(parts) - 1, 0, -1):
+        if parts[i].isdigit():
+            item_ptr = "/".join(parts[: i + 1])
+            cur = obj
+            for k in [p for p in item_ptr.split("/") if p]:
+                cur = cur[int(k)] if isinstance(cur, list) else cur.get(k)
+            if isinstance(cur, dict) and "name" in cur:
+                return (item_ptr + "/name", cur["name"])
+            if isinstance(cur, dict) and isinstance(cur.get("resource"), dict) and "name" in cur["resource"]:
+                return (item_ptr + "/resource/name", cur["resource"]["name"])
+            if isinstance(cur, dict) and "type" in cur:
+                return (item_ptr + "/type", cur["type"])
+            return None
+    return None
+
+
+def absent_from(obj, pointer):
+    """For a field that is not set: the shallowest part of its path that is missing (the part a merge creates, and the
+    part the hand-back removes, so no empty parent is left behind)."""
+    cur, path = obj, ""
+    for k in [x for x in pointer.split("/") if x]:
+        path += "/" + k
+        if isinstance(cur, list) and k.isdigit() and int(k) < len(cur):
+            cur = cur[int(k)]
+        elif isinstance(cur, dict) and k in cur:
+            cur = cur[k]
+        else:
+            return path
+    return pointer
+
+
+def plan_handback(entry):
+    """The patch that puts one snapshot entry back: its original value, or, if it was not set, everything the move
+    created removed again (from the shallowest part that was missing)."""
+    if entry["original"] == NOT_SET and not entry["in_list"]:
+        return patch_for(entry.get("absent_from") or entry["pointer"], False, "present", NOT_SET)
+    return patch_for(entry["pointer"], entry["in_list"], NOT_SET if entry["original"] == NOT_SET else "present",
+                     entry["original"], entry.get("guard"))

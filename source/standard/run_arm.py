@@ -233,7 +233,11 @@ class Arm:
         t_start = time.time()
         self.cluster()
         max_nodes = self.a.max_nodes or max(20, self.a.copies * 12)
-        self.ca(max_nodes)
+        if self.a.node_manager == "karpenter":
+            import karpenter_local  # standard/karpenter_local.py
+            karpenter_local.start(self, max_nodes, self.a.karpenter_src, NODE_CPU, int(NODE_MEM.rstrip("Gi")))
+        else:
+            self.ca(max_nodes)
         man, vpa_objs = self.organism()
         self.vpa(vpa_objs)
         self.descheduler()
@@ -322,6 +326,9 @@ def main(argv=None) -> int:
     ap.add_argument("--omni-lead-s", type=float, default=120.0, help="Omni-Compass starts this long before bin 0")
     ap.add_argument("--omni-interval", default="")
     ap.add_argument("--plant-port", type=int, default=8090)
+    ap.add_argument("--node-manager", choices=["ca", "karpenter"], default="ca",
+                    help="the native machine manager: the cluster autoscaler (default) or Karpenter")
+    ap.add_argument("--karpenter-src", default="", help="Karpenter's release source tree (for its CRDs)")
     ap.add_argument("--keda", action="store_true")
     ap.add_argument("--kueue", action="store_true")
     a = ap.parse_args(argv)

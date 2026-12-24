@@ -43,8 +43,8 @@ def build(binary):
 
 
 def universe():
-    sig = list(csv.DictReader((ROOT / "realms/discovery_v28.csv").open()))
-    cat = list(csv.DictReader((ROOT / "realms/catalog_v28.csv").open()))
+    sig = list(csv.DictReader((ROOT / "v28/discovery_v28.csv").open()))
+    cat = list(csv.DictReader((ROOT / "v28/catalog_v28.csv").open()))
     services = []
     for r in cat:
         if r["family"].startswith("Standard stack"):
@@ -91,7 +91,7 @@ def run_cpp(binary, facts):
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
         f.write("".join(x + "\n" for x in facts))
         path = f.name
-    r = subprocess.run([str(binary), "--realms", str(ROOT / "realms"), "--facts", path], capture_output=True, text=True,
+    r = subprocess.run([str(binary), "--realms", str(ROOT / "v28"), "--facts", path], capture_output=True, text=True,
                        check=True)
     return r.stdout
 

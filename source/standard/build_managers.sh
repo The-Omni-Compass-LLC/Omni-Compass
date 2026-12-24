@@ -32,6 +32,7 @@ build desched kubernetes-sigs/descheduler  v0.37.0                      .       
 build keda    kedacore/keda                v2.21.2                      .                        ./cmd/operator keda-operator
 build keda    kedacore/keda                v2.21.2                      .                        ./cmd/adapter  keda-adapter
 build kueue   kubernetes-sigs/kueue        v0.21.2                      .                        ./cmd/kueue    kueue
+build karpenter kubernetes-sigs/karpenter  v1.16.0                      .                        ./kwok         karpenter-kwok
 go clean -cache
 if [ ! -x "$OUT/bin/kwokctl" ]; then
   curl -fsSL --retry 4 -o "$OUT/bin/kwokctl" "https://github.com/kubernetes-sigs/kwok/releases/download/$KWOK_VERSION/kwokctl-linux-amd64"
