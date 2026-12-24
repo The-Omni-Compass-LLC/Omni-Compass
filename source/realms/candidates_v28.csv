@@ -1,0 +1,200 @@
+order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
+1,kube-scheduler,percentage_of_nodes_to_score,KubeSchedulerConfiguration,percentageOfNodesToScore,in,kept by the rule,V28-0104,
+2,kube-scheduler,parallelism,KubeSchedulerConfiguration,parallelism,in,kept by the rule,V28-0105,
+3,kube-scheduler,pod_initial_backoff,KubeSchedulerConfiguration,podInitialBackoffSeconds,in,kept by the rule,V28-0106,scheduler_backoff
+4,kube-scheduler,pod_max_backoff,KubeSchedulerConfiguration,podMaxBackoffSeconds,in,kept by the rule,V28-0107,scheduler_backoff
+5,kube-scheduler,fit_scoring_strategy,KubeSchedulerConfiguration,pluginConfig NodeResourcesFit.scoringStrategy.type,in,kept by the rule,V28-0108,scheduler_scoring_strategy
+6,kube-scheduler,balanced_allocation_weight,KubeSchedulerConfiguration,plugins.score NodeResourcesBalancedAllocation.weight,in,kept by the rule,V28-0109,scheduler_plugin_weights
+7,kube-scheduler,fit_cpu_weight,KubeSchedulerConfiguration,pluginConfig NodeResourcesFit.scoringStrategy.resources[cpu].weight,in,kept by the rule,V28-0110,scheduler_plugin_weights
+8,kube-scheduler,inter_pod_affinity_weight,KubeSchedulerConfiguration,pluginConfig InterPodAffinity.hardPodAffinityWeight,in,kept by the rule,V28-0111,pod_anti_affinity
+9,kube-scheduler,topology_spread_max_skew,KubeSchedulerConfiguration,pluginConfig PodTopologySpread.defaultConstraints[].maxSkew,in,kept by the rule,V28-0112,topology_spread
+10,hpa-controller,hpa_sync_period,kube-controller-manager flag,--horizontal-pod-autoscaler-sync-period,in,kept by the rule,V28-0113,hpa_sync_period
+11,hpa-controller,hpa_tolerance,kube-controller-manager flag,--horizontal-pod-autoscaler-tolerance,in,kept by the rule,V28-0114,hpa_tolerance
+12,hpa-controller,hpa_downscale_stabilization,kube-controller-manager flag,--horizontal-pod-autoscaler-downscale-stabilization,in,kept by the rule,V28-0115,hpa_scale_down_stabilisation_window
+13,hpa-controller,hpa_cpu_initialization_period,kube-controller-manager flag,--horizontal-pod-autoscaler-cpu-initialization-period,out,e: start-up only,,
+14,hpa-controller,hpa_initial_readiness_delay,kube-controller-manager flag,--horizontal-pod-autoscaler-initial-readiness-delay,out,e: start-up only,,
+15,metrics-server,metric_resolution,metrics-server flag,--metric-resolution,in,kept by the rule,V28-0116,
+16,vpa,target_cpu_percentile,vpa-recommender flag,--target-cpu-percentile,in,kept by the rule,V28-0117,vpa_minmax_allowed_resources
+17,vpa,recommendation_margin_fraction,vpa-recommender flag,--recommendation-margin-fraction,in,kept by the rule,V28-0118,
+18,vpa,cpu_histogram_decay_half_life,vpa-recommender flag,--cpu-histogram-decay-half-life,in,kept by the rule,V28-0119,
+19,vpa,memory_histogram_decay_half_life,vpa-recommender flag,--memory-histogram-decay-half-life,in,kept by the rule,V28-0120,
+20,vpa,oom_bump_up_ratio,vpa-recommender flag,--oom-bump-up-ratio,out,a: failure handling only,,
+21,vpa,pod_min_cpu,vpa-recommender flag,--pod-recommendation-min-cpu-millicores,in,kept by the rule,V28-0121,
+22,vpa,pod_min_memory,vpa-recommender flag,--pod-recommendation-min-memory-mb,in,kept by the rule,V28-0122,
+23,vpa,recommender_interval,vpa-recommender flag,--recommender-interval,in,kept by the rule,V28-0123,
+24,vpa,memory_aggregation_interval,vpa-recommender flag,--memory-aggregation-interval,in,kept by the rule,V28-0124,
+25,keda,polling_interval,ScaledObject,spec.pollingInterval,in,kept by the rule,V28-0125,keda_polling_interval
+26,keda,cooldown_period,ScaledObject,spec.cooldownPeriod,in,kept by the rule,V28-0126,
+27,keda,initial_cooldown_period,ScaledObject,spec.initialCooldownPeriod,out,e: start-up only,,
+28,keda,min_replica_count,ScaledObject,spec.minReplicaCount,in,kept by the rule,V28-0127,scale_to_zero
+29,keda,max_replica_count,ScaledObject,spec.maxReplicaCount,in,kept by the rule,V28-0128,hpa_max_replicas
+30,keda,activation_target_value,ScaledObject,spec.triggers[].metadata.activationTargetValue,in,kept by the rule,V28-0129,
+31,keda,fallback_replicas,ScaledObject,spec.fallback.replicas,out,a: failure handling only,,
+32,keda,hpa_behavior_scale_down_window,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.stabilizationWindowSeconds,in,kept by the rule,V28-0130,hpa_scale_down_stabilisation_window
+33,keda,hpa_behavior_scale_up_percent,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[Percent].value,in,kept by the rule,V28-0131,hpa_scaling_rate_policies
+34,karpenter,consolidation_policy,NodePool,spec.disruption.consolidationPolicy,in,kept by the rule,V28-0132,consolidation_policy
+35,karpenter,consolidate_after,NodePool,spec.disruption.consolidateAfter,in,kept by the rule,V28-0133,consolidate_after
+36,karpenter,disruption_budget_nodes,NodePool,spec.disruption.budgets[].nodes,in,kept by the rule,V28-0134,disruption_budget
+37,karpenter,expire_after,NodePool,spec.template.spec.expireAfter,in,kept by the rule,V28-0135,expire_after
+38,karpenter,termination_grace_period,NodePool,spec.template.spec.terminationGracePeriod,out,a: failure handling only,,
+39,karpenter,limits_cpu,NodePool,spec.limits.cpu,in,kept by the rule,V28-0136,node_pool_limits
+40,karpenter,limits_memory,NodePool,spec.limits.memory,in,kept by the rule,V28-0137,node_pool_limits
+41,karpenter,weight,NodePool,spec.weight,out,b: no body in one arm,,nodepool_weight
+42,karpenter,batch_idle_duration,karpenter controller env,BATCH_IDLE_DURATION,in,kept by the rule,V28-0138,
+43,karpenter,batch_max_duration,karpenter controller env,BATCH_MAX_DURATION,in,kept by the rule,V28-0139,
+44,karpenter,capacity_type,NodePool,spec.template.spec.requirements[karpenter.sh/capacity-type],in,kept by the rule,V28-0140,spot_mix
+45,cluster-autoscaler,scan_interval,cluster-autoscaler flag,--scan-interval,in,kept by the rule,V28-0141,
+46,cluster-autoscaler,scale_down_utilization_threshold,cluster-autoscaler flag,--scale-down-utilization-threshold,in,kept by the rule,V28-0142,scale_down_utilisation_threshold
+47,cluster-autoscaler,scale_down_unneeded_time,cluster-autoscaler flag,--scale-down-unneeded-time,in,kept by the rule,V28-0143,scale_down_unneeded_time
+48,cluster-autoscaler,scale_down_delay_after_add,cluster-autoscaler flag,--scale-down-delay-after-add,in,kept by the rule,V28-0144,scale_down_delay_after_add
+49,cluster-autoscaler,scale_down_delay_after_delete,cluster-autoscaler flag,--scale-down-delay-after-delete,in,kept by the rule,V28-0145,
+50,cluster-autoscaler,scale_down_delay_after_failure,cluster-autoscaler flag,--scale-down-delay-after-failure,out,a: failure handling only,,
+51,cluster-autoscaler,max_node_provision_time,cluster-autoscaler flag,--max-node-provision-time,out,a: failure handling only,,
+52,cluster-autoscaler,new_pod_scale_up_delay,cluster-autoscaler flag,--new-pod-scale-up-delay,in,kept by the rule,V28-0146,
+53,cluster-autoscaler,max_empty_bulk_delete,cluster-autoscaler flag,--max-empty-bulk-delete,in,kept by the rule,V28-0147,
+54,cluster-autoscaler,max_scale_down_parallelism,cluster-autoscaler flag,--max-scale-down-parallelism,in,kept by the rule,V28-0148,
+55,cluster-autoscaler,scale_down_candidates_pool_ratio,cluster-autoscaler flag,--scale-down-candidates-pool-ratio,in,kept by the rule,V28-0149,
+56,cluster-autoscaler,max_graceful_termination_sec,cluster-autoscaler flag,--max-graceful-termination-sec,in,kept by the rule,V28-0150,
+57,cluster-autoscaler,expander,cluster-autoscaler flag,--expander,in,kept by the rule,V28-0151,expander
+58,cluster-autoscaler,max_nodes_per_scaleup,cluster-autoscaler flag,--max-nodes-per-scaleup,in,kept by the rule,V28-0152,
+59,cluster-autoscaler,max_nodes_total,cluster-autoscaler flag,--max-nodes-total,out,d: a second copy,,node_pool_max
+60,cluster-autoscaler,node_group_max,"node group (kwok template annotation, cloud node pool)",cluster-autoscaler.kwok.nodegroup/max-count,in,kept by the rule,V28-0153,node_pool_max
+61,cluster-autoscaler,node_group_min,"node group (kwok template annotation, cloud node pool)",cluster-autoscaler.kwok.nodegroup/min-count,in,kept by the rule,V28-0154,node_pool_min
+62,kueue,nominal_quota_cpu,ClusterQueue,spec.resourceGroups[].flavors[].resources[cpu].nominalQuota,in,kept by the rule,V28-0155,cluster_quota
+63,kueue,nominal_quota_memory,ClusterQueue,spec.resourceGroups[].flavors[].resources[memory].nominalQuota,in,kept by the rule,V28-0156,cluster_quota
+64,kueue,borrowing_limit,ClusterQueue,spec.resourceGroups[].flavors[].resources[].borrowingLimit,out,b: no body in one arm,,
+65,kueue,lending_limit,ClusterQueue,spec.resourceGroups[].flavors[].resources[].lendingLimit,out,b: no body in one arm,,
+66,kueue,preemption_within_cluster_queue,ClusterQueue,spec.preemption.withinClusterQueue,in,kept by the rule,V28-0157,task_preemption
+67,kueue,reclaim_within_cohort,ClusterQueue,spec.preemption.reclaimWithinCohort,out,b: no body in one arm,,
+68,kueue,borrow_within_cohort,ClusterQueue,spec.preemption.borrowWithinCohort.policy,out,b: no body in one arm,,
+69,kueue,queueing_strategy,ClusterQueue,spec.queueingStrategy,in,kept by the rule,V28-0158,queue_fairness
+70,kueue,fair_sharing_weight,ClusterQueue,spec.fairSharing.weight,out,b: no body in one arm,,
+71,kueue,wait_for_pods_ready_timeout,Kueue Configuration,waitForPodsReady.timeout,out,a: failure handling only,,
+72,kueue,requeue_backoff_base,Kueue Configuration,waitForPodsReady.requeuingStrategy.backoffBaseSeconds,out,a: failure handling only,,
+73,volcano,queue_weight,Queue,spec.weight,out,b: no body in one arm,,
+74,volcano,queue_capability_cpu,Queue,spec.capability.cpu,in,kept by the rule,V28-0159,cluster_quota
+75,volcano,queue_guarantee_cpu,Queue,spec.guarantee.resource.cpu,out,b: no body in one arm,,
+76,volcano,queue_reclaimable,Queue,spec.reclaimable,out,c: a manager's own on/off switch,,
+77,volcano,overcommit_factor,volcano-scheduler conf (overcommit plugin),overcommit-factor,in,kept by the rule,V28-0160,oversubscription
+78,volcano,binpack_weight,volcano-scheduler conf (binpack plugin),binpack.weight,in,kept by the rule,V28-0161,binpack_pressure
+79,volcano,preempt_action,volcano-scheduler conf,actions: preempt,out,c: a manager's own on/off switch,,
+80,volcano,reclaim_action,volcano-scheduler conf,actions: reclaim,out,c: a manager's own on/off switch,,
+81,volcano,nodeorder_leastrequested_weight,volcano-scheduler conf (nodeorder plugin),leastrequested.weight,in,kept by the rule,V28-0162,spread_pressure
+82,volcano,nodeorder_mostrequested_weight,volcano-scheduler conf (nodeorder plugin),mostrequested.weight,in,kept by the rule,V28-0163,binpack_pressure
+83,volcano,nodeorder_balancedresource_weight,volcano-scheduler conf (nodeorder plugin),balancedresource.weight,in,kept by the rule,V28-0164,
+84,volcano,binpack_cpu,volcano-scheduler conf (binpack plugin),binpack.cpu,in,kept by the rule,V28-0165,
+85,volcano,schedule_period,volcano-scheduler flag,--schedule-period,in,kept by the rule,V28-0166,
+86,kai,cpu_quota,Queue,spec.resources.cpu.quota,in,kept by the rule,V28-0167,cluster_quota
+87,kai,cpu_limit,Queue,spec.resources.cpu.limit,in,kept by the rule,V28-0168,
+88,kai,cpu_over_quota_weight,Queue,spec.resources.cpu.overQuotaWeight,out,b: no body in one arm,,
+89,kai,gpu_quota,Queue,spec.resources.gpu.quota,in,kept by the rule,V28-0169,accelerator_share
+90,kai,gpu_limit,Queue,spec.resources.gpu.limit,in,kept by the rule,V28-0170,
+91,kai,gpu_over_quota_weight,Queue,spec.resources.gpu.overQuotaWeight,out,b: no body in one arm,,
+92,kai,queue_priority,Queue,spec.priority,out,b: no body in one arm,,
+93,kai,placement_strategy,SchedulingShard,"spec.placementStrategy (gpu, cpu)",in,kept by the rule,V28-0171,binpack_pressure
+94,kai,memory_quota,Queue,spec.resources.memory.quota,in,kept by the rule,V28-0172,cluster_quota
+95,kai,memory_limit,Queue,spec.resources.memory.limit,in,kept by the rule,V28-0173,
+96,koordinator,colocation_enable,slo-controller-config colocation-config,enable,out,c: a manager's own on/off switch,,
+97,koordinator,cpu_reclaim_threshold,slo-controller-config colocation-config,cpuReclaimThresholdPercent,in,kept by the rule,V28-0174,resource_reclaim
+98,koordinator,memory_reclaim_threshold,slo-controller-config colocation-config,memoryReclaimThresholdPercent,in,kept by the rule,V28-0175,resource_reclaim
+99,koordinator,degrade_time,slo-controller-config colocation-config,degradeTimeMinutes,out,a: failure handling only,,
+100,koordinator,cpu_suppress_threshold,slo-controller-config resource-threshold-config,cpuSuppressThresholdPercent,in,kept by the rule,V28-0176,oversubscription
+101,koordinator,memory_evict_threshold,slo-controller-config resource-threshold-config,memoryEvictThresholdPercent,in,kept by the rule,V28-0177,memory_pressure_gate
+102,koordinator,cpu_evict_be_satisfaction_lower,slo-controller-config resource-threshold-config,cpuEvictBESatisfactionLowerPercent,in,kept by the rule,V28-0178,
+103,koordinator,load_aware_cpu_threshold,koord-scheduler LoadAwareScheduling,usageThresholds.cpu,in,kept by the rule,V28-0179,
+104,koordinator,load_aware_memory_threshold,koord-scheduler LoadAwareScheduling,usageThresholds.memory,in,kept by the rule,V28-0180,
+105,koordinator,load_aware_cpu_scaling_factor,koord-scheduler LoadAwareScheduling,estimatedScalingFactors.cpu,in,kept by the rule,V28-0181,
+106,koordinator,low_node_load_high_cpu,koord-descheduler LowNodeLoad,highThresholds.cpu,in,kept by the rule,V28-0182,deschedule
+107,koordinator,low_node_load_low_cpu,koord-descheduler LowNodeLoad,lowThresholds.cpu,in,kept by the rule,V28-0183,deschedule
+108,koordinator,memory_evict_lower,slo-controller-config resource-threshold-config,memoryEvictLowerPercent,in,kept by the rule,V28-0184,memory_pressure_gate
+109,koordinator,cpu_calculate_policy,slo-controller-config colocation-config,cpuCalculatePolicy,in,kept by the rule,V28-0185,
+110,crane,ehpa_prediction_window,EffectiveHorizontalPodAutoscaler,spec.prediction.predictionWindowSeconds,in,kept by the rule,V28-0186,predictive_scaling
+111,crane,ehpa_scale_strategy,EffectiveHorizontalPodAutoscaler,spec.scaleStrategy,out,c: a manager's own on/off switch,,
+112,kuberay,upscaling_mode,RayCluster,spec.autoscalerOptions.upscalingMode,in,kept by the rule,V28-0187,elastic_worker_count
+113,kuberay,idle_timeout_seconds,RayCluster,spec.autoscalerOptions.idleTimeoutSeconds,in,kept by the rule,V28-0188,
+114,kuberay,worker_min_replicas,RayCluster,spec.workerGroupSpecs[].minReplicas,in,kept by the rule,V28-0189,training_workers
+115,kuberay,worker_max_replicas,RayCluster,spec.workerGroupSpecs[].maxReplicas,in,kept by the rule,V28-0190,
+116,karmada,static_weight,PropagationPolicy,spec.placement.replicaScheduling.weightPreference.staticWeightList,out,b: no body in one arm,,multi_cluster_dispatch
+117,karmada,dynamic_weight,PropagationPolicy,spec.placement.replicaScheduling.weightPreference.dynamicWeight,out,b: no body in one arm,,
+118,karmada,federated_hpa_target,FederatedHPA,spec.metrics[cpu].target.averageUtilization,out,b: no body in one arm,,
+119,karmada,ocm_number_of_clusters,Placement (Open Cluster Management),spec.numberOfClusters,out,b: no body in one arm,,federation_quota
+120,gpu,card_power_limit,the card (NVML),nvmlDeviceSetPowerManagementLimit,in,kept by the rule,V28-0191,gpu_power_limit
+121,gpu,card_clock_ceiling,the card (NVML),nvmlDeviceSetGpuLockedClocks (upper),in,kept by the rule,V28-0192,gpu_sm_clock
+122,gpu,sharing_mode,device plugin config,sharing (timeSlicing | mps) / mig.strategy,out,c: a manager's own on/off switch,,
+123,gpu,time_slicing_replicas,device plugin config,sharing.timeSlicing.resources[nvidia.com/gpu].replicas,in,kept by the rule,V28-0193,gpu_timeslice
+124,gpu,mig_profile,MIG manager (mig-parted config),nvidia.com/mig.config,in,kept by the rule,V28-0194,mig_geometry
+125,gpu,card_memory_clock,the card (NVML),nvmlDeviceSetMemoryLockedClocks (upper),in,kept by the rule,V28-0195,gpu_memory_clock
+126,descheduler,descheduling_interval,descheduler flag,--descheduling-interval,in,kept by the rule,V28-0196,deschedule
+127,descheduler,low_util_threshold_cpu,DeschedulerPolicy LowNodeUtilization,args.thresholds.cpu,in,kept by the rule,V28-0197,deschedule
+128,descheduler,low_util_target_cpu,DeschedulerPolicy LowNodeUtilization,args.targetThresholds.cpu,in,kept by the rule,V28-0198,
+129,descheduler,high_util_threshold_cpu,DeschedulerPolicy HighNodeUtilization,args.thresholds.cpu,out,d: a second copy,,
+130,descheduler,remove_duplicates,DeschedulerPolicy,RemoveDuplicates,out,c: a manager's own on/off switch,,
+131,descheduler,topology_spread_violation,DeschedulerPolicy,RemovePodsViolatingTopologySpreadConstraint,out,c: a manager's own on/off switch,,
+132,descheduler,max_evict_per_node,DeschedulerPolicy,maxNoOfPodsToEvictPerNode,in,kept by the rule,V28-0199,
+133,descheduler,low_util_threshold_memory,DeschedulerPolicy LowNodeUtilization,args.thresholds.memory,in,kept by the rule,V28-0200,
+134,descheduler,low_util_target_memory,DeschedulerPolicy LowNodeUtilization,args.targetThresholds.memory,in,kept by the rule,V28-0201,
+135,descheduler,max_evict_per_namespace,DeschedulerPolicy,maxNoOfPodsToEvictPerNamespace,in,kept by the rule,V28-0202,
+136,knative,container_concurrency_target_default,config-autoscaler,container-concurrency-target-default,in,kept by the rule,V28-0203,fn_concurrency_limit
+137,knative,container_concurrency_target_percentage,config-autoscaler,container-concurrency-target-percentage,in,kept by the rule,V28-0204,autoscaling_target_concurrency_qps
+138,knative,requests_per_second_target_default,config-autoscaler,requests-per-second-target-default,in,kept by the rule,V28-0205,
+139,knative,stable_window,config-autoscaler,stable-window,in,kept by the rule,V28-0206,
+140,knative,panic_window_percentage,config-autoscaler,panic-window-percentage,in,kept by the rule,V28-0207,scale_to_zero_panic_window
+141,knative,panic_threshold_percentage,config-autoscaler,panic-threshold-percentage,in,kept by the rule,V28-0208,
+142,knative,max_scale_up_rate,config-autoscaler,max-scale-up-rate,in,kept by the rule,V28-0209,
+143,knative,max_scale_down_rate,config-autoscaler,max-scale-down-rate,in,kept by the rule,V28-0210,
+144,knative,scale_to_zero_grace_period,config-autoscaler,scale-to-zero-grace-period,in,kept by the rule,V28-0211,fn_scale_to_zero_idle
+145,knative,scale_to_zero_pod_retention_period,config-autoscaler,scale-to-zero-pod-retention-period,in,kept by the rule,V28-0212,
+146,knative,target_burst_capacity,config-autoscaler,target-burst-capacity,in,kept by the rule,V28-0213,fn_burst_admission
+147,knative,initial_scale,config-autoscaler,initial-scale,out,e: start-up only,,
+148,knative,scale_down_delay,config-autoscaler,scale-down-delay,in,kept by the rule,V28-0214,hpa_scale_down_stabilisation_window
+149,knative,max_scale,config-autoscaler,max-scale,in,kept by the rule,V28-0215,hpa_max_replicas
+150,yunikorn,queue_max_cpu,yunikorn-configs queues.yaml,queues[].resources.max.vcore,in,kept by the rule,V28-0216,cluster_quota
+151,yunikorn,queue_guaranteed_cpu,yunikorn-configs queues.yaml,queues[].resources.guaranteed.vcore,out,b: no body in one arm,,
+152,yunikorn,application_sort_policy,yunikorn-configs queues.yaml,queues[].properties.application.sort.policy,in,kept by the rule,V28-0217,queue_fairness
+153,yunikorn,node_sort_policy,yunikorn-configs queues.yaml,partitions[].nodesortpolicy.type,in,kept by the rule,V28-0218,binpack_pressure
+154,yunikorn,queue_max_applications,yunikorn-configs queues.yaml,queues[].maxapplications,in,kept by the rule,V28-0219,
+155,yunikorn,preemption_delay,yunikorn-configs queues.yaml,partitions[].preemption.delay,in,kept by the rule,V28-0220,task_preemption
+156,jobset,jobset_max_restarts,JobSet,spec.failurePolicy.maxRestarts,out,a: failure handling only,,
+157,jobset,jobset_startup_policy,JobSet,spec.startupPolicy.startupPolicyOrder,in,kept by the rule,V28-0221,gang_schedule
+158,jobset,lws_replicas,LeaderWorkerSet,spec.replicas,in,kept by the rule,V28-0222,model_replicas
+159,jobset,lws_group_size,LeaderWorkerSet,spec.leaderWorkerTemplate.size,in,kept by the rule,V28-0223,tensor_parallel_degree
+160,jobset,lws_max_surge,LeaderWorkerSet,spec.rolloutStrategy.rollingUpdateConfiguration.maxSurge,in,kept by the rule,V28-0224,max_surge
+161,jobset,lws_max_unavailable,LeaderWorkerSet,spec.rolloutStrategy.rollingUpdateConfiguration.maxUnavailable,in,kept by the rule,V28-0225,max_unavailable
+162,jobset,lws_startup_policy,LeaderWorkerSet,spec.startupPolicy,in,kept by the rule,V28-0226,
+163,vllm,max_num_seqs,vLLM engine argument,--max-num-seqs,in,kept by the rule,V28-0227,inference_concurrency
+164,vllm,max_num_batched_tokens,vLLM engine argument,--max-num-batched-tokens,in,kept by the rule,V28-0228,max_batch_size
+165,vllm,gpu_memory_utilization,vLLM engine argument,--gpu-memory-utilization,in,kept by the rule,V28-0229,kv_cache_budget
+166,vllm,enable_chunked_prefill,vLLM engine argument,--enable-chunked-prefill,out,c: a manager's own on/off switch,,chunked_prefill
+167,vllm,enable_prefix_caching,vLLM engine argument,--enable-prefix-caching,out,c: a manager's own on/off switch,,prefix_cache_budget
+168,vllm,swap_space,vLLM engine argument,--swap-space,in,kept by the rule,V28-0230,kv_cache_swap_space
+169,vllm,scheduling_policy,vLLM engine argument,--scheduling-policy,in,kept by the rule,V28-0231,request_priority_levels
+170,vllm,max_model_len,vLLM engine argument,--max-model-len,in,kept by the rule,V28-0232,inference_max_tokens
+171,llm-d,prefix_cache_scorer_weight,inference scheduler plugins config,prefix-cache-scorer weight,in,kept by the rule,V28-0233,model_route_weight
+172,llm-d,kv_cache_utilization_scorer_weight,inference scheduler plugins config,kv-cache-utilization-scorer weight,in,kept by the rule,V28-0234,
+173,llm-d,queue_scorer_weight,inference scheduler plugins config,queue-scorer weight,in,kept by the rule,V28-0235,
+174,dynamo,adjustment_interval,Dynamo planner argument,--adjustment-interval,in,kept by the rule,V28-0236,
+175,dynamo,ttft_target,Dynamo planner argument,--ttft,in,kept by the rule,V28-0237,inference_slo_gate
+176,dynamo,itl_target,Dynamo planner argument,--itl,in,kept by the rule,V28-0238,inference_slo_gate
+177,hami,device_split_count,HAMi device plugin,devicePlugin.deviceSplitCount,in,kept by the rule,V28-0239,gpu_timeslice
+178,hami,node_scheduler_policy,HAMi scheduler,scheduler.defaultSchedulerPolicy.nodeSchedulerPolicy,in,kept by the rule,V28-0240,binpack_pressure
+179,hami,gpu_scheduler_policy,HAMi scheduler,scheduler.defaultSchedulerPolicy.gpuSchedulerPolicy,in,kept by the rule,V28-0241,
+180,hami,device_memory_scaling,HAMi device plugin,devicePlugin.deviceMemoryScaling,in,kept by the rule,V28-0242,
+181,power-manager,profile_max_frequency,PowerProfile,spec.max,in,kept by the rule,V28-0243,cpufreq_max
+182,power-manager,profile_min_frequency,PowerProfile,spec.min,in,kept by the rule,V28-0244,cpufreq_min
+183,power-manager,profile_epp,PowerProfile,spec.epp,in,kept by the rule,V28-0245,energy_perf_preference
+184,power-manager,shared_pool_profile,PowerWorkload (shared pool),spec.powerProfile,in,kept by the rule,V28-0246,k8s_power_manager_core_profile
+185,power-manager,uncore_max_frequency,Uncore,spec.sysMax,in,kept by the rule,V28-0247,uncore_frequency
+186,power-manager,shared_pool_cstates,CStates,spec.sharedPoolCStates,in,kept by the rule,V28-0248,cpu_idle_policy
+187,power-manager,uncore_min_frequency,Uncore,spec.sysMin,in,kept by the rule,V28-0249,uncore_frequency_per_node
+188,kube-green,sleep_at,SleepInfo,spec.sleepAt,out,c: a manager's own on/off switch,,
+189,kube-green,wake_up_at,SleepInfo,spec.wakeUpAt,out,c: a manager's own on/off switch,,
+190,kube-green,suspend_deployments,SleepInfo,spec.suspendDeployments,out,c: a manager's own on/off switch,,
+191,cpa,cores_per_replica,cluster-proportional-autoscaler ConfigMap,linear.coresPerReplica,in,kept by the rule,V28-0250,
+192,cpa,nodes_per_replica,cluster-proportional-autoscaler ConfigMap,linear.nodesPerReplica,in,kept by the rule,V28-0251,
+193,cpa,min_replicas,cluster-proportional-autoscaler ConfigMap,linear.min,next in line,"kept by the rule; beyond the founder's 1,358",,hpa_min_replicas
+194,cpa,max_replicas,cluster-proportional-autoscaler ConfigMap,linear.max,next in line,"kept by the rule; beyond the founder's 1,358",,hpa_max_replicas
+195,cpa,prevent_single_point_failure,cluster-proportional-autoscaler ConfigMap,linear.preventSinglePointFailure,out,c: a manager's own on/off switch,,
+196,linux-cpu,scaling_governor,cpufreq sysfs,scaling_governor,out,d: a second copy,,frequency_governor
+197,linux-cpu,energy_performance_preference,cpufreq sysfs,energy_performance_preference,out,d: a second copy,,energy_perf_preference
+198,linux-cpu,scaling_max_freq,cpufreq sysfs,scaling_max_freq,out,d: a second copy,,cpufreq_max
+199,linux-cpu,scaling_min_freq,cpufreq sysfs,scaling_min_freq,out,d: a second copy,,cpufreq_min

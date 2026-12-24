@@ -1,0 +1,28 @@
+manager,software,found_by,in_stack_today,muscles
+kube-scheduler,Kubernetes scheduler (kube-scheduler),component:kube-scheduler,yes,9
+hpa-controller,"Kubernetes pod scaler (kube-controller-manager, HPA controller)",component:kube-controller-manager,yes,3
+metrics-server,Kubernetes metrics-server,deploy:metrics-server,yes,1
+vpa,"Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1)",crd:verticalpodautoscalers.autoscaling.k8s.io,yes,8
+keda,KEDA (v2.21.2),crd:scaledobjects.keda.sh,yes,7
+karpenter,Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),crd:nodepools.karpenter.sh,no,9
+cluster-autoscaler,Kubernetes cluster autoscaler (1.37.0),deploy:cluster-autoscaler,yes,14
+kueue,Kueue (v0.21.2),crd:clusterqueues.kueue.x-k8s.io,yes,4
+volcano,Volcano,crd:queues.scheduling.volcano.sh,no,8
+kai,NVIDIA KAI scheduler,crd:queues.scheduling.run.ai,no,7
+koordinator,Koordinator,crd:nodeslos.slo.koordinator.sh,no,12
+crane,Crane,crd:effectivehorizontalpodautoscalers.autoscaling.crane.io,no,1
+kuberay,KubeRay,crd:rayclusters.ray.io,no,4
+karmada,Karmada and Open Cluster Management,crd:propagationpolicies.policy.karmada.io,no,0
+gpu,"NVIDIA GPU Operator, device plugin and the card (NVML)",nvml,no,5
+descheduler,Kubernetes descheduler (v0.37.0),deploy:descheduler,yes,7
+knative,Knative Serving autoscaler (KPA),configmap:knative-serving/config-autoscaler,no,13
+yunikorn,Apache YuniKorn,configmap:yunikorn/yunikorn-configs,no,5
+jobset,JobSet and LeaderWorkerSet,crd:jobsets.jobset.x-k8s.io,no,6
+vllm,vLLM,deploy:vllm,no,6
+llm-d,llm-d inference scheduler,deploy:llm-d,no,3
+dynamo,NVIDIA Dynamo planner,deploy:dynamo,no,3
+hami,HAMi (GPU sharing),deploy:hami,no,4
+power-manager,Intel Kubernetes Power Manager,crd:powerprofiles.power.intel.com,no,7
+kube-green,kube-green,crd:sleepinfos.kube-green.com,no,0
+cpa,cluster-proportional-autoscaler,deploy:cluster-proportional-autoscaler,no,2
+linux-cpu,Linux CPU frequency governor (cpufreq),host:/sys/devices/system/cpu/cpu0/cpufreq,no,0

@@ -1,0 +1,578 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""The omni-v28 organism: one body of 1,358 muscles (docs/ORGANISM_V28.md).
+
+  python3 tools/organism_v28.py            build realms/catalog_v28.csv, realms/wires_v28.csv, realms/candidates_v28.csv
+                                           and results/organism_v28/ORGANISM_V28.json, and check them
+  python3 tools/organism_v28.py --check    rebuild in memory and fail if any written file differs or any rule is broken
+
+The organism, by the founder's orders of 22 to 24 December 2026 ("one big organism ... 1,358 ... stack it all and wire it
+all"):
+
+  1,107  the tower: every muscle of realms/catalog_v5.csv once, carried byte for byte (modelled bodies, class S)
+    103  every service the standard stack scales with a native scaler: 99 under the Kubernetes pod scaler, 4 under KEDA
+         (standard/render.py, one copy; the real applications from their makers' own files)
+    148  settings of the public managers in the maxed stack (docs/OMNI_V28_PLAN.md section 6), by the rule below
+  -----
+  1,358
+
+A muscle is one knob on one body that a native controller already moves, which Omni-Compass may move on top of it within a
+safe range and always hand back. The tower holds each kind of knob once, on a modelled body. The 251 added muscles sit on
+the real software of the stack: the 103 services are 103 real bodies, and a manager's setting is a knob on that manager's
+real body. Where a tower muscle is the same kind of knob, the row names it (kin_in_tower), so nothing is counted twice
+without being shown.
+
+The rule for the managers' settings, written before the count:
+  in        a documented field or flag of a public manager in the maxed stack that, in normal running, moves capacity,
+            pace, placement or admission
+  out       (a) acts only when something breaks (failure handling)
+            (b) has no body in one arm: needs a second cluster, a second node pool, a cohort or a second queue, and the
+                stack has one of each
+            (c) a manager's own on/off switch for one of its features (Omni-Compass never switches a manager's feature off;
+                it moves settings inside it)
+            (d) a second copy of a limit or setting another kept muscle already holds
+            (e) acts only once at start-up
+  order     the managers in the plan's section 6 order, each manager's settings in its maker's documented order
+  size      the founder's 1,358: the first 148 kept settings in that order are in the organism; any kept beyond 148 are
+            written out in candidates_v28.csv as next in line, never dropped silently
+
+Every added muscle also carries a template, preset and knob so the realm harness (realms/harness.py) runs all 1,358 as
+modelled bodies (class S); its real wire (object, field, range, direction, how it is found, how it is handed back) is in
+realms/wires_v28.csv. engine_wire_today says whether the omni-v27 engine already drives it (the pod scaler's target, the
+card's power and clock) or whether its wire is v28 work. Nothing here is a result.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TOWER = ROOT / "realms" / "catalog_v5.csv"
+OUT_CATALOG = ROOT / "realms" / "catalog_v28.csv"
+OUT_WIRES = ROOT / "realms" / "wires_v28.csv"
+OUT_CANDIDATES = ROOT / "realms" / "candidates_v28.csv"
+OUT_MANAGERS = ROOT / "realms" / "managers_v28.csv"
+OUT_MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
+SIZE = 1358
+TOWER_SIZE = 1107
+SERVICES_SIZE = 103
+SETTINGS_SIZE = SIZE - TOWER_SIZE - SERVICES_SIZE      # 148
+REALM = "compute_ai_cloud"
+FIRST_FAMILY = 72                                      # the tower's families run to 71
+
+# ---------------------------------------------------------------------------------------------------------------
+# The 103 scaled services of one standard copy (standard/render.py; 99 HPAs + 4 KEDA ScaledObjects). Listed here, and
+# checked against a render when one is given (--render-manifest), so the organism never drifts from the stack.
+APPS = [
+    ("boutique", "Online Boutique (Google, microservices-demo v0.10.7)",
+     "adservice cartservice checkoutservice currencyservice emailservice frontend paymentservice productcatalogservice "
+     "recommendationservice shippingservice"),
+    ("teastore", "TeaStore (SPEC Research Group, v1.4.2)",
+     "teastore-auth teastore-image teastore-persistence teastore-recommender teastore-webui"),
+    ("sockshop", "Sock Shop (Weaveworks)",
+     "carts catalogue front-end orders payment queue-master shipping user"),
+    ("hotel", "DeathStarBench hotel reservation",
+     "frontend geo profile rate recommendation reservation search user"),
+    ("social", "DeathStarBench social network",
+     "compose-post-service home-timeline-service media-frontend media-service nginx-thrift post-storage-service "
+     "social-graph-service text-service unique-id-service url-shorten-service user-mention-service user-service "
+     "user-timeline-service"),
+    ("media", "DeathStarBench media microservices",
+     "cast-info-service compose-review-service movie-id-service movie-info-service movie-review-service "
+     "nginx-web-server page-service plot-service rating-service review-storage-service text-service unique-id-service "
+     "user-review-service user-service"),
+    ("trainticket", "Train-Ticket (FudanSELab, v1.0.0)",
+     "ts-admin-basic-info-service ts-admin-order-service ts-admin-route-service ts-admin-travel-service "
+     "ts-admin-user-service ts-assurance-service ts-auth-service ts-basic-service ts-cancel-service ts-config-service "
+     "ts-consign-price-service ts-consign-service ts-contacts-service ts-execute-service ts-food-map-service "
+     "ts-food-service ts-inside-payment-service ts-news-service ts-notification-service ts-order-other-service "
+     "ts-order-service ts-payment-service ts-preserve-other-service ts-preserve-service ts-price-service "
+     "ts-rebook-service ts-route-plan-service ts-route-service ts-seat-service ts-security-service ts-station-service "
+     "ts-ticket-office-service ts-ticketinfo-service ts-train-service ts-travel-plan-service ts-travel-service "
+     "ts-travel2-service ts-ui-dashboard ts-user-service ts-verification-code-service ts-voucher-service"),
+]
+KEDA_SERVICES = [("omb", "consumers", "workflow", "the OpenMessaging consumers (Kafka lag)"),
+                 ("functions", "aes", "server", "a function (request rate)"),
+                 ("functions", "auth", "server", "a function (request rate)"),
+                 ("functions", "fibonacci", "server", "a function (request rate)")]
+
+# ---------------------------------------------------------------------------------------------------------------
+# The managers of the maxed stack, in the plan's section 6 order. found_by: how discovery finds it on a live cluster
+# (tools/discover_v28.py): crd:<plural.group>, deploy:<name fragment>, component:<control-plane component>,
+# configmap:<namespace/name>, nvml, host:<path>. in_stack: whether standard/run_arm.py runs it today.
+MANAGERS = [
+    # key, software, found_by, in_stack, preset
+    ("kube-scheduler", "Kubernetes scheduler (kube-scheduler)", "component:kube-scheduler", True, "server"),
+    ("hpa-controller", "Kubernetes pod scaler (kube-controller-manager, HPA controller)", "component:kube-controller-manager", True, "server"),
+    ("metrics-server", "Kubernetes metrics-server", "deploy:metrics-server", True, "server"),
+    ("vpa", "Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1)", "crd:verticalpodautoscalers.autoscaling.k8s.io", True, "server"),
+    ("keda", "KEDA (v2.21.2)", "crd:scaledobjects.keda.sh", True, "server"),
+    ("karpenter", "Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds)", "crd:nodepools.karpenter.sh", False, "node"),
+    ("cluster-autoscaler", "Kubernetes cluster autoscaler (1.37.0)", "deploy:cluster-autoscaler", True, "node"),
+    ("kueue", "Kueue (v0.21.2)", "crd:clusterqueues.kueue.x-k8s.io", True, "batch"),
+    ("volcano", "Volcano", "crd:queues.scheduling.volcano.sh", False, "batch"),
+    ("kai", "NVIDIA KAI scheduler", "crd:queues.scheduling.run.ai", False, "batch"),
+    ("koordinator", "Koordinator", "crd:nodeslos.slo.koordinator.sh", False, "server"),
+    ("crane", "Crane", "crd:effectivehorizontalpodautoscalers.autoscaling.crane.io", False, "server"),
+    ("kuberay", "KubeRay", "crd:rayclusters.ray.io", False, "batch"),
+    ("karmada", "Karmada and Open Cluster Management", "crd:propagationpolicies.policy.karmada.io", False, "server"),
+    ("gpu", "NVIDIA GPU Operator, device plugin and the card (NVML)", "nvml", False, "gpu"),
+    ("descheduler", "Kubernetes descheduler (v0.37.0)", "deploy:descheduler", True, "node"),
+    ("knative", "Knative Serving autoscaler (KPA)", "configmap:knative-serving/config-autoscaler", False, "server"),
+    ("yunikorn", "Apache YuniKorn", "configmap:yunikorn/yunikorn-configs", False, "batch"),
+    ("jobset", "JobSet and LeaderWorkerSet", "crd:jobsets.jobset.x-k8s.io", False, "batch"),
+    ("vllm", "vLLM", "deploy:vllm", False, "gpu"),
+    ("llm-d", "llm-d inference scheduler", "deploy:llm-d", False, "gpu"),
+    ("dynamo", "NVIDIA Dynamo planner", "deploy:dynamo", False, "gpu"),
+    ("hami", "HAMi (GPU sharing)", "deploy:hami", False, "gpu"),
+    ("power-manager", "Intel Kubernetes Power Manager", "crd:powerprofiles.power.intel.com", False, "cpu_host"),
+    ("kube-green", "kube-green", "crd:sleepinfos.kube-green.com", False, "server"),
+    ("cpa", "cluster-proportional-autoscaler", "deploy:cluster-proportional-autoscaler", False, "server"),
+    ("linux-cpu", "Linux CPU frequency governor (cpufreq)", "host:/sys/devices/system/cpu/cpu0/cpufreq", False, "cpu_host"),
+]
+MANAGER_KEYS = [m[0] for m in MANAGERS]
+
+# Out reasons (the rule's letters)
+FAIL, NOBODY, SWITCH, COPY, START = "a: failure handling only", "b: no body in one arm", "c: a manager's own on/off switch", \
+    "d: a second copy", "e: start-up only"
+
+
+def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="", note=""):
+    """One candidate setting. more: '+' a higher value gives more capacity or speed, '-' a lower one does, 'choice' a
+    named choice with no up or down."""
+    return dict(manager=mgr, name=name, object=obj, field=field, unit=unit, native_default=str(default), low=str(low),
+                high=str(high), more_capacity=more, knob=knob, kin_in_tower=kin, out=out, note=note)
+
+
+SETTINGS = [
+    # --- Kubernetes scheduler (KubeSchedulerConfiguration)
+    S("kube-scheduler", "percentage_of_nodes_to_score", "KubeSchedulerConfiguration", "percentageOfNodesToScore", "%", "0 (adaptive)", 5, 100, "choice", "admission"),
+    S("kube-scheduler", "parallelism", "KubeSchedulerConfiguration", "parallelism", "count", 16, 4, 64, "+", "capacity"),
+    S("kube-scheduler", "pod_initial_backoff", "KubeSchedulerConfiguration", "podInitialBackoffSeconds", "s", 1, 1, 10, "-", "admission", "scheduler_backoff"),
+    S("kube-scheduler", "pod_max_backoff", "KubeSchedulerConfiguration", "podMaxBackoffSeconds", "s", 10, 5, 60, "-", "admission", "scheduler_backoff"),
+    S("kube-scheduler", "fit_scoring_strategy", "KubeSchedulerConfiguration", "pluginConfig NodeResourcesFit.scoringStrategy.type", "choice", "LeastAllocated", "LeastAllocated", "MostAllocated", "choice", "capacity", "scheduler_scoring_strategy"),
+    S("kube-scheduler", "balanced_allocation_weight", "KubeSchedulerConfiguration", "plugins.score NodeResourcesBalancedAllocation.weight", "weight", 1, 0, 10, "choice", "setpoint", "scheduler_plugin_weights"),
+    S("kube-scheduler", "fit_cpu_weight", "KubeSchedulerConfiguration", "pluginConfig NodeResourcesFit.scoringStrategy.resources[cpu].weight", "weight", 1, 0, 10, "choice", "setpoint", "scheduler_plugin_weights"),
+    S("kube-scheduler", "inter_pod_affinity_weight", "KubeSchedulerConfiguration", "pluginConfig InterPodAffinity.hardPodAffinityWeight", "weight", 1, 0, 100, "choice", "setpoint", "pod_anti_affinity"),
+    S("kube-scheduler", "topology_spread_max_skew", "KubeSchedulerConfiguration", "pluginConfig PodTopologySpread.defaultConstraints[].maxSkew", "pods", 3, 1, 10, "choice", "capacity", "topology_spread"),
+    # --- Kubernetes pod scaler controller (kube-controller-manager flags)
+    S("hpa-controller", "hpa_sync_period", "kube-controller-manager flag", "--horizontal-pod-autoscaler-sync-period", "s", 15, 5, 60, "-", "capacity", "hpa_sync_period"),
+    S("hpa-controller", "hpa_tolerance", "kube-controller-manager flag", "--horizontal-pod-autoscaler-tolerance", "ratio", 0.1, 0.02, 0.3, "-", "capacity", "hpa_tolerance"),
+    S("hpa-controller", "hpa_downscale_stabilization", "kube-controller-manager flag", "--horizontal-pod-autoscaler-downscale-stabilization", "s", 300, 60, 900, "+", "setpoint", "hpa_scale_down_stabilisation_window"),
+    S("hpa-controller", "hpa_cpu_initialization_period", "kube-controller-manager flag", "--horizontal-pod-autoscaler-cpu-initialization-period", "s", 300, 30, 600, "choice", "capacity", out=START, note="applies to a pod's first minutes"),
+    S("hpa-controller", "hpa_initial_readiness_delay", "kube-controller-manager flag", "--horizontal-pod-autoscaler-initial-readiness-delay", "s", 30, 5, 120, "choice", "capacity", out=START, note="applies to a pod's first seconds"),
+    # --- metrics-server
+    S("metrics-server", "metric_resolution", "metrics-server flag", "--metric-resolution", "s", 15, 10, 60, "-", "setpoint", note="how fresh every scaler's CPU reading is"),
+    # --- Vertical Pod Autoscaler recommender
+    S("vpa", "target_cpu_percentile", "vpa-recommender flag", "--target-cpu-percentile", "ratio", 0.9, 0.5, 0.99, "+", "capacity", "vpa_minmax_allowed_resources"),
+    S("vpa", "recommendation_margin_fraction", "vpa-recommender flag", "--recommendation-margin-fraction", "ratio", 0.15, 0.0, 0.5, "+", "capacity"),
+    S("vpa", "cpu_histogram_decay_half_life", "vpa-recommender flag", "--cpu-histogram-decay-half-life", "h", 24, 1, 168, "choice", "setpoint"),
+    S("vpa", "memory_histogram_decay_half_life", "vpa-recommender flag", "--memory-histogram-decay-half-life", "h", 24, 1, 168, "choice", "setpoint"),
+    S("vpa", "oom_bump_up_ratio", "vpa-recommender flag", "--oom-bump-up-ratio", "ratio", 1.2, 1.05, 2.0, "+", "capacity", out=FAIL, note="acts after an out-of-memory kill"),
+    S("vpa", "pod_min_cpu", "vpa-recommender flag", "--pod-recommendation-min-cpu-millicores", "m", 25, 10, 200, "+", "capacity"),
+    S("vpa", "pod_min_memory", "vpa-recommender flag", "--pod-recommendation-min-memory-mb", "MB", 250, 64, 1024, "+", "capacity"),
+    S("vpa", "recommender_interval", "vpa-recommender flag", "--recommender-interval", "s", 60, 15, 600, "-", "capacity"),
+    S("vpa", "memory_aggregation_interval", "vpa-recommender flag", "--memory-aggregation-interval", "h", 24, 1, 168, "choice", "setpoint"),
+    # --- KEDA (ScaledObject)
+    S("keda", "polling_interval", "ScaledObject", "spec.pollingInterval", "s", 30, 5, 120, "-", "setpoint", "keda_polling_interval"),
+    S("keda", "cooldown_period", "ScaledObject", "spec.cooldownPeriod", "s", 300, 30, 900, "+", "capacity"),
+    S("keda", "initial_cooldown_period", "ScaledObject", "spec.initialCooldownPeriod", "s", 0, 0, 300, "+", "capacity", out=START),
+    S("keda", "min_replica_count", "ScaledObject", "spec.minReplicaCount", "count", 0, 0, 5, "+", "capacity", "scale_to_zero"),
+    S("keda", "max_replica_count", "ScaledObject", "spec.maxReplicaCount", "count", 100, 1, 200, "+", "capacity", "hpa_max_replicas"),
+    S("keda", "activation_target_value", "ScaledObject", "spec.triggers[].metadata.activationTargetValue", "value", 0, 0, 50, "-", "admission"),
+    S("keda", "fallback_replicas", "ScaledObject", "spec.fallback.replicas", "count", "none", 1, 10, "+", "capacity", out=FAIL, note="acts only when the scaler's source fails"),
+    S("keda", "hpa_behavior_scale_down_window", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.stabilizationWindowSeconds", "s", 300, 60, 900, "+", "setpoint", "hpa_scale_down_stabilisation_window"),
+    S("keda", "hpa_behavior_scale_up_percent", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[Percent].value", "%", 100, 50, 400, "+", "capacity", "hpa_scaling_rate_policies"),
+    # --- Karpenter (NodePool and controller settings)
+    S("karpenter", "consolidation_policy", "NodePool", "spec.disruption.consolidationPolicy", "choice", "WhenEmptyOrUnderutilized", "WhenEmpty", "WhenEmptyOrUnderutilized", "choice", "capacity", "consolidation_policy"),
+    S("karpenter", "consolidate_after", "NodePool", "spec.disruption.consolidateAfter", "s", 0, 0, 1800, "+", "capacity", "consolidate_after"),
+    S("karpenter", "disruption_budget_nodes", "NodePool", "spec.disruption.budgets[].nodes", "%", 10, 0, 100, "-", "admission", "disruption_budget"),
+    S("karpenter", "expire_after", "NodePool", "spec.template.spec.expireAfter", "h", 720, 24, "Never", "choice", "capacity", "expire_after"),
+    S("karpenter", "termination_grace_period", "NodePool", "spec.template.spec.terminationGracePeriod", "s", "none", 60, 86400, "choice", "capacity", out=FAIL, note="forces a node off only when its pods block the drain"),
+    S("karpenter", "limits_cpu", "NodePool", "spec.limits.cpu", "cores", "none", "stack", "stack x 2", "+", "capacity", "node_pool_limits"),
+    S("karpenter", "limits_memory", "NodePool", "spec.limits.memory", "GiB", "none", "stack", "stack x 2", "+", "capacity", "node_pool_limits"),
+    S("karpenter", "weight", "NodePool", "spec.weight", "weight", 0, 0, 100, "choice", "setpoint", "nodepool_weight", out=NOBODY, note="orders node pools; the stack has one"),
+    S("karpenter", "batch_idle_duration", "karpenter controller env", "BATCH_IDLE_DURATION", "s", 1, 1, 30, "-", "capacity"),
+    S("karpenter", "batch_max_duration", "karpenter controller env", "BATCH_MAX_DURATION", "s", 10, 2, 60, "-", "capacity"),
+    S("karpenter", "capacity_type", "NodePool", "spec.template.spec.requirements[karpenter.sh/capacity-type]", "choice", "on-demand", "on-demand", "spot", "choice", "capacity", "spot_mix"),
+    # --- Kubernetes cluster autoscaler (flags and the node group's own bounds)
+    S("cluster-autoscaler", "scan_interval", "cluster-autoscaler flag", "--scan-interval", "s", 10, 5, 60, "-", "capacity"),
+    S("cluster-autoscaler", "scale_down_utilization_threshold", "cluster-autoscaler flag", "--scale-down-utilization-threshold", "ratio", 0.5, 0.2, 0.8, "-", "admission", "scale_down_utilisation_threshold"),
+    S("cluster-autoscaler", "scale_down_unneeded_time", "cluster-autoscaler flag", "--scale-down-unneeded-time", "s", 600, 60, 1800, "+", "capacity", "scale_down_unneeded_time"),
+    S("cluster-autoscaler", "scale_down_delay_after_add", "cluster-autoscaler flag", "--scale-down-delay-after-add", "s", 600, 60, 1800, "+", "capacity", "scale_down_delay_after_add"),
+    S("cluster-autoscaler", "scale_down_delay_after_delete", "cluster-autoscaler flag", "--scale-down-delay-after-delete", "s", 10, 0, 600, "+", "capacity"),
+    S("cluster-autoscaler", "scale_down_delay_after_failure", "cluster-autoscaler flag", "--scale-down-delay-after-failure", "s", 180, 60, 900, "+", "capacity", out=FAIL),
+    S("cluster-autoscaler", "max_node_provision_time", "cluster-autoscaler flag", "--max-node-provision-time", "s", 900, 120, 1800, "choice", "capacity", out=FAIL, note="gives up on a machine that never came"),
+    S("cluster-autoscaler", "new_pod_scale_up_delay", "cluster-autoscaler flag", "--new-pod-scale-up-delay", "s", 0, 0, 60, "-", "admission"),
+    S("cluster-autoscaler", "max_empty_bulk_delete", "cluster-autoscaler flag", "--max-empty-bulk-delete", "count", 10, 1, 50, "-", "capacity"),
+    S("cluster-autoscaler", "max_scale_down_parallelism", "cluster-autoscaler flag", "--max-scale-down-parallelism", "count", 10, 1, 50, "-", "capacity"),
+    S("cluster-autoscaler", "scale_down_candidates_pool_ratio", "cluster-autoscaler flag", "--scale-down-candidates-pool-ratio", "ratio", 0.1, 0.05, 1.0, "-", "capacity"),
+    S("cluster-autoscaler", "max_graceful_termination_sec", "cluster-autoscaler flag", "--max-graceful-termination-sec", "s", 600, 30, 1200, "choice", "capacity"),
+    S("cluster-autoscaler", "expander", "cluster-autoscaler flag", "--expander", "choice", "random", "random", "least-waste", "choice", "capacity", "expander"),
+    S("cluster-autoscaler", "max_nodes_per_scaleup", "cluster-autoscaler flag", "--max-nodes-per-scaleup", "count", 1000, 1, 1000, "+", "capacity"),
+    S("cluster-autoscaler", "max_nodes_total", "cluster-autoscaler flag", "--max-nodes-total", "count", "0 (none)", "stack", "stack x 2", "+", "capacity", "node_pool_max", out=COPY, note="the node group's own maximum below holds the same limit"),
+    S("cluster-autoscaler", "node_group_max", "node group (kwok template annotation, cloud node pool)", "cluster-autoscaler.kwok.nodegroup/max-count", "count", "stack", "stack", "stack x 2", "+", "capacity", "node_pool_max"),
+    S("cluster-autoscaler", "node_group_min", "node group (kwok template annotation, cloud node pool)", "cluster-autoscaler.kwok.nodegroup/min-count", "count", "stack", 2, "stack", "+", "capacity", "node_pool_min", note="never below the floor of 2 machines"),
+    # --- Kueue (ClusterQueue, Configuration)
+    S("kueue", "nominal_quota_cpu", "ClusterQueue", "spec.resourceGroups[].flavors[].resources[cpu].nominalQuota", "cores", "16 a copy", "8 a copy", "32 a copy", "+", "admission", "cluster_quota"),
+    S("kueue", "nominal_quota_memory", "ClusterQueue", "spec.resourceGroups[].flavors[].resources[memory].nominalQuota", "GiB", "64 a copy", "32 a copy", "128 a copy", "+", "admission", "cluster_quota"),
+    S("kueue", "borrowing_limit", "ClusterQueue", "spec.resourceGroups[].flavors[].resources[].borrowingLimit", "cores", "none", 0, "quota", "+", "admission", out=NOBODY, note="needs a cohort; the stack has one ClusterQueue"),
+    S("kueue", "lending_limit", "ClusterQueue", "spec.resourceGroups[].flavors[].resources[].lendingLimit", "cores", "none", 0, "quota", "-", "admission", out=NOBODY, note="needs a cohort"),
+    S("kueue", "preemption_within_cluster_queue", "ClusterQueue", "spec.preemption.withinClusterQueue", "choice", "Never", "Never", "LowerPriority", "choice", "admission", "task_preemption"),
+    S("kueue", "reclaim_within_cohort", "ClusterQueue", "spec.preemption.reclaimWithinCohort", "choice", "Never", "Never", "Any", "choice", "admission", out=NOBODY, note="needs a cohort"),
+    S("kueue", "borrow_within_cohort", "ClusterQueue", "spec.preemption.borrowWithinCohort.policy", "choice", "Never", "Never", "LowerPriority", "choice", "admission", out=NOBODY, note="needs a cohort"),
+    S("kueue", "queueing_strategy", "ClusterQueue", "spec.queueingStrategy", "choice", "BestEffortFIFO", "BestEffortFIFO", "StrictFIFO", "choice", "admission", "queue_fairness"),
+    S("kueue", "fair_sharing_weight", "ClusterQueue", "spec.fairSharing.weight", "weight", 1, 0, 10, "choice", "admission", out=NOBODY, note="shares between queues; the stack has one"),
+    S("kueue", "wait_for_pods_ready_timeout", "Kueue Configuration", "waitForPodsReady.timeout", "s", 300, 60, 900, "choice", "admission", out=FAIL),
+    S("kueue", "requeue_backoff_base", "Kueue Configuration", "waitForPodsReady.requeuingStrategy.backoffBaseSeconds", "s", 60, 10, 300, "-", "admission", out=FAIL),
+    # --- Volcano (Queue, scheduler configuration)
+    S("volcano", "queue_weight", "Queue", "spec.weight", "weight", 1, 1, 100, "choice", "admission", out=NOBODY, note="shares between queues; the stack has one"),
+    S("volcano", "queue_capability_cpu", "Queue", "spec.capability.cpu", "cores", "none", "stack", "stack x 2", "+", "admission", "cluster_quota"),
+    S("volcano", "queue_guarantee_cpu", "Queue", "spec.guarantee.resource.cpu", "cores", "none", 0, "stack", "+", "admission", out=NOBODY, note="reserves against other queues; the stack has one"),
+    S("volcano", "queue_reclaimable", "Queue", "spec.reclaimable", "on/off", "true", "false", "true", "choice", "admission", out=SWITCH),
+    S("volcano", "overcommit_factor", "volcano-scheduler conf (overcommit plugin)", "overcommit-factor", "ratio", 1.2, 1.0, 2.0, "+", "admission", "oversubscription"),
+    S("volcano", "binpack_weight", "volcano-scheduler conf (binpack plugin)", "binpack.weight", "weight", 1, 0, 10, "choice", "capacity", "binpack_pressure"),
+    S("volcano", "preempt_action", "volcano-scheduler conf", "actions: preempt", "on/off", "on", "off", "on", "choice", "admission", out=SWITCH),
+    S("volcano", "reclaim_action", "volcano-scheduler conf", "actions: reclaim", "on/off", "on", "off", "on", "choice", "admission", out=SWITCH),
+    S("volcano", "nodeorder_leastrequested_weight", "volcano-scheduler conf (nodeorder plugin)", "leastrequested.weight", "weight", 1, 0, 10, "choice", "capacity", "spread_pressure"),
+    S("volcano", "nodeorder_mostrequested_weight", "volcano-scheduler conf (nodeorder plugin)", "mostrequested.weight", "weight", 0, 0, 10, "choice", "capacity", "binpack_pressure"),
+    S("volcano", "nodeorder_balancedresource_weight", "volcano-scheduler conf (nodeorder plugin)", "balancedresource.weight", "weight", 1, 0, 10, "choice", "capacity"),
+    S("volcano", "binpack_cpu", "volcano-scheduler conf (binpack plugin)", "binpack.cpu", "weight", 1, 0, 10, "choice", "capacity"),
+    S("volcano", "schedule_period", "volcano-scheduler flag", "--schedule-period", "s", 1, 1, 10, "-", "admission"),
+    # --- NVIDIA KAI scheduler (Queue, SchedulingShard)
+    S("kai", "cpu_quota", "Queue", "spec.resources.cpu.quota", "cores", "stack", 0, "stack x 2", "+", "admission", "cluster_quota"),
+    S("kai", "cpu_limit", "Queue", "spec.resources.cpu.limit", "cores", "-1 (none)", "stack", "stack x 2", "+", "admission"),
+    S("kai", "cpu_over_quota_weight", "Queue", "spec.resources.cpu.overQuotaWeight", "weight", 1, 0, 10, "choice", "admission", out=NOBODY, note="shares between queues; the stack has one"),
+    S("kai", "gpu_quota", "Queue", "spec.resources.gpu.quota", "cards", "cards", 0, "cards", "+", "admission", "accelerator_share"),
+    S("kai", "gpu_limit", "Queue", "spec.resources.gpu.limit", "cards", "-1 (none)", 1, "cards", "+", "admission"),
+    S("kai", "gpu_over_quota_weight", "Queue", "spec.resources.gpu.overQuotaWeight", "weight", 1, 0, 10, "choice", "admission", out=NOBODY, note="shares between queues"),
+    S("kai", "queue_priority", "Queue", "spec.priority", "rank", 0, 0, 100, "choice", "admission", out=NOBODY, note="orders queues; the stack has one"),
+    S("kai", "placement_strategy", "SchedulingShard", "spec.placementStrategy (gpu, cpu)", "choice", "binpack", "binpack", "spread", "choice", "capacity", "binpack_pressure"),
+    S("kai", "memory_quota", "Queue", "spec.resources.memory.quota", "GiB", "stack", 0, "stack x 2", "+", "admission", "cluster_quota"),
+    S("kai", "memory_limit", "Queue", "spec.resources.memory.limit", "GiB", "-1 (none)", "stack", "stack x 2", "+", "admission"),
+    # --- Koordinator (slo-controller-config, koordlet thresholds, koord-scheduler, koord-descheduler)
+    S("koordinator", "colocation_enable", "slo-controller-config colocation-config", "enable", "on/off", "false", "false", "true", "choice", "capacity", out=SWITCH),
+    S("koordinator", "cpu_reclaim_threshold", "slo-controller-config colocation-config", "cpuReclaimThresholdPercent", "%", 60, 30, 90, "+", "capacity", "resource_reclaim"),
+    S("koordinator", "memory_reclaim_threshold", "slo-controller-config colocation-config", "memoryReclaimThresholdPercent", "%", 65, 30, 90, "+", "capacity", "resource_reclaim"),
+    S("koordinator", "degrade_time", "slo-controller-config colocation-config", "degradeTimeMinutes", "min", 15, 5, 60, "choice", "capacity", out=FAIL, note="acts when node metrics go stale"),
+    S("koordinator", "cpu_suppress_threshold", "slo-controller-config resource-threshold-config", "cpuSuppressThresholdPercent", "%", 65, 30, 90, "+", "capacity", "oversubscription"),
+    S("koordinator", "memory_evict_threshold", "slo-controller-config resource-threshold-config", "memoryEvictThresholdPercent", "%", 70, 40, 95, "+", "admission", "memory_pressure_gate"),
+    S("koordinator", "cpu_evict_be_satisfaction_lower", "slo-controller-config resource-threshold-config", "cpuEvictBESatisfactionLowerPercent", "%", 60, 30, 90, "choice", "admission"),
+    S("koordinator", "load_aware_cpu_threshold", "koord-scheduler LoadAwareScheduling", "usageThresholds.cpu", "%", 65, 40, 95, "+", "admission"),
+    S("koordinator", "load_aware_memory_threshold", "koord-scheduler LoadAwareScheduling", "usageThresholds.memory", "%", 95, 50, 99, "+", "admission"),
+    S("koordinator", "load_aware_cpu_scaling_factor", "koord-scheduler LoadAwareScheduling", "estimatedScalingFactors.cpu", "%", 85, 50, 100, "choice", "setpoint"),
+    S("koordinator", "low_node_load_high_cpu", "koord-descheduler LowNodeLoad", "highThresholds.cpu", "%", 65, 40, 95, "+", "capacity", "deschedule"),
+    S("koordinator", "low_node_load_low_cpu", "koord-descheduler LowNodeLoad", "lowThresholds.cpu", "%", 45, 10, 60, "-", "capacity", "deschedule"),
+    S("koordinator", "memory_evict_lower", "slo-controller-config resource-threshold-config", "memoryEvictLowerPercent", "%", 68, 30, 95, "+", "admission", "memory_pressure_gate"),
+    S("koordinator", "cpu_calculate_policy", "slo-controller-config colocation-config", "cpuCalculatePolicy", "choice", "usage", "usage", "maxUsageRequest", "choice", "capacity"),
+    # --- Crane
+    S("crane", "ehpa_prediction_window", "EffectiveHorizontalPodAutoscaler", "spec.prediction.predictionWindowSeconds", "s", 3600, 600, 7200, "choice", "setpoint", "predictive_scaling"),
+    S("crane", "ehpa_scale_strategy", "EffectiveHorizontalPodAutoscaler", "spec.scaleStrategy", "choice", "Auto", "Preview", "Auto", "choice", "capacity", out=SWITCH, note="Crane's own watch-or-act switch"),
+    # --- KubeRay (RayCluster)
+    S("kuberay", "upscaling_mode", "RayCluster", "spec.autoscalerOptions.upscalingMode", "choice", "Default", "Conservative", "Aggressive", "choice", "capacity", "elastic_worker_count"),
+    S("kuberay", "idle_timeout_seconds", "RayCluster", "spec.autoscalerOptions.idleTimeoutSeconds", "s", 60, 30, 900, "+", "capacity"),
+    S("kuberay", "worker_min_replicas", "RayCluster", "spec.workerGroupSpecs[].minReplicas", "count", 0, 0, 8, "+", "capacity", "training_workers"),
+    S("kuberay", "worker_max_replicas", "RayCluster", "spec.workerGroupSpecs[].maxReplicas", "count", 8, 1, 32, "+", "capacity"),
+    # --- Karmada and Open Cluster Management (a second cluster)
+    S("karmada", "static_weight", "PropagationPolicy", "spec.placement.replicaScheduling.weightPreference.staticWeightList", "weight", 1, 0, 10, "choice", "setpoint", "multi_cluster_dispatch", out=NOBODY, note="needs a second cluster; each arm is one cluster"),
+    S("karmada", "dynamic_weight", "PropagationPolicy", "spec.placement.replicaScheduling.weightPreference.dynamicWeight", "choice", "AvailableReplicas", "none", "AvailableReplicas", "choice", "setpoint", out=NOBODY, note="needs a second cluster"),
+    S("karmada", "federated_hpa_target", "FederatedHPA", "spec.metrics[cpu].target.averageUtilization", "%", 50, 30, 50, "-", "setpoint", out=NOBODY, note="needs a second cluster"),
+    S("karmada", "ocm_number_of_clusters", "Placement (Open Cluster Management)", "spec.numberOfClusters", "count", 1, 1, 3, "+", "capacity", "federation_quota", out=NOBODY, note="needs a second cluster"),
+    # --- NVIDIA GPU Operator, device plugin and the card
+    S("gpu", "card_power_limit", "the card (NVML)", "nvmlDeviceSetPowerManagementLimit", "W", "the card's default", "the card's minimum", "the card's default", "+", "power", "gpu_power_limit", note="omni-v27's chip wire (C++ agent and Python governor)"),
+    S("gpu", "card_clock_ceiling", "the card (NVML)", "nvmlDeviceSetGpuLockedClocks (upper)", "MHz", "the card's maximum", "the card's base", "the card's maximum", "+", "power", "gpu_sm_clock", note="omni-v27's chip wire"),
+    S("gpu", "sharing_mode", "device plugin config", "sharing (timeSlicing | mps) / mig.strategy", "choice", "none", "none", "timeSlicing", "choice", "capacity", out=SWITCH, note="which sharing feature runs is the operator's choice"),
+    S("gpu", "time_slicing_replicas", "device plugin config", "sharing.timeSlicing.resources[nvidia.com/gpu].replicas", "count", 1, 1, 8, "+", "capacity", "gpu_timeslice"),
+    S("gpu", "mig_profile", "MIG manager (mig-parted config)", "nvidia.com/mig.config", "choice", "all-disabled", "all-disabled", "all-1g", "choice", "capacity", "mig_geometry"),
+    S("gpu", "card_memory_clock", "the card (NVML)", "nvmlDeviceSetMemoryLockedClocks (upper)", "MHz", "the card's maximum", "the card's lowest supported", "the card's maximum", "+", "power", "gpu_memory_clock"),
+    # --- Kubernetes descheduler (policy v1alpha2)
+    S("descheduler", "descheduling_interval", "descheduler flag", "--descheduling-interval", "s", 300, 60, 1800, "choice", "capacity", "deschedule"),
+    S("descheduler", "low_util_threshold_cpu", "DeschedulerPolicy LowNodeUtilization", "args.thresholds.cpu", "%", 20, 5, 50, "-", "capacity", "deschedule"),
+    S("descheduler", "low_util_target_cpu", "DeschedulerPolicy LowNodeUtilization", "args.targetThresholds.cpu", "%", 50, 30, 90, "choice", "capacity"),
+    S("descheduler", "high_util_threshold_cpu", "DeschedulerPolicy HighNodeUtilization", "args.thresholds.cpu", "%", 20, 5, 50, "-", "capacity", out=COPY, note="the opposite strategy to LowNodeUtilization; one of the two runs"),
+    S("descheduler", "remove_duplicates", "DeschedulerPolicy", "RemoveDuplicates", "on/off", "on", "off", "on", "choice", "capacity", out=SWITCH),
+    S("descheduler", "topology_spread_violation", "DeschedulerPolicy", "RemovePodsViolatingTopologySpreadConstraint", "on/off", "on", "off", "on", "choice", "capacity", out=SWITCH),
+    S("descheduler", "max_evict_per_node", "DeschedulerPolicy", "maxNoOfPodsToEvictPerNode", "count", "none", 1, 50, "choice", "admission"),
+    S("descheduler", "low_util_threshold_memory", "DeschedulerPolicy LowNodeUtilization", "args.thresholds.memory", "%", 20, 5, 50, "-", "capacity"),
+    S("descheduler", "low_util_target_memory", "DeschedulerPolicy LowNodeUtilization", "args.targetThresholds.memory", "%", 50, 30, 90, "choice", "capacity"),
+    S("descheduler", "max_evict_per_namespace", "DeschedulerPolicy", "maxNoOfPodsToEvictPerNamespace", "count", "none", 1, 50, "choice", "admission"),
+    # --- Knative Serving autoscaler (config-autoscaler)
+    S("knative", "container_concurrency_target_default", "config-autoscaler", "container-concurrency-target-default", "requests", 100, 10, 200, "-", "setpoint", "fn_concurrency_limit"),
+    S("knative", "container_concurrency_target_percentage", "config-autoscaler", "container-concurrency-target-percentage", "%", 70, 40, 100, "-", "setpoint", "autoscaling_target_concurrency_qps"),
+    S("knative", "requests_per_second_target_default", "config-autoscaler", "requests-per-second-target-default", "rps", 200, 20, 400, "-", "setpoint"),
+    S("knative", "stable_window", "config-autoscaler", "stable-window", "s", 60, 6, 3600, "+", "capacity"),
+    S("knative", "panic_window_percentage", "config-autoscaler", "panic-window-percentage", "%", 10, 1, 100, "choice", "capacity", "scale_to_zero_panic_window"),
+    S("knative", "panic_threshold_percentage", "config-autoscaler", "panic-threshold-percentage", "%", 200, 110, 1000, "-", "admission"),
+    S("knative", "max_scale_up_rate", "config-autoscaler", "max-scale-up-rate", "ratio", 1000, 2, 1000, "+", "capacity"),
+    S("knative", "max_scale_down_rate", "config-autoscaler", "max-scale-down-rate", "ratio", 2, 1.1, 10, "-", "capacity"),
+    S("knative", "scale_to_zero_grace_period", "config-autoscaler", "scale-to-zero-grace-period", "s", 30, 6, 600, "+", "capacity", "fn_scale_to_zero_idle"),
+    S("knative", "scale_to_zero_pod_retention_period", "config-autoscaler", "scale-to-zero-pod-retention-period", "s", 0, 0, 600, "+", "capacity"),
+    S("knative", "target_burst_capacity", "config-autoscaler", "target-burst-capacity", "requests", 211, 0, 1000, "+", "admission", "fn_burst_admission"),
+    S("knative", "initial_scale", "config-autoscaler", "initial-scale", "count", 1, 0, 5, "+", "capacity", out=START),
+    S("knative", "scale_down_delay", "config-autoscaler", "scale-down-delay", "s", 0, 0, 3600, "+", "capacity", "hpa_scale_down_stabilisation_window"),
+    S("knative", "max_scale", "config-autoscaler", "max-scale", "count", "0 (none)", 1, 1000, "+", "capacity", "hpa_max_replicas"),
+    # --- Apache YuniKorn (queues.yaml)
+    S("yunikorn", "queue_max_cpu", "yunikorn-configs queues.yaml", "queues[].resources.max.vcore", "cores", "none", "stack", "stack x 2", "+", "admission", "cluster_quota"),
+    S("yunikorn", "queue_guaranteed_cpu", "yunikorn-configs queues.yaml", "queues[].resources.guaranteed.vcore", "cores", "none", 0, "stack", "+", "admission", out=NOBODY, note="reserves against sibling queues; the stack has one"),
+    S("yunikorn", "application_sort_policy", "yunikorn-configs queues.yaml", "queues[].properties.application.sort.policy", "choice", "fifo", "fifo", "fair", "choice", "admission", "queue_fairness"),
+    S("yunikorn", "node_sort_policy", "yunikorn-configs queues.yaml", "partitions[].nodesortpolicy.type", "choice", "fair", "fair", "binpacking", "choice", "capacity", "binpack_pressure"),
+    S("yunikorn", "queue_max_applications", "yunikorn-configs queues.yaml", "queues[].maxapplications", "count", "none", 1, 1000, "+", "admission"),
+    S("yunikorn", "preemption_delay", "yunikorn-configs queues.yaml", "partitions[].preemption.delay", "s", 30, 5, 300, "-", "admission", "task_preemption"),
+    # --- JobSet and LeaderWorkerSet
+    S("jobset", "jobset_max_restarts", "JobSet", "spec.failurePolicy.maxRestarts", "count", 0, 0, 5, "choice", "admission", out=FAIL),
+    S("jobset", "jobset_startup_policy", "JobSet", "spec.startupPolicy.startupPolicyOrder", "choice", "AnyOrder", "AnyOrder", "InOrder", "choice", "admission", "gang_schedule"),
+    S("jobset", "lws_replicas", "LeaderWorkerSet", "spec.replicas", "groups", 1, 1, 8, "+", "capacity", "model_replicas"),
+    S("jobset", "lws_group_size", "LeaderWorkerSet", "spec.leaderWorkerTemplate.size", "pods", 2, 1, 8, "choice", "capacity", "tensor_parallel_degree"),
+    S("jobset", "lws_max_surge", "LeaderWorkerSet", "spec.rolloutStrategy.rollingUpdateConfiguration.maxSurge", "groups", 0, 0, 2, "+", "capacity", "max_surge"),
+    S("jobset", "lws_max_unavailable", "LeaderWorkerSet", "spec.rolloutStrategy.rollingUpdateConfiguration.maxUnavailable", "groups", 1, 0, 2, "-", "capacity", "max_unavailable"),
+    S("jobset", "lws_startup_policy", "LeaderWorkerSet", "spec.startupPolicy", "choice", "LeaderCreated", "LeaderCreated", "LeaderReady", "choice", "admission"),
+    # --- vLLM engine arguments
+    S("vllm", "max_num_seqs", "vLLM engine argument", "--max-num-seqs", "sequences", 256, 16, 512, "+", "admission", "inference_concurrency"),
+    S("vllm", "max_num_batched_tokens", "vLLM engine argument", "--max-num-batched-tokens", "tokens", "model's", 2048, 16384, "+", "capacity", "max_batch_size"),
+    S("vllm", "gpu_memory_utilization", "vLLM engine argument", "--gpu-memory-utilization", "ratio", 0.9, 0.6, 0.95, "+", "capacity", "kv_cache_budget"),
+    S("vllm", "enable_chunked_prefill", "vLLM engine argument", "--enable-chunked-prefill", "on/off", "on", "off", "on", "choice", "capacity", "chunked_prefill", out=SWITCH),
+    S("vllm", "enable_prefix_caching", "vLLM engine argument", "--enable-prefix-caching", "on/off", "on", "off", "on", "choice", "capacity", "prefix_cache_budget", out=SWITCH),
+    S("vllm", "swap_space", "vLLM engine argument", "--swap-space", "GiB", 4, 0, 16, "+", "capacity", "kv_cache_swap_space"),
+    S("vllm", "scheduling_policy", "vLLM engine argument", "--scheduling-policy", "choice", "fcfs", "fcfs", "priority", "choice", "admission", "request_priority_levels"),
+    S("vllm", "max_model_len", "vLLM engine argument", "--max-model-len", "tokens", "model's", 2048, "model's", "+", "admission", "inference_max_tokens"),
+    # --- llm-d inference scheduler (endpoint picker scorers)
+    S("llm-d", "prefix_cache_scorer_weight", "inference scheduler plugins config", "prefix-cache-scorer weight", "weight", 1, 0, 10, "choice", "setpoint", "model_route_weight"),
+    S("llm-d", "kv_cache_utilization_scorer_weight", "inference scheduler plugins config", "kv-cache-utilization-scorer weight", "weight", 1, 0, 10, "choice", "setpoint"),
+    S("llm-d", "queue_scorer_weight", "inference scheduler plugins config", "queue-scorer weight", "weight", 1, 0, 10, "choice", "setpoint"),
+    # --- NVIDIA Dynamo planner
+    S("dynamo", "adjustment_interval", "Dynamo planner argument", "--adjustment-interval", "s", 180, 30, 600, "-", "capacity"),
+    S("dynamo", "ttft_target", "Dynamo planner argument", "--ttft", "ms", "operator's", "operator's x 0.5", "operator's", "-", "setpoint", "inference_slo_gate"),
+    S("dynamo", "itl_target", "Dynamo planner argument", "--itl", "ms", "operator's", "operator's x 0.5", "operator's", "-", "setpoint", "inference_slo_gate"),
+    # --- HAMi (GPU sharing)
+    S("hami", "device_split_count", "HAMi device plugin", "devicePlugin.deviceSplitCount", "count", 10, 1, 20, "+", "capacity", "gpu_timeslice"),
+    S("hami", "node_scheduler_policy", "HAMi scheduler", "scheduler.defaultSchedulerPolicy.nodeSchedulerPolicy", "choice", "binpack", "binpack", "spread", "choice", "capacity", "binpack_pressure"),
+    S("hami", "gpu_scheduler_policy", "HAMi scheduler", "scheduler.defaultSchedulerPolicy.gpuSchedulerPolicy", "choice", "spread", "binpack", "spread", "choice", "capacity"),
+    S("hami", "device_memory_scaling", "HAMi device plugin", "devicePlugin.deviceMemoryScaling", "ratio", 1.0, 1.0, 1.5, "+", "capacity"),
+    # --- Intel Kubernetes Power Manager
+    S("power-manager", "profile_max_frequency", "PowerProfile", "spec.max", "MHz", "the host's maximum", "the host's base", "the host's maximum", "+", "power", "cpufreq_max"),
+    S("power-manager", "profile_min_frequency", "PowerProfile", "spec.min", "MHz", "the host's minimum", "the host's minimum", "the host's base", "+", "power", "cpufreq_min"),
+    S("power-manager", "profile_epp", "PowerProfile", "spec.epp", "choice", "balance_performance", "power", "performance", "choice", "power", "energy_perf_preference"),
+    S("power-manager", "shared_pool_profile", "PowerWorkload (shared pool)", "spec.powerProfile", "choice", "balance-performance", "balance-power", "performance", "choice", "power", "k8s_power_manager_core_profile"),
+    S("power-manager", "uncore_max_frequency", "Uncore", "spec.sysMax", "MHz", "the host's maximum", "the host's minimum", "the host's maximum", "+", "power", "uncore_frequency"),
+    S("power-manager", "shared_pool_cstates", "CStates", "spec.sharedPoolCStates", "choice", "the host's", "C1 only", "all", "choice", "power", "cpu_idle_policy"),
+    S("power-manager", "uncore_min_frequency", "Uncore", "spec.sysMin", "MHz", "the host's minimum", "the host's minimum", "the host's maximum", "+", "power", "uncore_frequency_per_node"),
+    # --- kube-green
+    S("kube-green", "sleep_at", "SleepInfo", "spec.sleepAt", "clock time", "none", "", "", "choice", "capacity", out=SWITCH, note="a timetable that switches workloads off, not feedback"),
+    S("kube-green", "wake_up_at", "SleepInfo", "spec.wakeUpAt", "clock time", "none", "", "", "choice", "capacity", out=SWITCH, note="a timetable"),
+    S("kube-green", "suspend_deployments", "SleepInfo", "spec.suspendDeployments", "on/off", "true", "false", "true", "choice", "capacity", out=SWITCH),
+    # --- cluster-proportional-autoscaler (linear mode)
+    S("cpa", "cores_per_replica", "cluster-proportional-autoscaler ConfigMap", "linear.coresPerReplica", "cores", 256, 32, 512, "-", "capacity"),
+    S("cpa", "nodes_per_replica", "cluster-proportional-autoscaler ConfigMap", "linear.nodesPerReplica", "nodes", 16, 2, 64, "-", "capacity"),
+    S("cpa", "min_replicas", "cluster-proportional-autoscaler ConfigMap", "linear.min", "count", 1, 1, 5, "+", "capacity", "hpa_min_replicas"),
+    S("cpa", "max_replicas", "cluster-proportional-autoscaler ConfigMap", "linear.max", "count", "none", 2, 50, "+", "capacity", "hpa_max_replicas"),
+    S("cpa", "prevent_single_point_failure", "cluster-proportional-autoscaler ConfigMap", "linear.preventSinglePointFailure", "on/off", "true", "false", "true", "choice", "capacity", out=SWITCH),
+    # --- Linux CPU frequency governor (hosts with no Power Manager)
+    S("linux-cpu", "scaling_governor", "cpufreq sysfs", "scaling_governor", "choice", "the host's", "powersave", "performance", "choice", "power", "frequency_governor", out=COPY, note="the Power Manager writes it on its hosts; one manager per job"),
+    S("linux-cpu", "energy_performance_preference", "cpufreq sysfs", "energy_performance_preference", "choice", "the host's", "power", "performance", "choice", "power", "energy_perf_preference", out=COPY, note="the Power Manager's epp holds it"),
+    S("linux-cpu", "scaling_max_freq", "cpufreq sysfs", "scaling_max_freq", "kHz", "the host's maximum", "the host's base", "the host's maximum", "+", "power", "cpufreq_max", out=COPY, note="the Power Manager's profile maximum holds it"),
+    S("linux-cpu", "scaling_min_freq", "cpufreq sysfs", "scaling_min_freq", "kHz", "the host's minimum", "the host's minimum", "the host's base", "+", "power", "cpufreq_min", out=COPY, note="the Power Manager's profile minimum holds it"),
+]
+
+CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
+WIRE_FIELDS = ["muscle_id", "group", "software", "body", "object", "field", "unit", "native_default", "low", "high",
+               "more_capacity", "found_by", "in_stack_today", "engine_wire_today", "kin_in_tower", "restore", "note"]
+CANDIDATE_FIELDS = ["order", "manager", "setting", "object", "field", "status", "reason", "muscle_id", "kin_in_tower"]
+RESTORE = "read before the first write, kept on disk, written back on reset, on the kill switch and by the watchdog"
+
+
+def services():
+    out = []
+    for app, title, names in APPS:
+        for name in names.split():
+            out.append(dict(app=app, title=title, service=name, scaler="hpa", preset="server"))
+    for app, name, preset, what in KEDA_SERVICES:
+        out.append(dict(app=app, title="the standard stack's KEDA layer", service=name, scaler="keda", preset=preset,
+                        what=what))
+    return out
+
+
+def order_settings():
+    """The settings in the rule's order: managers in the plan's order, each in its maker's documented order."""
+    rank = {k: i for i, k in enumerate(MANAGER_KEYS)}
+    return sorted(enumerate(SETTINGS), key=lambda t: (rank[t[1]["manager"]], t[0]))
+
+
+def build():
+    tower_text = TOWER.read_text()
+    tower = list(csv.DictReader(io.StringIO(tower_text)))
+    assert len(tower) == TOWER_SIZE, f"the tower has {len(tower)} muscles, not {TOWER_SIZE}"
+    names = {r["muscle"] for r in tower}
+    mgr = {m[0]: m for m in MANAGERS}
+
+    cat_rows, wire_rows, cand_rows = [], [], []
+    fam = FIRST_FAMILY
+    n = 0
+
+    def mid():
+        return f"V28-{n:04d}"
+
+    # 1. the 103 scaled services
+    svc = services()
+    assert len(svc) == SERVICES_SIZE, f"{len(svc)} scaled services, not {SERVICES_SIZE}"
+    fam_of = {}
+    for s in svc:
+        key = s["app"] if s["scaler"] == "hpa" else "keda-layer"
+        if key not in fam_of:
+            fam_of[key] = (fam, (f"Standard stack: {s['title']}" if s["scaler"] == "hpa"
+                                 else "Standard stack: the KEDA-scaled layer (messaging consumers, functions)"))
+            fam += 1
+        n += 1
+        fid, fname = fam_of[key]
+        muscle = f"{s['app']}/{s['service']}.{'hpa_cpu_target' if s['scaler'] == 'hpa' else 'keda_target'}"
+        cat_rows.append(dict(muscle_id=mid(), family_id=str(fid), family=fname, muscle=muscle, realm=REALM, realms=REALM,
+                             template="compute_pool", preset=s["preset"], knob="setpoint"))
+        if s["scaler"] == "hpa":
+            wire_rows.append(dict(muscle_id=mid(), group="scaled service", software="Kubernetes pod scaler (HPA)",
+                                  body=f"{s['app']}-NNN/{s['service']}", object="HorizontalPodAutoscaler",
+                                  field="spec.metrics[cpu].target.averageUtilization", unit="%", native_default="50",
+                                  low="30", high="50", more_capacity="-", found_by="api:autoscaling/v2 HorizontalPodAutoscaler",
+                                  in_stack_today="yes", engine_wire_today="yes (omni-v27 replicas wire)",
+                                  kin_in_tower="hpa_cpu_target", restore=RESTORE,
+                                  note="the engine's own range: never above the operator's target, never below 60% of it"))
+        else:
+            wire_rows.append(dict(muscle_id=mid(), group="scaled service", software="KEDA",
+                                  body=f"{s['app']}-NNN/{s['service']}", object="ScaledObject",
+                                  field="spec.triggers[].metadata.targetValue", unit="value", native_default="the stack's",
+                                  low="the stack's x 0.6", high="the stack's", more_capacity="-",
+                                  found_by="crd:scaledobjects.keda.sh", in_stack_today="yes",
+                                  engine_wire_today="no (v28 KEDA wire)", kin_in_tower="keda_threshold", restore=RESTORE,
+                                  note=s["what"]))
+
+    # 2. the managers' settings, by the rule
+    kept = 0
+    for order, (_, st) in enumerate(order_settings(), 1):
+        if st["kin_in_tower"] and st["kin_in_tower"] not in names:
+            raise SystemExit(f"{st['manager']}/{st['name']}: kin_in_tower {st['kin_in_tower']!r} is not a tower muscle")
+        status, reason, muscle_id = "out", st["out"], ""
+        if not st["out"]:
+            kept += 1
+            if kept <= SETTINGS_SIZE:
+                status, reason = "in", "kept by the rule"
+            else:
+                status, reason = "next in line", "kept by the rule; beyond the founder's 1,358"
+        if status == "in":
+            key = st["manager"]
+            if key not in fam_of:
+                fam_of[key] = (fam, f"v28 manager: {mgr[key][1]}")
+                fam += 1
+            n += 1
+            muscle_id = mid()
+            fid, fname = fam_of[key]
+            cat_rows.append(dict(muscle_id=muscle_id, family_id=str(fid), family=fname, muscle=f"{key}.{st['name']}",
+                                 realm=REALM, realms=REALM, template="compute_pool", preset=mgr[key][4], knob=st["knob"]))
+            v27 = st["note"].startswith("omni-v27's")
+            wire_rows.append(dict(muscle_id=muscle_id, group="manager setting", software=mgr[key][1], body=key,
+                                  object=st["object"], field=st["field"], unit=st["unit"],
+                                  native_default=st["native_default"], low=st["low"], high=st["high"],
+                                  more_capacity=st["more_capacity"], found_by=mgr[key][2],
+                                  in_stack_today="yes" if mgr[key][3] else "no (to add to the maxed stack)",
+                                  engine_wire_today="yes (omni-v27 chip wire)" if v27 else "no (v28 wire)",
+                                  kin_in_tower=st["kin_in_tower"], restore=RESTORE, note=st["note"]))
+        cand_rows.append(dict(order=str(order), manager=st["manager"], setting=st["name"], object=st["object"],
+                              field=st["field"], status=status, reason=reason or "", muscle_id=muscle_id,
+                              kin_in_tower=st["kin_in_tower"]))
+
+    added = len(cat_rows)
+    if added != SIZE - TOWER_SIZE:
+        raise SystemExit(f"the rule gives {kept} kept settings: {SERVICES_SIZE} + {min(kept, SETTINGS_SIZE)} = {added} "
+                         f"added muscles, not {SIZE - TOWER_SIZE}; the organism would be {TOWER_SIZE + added}")
+    return tower_text, tower, cat_rows, wire_rows, cand_rows, kept
+
+
+def to_csv(fields, rows):
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=fields, lineterminator="\n")
+    w.writeheader()
+    for r in rows:
+        w.writerow({k: r.get(k, "") for k in fields})
+    return buf.getvalue()
+
+
+def render_all():
+    tower_text, tower, cat_rows, wire_rows, cand_rows, kept = build()
+    added_csv = to_csv(CATALOG_FIELDS, cat_rows)
+    catalog_text = tower_text.rstrip("\n") + "\n" + added_csv.split("\n", 1)[1]
+    wires_text = to_csv(WIRE_FIELDS, wire_rows)
+    cands_text = to_csv(CANDIDATE_FIELDS, cand_rows)
+    managers_text = to_csv(["manager", "software", "found_by", "in_stack_today", "muscles"],
+                           [dict(manager=m[0], software=m[1], found_by=m[2], in_stack_today="yes" if m[3] else "no",
+                                 muscles=str(sum(1 for w in wire_rows if w["body"] == m[0]))) for m in MANAGERS])
+    rows = list(csv.DictReader(io.StringIO(catalog_text)))
+    ids = [r["muscle_id"] for r in rows]
+    muscles = [r["muscle"] for r in rows]
+    checks = {
+        "size": len(rows) == SIZE,
+        "tower carried byte for byte": catalog_text.startswith(tower_text.rstrip("\n")),
+        "ids unique": len(set(ids)) == len(ids),
+        "added muscle names unique and new to the tower": len({r["muscle"] for r in cat_rows}) == len(cat_rows)
+        and not ({r["muscle"] for r in cat_rows} & {r["muscle"] for r in tower}),
+        "every added muscle has a wire": [r["muscle_id"] for r in cat_rows] == [w["muscle_id"] for w in wire_rows],
+        "every row complete": all(all(r[k] for k in CATALOG_FIELDS) for r in rows),
+        "every wire has a range and a restore": all(w["restore"] and w["object"] and w["field"] for w in wire_rows),
+    }
+    from collections import Counter
+    out_reasons = Counter(c["reason"] for c in cand_rows if c["status"] == "out")
+    manifest = {
+        "organism": "omni-v28", "size": len(rows), "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
+        "manager_settings": SETTINGS_SIZE, "candidates": len(cand_rows), "kept_by_rule": kept,
+        "next_in_line": sum(1 for c in cand_rows if c["status"] == "next in line"),
+        "out_by_reason": dict(sorted(out_reasons.items())),
+        "by_realm": dict(Counter(r["realm"] for r in rows)),
+        "by_template": dict(Counter(r["template"] for r in rows)),
+        "managers": {m[0]: {"software": m[1], "found_by": m[2], "in_stack_today": m[3],
+                            "muscles": sum(1 for w in wire_rows if w["body"] == m[0])} for m in MANAGERS},
+        "engine_wire_today": dict(Counter(w["engine_wire_today"].split(" (")[0] for w in wire_rows)),
+        "checks": checks,
+        "tower_names_repeated": sorted(k for k, v in Counter(r["muscle"] for r in tower).items() if v > 1),
+        "sha256": {"catalog_v28.csv": hashlib.sha256(catalog_text.encode()).hexdigest(),
+                   "wires_v28.csv": hashlib.sha256(wires_text.encode()).hexdigest(),
+                   "candidates_v28.csv": hashlib.sha256(cands_text.encode()).hexdigest(),
+                   "managers_v28.csv": hashlib.sha256(managers_text.encode()).hexdigest(),
+                   "catalog_v5.csv (the tower)": hashlib.sha256(tower_text.encode()).hexdigest()},
+        "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body "
+                 "(class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv",
+    }
+    return {OUT_CATALOG: catalog_text, OUT_WIRES: wires_text, OUT_CANDIDATES: cands_text, OUT_MANAGERS: managers_text,
+            OUT_MANIFEST: json.dumps(manifest, indent=2) + "\n"}, manifest
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--check", action="store_true", help="fail if any written file differs from a fresh build")
+    ap.add_argument("--render-manifest", help="a standard/render.py --manifest JSON to check the 103 services against")
+    a = ap.parse_args()
+    files, manifest = render_all()
+    bad = [k for k, v in manifest["checks"].items() if not v]
+    if bad:
+        raise SystemExit("organism_v28: failed checks: " + ", ".join(bad))
+    if a.check:
+        stale = [str(p.relative_to(ROOT)) for p, text in files.items() if not p.exists() or p.read_text() != text]
+        if stale:
+            raise SystemExit("organism_v28: out of date (run tools/organism_v28.py): " + ", ".join(stale))
+        print(f"organism_v28: OK, {manifest['size']} muscles")
+        return
+    for p, text in files.items():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    print(f"organism_v28: {manifest['size']} muscles = {manifest['tower']} tower + {manifest['scaled_services']} scaled "
+          f"services + {manifest['manager_settings']} manager settings; {manifest['candidates']} candidate settings, "
+          f"{manifest['kept_by_rule']} kept by the rule, {manifest['next_in_line']} next in line; out: "
+          f"{manifest['out_by_reason']}")
+
+
+if __name__ == "__main__":
+    main()

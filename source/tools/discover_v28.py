@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""Self-wiring, step 1: read what the cluster runs and match it to the omni-v28 organism (docs/ORGANISM_V28.md).
+
+  python3 tools/discover_v28.py                       read the live cluster (kubectl's current context), print the report
+  python3 tools/discover_v28.py --record facts.txt    also keep the facts it read
+  python3 tools/discover_v28.py --facts facts.txt     report from facts read earlier (no cluster needed)
+  python3 tools/discover_v28.py --json report.json    write the report as JSON (the C++ twin, cpp/v28, writes the same bytes)
+
+Read only: it lists and gets, and never writes, patches, deletes or creates anything. Every manager registers itself with
+Kubernetes in some way: its own object types (CRDs), an aggregated API (APIService), a leader-election lease, a status
+ConfigMap, or its own Deployment. One signal is enough; a manager that runs outside the cluster is still seen by its CRD,
+its API or its lease. The signals are data (realms/discovery_v28.csv), the muscles are data (realms/wires_v28.csv,
+realms/managers_v28.csv, realms/catalog_v28.csv), so the Python and the C++ read the same files and report the same thing.
+
+The facts are one per line, "<kind> <value>", sorted:
+  crd <plural.group>   apiservice <name> <Available status>   deploy|ds|lease|configmap|pod <namespace>/<name>
+  hpa <namespace>/<target>   scaledobject <namespace>/<target>   nvml <cards>   host cpufreq
+
+A manager is running when a running signal is seen, installed when only its CRD or ConfigMap is, absent otherwise. Its
+muscles are wired today when the omni-v27 engine already drives every one of them; otherwise they stay native until their
+v28 wire is built and passes its test (watch, recommend, then auto; native against Omni on top, three runs).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REALMS = ROOT / "realms"
+QUERIES = [
+    ("crd", ["get", "crd", "-o", "jsonpath={range .items[*]}crd {.metadata.name}{\"\\n\"}{end}"]),
+    ("apiservice", ["get", "apiservices", "-o",
+                    "jsonpath={range .items[*]}apiservice {.metadata.name} "
+                    "{.status.conditions[?(@.type==\"Available\")].status}{\"\\n\"}{end}"]),
+    ("deploy", ["get", "deployments", "-A", "-o",
+                "jsonpath={range .items[*]}deploy {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
+    ("ds", ["get", "daemonsets", "-A", "-o",
+            "jsonpath={range .items[*]}ds {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
+    ("lease", ["get", "leases", "-A", "-o",
+               "jsonpath={range .items[*]}lease {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
+    ("configmap", ["get", "configmaps", "-A", "-o",
+                   "jsonpath={range .items[*]}configmap {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
+    ("pod", ["get", "pods", "-n", "kube-system", "-o",
+             "jsonpath={range .items[*]}pod {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
+    ("hpa", ["get", "hpa", "-A", "-o",
+             "jsonpath={range .items[*]}hpa {.metadata.namespace}/{.spec.scaleTargetRef.name}{\"\\n\"}{end}"]),
+    ("scaledobject", ["get", "scaledobjects.keda.sh", "-A", "-o",
+                      "jsonpath={range .items[*]}scaledobject {.metadata.namespace}/{.spec.scaleTargetRef.name}"
+                      "{\"\\n\"}{end}"]),
+]
+NS_COPY = re.compile(r"^(?P<app>.+)-(?P<copy>\d+)$")
+
+
+def read_csv(name):
+    with (REALMS / name).open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def collect(kubectl="kubectl"):
+    """The facts, read from the cluster with list and get only."""
+    facts = []
+    have_crd = set()
+    for kind, args in QUERIES:
+        if kind == "scaledobject" and "scaledobjects.keda.sh" not in have_crd:
+            continue
+        r = subprocess.run([kubectl, *args], capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            continue                                   # a kind this cluster does not serve is simply absent
+        for line in r.stdout.splitlines():
+            line = line.strip()
+            if line:
+                facts.append(line)
+                if kind == "crd":
+                    have_crd.add(line.split(" ", 1)[1])
+    if shutil.which("nvidia-smi"):
+        r = subprocess.run(["nvidia-smi", "--query-gpu=uuid", "--format=csv,noheader"], capture_output=True, text=True)
+        cards = sum(1 for x in r.stdout.splitlines() if x.strip()) if r.returncode == 0 else 0
+        if cards:
+            facts.append(f"nvml {cards}")
+    if Path("/sys/devices/system/cpu/cpu0/cpufreq").exists():
+        facts.append("host cpufreq")
+    return sorted(set(facts))
+
+
+def matches(signal, pattern, facts_by_kind):
+    vals = facts_by_kind.get(signal, [])
+    if signal == "crd":
+        return pattern in vals
+    if signal == "apiservice":
+        return any(v.split(" ")[0] == pattern and v.endswith(" True") for v in vals)
+    if signal == "nvml":
+        return any(v.isdigit() and int(v) > 0 for v in vals)
+    if signal == "host":
+        return pattern in vals
+    for v in vals:                                     # deploy, ds, lease, configmap, pod: <namespace>/<name>
+        ns, _, name = v.partition("/")
+        if "/" in pattern:
+            pns, _, frag = pattern.partition("/")
+            if ns == pns and frag in name:
+                return True
+        elif pattern in name:
+            return True
+    return False
+
+
+def report(facts):
+    by_kind = {}
+    for f in facts:
+        k, _, v = f.partition(" ")
+        by_kind.setdefault(k, []).append(v)
+    managers = read_csv("managers_v28.csv")
+    wires = read_csv("wires_v28.csv")
+    signals = read_csv("discovery_v28.csv")
+    cat = read_csv("catalog_v28.csv")
+    out_m = []
+    found = running = installed = muscles_found = wired_found = 0
+    for m in managers:
+        key = m["manager"]
+        seen_run = [s["signal"] + " " + s["pattern"] for s in signals
+                    if s["manager"] == key and s["means"] == "running" and matches(s["signal"], s["pattern"], by_kind)]
+        seen_inst = [s["signal"] + " " + s["pattern"] for s in signals
+                     if s["manager"] == key and s["means"] == "installed" and matches(s["signal"], s["pattern"], by_kind)]
+        status = "running" if seen_run else "installed" if seen_inst else "absent"
+        mine = [w for w in wires if w["body"] == key]
+        today = sum(1 for w in mine if w["engine_wire_today"].startswith("yes"))
+        if status == "absent":
+            verdict = "not on this cluster"
+        elif not mine:
+            verdict = "no muscle in the organism (out by the rule)"
+        elif today == len(mine):
+            verdict = "wired today"
+        elif today:
+            verdict = f"partly wired today ({today} of {len(mine)}); the rest stay native until their v28 wire passes"
+        else:
+            verdict = "stays native until its v28 wire is built and passes its test"
+        if status != "absent":
+            found += 1
+            running += status == "running"
+            installed += status == "installed"
+            muscles_found += len(mine)
+            wired_found += today
+        out_m.append({"manager": key, "software": m["software"], "status": status, "seen": seen_run + seen_inst,
+                      "muscles": len(mine), "wired_today": today, "verdict": verdict})
+    # the 103 scaled services: each must be found under its scaler in at least one copy
+    have = {"hpa": {}, "keda": {}}
+    for kind, scaler in (("hpa", "hpa"), ("scaledobject", "keda")):
+        for v in by_kind.get(kind, []):
+            ns, _, target = v.partition("/")
+            mm = NS_COPY.match(ns)
+            if mm:
+                have[scaler].setdefault((mm.group("app"), target), set()).add(mm.group("copy"))
+    svc_rows = [r for r in cat if r["family"].startswith("Standard stack")]
+    missing, copies = [], set()
+    for r in svc_rows:
+        app, rest = r["muscle"].split("/", 1)
+        svc, _, knob = rest.rpartition(".")
+        scaler = "hpa" if knob == "hpa_cpu_target" else "keda"
+        got = have[scaler].get((app, svc))
+        if got:
+            copies |= {(app, c) for c in got}
+        else:
+            missing.append(r["muscle"])
+    n_copies = max([sum(1 for a, _ in copies if a == app) for app in {a for a, _ in copies}] or [0])
+    svc_found = len(svc_rows) - len(missing)
+    summary = (f"Found {found} of {len(managers)} managers ({running} running, {installed} installed only); "
+               f"{muscles_found} of their muscles are in the organism, {wired_found} wired today, "
+               f"{muscles_found - wired_found} stay native until their v28 wire passes; scaled services found "
+               f"{svc_found} of {len(svc_rows)} in {n_copies} copies; the tower's 1,107 modelled muscles are not on a cluster")
+    return {"tool": "omni-v28 discovery (read only)", "facts": len(facts), "managers": out_m,
+            "services": {"in_organism": len(svc_rows), "found": svc_found, "copies": n_copies, "missing": missing},
+            "summary": summary}
+
+
+def dump(doc):
+    """The report's bytes: compact JSON, keys in the order written, ASCII (the C++ twin writes the same)."""
+    return json.dumps(doc, separators=(",", ":"), ensure_ascii=True) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--facts", help="read the facts from this file instead of the cluster")
+    ap.add_argument("--record", help="write the facts read from the cluster to this file")
+    ap.add_argument("--json", help="write the report as JSON")
+    ap.add_argument("--kubectl", default="kubectl")
+    a = ap.parse_args()
+    if a.facts:
+        facts = sorted({x.strip() for x in Path(a.facts).read_text().splitlines() if x.strip()})
+    else:
+        facts = collect(a.kubectl)
+        if a.record:
+            Path(a.record).write_text("".join(f + "\n" for f in facts))
+    doc = report(facts)
+    if a.json:
+        Path(a.json).write_text(dump(doc))
+    for m in doc["managers"]:
+        if m["status"] != "absent":
+            print(f"  {m['status']:9s} {m['manager']:18s} {m['muscles']:3d} muscles, {m['wired_today']:3d} wired today: "
+                  f"{m['verdict']}")
+    print(doc["summary"])
+
+
+if __name__ == "__main__":
+    main()
