@@ -39,6 +39,14 @@ def wire(args, env, **kw):
     return subprocess.run([PY, str(ROOT / "tools" / "wire_v28.py"), *args], env=env, capture_output=True, text=True, **kw)
 
 
+def auto_cmd(a, state, direction):
+    common = ["--managers", a.managers, "--mode", "auto", "--state", str(state), "--kubectl", a.kubectl,
+              "--direction", direction, "--steps", "3", "--hold", "20"]
+    if a.cpp:
+        return [a.cpp, "--wires", str(ROOT / "v28/wires_v28.csv"), *common]
+    return [PY, str(ROOT / "tools/wire_v28.py"), *common]
+
+
 def snapshot(state, a, env):
     r = wire(["--managers", a.managers, "--mode", "watch", "--state", str(state), "--kubectl", a.kubectl], env)
     if r.returncode != 0:
@@ -67,10 +75,11 @@ def check_writes(writes, wires_more, direction):
             bad.append({"write": w, "why": "refused by the API server"})
             continue
         q = quantity(w["to"])
-        lo, hi = quantity(w["range"][0]), quantity(w["range"][1])
-        if q and lo and hi and not (lo[0] <= q[0] <= hi[0]):
-            bad.append({"write": w, "why": "outside the safe range"})
-        f = quantity(w["from"]) if w["from"] != NOT_SET else None
+        if "range" in w:
+            lo, hi = quantity(w["range"][0]), quantity(w["range"][1])
+            if q and lo and hi and not (lo[0] <= q[0] <= hi[0]):
+                bad.append({"write": w, "why": "outside the safe range"})
+        f = quantity(w["from"]) if w.get("from", NOT_SET) != NOT_SET else None
         sign = wires_more[w["muscle_id"]]
         want = (1 if direction == "more" else -1) * (1 if sign == "+" else -1)
         if f and q and (q[0] - f[0]) * want < 0:
@@ -83,6 +92,8 @@ def main():
     ap.add_argument("--kubectl", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--managers", default="hpa,keda,kueue")
+    ap.add_argument("--cpp", help="the C++ executor (omni_wire): it plans, writes and hands back in steps 2 to 4, and its "
+                    "plan is compared line by line with the Python's; the Python's snapshots stay the referee")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -101,13 +112,23 @@ def main():
     r = wire(["--managers", a.managers, "--mode", "recommend", "--state", str(out / "rec"), "--kubectl", a.kubectl,
               "--direction", "more"], env)
     planned = [x for x in r.stdout.splitlines() if x.startswith("  V28-")]
-    report["2 recommend"] = {"moves planned": len(planned), "examples": planned[:6],
-                             "cluster unchanged": same(s0, snapshot(out / "s1", a, env))}
+    report["2 recommend"] = {"moves planned": len(planned), "examples": planned[:6]}
+    if a.cpp:
+        for d in ("more", "less"):
+            py_out = wire(["--managers", a.managers, "--mode", "recommend", "--state", str(out / f"rec-py-{d}"),
+                           "--kubectl", a.kubectl, "--direction", d], env).stdout
+            cpp_out = subprocess.run([a.cpp, "--wires", str(ROOT / "v28/wires_v28.csv"), "--managers", a.managers,
+                                      "--mode", "recommend", "--state", str(out / f"rec-cpp-{d}"), "--kubectl", a.kubectl,
+                                      "--direction", d], env=env, capture_output=True, text=True).stdout
+            pl, cl = py_out.splitlines(), cpp_out.splitlines()
+            report["2 recommend"][f"C++ against Python, {d}"] = {
+                "lines": len(pl), "identical": pl == cl,
+                "first differences": [[x, y] for x, y in zip(pl, cl) if x != y][:3] + ([["lengths", f"{len(pl)} {len(cl)}"]] if len(pl) != len(cl) else [])}
+    report["2 recommend"]["cluster unchanged"] = same(s0, snapshot(out / "s1", a, env))
 
     # 3: auto, then the kill switch
-    p = subprocess.Popen([PY, str(ROOT / "tools/wire_v28.py"), "--managers", a.managers, "--mode", "auto", "--state",
-                          str(out / "auto1"), "--kubectl", a.kubectl, "--direction", "more", "--steps", "3",
-                          "--hold", "20"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(auto_cmd(a, out / "auto1", "more"), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True)
     time.sleep(30)
     mid = snapshot(out / "mid1", a, env)
     moved = same(s0, mid)
@@ -126,9 +147,8 @@ def main():
         "hand-back": hb, "after": same(s0, snapshot(out / "s3", a, env)), "wire log": log.splitlines()[-4:]}
 
     # 4: auto, then killed outright; the watchdog restores
-    p = subprocess.Popen([PY, str(ROOT / "tools/wire_v28.py"), "--managers", a.managers, "--mode", "auto", "--state",
-                          str(out / "auto2"), "--kubectl", a.kubectl, "--direction", "less", "--steps", "3",
-                          "--hold", "20"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.Popen(auto_cmd(a, out / "auto2", "less"), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True)
     time.sleep(30)
     mid2 = same(s0, snapshot(out / "mid2", a, env))
     os.kill(p.pid, signal.SIGKILL)
@@ -149,6 +169,9 @@ def main():
           and report["4 auto, then SIGKILL; the watchdog restores"]["settings moved while running"] > 0
           and not report["4 auto, then SIGKILL; the watchdog restores"]["writes outside range, the wrong way or refused"]
           and report["4 auto, then SIGKILL; the watchdog restores"]["after"]["equal"])
+    if a.cpp:
+        ok = ok and all(v["identical"] for k, v in report["2 recommend"].items() if k.startswith("C++ against Python"))
+    report["engine"] = "C++ (omni_wire)" if a.cpp else "Python (tools/wire_v28.py)"
     report["all held"] = ok
     (out / "LIVE_WIRE_TEST.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
     print(json.dumps({k: (v if k == "all held" else "...") for k, v in report.items()}))

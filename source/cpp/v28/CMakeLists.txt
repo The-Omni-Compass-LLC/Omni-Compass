@@ -7,7 +7,14 @@
 # omni-v28's C++ pieces, built on their own so the omni-v27 engine files (fingerprinted) are not touched.
 cmake_minimum_required(VERSION 3.16)
 project(OmniCompassV28 LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 20)
 add_executable(omni_discover discover.cpp)
 target_compile_options(omni_discover PRIVATE -O2 -Wall -Wextra)
+add_executable(omni_wire_plan wire.cpp)
+target_compile_options(omni_wire_plan PRIVATE -O2 -Wall -Wextra)
+# the live executor uses the C++ chip agent's master switch and registry (cpp/agent/src/master.cpp), so the kill switch
+# and the watchdog treat the Python and the C++ wires alike
+add_executable(omni_wire omni_wire.cpp ../agent/src/master.cpp ../agent/src/json.cpp ../agent/src/util.cpp)
+target_include_directories(omni_wire PRIVATE ../agent/include)
+target_compile_options(omni_wire PRIVATE -O2 -Wall -Wextra)
