@@ -21,6 +21,12 @@ auto   registers with the master switch, records each setting's hand-back on dis
        end (--until-s on the feed's own clock), on the switch, on SIGTERM or SIGINT it hands every written setting back
        and reads them again to prove it; if it dies, tools/omni_switch.py watchdog runs the registered commands
 
+The live switch (--mode-file): a file holding AUTO, WATCH or RECOMMEND, read every second. AUTO to WATCH hands every
+written setting back, proves it, and keeps watching; WATCH to AUTO reads every setting again (a fresh snapshot) and
+governs. No restart. While writing, a feed that stops (--stale-s) hands everything back until ticks come again. The wires
+table is fingerprinted (SHA-256) at the start; if it changes while running, everything is handed back and the governor
+stops (exit 3), never to resume by itself.
+
 Writes STATE/snapshot.json, decisions.jsonl (the brain's line each tick), writes.jsonl, summary.json and handback.json.
 The C++ twin is cpp/v28/omni_wire.cpp --mode govern (the same decisions, line for line, on the same feed).
 """
@@ -119,12 +125,151 @@ class Feed:
         return out
 
 
+def file_sha(path):
+    import hashlib
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def read_mode(path, default):
+    """The live switch: AUTO writes; WATCH or RECOMMEND only decide and log. A missing or unreadable file keeps the
+    command line's mode."""
+    try:
+        m = Path(path).read_text().strip().upper() if path else ""
+    except OSError:
+        m = ""
+    return {"AUTO": "auto", "ON": "auto", "WATCH": "watch", "RECOMMEND": "watch", "OFF": "watch"}.get(m, default)
+
+
+class Governor:
+    """One governed cluster: its snapshot, its muscles and their ladders, the brain, and what has been written."""
+
+    def __init__(self, a, cluster, wires, state):
+        self.a, self.cluster, self.wires, self.state = a, cluster, wires, state
+        self.wmap = {w["muscle_id"]: w for w in wires}
+        self.restore, self.touched = [], set()
+        self.counts = Counter()
+        self.registered = False
+        self.fresh()
+
+    def fresh(self):
+        """Read every setting again (the snapshot) and start a new brain: at the start, and each time governing
+        resumes after a hand-back."""
+        a, wires = self.a, self.wires
+        self.snap = W.snapshot(self.cluster, wires)
+        (self.state / "snapshot.json").write_text(json.dumps(self.snap, indent=1) + "\n")
+        entries_of, order = {}, []
+        for k, e in enumerate(self.snap["entries"]):
+            if e["muscle_id"] not in entries_of:
+                entries_of[e["muscle_id"]] = []
+                order.append(e["muscle_id"])
+            entries_of[e["muscle_id"]].append(k)
+        rank = {w["muscle_id"]: k for k, w in enumerate(wires)}
+        order.sort(key=lambda m: rank[m])
+        self.entries_of = entries_of
+        self.ladders = {k: {d: ladder(self.wmap[e["muscle_id"]], e["original"], self.snap["copies"], d)
+                            for d in ("more", "less")} for k, e in enumerate(self.snap["entries"])}
+        self.muscles = [{"id": m, "part": part_of(self.wmap[m]),
+                         "max_more": max(len(self.ladders[k]["more"]) for k in entries_of[m]),
+                         "max_less": max(len(self.ladders[k]["less"]) for k in entries_of[m])} for m in order]
+        (self.state / "muscles.json").write_text(json.dumps(self.muscles, indent=1) + "\n")
+        self.brain = Brain(self.muscles, json.loads(a.params))
+        self.current = {k: e["original"] for k, e in enumerate(self.snap["entries"])}
+
+    def target(self, k, depth):
+        if depth == 0:
+            return self.snap["entries"][k]["original"]
+        lad = self.ladders[k]["more" if depth > 0 else "less"]
+        return lad[min(abs(depth), len(lad)) - 1] if lad else self.snap["entries"][k]["original"]
+
+    def register(self):
+        if not self.registered:
+            master.refuse_if_off("omni-v28 governor")
+            master.register("omni-v28 governor", restore=self.restore, stale_s=60.0)
+            self.registered = True
+
+    def record_restore(self, k):
+        if k in self.touched:
+            return True
+        e = self.snap["entries"][k]
+        ptype, body = plan_handback(e)
+        cmd = self.cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)
+        if cmd not in self.restore:
+            self.restore.append(cmd)
+        master._ME["rec"]["restore"] = self.restore
+        master.heartbeat()
+        try:
+            on_disk = json.loads(Path(master._ME["path"]).read_text())["restore"]
+        except (OSError, ValueError, KeyError):
+            return False
+        if cmd in on_disk:
+            self.touched.add(k)
+            return True
+        return False
+
+    def apply(self, t, muscle, depth, wlog):
+        for k in self.entries_of[muscle]:
+            e = self.snap["entries"][k]
+            new = self.target(k, depth)
+            if new == self.current[k]:
+                continue
+            rec = {"t": t, "muscle_id": muscle, "depth": depth, "object": f"{e['namespace']}/{e['name']}",
+                   "from": self.current[k], "to": new, "ok": False, "error": ""}
+            if not self.record_restore(k):
+                rec["error"] = "hand-back not recorded on disk; not written"
+            else:
+                if depth == 0:
+                    ptype, body = plan_handback(e)
+                else:
+                    ptype, body = patch_for(e["pointer"], e["in_list"], self.current[k], new,
+                                            tuple(e["guard"]) if e["guard"] else None)
+                r = subprocess.run(self.cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body),
+                                   capture_output=True, text=True, timeout=60)
+                rec["ok"] = r.returncode == 0
+                rec["error"] = r.stderr.strip()[:200] if r.returncode else ""
+                if rec["ok"]:
+                    self.current[k] = new
+            self.counts["writes_ok" if rec["ok"] else "writes_failed"] += 1
+            wlog.write(json.dumps(rec) + "\n")
+            wlog.flush()
+
+    def handback(self, why, writing):
+        """Every written setting back to its snapshot, read again to prove it; the brain starts over."""
+        bad = W.run_cmds(self.restore) if writing else 0
+        diff = [r for r in W.reread(self.cluster, self.snap) if r[2] != r[3]]
+        rec = {"why": why, "settings": len(self.snap["entries"]), "written": len(self.touched),
+               "hand-back commands": len(self.restore), "failed_writes": bad, "not_back": [list(r) for r in diff]}
+        with open(self.state / "handbacks.jsonl", "a") as f:
+            f.write(json.dumps(rec) + "\n")
+        (self.state / "handback.json").write_text(json.dumps(rec, indent=1) + "\n")
+        self.counts["handbacks"] += 1
+        print(f"handback ({why}): {len(self.snap['entries'])} settings, {len(self.touched)} written, {bad} failed "
+              f"writes, {len(diff)} not back", flush=True)
+        self.restore.clear()
+        self.touched.clear()
+        if self.registered:
+            master._ME["rec"]["restore"] = self.restore
+            master.heartbeat()
+        self.current = {k: e["original"] for k, e in enumerate(self.snap["entries"])}
+        self.brain = Brain(self.muscles, json.loads(self.a.params))
+        return not diff
+
+    def summary(self, mode):
+        (self.state / "summary.json").write_text(json.dumps({
+            "mode": mode, "muscles": len(self.muscles), "settings": len(self.snap["entries"]), "events": dict(self.counts),
+            "depths": {m["id"]: d for m, d in zip(self.muscles, self.brain.depth) if d}}, indent=1) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--managers", default="hpa,keda,kueue,karpenter")
     ap.add_argument("--feed", required=True, help="the directory the plant writes ticks.csv and apps.csv into")
     ap.add_argument("--state", required=True)
     ap.add_argument("--mode", choices=["watch", "auto"], default="watch")
+    ap.add_argument("--mode-file", default="", help="the live switch: a file holding AUTO, WATCH or RECOMMEND, read every "
+                    "second; AUTO to WATCH hands every setting back and keeps watching, WATCH to AUTO reads every "
+                    "setting again and governs; no restart")
+    ap.add_argument("--stale-s", type=float, default=60.0, help="while writing, no new tick for this long hands every "
+                    "setting back until ticks come again")
     ap.add_argument("--until-s", type=float, default=float("inf"), help="stop when the feed's clock reaches this")
     ap.add_argument("--params", default="{}", help="the brain's settings over its defaults (JSON)")
     ap.add_argument("--kubectl", default="kubectl")
@@ -132,140 +277,83 @@ def main():
     state = Path(a.state)
     state.mkdir(parents=True, exist_ok=True)
     cluster = W.Cluster(a.kubectl)
+    wires_path = ROOT / "v28" / "wires_v28.csv"
+    sealed = file_sha(wires_path)                   # the wires table the governor started with; any change stops it
     wires = W.wires_for(set(a.managers.split(",")))
-    snap = W.snapshot(cluster, wires)
-    (state / "snapshot.json").write_text(json.dumps(snap, indent=1) + "\n")
-    wmap = {w["muscle_id"]: w for w in wires}
-
-    # the muscles: each wire with at least one setting read, in the table's order
-    entries_of, order = {}, []
-    for k, e in enumerate(snap["entries"]):
-        if e["muscle_id"] not in entries_of:
-            entries_of[e["muscle_id"]] = []
-            order.append(e["muscle_id"])
-        entries_of[e["muscle_id"]].append(k)
-    rank = {w["muscle_id"]: k for k, w in enumerate(wires)}
-    order.sort(key=lambda m: rank[m])
-    ladders = {k: {d: ladder(wmap[e["muscle_id"]], e["original"], snap["copies"], d) for d in ("more", "less")}
-               for k, e in enumerate(snap["entries"])}
-    muscles = [{"id": m, "part": part_of(wmap[m]),
-                "max_more": max(len(ladders[k]["more"]) for k in entries_of[m]),
-                "max_less": max(len(ladders[k]["less"]) for k in entries_of[m])} for m in order]
-    (state / "muscles.json").write_text(json.dumps(muscles, indent=1) + "\n")
-    brain = Brain(muscles, json.loads(a.params))
-    print(f"govern {a.mode}: {len(wires)} wires, {len(snap['entries'])} settings in {snap['copies']} copies, "
-          f"{len(muscles)} muscles for the brain ({sum(1 for m in muscles if m['max_more'] or m['max_less'])} can move)",
-          flush=True)
-
-    current = {k: e["original"] for k, e in enumerate(snap["entries"])}
-    restore, touched = [], set()
-    handed = {"done": False}
-    counts = Counter()
+    g = Governor(a, cluster, wires, state)
+    print(f"govern {a.mode}: {len(wires)} wires, {len(g.snap['entries'])} settings in {g.snap['copies']} copies, "
+          f"{len(g.muscles)} muscles for the brain ({sum(1 for m in g.muscles if m['max_more'] or m['max_less'])} can "
+          f"move), wires table sha256 {sealed[:16]}", flush=True)
     decisions = open(state / "decisions.jsonl", "w")
     wlog = open(state / "writes.jsonl", "w")
+    st = {"mode": read_mode(a.mode_file, a.mode), "stalled": False, "last_tick": time.time(), "done": False}
+    if st["mode"] == "auto":
+        g.register()
 
-    def target(k, depth):
-        if depth == 0:
-            return snap["entries"][k]["original"]
-        lad = ladders[k]["more" if depth > 0 else "less"]
-        return lad[min(abs(depth), len(lad)) - 1] if lad else snap["entries"][k]["original"]
+    def finish(why, code=0):
+        if not st["done"]:
+            st["done"] = True
+            g.handback(why, st["mode"] == "auto" and not st["stalled"])
+            g.summary(st["mode"])
+        sys.exit(code)
 
-    def record_restore(k):
-        if k in touched:
-            return True
-        e = snap["entries"][k]
-        ptype, body = plan_handback(e)
-        cmd = cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)
-        if cmd not in restore:
-            restore.append(cmd)
-        master._ME["rec"]["restore"] = restore
-        master.heartbeat()
-        try:
-            on_disk = json.loads(Path(master._ME["path"]).read_text())["restore"]
-        except (OSError, ValueError, KeyError):
-            return False
-        if cmd in on_disk:
-            touched.add(k)
-            return True
-        return False
-
-    def apply(t, muscle, depth):
-        for k in entries_of[muscle]:
-            e = snap["entries"][k]
-            new = target(k, depth)
-            if new == current[k]:
-                continue
-            rec = {"t": t, "muscle_id": muscle, "depth": depth, "object": f"{e['namespace']}/{e['name']}",
-                   "from": current[k], "to": new, "ok": False, "error": ""}
-            if not record_restore(k):
-                rec["error"] = "hand-back not recorded on disk; not written"
-            else:
-                if depth == 0:
-                    ptype, body = plan_handback(e)
-                else:
-                    ptype, body = patch_for(e["pointer"], e["in_list"], current[k], new,
-                                            tuple(e["guard"]) if e["guard"] else None)
-                r = subprocess.run(cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body),
-                                   capture_output=True, text=True, timeout=60)
-                rec["ok"] = r.returncode == 0
-                rec["error"] = r.stderr.strip()[:200] if r.returncode else ""
-                if rec["ok"]:
-                    current[k] = new
-            counts["writes_ok" if rec["ok"] else "writes_failed"] += 1
-            wlog.write(json.dumps(rec) + "\n")
-            wlog.flush()
-
-    def handback(why):
-        if handed["done"]:
-            return
-        handed["done"] = True
-        bad = W.run_cmds(restore) if a.mode == "auto" else 0
-        diff = [r for r in W.reread(cluster, snap) if r[2] != r[3]]
-        rec = {"why": why, "settings": len(snap["entries"]), "written": len(touched), "hand-back commands": len(restore),
-               "failed_writes": bad, "not_back": [list(r) for r in diff]}
-        (state / "handback.json").write_text(json.dumps(rec, indent=1) + "\n")
-        (state / "summary.json").write_text(json.dumps({"mode": a.mode, "muscles": len(muscles),
-                                                         "settings": len(snap["entries"]), "events": dict(counts),
-                                                         "depths": {m["id"]: d for m, d in zip(muscles, brain.depth) if d}},
-                                                        indent=1) + "\n")
-        print(f"handback ({why}): {len(snap['entries'])} settings, {len(touched)} written, {bad} failed writes, "
-              f"{len(diff)} not back", flush=True)
-
-    if a.mode == "auto":
-        master.refuse_if_off("omni-v28 governor")
-        master.register("omni-v28 governor", restore=restore, stale_s=60.0)
-
-    def on_signal(signum, _frame):
-        handback(f"signal {signum}")
-        sys.exit(0)
-
-    signal.signal(signal.SIGTERM, on_signal)
-    signal.signal(signal.SIGINT, on_signal)
+    signal.signal(signal.SIGTERM, lambda s, _f: finish(f"signal {s}"))
+    signal.signal(signal.SIGINT, lambda s, _f: finish(f"signal {s}"))
     feed = Feed(a.feed)
     try:
         while True:
-            if a.mode == "auto" and master.is_off():
-                handback("master switch OFF")
-                return
-            for s in feed.poll():
-                out = brain.tick(s)
+            writing = st["mode"] == "auto" and not st["stalled"]
+            if writing and master.is_off():
+                finish("master switch OFF")
+            if file_sha(wires_path) != sealed:
+                g.counts["tamper"] += 1
+                finish("the wires table changed while running", 3)
+            want = read_mode(a.mode_file, a.mode)
+            if want != st["mode"]:
+                if st["mode"] == "auto" and not st["stalled"]:
+                    g.handback("switched to watch", True)
+                if want == "auto":
+                    g.register()
+                    g.fresh()
+                g.counts[f"switched to {want}"] += 1
+                print(f"switch: {st['mode']} -> {want}", flush=True)
+                st["mode"] = want
+                writing = want == "auto" and not st["stalled"]
+            ticks = feed.poll()
+            if ticks:
+                st["last_tick"] = time.time()
+                if st["stalled"]:
+                    st["stalled"] = False
+                    g.counts["feed back"] += 1
+                    if st["mode"] == "auto":
+                        g.fresh()
+                    writing = st["mode"] == "auto"
+            elif writing and time.time() - st["last_tick"] > a.stale_s:
+                g.handback(f"feed stale for {a.stale_s:.0f} s", True)
+                st["stalled"] = True
+                g.counts["feed stale"] += 1
+                writing = False
+            for s in ticks:
+                out = g.brain.tick(s)
                 decisions.write(dump(out) + "\n")
                 decisions.flush()
                 for e in out["events"]:
-                    counts[e["kind"]] += 1
-                if a.mode == "auto":
+                    g.counts[e["kind"]] += 1
+                if writing:
                     for muscle, depth in out["writes"]:
                         if master.is_off():
-                            handback("master switch OFF")
-                            return
-                        apply(s["t"], muscle, depth)
+                            finish("master switch OFF")
+                        g.apply(s["t"], muscle, depth, wlog)
                 if s["t"] >= a.until_s:
-                    return
-            if a.mode == "auto":
+                    finish("end of run")
+            if writing:
                 master.heartbeat()
             time.sleep(1.0)
     finally:
-        handback("end of run")
+        if not st["done"]:
+            st["done"] = True
+            g.handback("end of run", st["mode"] == "auto" and not st["stalled"])
+            g.summary(st["mode"])
 
 
 if __name__ == "__main__":

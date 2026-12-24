@@ -14,7 +14,10 @@
 //
 // govern runs the omni-v28 brain (cpp/v28/brain.hpp, the twin of omni_v28/brain.py) on the feed's ticks and writes its
 // decisions through these same wires, the twin of tools/govern_v28.py: the same decisions line for line on the same
-// feed; govern-watch decides and logs, writing nothing.
+// feed; govern-watch decides and logs, writing nothing. --mode-file is the live switch (AUTO, WATCH or RECOMMEND, read
+// every second; AUTO to WATCH hands every setting back and keeps watching, WATCH to AUTO reads every setting again and
+// governs, no restart); --stale-s hands everything back while the feed is silent; a change to the wires table while
+// running hands everything back and stops (exit 3).
 //
 // The same five steps as the Python: read every setting of the chosen managers, keep the snapshot, plan each move inside
 // its range (cpp/v28/plan.hpp, proved against omni_v28/wires.py), and in auto put each setting's hand-back command in the
@@ -39,6 +42,7 @@
 #include "plan.hpp"
 #include "jsonv28.hpp"
 #include "brain.hpp"
+#include "sha256.hpp"
 
 using namespace omniv28;
 
@@ -483,8 +487,8 @@ struct Feed {
 int main(int argc, char** argv) {
   std::string wires_path = "v28/wires_v28.csv", managers = "keda,kueue", mode = "watch", direction = "more",
               state = std::string(std::getenv("HOME") ? std::getenv("HOME") : "/tmp") + "/.omni-v28-cpp",
-              kubectl = "kubectl", handback_path, feed_dir, params_json = "{}";
-  double until_s = INFINITY;
+              kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
+  double until_s = INFINITY, stale_s = 60.0;
   int steps = 1;
   double step = 0.1, hold = 10.0;
   for (int k = 1; k < argc; ++k) {
@@ -497,6 +501,7 @@ int main(int argc, char** argv) {
     else if (a == "--kubectl") kubectl = next(); else if (a == "--handback") handback_path = next();
     else if (a == "--feed") feed_dir = next(); else if (a == "--until-s") until_s = std::stod(next());
     else if (a == "--params") params_json = next();
+    else if (a == "--mode-file") mode_file = next(); else if (a == "--stale-s") stale_s = std::stod(next());
     else { std::cerr << "omni_wire: unknown argument " << a << "\n"; return 2; }
   }
   Cluster cl{kubectl, {}};
@@ -604,17 +609,27 @@ int main(int argc, char** argv) {
   };
 
   if (governing) {
-    // the muscles: each wire with a setting read, in the table's order, with its ladder each way
+    // the live switch: AUTO writes, WATCH or RECOMMEND only decide and log; no file keeps the command line's mode
+    auto read_mode = [&](bool dflt) -> bool {
+      if (mode_file.empty()) return dflt;
+      std::ifstream in(mode_file);
+      std::string m;
+      if (!(in >> m)) return dflt;
+      for (auto& c : m) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+      if (m == "AUTO" || m == "ON") return true;
+      if (m == "WATCH" || m == "RECOMMEND" || m == "OFF") return false;
+      return dflt;
+    };
+    const std::string sealed = sha256_file(wires_path);   // any change to the wires table while running stops the governor
     std::map<std::string, size_t> rank;
     for (size_t k = 0; k < wires.size(); ++k) rank[wires[k]["muscle_id"]] = k;
     std::vector<std::string> order;
     std::map<std::string, std::vector<size_t>> entries_of;
-    for (size_t k = 0; k < sn.entries.size(); ++k) {
-      const std::string& id = sn.entries[k].muscle_id;
-      if (!entries_of.count(id)) order.push_back(id);
-      entries_of[id].push_back(k);
-    }
-    std::stable_sort(order.begin(), order.end(), [&](const std::string& a, const std::string& b) { return rank[a] < rank[b]; });
+    std::vector<std::vector<Val>> lad_more, lad_less;
+    std::vector<brain::Muscle> muscles;
+    J pj = parse(params_json);
+    std::unique_ptr<brain::Brain> b;
+    std::map<std::string, long> counts;
     auto ladder = [&](size_t k, const std::string& dir) {
       std::vector<Val> out;
       const Entry& e = sn.entries[k];
@@ -629,33 +644,56 @@ int main(int argc, char** argv) {
       }
       return out;
     };
-    std::vector<std::vector<Val>> lad_more, lad_less;
-    for (size_t k = 0; k < sn.entries.size(); ++k) { lad_more.push_back(ladder(k, "more")); lad_less.push_back(ladder(k, "less")); }
-    std::vector<brain::Muscle> muscles;
-    std::string mj = "[";
-    for (auto& id : order) {
-      const Row& w = wmap[id];
-      brain::Muscle m;
-      m.id = id;
-      m.part = w.at("group") == "scaled service" ? w.at("body").substr(0, w.at("body").find("-NNN/")) : brain::BODY;
-      for (size_t k : entries_of[id]) {
-        m.max_more = std::max(m.max_more, static_cast<int>(lad_more[k].size()));
-        m.max_less = std::max(m.max_less, static_cast<int>(lad_less[k].size()));
+    // a fresh snapshot, the muscles and their ladders, a new brain: at the start and each time governing resumes
+    auto fresh = [&](bool retake) {
+      if (retake) {
+        cl.cache.clear();
+        sn = take(cl, wires);
+        write_snapshot(sn, state + "/snapshot.json");
       }
-      mj += std::string(muscles.empty() ? "" : ",") + "{\"id\":" + jstr(m.id) + ",\"part\":" + jstr(m.part) +
-            ",\"max_more\":" + std::to_string(m.max_more) + ",\"max_less\":" + std::to_string(m.max_less) + "}";
-      muscles.push_back(m);
-    }
-    std::ofstream(state + "/muscles.json") << mj << "]\n";
-    J pj = parse(params_json);
-    brain::Brain b(muscles, brain::params_from(&pj));
+      order.clear(); entries_of.clear(); lad_more.clear(); lad_less.clear(); muscles.clear();
+      for (size_t k = 0; k < sn.entries.size(); ++k) {
+        const std::string& id = sn.entries[k].muscle_id;
+        if (!entries_of.count(id)) order.push_back(id);
+        entries_of[id].push_back(k);
+      }
+      std::stable_sort(order.begin(), order.end(), [&](const std::string& x, const std::string& y) { return rank[x] < rank[y]; });
+      for (size_t k = 0; k < sn.entries.size(); ++k) { lad_more.push_back(ladder(k, "more")); lad_less.push_back(ladder(k, "less")); }
+      std::string mj = "[";
+      for (auto& id : order) {
+        const Row& w = wmap[id];
+        brain::Muscle m;
+        m.id = id;
+        m.part = w.at("group") == "scaled service" ? w.at("body").substr(0, w.at("body").find("-NNN/")) : brain::BODY;
+        for (size_t k : entries_of[id]) {
+          m.max_more = std::max(m.max_more, static_cast<int>(lad_more[k].size()));
+          m.max_less = std::max(m.max_less, static_cast<int>(lad_less[k].size()));
+        }
+        mj += std::string(muscles.empty() ? "" : ",") + "{\"id\":" + jstr(m.id) + ",\"part\":" + jstr(m.part) +
+              ",\"max_more\":" + std::to_string(m.max_more) + ",\"max_less\":" + std::to_string(m.max_less) + "}";
+        muscles.push_back(m);
+      }
+      std::ofstream(state + "/muscles.json") << mj << "]\n";
+      current.clear();
+      for (auto& e : sn.entries) current.push_back(e.original);
+      b = std::make_unique<brain::Brain>(muscles, brain::params_from(&pj));
+    };
+    fresh(false);
     int movable = 0;
     for (auto& m : muscles) movable += (m.max_more || m.max_less) ? 1 : 0;
     std::cout << "govern " << (writing ? "auto" : "watch") << " (C++): " << wires.size() << " wires, " << sn.entries.size()
               << " settings in " << sn.copies << " copies, " << muscles.size() << " muscles for the brain (" << movable
-              << " can move)" << std::endl;
+              << " can move), wires table sha256 " << sealed.substr(0, 16) << std::endl;
     std::ofstream decisions(state + "/decisions.jsonl"), wlog(state + "/writes.jsonl");
-    std::map<std::string, long> counts;
+    bool registered = writing;
+    auto reg = [&]() {
+      if (registered) return true;
+      std::string refusal = omniagent::master::refusal(me);
+      if (!refusal.empty()) { std::cerr << refusal << "\n"; return false; }
+      omniagent::master::register_running(me, restore, stale);
+      registered = true;
+      return true;
+    };
     auto target = [&](size_t k, int depth) -> Val {
       if (depth == 0) return sn.entries[k].original;
       const auto& lad = depth > 0 ? lad_more[k] : lad_less[k];
@@ -694,40 +732,93 @@ int main(int argc, char** argv) {
         wlog.flush();
       }
     };
-    auto finish = [&](const std::string& why) {
-      handback(why);
-      std::string o = "{\"mode\":" + jstr(writing ? "auto" : "watch") + ",\"muscles\":" + std::to_string(muscles.size()) +
+    // every written setting back to its snapshot, read again to prove it; the brain starts over
+    auto gov_handback = [&](const std::string& why, bool writing_now) {
+      int bad = writing_now ? run_cmds(restore) : 0;
+      cl.cache.clear();
+      auto [nset, nspec] = reread(cl, sn);
+      std::string rec = "{\"why\":" + jstr(why) + ",\"settings\":" + std::to_string(sn.entries.size()) + ",\"written\":" +
+                        std::to_string(touched.size()) + ",\"hand-back commands\":" + std::to_string(restore.size()) +
+                        ",\"failed_writes\":" + std::to_string(bad) + ",\"settings_not_back\":" + std::to_string(nset) +
+                        ",\"specs_not_back\":" + std::to_string(nspec) + "}";
+      std::ofstream(state + "/handback.json") << rec << "\n";
+      std::ofstream(state + "/handbacks.jsonl", std::ios::app) << rec << "\n";
+      counts["handbacks"] += 1;
+      std::cout << "handback (" << why << "): " << sn.entries.size() << " settings, " << touched.size() << " written, "
+                << bad << " failed writes, " << nset + nspec << " not back" << std::endl;
+      restore.clear();
+      touched.clear();
+      if (registered) omniagent::master::register_running(me, restore, stale);
+      current.clear();
+      for (auto& e : sn.entries) current.push_back(e.original);
+      b = std::make_unique<brain::Brain>(muscles, brain::params_from(&pj));
+    };
+    bool live = read_mode(writing), stalled = false;
+    if (live && !reg()) return 1;
+    auto last_tick = std::chrono::steady_clock::now();
+    auto finish = [&](const std::string& why, int code) {
+      gov_handback(why, live && !stalled);
+      std::string o = "{\"mode\":" + jstr(live ? "auto" : "watch") + ",\"muscles\":" + std::to_string(muscles.size()) +
                       ",\"settings\":" + std::to_string(sn.entries.size()) + ",\"events\":{";
       size_t n = 0;
       for (auto& [k, v] : counts) o += (n++ ? "," : "") + jstr(k) + ":" + std::to_string(v);
-      o += "},\"depths\":{";
-      n = 0;
-      for (size_t k = 0; k < muscles.size(); ++k)
-        if (b.depth[k]) o += (n++ ? "," : "") + jstr(muscles[k].id) + ":" + std::to_string(b.depth[k]);
       std::ofstream(state + "/summary.json") << o << "}}\n";
+      if (registered) omniagent::master::unregister();
+      return code;
     };
     Feed feed;
     feed.ticks = feed_dir + "/ticks.csv";
     feed.apps = feed_dir + "/apps.csv";
     while (true) {
-      if (g_signal) { finish("signal " + std::to_string(g_signal)); return 0; }
-      if (writing && omniagent::master::is_off()) { finish("master switch OFF"); return 0; }
-      for (const J& s : feed.poll()) {
-        std::string line = b.tick(s);
+      bool w = live && !stalled;
+      if (g_signal) return finish("signal " + std::to_string(g_signal), 0);
+      if (w && omniagent::master::is_off()) return finish("master switch OFF", 0);
+      if (sha256_file(wires_path) != sealed) { counts["tamper"] += 1; return finish("the wires table changed while running", 3); }
+      bool want = read_mode(writing);
+      if (want != live) {
+        if (live && !stalled) gov_handback("switched to watch", true);
+        if (want) {
+          if (!reg()) return finish("refused by the master switch", 1);
+          fresh(true);
+        }
+        counts[want ? "switched to auto" : "switched to watch"] += 1;
+        std::cout << "switch: " << (live ? "auto" : "watch") << " -> " << (want ? "auto" : "watch") << std::endl;
+        live = want;
+        w = live && !stalled;
+      }
+      std::vector<J> ticks = feed.poll();
+      if (!ticks.empty()) {
+        last_tick = std::chrono::steady_clock::now();
+        if (stalled) {
+          stalled = false;
+          counts["feed back"] += 1;
+          if (live) fresh(true);
+        }
+        w = live;
+      } else if (w && std::chrono::duration<double>(std::chrono::steady_clock::now() - last_tick).count() > stale_s) {
+        char buf[64];
+        std::snprintf(buf, sizeof buf, "feed stale for %.0f s", stale_s);
+        gov_handback(buf, true);
+        stalled = true;
+        counts["feed stale"] += 1;
+        w = false;
+      }
+      for (const J& s : ticks) {
+        std::string line = b->tick(s);
         decisions << line << "\n";
         decisions.flush();
         J d = parse(line);
         if (const J* evs = d.get("events"); evs && evs->t == J::ARR)
           for (auto& e : *evs->a) counts[e.get("kind")->s] += 1;
-        if (writing)
-          for (auto& w : b.last_writes) {
-            if (g_signal) { finish("signal " + std::to_string(g_signal)); return 0; }
-            if (omniagent::master::is_off()) { finish("master switch OFF"); return 0; }
-            apply(brain::num(s.get("t")), muscles[w.muscle].id, w.depth);
+        if (w)
+          for (auto& wr : b->last_writes) {
+            if (g_signal) return finish("signal " + std::to_string(g_signal), 0);
+            if (omniagent::master::is_off()) return finish("master switch OFF", 0);
+            apply(brain::num(s.get("t")), muscles[wr.muscle].id, wr.depth);
           }
-        if (brain::num(s.get("t")) >= until_s) { finish("end of run"); return 0; }
+        if (brain::num(s.get("t")) >= until_s) return finish("end of run", 0);
       }
-      if (writing) omniagent::master::heartbeat();
+      if (w) omniagent::master::heartbeat();
       std::this_thread::sleep_for(std::chrono::seconds(1));
     }
   }
