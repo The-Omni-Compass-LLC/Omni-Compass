@@ -84,6 +84,10 @@ The 148 settings, by manager:
 | C++ twin of the planning | `cpp/v28/wire.cpp` | `tools/wire_v28_parity.py`: all 251 added muscles' wires, every kind of present value, 1, 10 and 100 copies, both directions, four step sizes, plus 3,000 random cases | 159,624 of 159,624 moves, patches and hand-backs identical, byte for byte |
 | The C++ executor of the wires | `cpp/v28/omni_wire.cpp` (reads the objects, plans with `cpp/v28/plan.hpp`, writes the patches, keeps the hand-backs in the C++ chip agent's registry, the same records the Python keeps) | `tools/wire_v28_livetest.py --cpp` on a live one-copy stack with Karpenter | its plan equal to the Python's, line for line, both directions (128 and 26 lines); 126 writes, every one inside its range and the asked way, none refused; the kill switch handed all back in 7.1 s; after a SIGKILL the watchdog ran the C++'s registered commands; both times every setting and every touched object's spec equal to before |
 | Karpenter in the stack | `standard/karpenter_local.py`; `standard/run_arm.py --node-manager karpenter`; built by `standard/build_managers.sh` (kubernetes-sigs/karpenter v1.16.0, its KWOK provider) | a live one-copy stack with Karpenter as the machine manager | its NodePool brought up 9 machines of the cluster autoscaler arm's own type (8 cores, 32 GiB); 572 pods running |
+| The brain: the direction chosen | `omni_v28/brain.py` (the engine's own CompassLaw, unchanged, at the cluster's settings) and its C++ twin `cpp/v28/brain.hpp` | `tools/brain_v28_parity.py`: 1,500 modelled bodies, 636,779 ticks, 37,142 trials, every path (keep, refuse, re-test, pull back, load moved, abandon, wall, brake) | 1,500 of 1,500 cases identical, every decision line byte for byte |
+| How well the brain judges | `tools/brain_v28_judge.py` (class S: a modelled body whose wires' true effects are known, its load a random walk, harder than the plant's day) | 600 bodies at the brain's own settings | of 2,188 harmful steps tried, 0 kept; of 1,041 good steps tried, 117 kept (11%): it refuses far more than it keeps, by design (do no harm first) |
+| The governor: the brain drives the wires on a live cluster | `tools/govern_v28.py`; C++ `omni_wire --mode govern` and `govern-watch` | `tools/govern_v28_livetest.py` on a live one-copy stack with Karpenter (test settings: settle 20 s, three batches of two ticks) | both twins read the same live feed: 76 of 76 decision lines identical; C++ wrote 10 settings, handed all back on the kill switch; C++ killed outright after 10 writes, the watchdog restored all; Python wrote 18 and handed back at the end; every time every setting and spec equal to before. In this short test the wall (pods waiting for machines) ended 7 of the 8 C++ trials, so no step was kept: a test of the mechanism, not a result |
+| The live switch, the stale-feed hand-back, the tamper stop | `--mode-file` (AUTO, WATCH or RECOMMEND, read every second), `--stale-s`, the wires table's SHA-256 (C++: `cpp/v28/sha256.hpp`, checked against `sha256sum`) | `tools/govern_v28_switchtest.sh` on the live stack, C++ and Python | WATCH wrote nothing; AUTO wrote; back to WATCH handed every setting back without a restart (equal to before, read by the Python snapshot as referee); AUTO again, then the wires table altered: everything handed back and the governor stopped (exit 3); equal to before |
 
 Two things the tests showed that must be read with them:
 
@@ -104,13 +108,31 @@ Two things the tests showed that must be read with them:
 | Step | State |
 |---|---|
 | Wires for settings kept outside the API (the scheduler's, the controller manager's and the cluster autoscaler's flags, the card through NVML, the host's power profiles) | **not built** in the v28 wire layer; the card's power and clock are driven by omni-v27's chip agent. A flag wire restarts its manager with the new flag, so it waits on the brain's slower beat |
-| The brain choosing the direction | **not built.** `tools/wire_v28.py` moves in the direction the operator gives; in the v28 engine the compass law and the verdict's trials choose it, under the do-no-harm rule |
-| The 19 managers not yet in the stack (Volcano, KAI, Koordinator, Crane, KubeRay, Knative, YuniKorn, JobSet and LeaderWorkerSet, vLLM, llm-d, Dynamo, HAMi, the GPU Operator, the Power Manager, the proportional autoscaler, and the three out by the rule) | **not in the stack.** Each joins native with its maker's recommended settings, one manager per job |
-| The live Kubernetes governor in C++ | **not built.** The cluster governor runs in Python; C++ has the chip agent (proved decision for decision) and the 18 sealed twins |
-| The engine itself | **omni-v27, unchanged.** The v28 engine changes in the plan (the beat per lever, the batch guard) are not made |
+| More managers in the stack | **in progress.** Built and wired today: the pod scaler, KEDA, Kueue, Karpenter (and the cluster autoscaler, the VPA recommender and the descheduler running, their flag wires to build). Next, in the order given to the founder: scheduler-plugins, OpenKruise, the proportional vertical autoscaler and addon-resizer, kube-green and kube-downscaler, Gödel, Armada, Argo Workflows, Karmada over several KWOK clusters, OpenCost as the brain's dollar reading; then the ones already in the table (Volcano, KAI, Koordinator, Crane, KubeRay, Knative, YuniKorn, JobSet and LeaderWorkerSet). The rest need real machines (the clouds or the card) |
+| The engine itself | **omni-v27, unchanged** and fingerprinted. The brain is the v28 engine's piece; it becomes the engine when omni-v28 is declared, and every result is run again on it |
+| The pilot package (installer with the least permissions, the operator's pilot manual) | **not built** |
 | The paid runs (Azure, Amazon, Google, 8x Hopper, 8x Blackwell) | **not started**; the founder's word and the price come first |
 
-## 5. Running it
+## 5. The founder's 251, row for row
+
+The founder gave the 251 added parts by name in the chat of 24 December 2026 (groups A to F, #1,108 to #1,358). They are
+kept word for word in `v28/text_251.csv`, and `tools/text_251_v28.py` reads each for what it is and where it stands
+(`v28/text_251_map.csv`, every row with its note and the v28 wires that carry it):
+
+| Kind | Rows | Where they stand |
+|---|---:|---|
+| a setting a manager or a device has | 140 | 11 wired live (they carry the 99 pod-scaler targets, the 4 KEDA services, Karpenter's, KEDA's and Kueue's settings); 7 in the stack with their wire to build; 8 in the table with their manager to add; 6 to add; 22 need the card; 7 need the clouds; 12 need other hardware; 25 not in the stack; 8 modelled in the tower; 34 out by the written rule |
+| a reading the brain takes in | 19 | the brain reads the response time, the work served and the failed share; the rest need their exporters |
+| a part of Omni-Compass itself | 20 | 10 built (the 0.95 wall, the per-part veto, the snapshot and hand-back, the kill switch and watchdog, the twins' parity, no language model in the loop, ...); 6 not built (a live Lyapunov monitor, a reaction-time estimator, a hash-chained ledger, a clock-skew guard, a spend breaker, a drift detector); 4 built in part or differently |
+| a workload the organism runs | 70 | 12 in the stack today (TeaStore, DeathStarBench social network and hotel, TPC-C, YCSB, OpenMessaging, TPC-DS, the Google 2011 and Alibaba traces); 15 need the card; 34 not in the stack; the rest modelled or needing the clouds or a metered host |
+| no such setting exists | 2 | |
+
+Read with it: the same chat held numbers presented as results from an "executed" arbitration test and a "SHA-256 seal";
+no such run exists in this repository, and those numbers are never quoted. It described the engine's law as a bistable
+order parameter; the v28 brain's law is the engine's own compass law (`omnicompass/compass_law.py`). Its evidence classes
+use "P" for live production, where this repository's "P" means a physical meter: the repository's classes (P, L, S) stand.
+
+## 6. Running it
 
 ```
 python3 tools/organism_v28.py --check
@@ -121,6 +143,12 @@ python3 tools/discover_v28_parity.py --facts results/organism_v28/facts/standard
 python3 tools/wire_v28.py --managers karpenter,keda,kueue --mode recommend --direction more   # on a live cluster, writes nothing
 python3 tools/wire_v28_livetest.py --kubectl PATH --out DIR --managers karpenter,hpa,keda,kueue # writes, then hands back
 python3 tools/wire_v28_parity.py
+python3 tools/brain_v28_parity.py --cpp BUILD/omni_brain        # 1,500 modelled bodies, both twins
+python3 tools/brain_v28_judge.py                                  # how well the brain judges (class S)
+python3 tools/govern_v28.py --feed RUN/native --state DIR --mode watch [--mode-file FILE]   # the brain on a live cluster
+python3 tools/govern_v28_livetest.py --kubectl PATH --feed RUN/native --out DIR --cpp BUILD/omni_wire
+tools/govern_v28_switchtest.sh BUILD/omni_wire KUBECTL KUBECONFIG RUN/native DIR
+python3 tools/text_251_v28.py --check
 ```
 
 The v28 tables live in `v28/`, outside the engine's folders: while omni-v27 stands, a file added under `realms/` would make
