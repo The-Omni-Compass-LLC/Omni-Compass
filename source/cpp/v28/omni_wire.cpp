@@ -9,6 +9,12 @@
 //   omni_wire --wires v28/wires_v28.csv --managers keda,kueue --mode watch|recommend|auto --state DIR
 //             [--direction more|less] [--steps N] [--step 0.1] [--hold S] [--kubectl PATH]
 //   omni_wire --wires v28/wires_v28.csv --handback DIR/snapshot.json [--kubectl PATH]
+//   omni_wire --wires v28/wires_v28.csv --managers hpa,keda,kueue,karpenter --mode govern|govern-watch --feed DIR
+//             --state DIR [--until-s S] [--params JSON] [--kubectl PATH]
+//
+// govern runs the omni-v28 brain (cpp/v28/brain.hpp, the twin of omni_v28/brain.py) on the feed's ticks and writes its
+// decisions through these same wires, the twin of tools/govern_v28.py: the same decisions line for line on the same
+// feed; govern-watch decides and logs, writing nothing.
 //
 // The same five steps as the Python: read every setting of the chosen managers, keep the snapshot, plan each move inside
 // its range (cpp/v28/plan.hpp, proved against omni_v28/wires.py), and in auto put each setting's hand-back command in the
@@ -17,6 +23,7 @@
 // again. If it dies, tools/omni_switch.py watchdog runs its registered commands. watch and recommend print the same lines
 // as the Python.
 #include <csignal>
+#include <deque>
 #include <cstring>
 #include <memory>
 #include <sys/select.h>
@@ -30,6 +37,8 @@
 
 #include "omniagent/master.hpp"
 #include "plan.hpp"
+#include "jsonv28.hpp"
+#include "brain.hpp"
 
 using namespace omniv28;
 
@@ -37,149 +46,6 @@ namespace {
 
 volatile std::sig_atomic_t g_signal = 0;
 void on_signal(int s) { g_signal = s; }
-
-// ---------------------------------------------------------------------------------------------------------------
-// JSON (enough to read what kubectl writes and the snapshot this tool writes)
-struct J;
-using JObj = std::vector<std::pair<std::string, J>>;
-using JArr = std::vector<J>;
-struct J {
-  enum T { NUL, BOOL, INT, DBL, STR, ARR, OBJ } t = NUL;
-  bool b = false;
-  long long i = 0;
-  double d = 0;
-  std::string s;                       // a string, or a number's own text
-  std::shared_ptr<JArr> a;
-  std::shared_ptr<JObj> o;
-  const J* get(const std::string& k) const {
-    if (t != OBJ) return nullptr;
-    for (auto& [key, v] : *o)
-      if (key == k) return &v;
-    return nullptr;
-  }
-};
-
-struct Parser {
-  const std::string& s;
-  size_t p = 0;
-  explicit Parser(const std::string& x) : s(x) {}
-  void ws() { while (p < s.size() && std::isspace(static_cast<unsigned char>(s[p]))) ++p; }
-  std::string str() {
-    std::string out;
-    ++p;
-    while (p < s.size() && s[p] != '"') {
-      char c = s[p++];
-      if (c != '\\') { out += c; continue; }
-      char e = s[p++];
-      switch (e) {
-        case 'n': out += '\n'; break;
-        case 't': out += '\t'; break;
-        case 'r': out += '\r'; break;
-        case 'b': out += '\b'; break;
-        case 'f': out += '\f'; break;
-        case 'u': {
-          unsigned cp = std::stoul(s.substr(p, 4), nullptr, 16);
-          p += 4;
-          if (cp >= 0xD800 && cp <= 0xDBFF && s.compare(p, 2, "\\u") == 0) {
-            unsigned lo = std::stoul(s.substr(p + 2, 4), nullptr, 16);
-            p += 6;
-            cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
-          }
-          if (cp < 0x80) out += static_cast<char>(cp);
-          else if (cp < 0x800) { out += static_cast<char>(0xC0 | (cp >> 6)); out += static_cast<char>(0x80 | (cp & 0x3F)); }
-          else if (cp < 0x10000) { out += static_cast<char>(0xE0 | (cp >> 12)); out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F)); out += static_cast<char>(0x80 | (cp & 0x3F)); }
-          else { out += static_cast<char>(0xF0 | (cp >> 18)); out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F)); out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F)); out += static_cast<char>(0x80 | (cp & 0x3F)); }
-          break;
-        }
-        default: out += e;
-      }
-    }
-    ++p;
-    return out;
-  }
-  J val() {
-    ws();
-    J v;
-    if (p >= s.size()) return v;
-    char c = s[p];
-    if (c == '{') {
-      v.t = J::OBJ; v.o = std::make_shared<JObj>(); ++p; ws();
-      if (s[p] == '}') { ++p; return v; }
-      while (true) {
-        ws(); std::string k = str(); ws(); ++p;   // ':'
-        v.o->emplace_back(k, val()); ws();
-        if (s[p] == ',') { ++p; continue; }
-        ++p; break;
-      }
-    } else if (c == '[') {
-      v.t = J::ARR; v.a = std::make_shared<JArr>(); ++p; ws();
-      if (s[p] == ']') { ++p; return v; }
-      while (true) {
-        v.a->push_back(val()); ws();
-        if (s[p] == ',') { ++p; continue; }
-        ++p; break;
-      }
-    } else if (c == '"') {
-      v.t = J::STR; v.s = str();
-    } else if (s.compare(p, 4, "true") == 0) { v.t = J::BOOL; v.b = true; p += 4; }
-    else if (s.compare(p, 5, "false") == 0) { v.t = J::BOOL; p += 5; }
-    else if (s.compare(p, 4, "null") == 0) { p += 4; }
-    else {
-      size_t q = p;
-      while (q < s.size() && (std::isdigit(static_cast<unsigned char>(s[q])) || std::strchr("+-.eE", s[q]))) ++q;
-      v.s = s.substr(p, q - p);
-      if (v.s.find_first_of(".eE") == std::string::npos) { v.t = J::INT; v.i = std::stoll(v.s); }
-      else { v.t = J::DBL; v.d = std::stod(v.s); }
-      p = q;
-    }
-    return v;
-  }
-};
-
-J parse(const std::string& s) { Parser ps(s); return ps.val(); }
-
-std::string dump(const J& v) {
-  switch (v.t) {
-    case J::NUL: return "null";
-    case J::BOOL: return v.b ? "true" : "false";
-    case J::INT: return std::to_string(v.i);
-    case J::DBL: return v.s;
-    case J::STR: return jstr(v.s);
-    case J::ARR: {
-      std::string o = "[";
-      for (size_t k = 0; k < v.a->size(); ++k) o += (k ? "," : "") + dump((*v.a)[k]);
-      return o + "]";
-    }
-    default: {
-      std::string o = "{";
-      for (size_t k = 0; k < v.o->size(); ++k) o += (k ? "," : "") + jstr((*v.o)[k].first) + ":" + dump((*v.o)[k].second);
-      return o + "}";
-    }
-  }
-}
-
-bool equal(const J& x, const J& y) {     // object keys in any order, as json.dumps(sort_keys=True) compares them
-  if (x.t != y.t) {
-    if ((x.t == J::INT || x.t == J::DBL) && (y.t == J::INT || y.t == J::DBL))
-      return (x.t == J::INT ? static_cast<double>(x.i) : x.d) == (y.t == J::INT ? static_cast<double>(y.i) : y.d);
-    return false;
-  }
-  switch (x.t) {
-    case J::NUL: return true;
-    case J::BOOL: return x.b == y.b;
-    case J::INT: return x.i == y.i;
-    case J::DBL: return x.d == y.d;
-    case J::STR: return x.s == y.s;
-    case J::ARR:
-      if (x.a->size() != y.a->size()) return false;
-      for (size_t k = 0; k < x.a->size(); ++k) if (!equal((*x.a)[k], (*y.a)[k])) return false;
-      return true;
-    default:
-      if (x.o->size() != y.o->size()) return false;
-      for (auto& [k, v] : *x.o) { const J* w = y.get(k); if (!w || !equal(v, *w)) return false; }
-      return true;
-  }
-}
 
 // a cluster value as the planner's Val, and as Python's str() prints it
 Val to_val(const J* v) {
@@ -532,12 +398,93 @@ int run_cmds(const std::vector<std::vector<std::string>>& cmds) {
   return bad;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// the governor's feed: the plant's ticks.csv and apps.csv read as they grow; a tick is handed on once the next tick's
+// row exists, so its applications' rows are complete (the twin of tools/govern_v28.py Feed)
+using CsvRow = std::map<std::string, std::string>;
+std::vector<std::string> split_commas(const std::string& line) {
+  std::vector<std::string> out;
+  std::string f;
+  for (char c : line) { if (c == ',') { out.push_back(f); f.clear(); } else if (c != '\r') f += c; }
+  out.push_back(f);
+  return out;
+}
+struct Feed {
+  std::string ticks, apps;
+  long off_t = 0, off_a = 0;
+  std::vector<std::string> head_t, head_a;
+  std::deque<CsvRow> rows;
+  std::map<std::string, std::vector<CsvRow>> app_rows;
+  std::vector<CsvRow> read(const std::string& path, long& off, std::vector<std::string>& head) {
+    std::vector<CsvRow> out;
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return out;
+    in.seekg(off);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    std::string data = ss.str();
+    size_t cut = data.rfind('\n');
+    if (cut == std::string::npos) return out;
+    off += static_cast<long>(cut + 1);
+    std::stringstream ls(data.substr(0, cut + 1));
+    std::string line;
+    while (std::getline(ls, line)) {
+      if (head.empty()) { head = split_commas(line); continue; }
+      if (line.empty()) continue;
+      auto f = split_commas(line);
+      CsvRow r;
+      for (size_t k = 0; k < head.size() && k < f.size(); ++k) r[head[k]] = f[k];
+      out.push_back(r);
+    }
+    return out;
+  }
+  std::vector<J> poll() {
+    for (auto& r : read(apps, off_a, head_a)) app_rows[r["t"]].push_back(r);
+    for (auto& r : read(ticks, off_t, head_t)) rows.push_back(r);
+    std::vector<J> out;
+    auto num_j = [](double x) { J v; v.t = J::DBL; v.d = x; return v; };
+    auto int_j = [](long long x) { J v; v.t = J::INT; v.i = x; return v; };
+    auto obj_j = []() { J v; v.t = J::OBJ; v.o = std::make_shared<JObj>(); return v; };
+    while (rows.size() >= 2) {
+      CsvRow r = rows.front();
+      rows.pop_front();
+      std::vector<CsvRow> as;
+      if (auto it = app_rows.find(r["t"]); it != app_rows.end()) { as = it->second; app_rows.erase(it); }
+      double work = 0.0;
+      std::map<std::string, std::pair<double, double>> parts;
+      for (auto& a : as) {
+        work += std::stod(a["served_m"]);
+        if (std::stod(a["p95_ms"]) > 0.0) parts[a["app"]] = {std::stod(a["p95_ms"]), std::stod(a["fail"])};
+      }
+      J s = obj_j();
+      s.o->emplace_back("t", num_j(std::stod(r["t"])));
+      s.o->emplace_back("p95", num_j(std::stod(r["p95_ms"])));
+      s.o->emplace_back("fail", num_j(std::stod(r["fail"])));
+      s.o->emplace_back("nodes", int_j(std::stoll(r["nodes"])));
+      s.o->emplace_back("power_w", num_j(std::stod(r["power_w"])));
+      s.o->emplace_back("pending", int_j(std::stoll(r["pending"])));
+      s.o->emplace_back("work", num_j(work));
+      J ps = obj_j();
+      for (auto& [name, v] : parts) {
+        J q = obj_j();
+        q.o->emplace_back("p95", num_j(v.first));
+        q.o->emplace_back("fail", num_j(v.second));
+        ps.o->emplace_back(name, q);
+      }
+      s.o->emplace_back("parts", ps);
+      out.push_back(s);
+    }
+    return out;
+  }
+};
+
 }  // namespace
 
 int main(int argc, char** argv) {
   std::string wires_path = "v28/wires_v28.csv", managers = "keda,kueue", mode = "watch", direction = "more",
               state = std::string(std::getenv("HOME") ? std::getenv("HOME") : "/tmp") + "/.omni-v28-cpp",
-              kubectl = "kubectl", handback_path;
+              kubectl = "kubectl", handback_path, feed_dir, params_json = "{}";
+  double until_s = INFINITY;
   int steps = 1;
   double step = 0.1, hold = 10.0;
   for (int k = 1; k < argc; ++k) {
@@ -548,6 +495,8 @@ int main(int argc, char** argv) {
     else if (a == "--steps") steps = std::stoi(next()); else if (a == "--step") step = std::stod(next());
     else if (a == "--hold") hold = std::stod(next()); else if (a == "--state") state = next();
     else if (a == "--kubectl") kubectl = next(); else if (a == "--handback") handback_path = next();
+    else if (a == "--feed") feed_dir = next(); else if (a == "--until-s") until_s = std::stod(next());
+    else if (a == "--params") params_json = next();
     else { std::cerr << "omni_wire: unknown argument " << a << "\n"; return 2; }
   }
   Cluster cl{kubectl, {}};
@@ -605,33 +554,39 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  // auto
-  std::string refusal = omniagent::master::refusal("omni-v28 wire (C++)");
-  if (!refusal.empty()) { std::cerr << refusal << "\n"; return 1; }
+  // auto, and the governor
+  const bool governing = mode == "govern" || mode == "govern-watch";
+  const bool writing = mode == "auto" || mode == "govern";
+  if (!governing && mode != "auto") { std::cerr << "omni_wire: unknown mode " << mode << "\n"; return 2; }
+  const std::string me = governing ? "omni-v28 governor (C++)" : "omni-v28 wire (C++)";
   std::vector<std::vector<std::string>> restore;
   std::set<size_t> touched;
-  double stale = std::max(60.0, 3 * hold);
-  omniagent::master::register_running("omni-v28 wire (C++)", restore, stale);
+  double stale = governing ? 60.0 : std::max(60.0, 3 * hold);
+  if (writing) {
+    std::string refusal = omniagent::master::refusal(me);
+    if (!refusal.empty()) { std::cerr << refusal << "\n"; return 1; }
+    omniagent::master::register_running(me, restore, stale);
+  }
   std::signal(SIGTERM, on_signal);
   std::signal(SIGINT, on_signal);
   bool handed = false;
   auto handback = [&](const std::string& why) {
     if (handed) return;
     handed = true;
-    int bad = run_cmds(restore);
+    int bad = writing ? run_cmds(restore) : 0;
     auto [nset, nspec] = reread(cl, sn);
     std::ofstream(state + "/handback.json") << "{\"why\":" << jstr(why) << ",\"settings\":" << sn.entries.size()
         << ",\"written\":" << touched.size() << ",\"hand-back commands\":" << restore.size() << ",\"failed_writes\":" << bad
         << ",\"settings_not_back\":" << nset << ",\"specs_not_back\":" << nspec << "}\n";
-    std::cout << "handback (" << why << "): " << sn.entries.size() << " settings, " << bad << " failed writes, "
-              << nset + nspec << " not back\n";
-    omniagent::master::unregister();
+    std::cout << "handback (" << why << "): " << sn.entries.size() << " settings, " << touched.size() << " written, "
+              << bad << " failed writes, " << nset + nspec << " not back" << std::endl;
+    if (writing) omniagent::master::unregister();
   };
   auto record = [&](size_t i) -> bool {
     if (touched.count(i)) return true;
     auto c = handback_cmd(cl, sn.entries[i]);
     if (std::find(restore.begin(), restore.end(), c) == restore.end()) restore.push_back(c);
-    omniagent::master::register_running("omni-v28 wire (C++)", restore, stale);
+    omniagent::master::register_running(me, restore, stale);
     std::ifstream in(omniagent::master::registry_dir() + "/" + std::to_string(getpid()) + ".json");
     std::stringstream ss; ss << in.rdbuf();
     J rec = parse(ss.str());
@@ -647,6 +602,136 @@ int main(int argc, char** argv) {
     if (ok) touched.insert(i);
     return ok;
   };
+
+  if (governing) {
+    // the muscles: each wire with a setting read, in the table's order, with its ladder each way
+    std::map<std::string, size_t> rank;
+    for (size_t k = 0; k < wires.size(); ++k) rank[wires[k]["muscle_id"]] = k;
+    std::vector<std::string> order;
+    std::map<std::string, std::vector<size_t>> entries_of;
+    for (size_t k = 0; k < sn.entries.size(); ++k) {
+      const std::string& id = sn.entries[k].muscle_id;
+      if (!entries_of.count(id)) order.push_back(id);
+      entries_of[id].push_back(k);
+    }
+    std::stable_sort(order.begin(), order.end(), [&](const std::string& a, const std::string& b) { return rank[a] < rank[b]; });
+    auto ladder = [&](size_t k, const std::string& dir) {
+      std::vector<Val> out;
+      const Entry& e = sn.entries[k];
+      const Row& w = wmap[e.muscle_id];
+      Val base;
+      if (plan_move(w, e.original, sn.copies, dir, 0.0, base).rfind("{\"value\":", 0) != 0) return out;
+      for (int r = 1; r <= 10; ++r) {
+        Val v;
+        if (plan_move(w, e.original, sn.copies, dir, r * 0.1, v).rfind("{\"value\":", 0) != 0) break;
+        if (same_val(v, e.original) || same_val(v, base) || (!out.empty() && same_val(v, out.back()))) continue;
+        out.push_back(v);
+      }
+      return out;
+    };
+    std::vector<std::vector<Val>> lad_more, lad_less;
+    for (size_t k = 0; k < sn.entries.size(); ++k) { lad_more.push_back(ladder(k, "more")); lad_less.push_back(ladder(k, "less")); }
+    std::vector<brain::Muscle> muscles;
+    std::string mj = "[";
+    for (auto& id : order) {
+      const Row& w = wmap[id];
+      brain::Muscle m;
+      m.id = id;
+      m.part = w.at("group") == "scaled service" ? w.at("body").substr(0, w.at("body").find("-NNN/")) : brain::BODY;
+      for (size_t k : entries_of[id]) {
+        m.max_more = std::max(m.max_more, static_cast<int>(lad_more[k].size()));
+        m.max_less = std::max(m.max_less, static_cast<int>(lad_less[k].size()));
+      }
+      mj += std::string(muscles.empty() ? "" : ",") + "{\"id\":" + jstr(m.id) + ",\"part\":" + jstr(m.part) +
+            ",\"max_more\":" + std::to_string(m.max_more) + ",\"max_less\":" + std::to_string(m.max_less) + "}";
+      muscles.push_back(m);
+    }
+    std::ofstream(state + "/muscles.json") << mj << "]\n";
+    J pj = parse(params_json);
+    brain::Brain b(muscles, brain::params_from(&pj));
+    int movable = 0;
+    for (auto& m : muscles) movable += (m.max_more || m.max_less) ? 1 : 0;
+    std::cout << "govern " << (writing ? "auto" : "watch") << " (C++): " << wires.size() << " wires, " << sn.entries.size()
+              << " settings in " << sn.copies << " copies, " << muscles.size() << " muscles for the brain (" << movable
+              << " can move)" << std::endl;
+    std::ofstream decisions(state + "/decisions.jsonl"), wlog(state + "/writes.jsonl");
+    std::map<std::string, long> counts;
+    auto target = [&](size_t k, int depth) -> Val {
+      if (depth == 0) return sn.entries[k].original;
+      const auto& lad = depth > 0 ? lad_more[k] : lad_less[k];
+      if (lad.empty()) return sn.entries[k].original;
+      size_t n = std::min(static_cast<size_t>(std::abs(depth)), lad.size());
+      return lad[n - 1];
+    };
+    auto apply = [&](double t, const std::string& id, int depth) {
+      for (size_t k : entries_of[id]) {
+        const Entry& e = sn.entries[k];
+        Val nv = target(k, depth);
+        if (same_val(nv, current[k])) continue;
+        const Val before = current[k];
+        bool ok = false;
+        std::string err = "hand-back not recorded on disk; not written";
+        if (record(k)) {
+          std::vector<std::string> cmd;
+          if (depth == 0) {
+            cmd = handback_cmd(cl, e);
+          } else {
+            bool cur_not_set = current[k].t == Val::STR && current[k].s == NOT_SET;
+            J arr = parse(patch_for(e.pointer, e.in_list, cur_not_set, nv, e.guard ? &e.guard->first : nullptr,
+                                    e.guard ? &e.guard->second : nullptr));
+            cmd = cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, (*arr.a)[1].s);
+          }
+          int rc = 0;
+          err.clear();
+          run(cmd, rc, &err);
+          ok = rc == 0;
+          if (ok) current[k] = nv;
+        }
+        counts[ok ? "writes_ok" : "writes_failed"] += 1;
+        wlog << "{\"t\":" << brain::fnum(t) << ",\"muscle_id\":" << jstr(id) << ",\"depth\":" << depth << ",\"object\":"
+             << jstr(e.ns + "/" + e.name) << ",\"from\":" << val_json(before) << ",\"to\":" << val_json(nv)
+             << ",\"ok\":" << (ok ? "true" : "false") << ",\"error\":" << jstr(ok ? "" : err.substr(0, 200)) << "}\n";
+        wlog.flush();
+      }
+    };
+    auto finish = [&](const std::string& why) {
+      handback(why);
+      std::string o = "{\"mode\":" + jstr(writing ? "auto" : "watch") + ",\"muscles\":" + std::to_string(muscles.size()) +
+                      ",\"settings\":" + std::to_string(sn.entries.size()) + ",\"events\":{";
+      size_t n = 0;
+      for (auto& [k, v] : counts) o += (n++ ? "," : "") + jstr(k) + ":" + std::to_string(v);
+      o += "},\"depths\":{";
+      n = 0;
+      for (size_t k = 0; k < muscles.size(); ++k)
+        if (b.depth[k]) o += (n++ ? "," : "") + jstr(muscles[k].id) + ":" + std::to_string(b.depth[k]);
+      std::ofstream(state + "/summary.json") << o << "}}\n";
+    };
+    Feed feed;
+    feed.ticks = feed_dir + "/ticks.csv";
+    feed.apps = feed_dir + "/apps.csv";
+    while (true) {
+      if (g_signal) { finish("signal " + std::to_string(g_signal)); return 0; }
+      if (writing && omniagent::master::is_off()) { finish("master switch OFF"); return 0; }
+      for (const J& s : feed.poll()) {
+        std::string line = b.tick(s);
+        decisions << line << "\n";
+        decisions.flush();
+        J d = parse(line);
+        if (const J* evs = d.get("events"); evs && evs->t == J::ARR)
+          for (auto& e : *evs->a) counts[e.get("kind")->s] += 1;
+        if (writing)
+          for (auto& w : b.last_writes) {
+            if (g_signal) { finish("signal " + std::to_string(g_signal)); return 0; }
+            if (omniagent::master::is_off()) { finish("master switch OFF"); return 0; }
+            apply(brain::num(s.get("t")), muscles[w.muscle].id, w.depth);
+          }
+        if (brain::num(s.get("t")) >= until_s) { finish("end of run"); return 0; }
+      }
+      if (writing) omniagent::master::heartbeat();
+      std::this_thread::sleep_for(std::chrono::seconds(1));
+    }
+  }
+
   std::string log = "[";
   int nlog = 0;
   for (int s = 1; s <= steps; ++s) {

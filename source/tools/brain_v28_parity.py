@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""The omni-v28 brain's two twins decide the same, tick for tick (omni_v28/brain.py and cpp/v28/brain.hpp).
+
+  python3 tools/brain_v28_parity.py --cpp BUILD/omni_brain [--cases 1500] [--seed 28] [--out results/organism_v28/BRAIN_PARITY.json]
+
+Each case is a body the brain governs: 1 to 40 wires over a handful of parts, its own settings (settling, batches,
+recheck, allowance), and 150 to 700 ticks of senses. The senses come from a small modelled body that answers the Python
+brain's own writes (each wire moves machines and response time its own way per step: some give back machines for free,
+some cost speed, some buy speed with machines), with load that drifts, bursts past the line, pods that wait, ticks that
+go missing and parts that come and go; so trials are kept, refused, re-tested, pulled back, ended by the wall and braked.
+The whole stream is then fed to both twins from a file; every decision line must be the same, byte for byte.
+Writes the counts of every event kind, so the proof shows which paths it went through.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from omni_v28.brain import Brain, dump  # noqa: E402
+
+PARTS = ["web", "cart", "search", "pay", "feed", "auth", "media", "ads"]
+
+
+def make_case(rng):
+    n_parts = rng.randint(1, 6)
+    parts = rng.sample(PARTS, n_parts)
+    n = rng.randint(1, 40)
+    muscles = []
+    for k in range(n):
+        part = "body" if rng.random() < 0.4 else rng.choice(parts + ["gone"])
+        muscles.append({"id": f"m{k:03d}", "part": part, "max_more": rng.choice([0, 1, 2, 3, 5, 10]),
+                        "max_less": rng.choice([0, 1, 2, 3, 5, 10])})
+    params = {"settle_s": rng.choice([0, 5, 10, 30]), "batch_ticks": rng.choice([1, 2, 3]),
+              "batches": rng.choice([2, 3, 4]), "recheck_s": rng.choice([30.0, 60.0, 300.0]),
+              "limit": rng.choice([1.0, 2.0, 3.0]), "tol": rng.choice([0.005, 0.02]), "allow": rng.choice([0.02, 0.05, 1.0]),
+              "part_cushion": rng.choice([0.05, 0.2]), "center": rng.choice([0.3, 0.4]),
+              "release": rng.choice([-0.2, -0.05, 0.0])}
+    # each wire's effect per step (+ toward more capacity): machines and response time
+    eff = [{"nodes": rng.choice([0.0, 0.0, 0.5, 1.0, -0.5]), "speed": rng.choice([0.0, -0.03, -0.01, 0.02, 0.05])}
+           for _ in range(n)]
+    return parts, muscles, params, eff
+
+
+def senses(rng, parts, muscles, params, eff, ticks):
+    """The modelled body answering the Python brain's writes; returns the sense lines and the Python decisions."""
+    brain = Brain(muscles, params)
+    depth = {m["id"]: 0 for m in muscles}
+    idx = {m["id"]: k for k, m in enumerate(muscles)}
+    t = rng.choice([-600.0, -120.0, 0.0, 37.5])
+    load = rng.uniform(0.3, 1.0)
+    noise = rng.choice([0.0, 0.002, 0.02, 0.08])
+    burst_p = rng.choice([0.0, 0.002, 0.01, 0.03])
+    lines, decisions = [], []
+    present = set(parts)
+    for _ in range(ticks):
+        t += 5.0 if rng.random() > 0.03 else rng.choice([10.0, 2.5, 30.0, 5.0001])
+        load = min(2.0, max(0.05, load + rng.gauss(0, 0.01)))
+        nodes, speed = 6.0 * load, 1.0
+        for mid, d in depth.items():
+            e = eff[idx[mid]]
+            nodes += e["nodes"] * d
+            speed *= (1.0 + e["speed"] * d)
+        nodes = max(1.0, round(nodes))
+        base = 150.0 / max(0.05, 1.0 - min(0.9, 0.4 * load)) * speed
+        p95 = base * (1.0 + rng.gauss(0, noise))
+        fail = 0.0
+        pending = 0
+        if rng.random() < burst_p:
+            p95 = rng.uniform(480.0, 900.0)
+            fail = rng.choice([0.0, 0.02])
+            pending = rng.choice([0, 0, 3])
+        work = 0.0 if rng.random() < 0.01 else 10000.0 * load * (1.0 + rng.gauss(0, noise))
+        if rng.random() < 0.02:
+            present ^= {rng.choice(parts)}
+        ps = {}
+        for name in sorted(present):
+            pp = 0.0 if rng.random() < 0.02 else p95 * rng.uniform(0.7, 1.2)
+            ps[name] = {"p95": round(pp, 3), "fail": fail}
+        s = {"t": round(t, 4), "p95": round(p95, 3), "fail": fail, "nodes": int(nodes),
+             "power_w": round(nodes * 100.0 + 200.0 * load * nodes, 2), "pending": pending,
+             "work": round(work, 3), "parts": ps}
+        line = json.dumps(s, separators=(",", ":"))
+        lines.append(line)
+        out = brain.tick(json.loads(line))
+        decisions.append(dump(out))
+        for mid, d in out["writes"]:
+            depth[mid] = d
+    return lines, decisions
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--cpp", required=True)
+    ap.add_argument("--cases", type=int, default=1500)
+    ap.add_argument("--seed", type=int, default=28)
+    ap.add_argument("--out", default=str(ROOT / "results" / "organism_v28" / "BRAIN_PARITY.json"))
+    a = ap.parse_args()
+    rng = random.Random(a.seed)
+    kinds, sides = Counter(), Counter()
+    same = ticks = writes = 0
+    first_diff = None
+    with tempfile.TemporaryDirectory(prefix="brainpar") as tmp:
+        tmp = Path(tmp)
+        for c in range(a.cases):
+            parts, muscles, params, eff = make_case(rng)
+            lines, py = senses(rng, parts, muscles, params, eff, rng.randint(150, 700))
+            (tmp / "cfg.json").write_text(json.dumps({"params": params, "muscles": muscles}))
+            (tmp / "s.jsonl").write_text("\n".join(lines) + "\n")
+            # the Python twin's own command line, on the same file, as well as the in-process run above
+            pcli = subprocess.run([sys.executable, "-m", "omni_v28.brain", "--config", str(tmp / "cfg.json")],
+                                  stdin=open(tmp / "s.jsonl"), capture_output=True, text=True, cwd=ROOT,
+                                  check=True).stdout.splitlines() if c < 50 else py
+            cpp = subprocess.run([a.cpp, "--config", str(tmp / "cfg.json")], stdin=open(tmp / "s.jsonl"),
+                                 capture_output=True, text=True, check=True).stdout.splitlines()
+            ok = cpp == py and pcli == py
+            same += ok
+            ticks += len(py)
+            if not ok and first_diff is None:
+                k = next((k for k, (x, y) in enumerate(zip(py, cpp)) if x != y), min(len(py), len(cpp)))
+                first_diff = {"case": c, "tick": k, "python": py[k] if k < len(py) else None,
+                              "cpp": cpp[k] if k < len(cpp) else None}
+            for line in py:
+                d = json.loads(line)
+                writes += len(d["writes"])
+                for e in d["events"]:
+                    kinds[e["kind"]] += 1
+                    if e["kind"] == "trial":
+                        sides[e["side"]] += 1
+    rec = {"what": "the omni-v28 brain, Python (omni_v28/brain.py) against C++ (cpp/v28/brain.hpp): every decision line",
+           "cases": a.cases, "identical_cases": same, "ticks": ticks, "writes": writes,
+           "events": dict(sorted(kinds.items())), "trials_by_side": dict(sorted(sides.items())),
+           "python_command_line_checked_on_cases": min(50, a.cases), "seed": a.seed, "first_difference": first_diff}
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text(json.dumps(rec, indent=1) + "\n")
+    print(json.dumps(rec, indent=1))
+    return 0 if same == a.cases else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

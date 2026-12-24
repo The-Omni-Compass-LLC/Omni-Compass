@@ -17,4 +17,7 @@ target_compile_options(omni_wire_plan PRIVATE -O2 -Wall -Wextra)
 # and the watchdog treat the Python and the C++ wires alike
 add_executable(omni_wire omni_wire.cpp ../agent/src/master.cpp ../agent/src/json.cpp ../agent/src/util.cpp)
 target_include_directories(omni_wire PRIVATE ../agent/include)
-target_compile_options(omni_wire PRIVATE -O2 -Wall -Wextra)
+target_compile_options(omni_wire PRIVATE -O2 -Wall -Wextra -ffp-contract=off)
+# the brain (cpp/v28/brain.hpp, the twin of omni_v28/brain.py) as a filter for the parity proof
+add_executable(omni_brain brain_main.cpp)
+target_compile_options(omni_brain PRIVATE -O2 -Wall -Wextra -ffp-contract=off)

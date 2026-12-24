@@ -1,0 +1,252 @@
+n,node,group,name,what
+1,1108,A,k8s.hpa.target_cpu_utilization,Native HPA CPU percentage setpoint
+2,1109,A,k8s.hpa.target_memory_utilization,Native HPA memory percentage setpoint
+3,1110,A,k8s.hpa.min_replicas,Native HPA floor replica count
+4,1111,A,k8s.hpa.max_replicas,Native HPA ceiling replica count
+5,1112,A,k8s.hpa.scale_up_stabilization_sec,Native HPA scale-up window
+6,1113,A,k8s.hpa.scale_down_stabilization_sec,Native HPA scale-down cooldown
+7,1114,A,k8s.vpa.update_mode,Vertical Pod Autoscaler actuation mode
+8,1115,A,k8s.vpa.cpu_recommendation_cap,VPA vertical CPU ceiling
+9,1116,A,k8s.vpa.memory_recommendation_cap,VPA vertical memory ceiling
+10,1117,A,k8s.descheduler.eviction_interval,Descheduler rebalance cadence
+11,1118,A,k8s.descheduler.low_node_threshold,Descheduler underutilization threshold
+12,1119,A,k8s.node.cordon_drain_gate,Node scheduling cordon/uncordon switch
+13,1120,A,k8s.namespace.resource_quota_cpu,Namespace hard CPU admissibility cap
+14,1121,A,k8s.namespace.resource_quota_gpu,Namespace hard GPU admissibility cap
+15,1122,A,k8s.rollout.max_surge_gate,Deployment rollout surge dampener
+16,1123,A,k8s.cold_start.warm_pool_buffer,Pre-warmed standby pod reserve
+17,1124,A,karpenter.nodepool.consolidate_after_sec,Karpenter idle node consolidation delay
+18,1125,A,karpenter.nodepool.consolidation_policy,Karpenter WhenEmpty vs WhenUnderutilized mode
+19,1126,A,karpenter.nodepool.cpu_limit,Karpenter cluster vCPU ceiling
+20,1127,A,karpenter.nodepool.memory_limit,Karpenter cluster RAM ceiling
+21,1128,A,karpenter.nodepool.gpu_limit,Karpenter cluster GPU ceiling
+22,1129,A,karpenter.nodepool.spot_vs_ondemand_weight,Karpenter spot/on-demand allocation bias
+23,1130,A,karpenter.disruption.budget_nodes,Karpenter concurrent node disruption cap
+24,1131,A,karpenter.batcher.max_idle_duration,Karpenter provisioning batch window
+25,1132,A,keda.scaledobject.polling_interval,KEDA event-queue poll frequency
+26,1133,A,keda.scaledobject.cooldown_period,KEDA scale-to-zero cooldown timer
+27,1134,A,keda.scaledobject.min_replica_count,KEDA minimum warm replica floor
+28,1135,A,keda.scaledobject.max_replica_count,KEDA maximum burst replica ceiling
+29,1136,A,keda.http.target_pending_requests,KEDA HTTP interceptor concurrency target
+30,1137,A,keda.trigger.queue_lag_threshold,KEDA Kafka/SQS backlog trigger threshold
+31,1138,A,keda.fallback.failure_threshold,KEDA metric-server fallback guard
+32,1139,A,kueue.clusterqueue.nominal_cpu_quota,Kueue batch CPU admission quota
+33,1140,A,kueue.clusterqueue.nominal_gpu_quota,Kueue batch GPU admission quota
+34,1141,A,kueue.clusterqueue.borrowing_limit,Kueue cross-cohort quota borrowing cap
+35,1142,A,kueue.clusterqueue.preemption_policy,Kueue lower-priority job preemption switch
+36,1143,A,kueue.admissioncheck.multikueue_weight,Kueue multi-cluster dispatch weight
+37,1144,A,kueue.workload.queue_depth_sensor,Kueue pending batch queue depth reader
+38,1145,A,kuberay.raycluster.worker_min_replicas,KubeRay minimum Ray worker count
+39,1146,A,kuberay.raycluster.worker_max_replicas,KubeRay maximum Ray worker count
+40,1147,A,kuberay.autoscaler.idle_timeout_sec,KubeRay idle worker scale-down timer
+41,1148,A,kuberay.autoscaler.upscaling_speed,KubeRay burst worker ramp multiplier
+42,1149,A,kuberay.head.object_store_memory_cap,Ray Plasma object-store memory ceiling
+43,1150,A,kuberay.serve.max_ongoing_requests,Ray Serve per-replica concurrency limit
+44,1151,A,koordinator.slo.resource_amplification_ratio,Koordinator node overcommit safety ratio
+45,1152,A,koordinator.slo.cpu_suppress_policy,Koordinator batch CPU throttling policy
+46,1153,A,koordinator.slo.memory_qos_watermark,Koordinator page-cache eviction watermark
+47,1154,A,koordinator.slo.llc_cache_way_mask,Koordinator Intel/AMD L3 cache partitioning mask
+48,1155,A,koordinator.slo.memory_bandwidth_limit,Koordinator DRAM bandwidth throttle
+49,1156,A,koordinator.descheduler.hotspot_threshold,Koordinator node load-hotspot migration trigger
+50,1157,A,koordinator.coscheduler.gang_timeout_sec,Koordinator gang-scheduling bind timeout
+51,1158,A,volcano.queue.weight,Volcano batch queue priority share weight
+52,1159,A,volcano.queue.capability_gpu,Volcano queue hard GPU ceiling
+53,1160,A,volcano.scheduler.min_available_gang,Volcano minimum gang pod quorum
+54,1161,A,volcano.scheduler.reclaim_enable,Volcano idle resource reclamation switch
+55,1162,A,volcano.scheduler.preempt_enable,Volcano high-priority job preemption gate
+56,1163,A,volcano.job.max_retry_guard,Volcano crash-loop backoff ceiling
+57,1164,A,otel.collector.scrape_interval_ms,OpenTelemetry telemetry sampling cadence
+58,1165,A,otel.collector.queue_batch_size,OpenTelemetry export buffer batch size
+59,1166,A,prometheus.alertmanager.firing_count,Active cluster alert pressure sensor
+60,1167,A,prometheus.recording.p99_latency_ms,Real-time cluster P99 latency state sensor
+61,1168,A,prometheus.recording.goodput_rps,Real-time timely requests/sec state sensor
+62,1169,A,prometheus.recording.error_rate_pct,Real-time 5xx/dropped request rate sensor
+63,1170,A,kepler.exporter.node_package_watts,eBPF host CPU/DRAM package wattage sensor
+64,1171,A,kepler.exporter.pod_joules_per_req,eBPF per-pod energy efficiency sensor
+65,1172,B,nvml.b200.gpu0.sm_clock_ceiling_mhz,B200 Socket 0 SM clock frequency cap
+66,1173,B,nvml.b200.gpu1.sm_clock_ceiling_mhz,B200 Socket 1 SM clock frequency cap
+67,1174,B,nvml.b200.gpu2.sm_clock_ceiling_mhz,B200 Socket 2 SM clock frequency cap
+68,1175,B,nvml.b200.gpu3.sm_clock_ceiling_mhz,B200 Socket 3 SM clock frequency cap
+69,1176,B,nvml.b200.gpu4.sm_clock_ceiling_mhz,B200 Socket 4 SM clock frequency cap
+70,1177,B,nvml.b200.gpu5.sm_clock_ceiling_mhz,B200 Socket 5 SM clock frequency cap
+71,1178,B,nvml.b200.gpu6.sm_clock_ceiling_mhz,B200 Socket 6 SM clock frequency cap
+72,1179,B,nvml.b200.gpu7.sm_clock_ceiling_mhz,B200 Socket 7 SM clock frequency cap
+73,1180,B,nvml.b200.gpu0.power_limit_watts,"B200 Socket 0 TGP power rail cap (1,000 W max)"
+74,1181,B,nvml.b200.gpu1.power_limit_watts,"B200 Socket 1 TGP power rail cap (1,000 W max)"
+75,1182,B,nvml.b200.gpu2.power_limit_watts,"B200 Socket 2 TGP power rail cap (1,000 W max)"
+76,1183,B,nvml.b200.gpu3.power_limit_watts,"B200 Socket 3 TGP power rail cap (1,000 W max)"
+77,1184,B,nvml.b200.gpu4.power_limit_watts,"B200 Socket 4 TGP power rail cap (1,000 W max)"
+78,1185,B,nvml.b200.gpu5.power_limit_watts,"B200 Socket 5 TGP power rail cap (1,000 W max)"
+79,1186,B,nvml.b200.gpu6.power_limit_watts,"B200 Socket 6 TGP power rail cap (1,000 W max)"
+80,1187,B,nvml.b200.gpu7.power_limit_watts,"B200 Socket 7 TGP power rail cap (1,000 W max)"
+81,1188,B,dcgm.b200.hbm3e_temp_ceiling_c,B200 HBM3e thermal throttle guard
+82,1189,B,dcgm.b200.tensor_pipe_active_pct,Blackwell FP4/FP8 Tensor Core utilization sensor
+83,1190,B,dcgm.b200.dram_active_pct,8.0 TB/s HBM3e memory bandwidth saturation sensor
+84,1191,B,dcgm.b200.nvlink5_tx_rx_gbps,1.8 TB/s NVLink 5 collective throughput sensor
+85,1192,B,dcgm.b200.nvswitch_thermal_watts,NVSwitch fabric power & temperature sensor
+86,1193,B,gpu_operator.mig.profile_reconfig_gate,Dynamic MIG slice partitioning switch
+87,1194,B,gpu_operator.timeslice.replicas_per_gpu,GPU time-slicing concurrency factor
+88,1195,B,nvml.collective.eight_socket_phase_sync,8-GPU barrier clock/power equalizer
+89,1196,B,linux.sched_ext.bpf_slice_ns,eBPF kernel thread time-slice duration
+90,1197,B,linux.sched_ext.numa_locality_weight,NUMA-aware GPU-to-CPU PCIe affinity bias
+91,1198,B,linux.cpufreq.governor_energy_perf_bias,Host CPU EPB frequency scaling knob
+92,1199,B,linux.cgroups2.cpu_max_quota_us,Cgroup v2 hard CPU bandwidth ceiling
+93,1200,B,linux.cgroups2.memory_high_watermark,Cgroup v2 proactive memory reclaim threshold
+94,1201,B,linux.cgroups2.io_max_rbps,Cgroup v2 block-device read bandwidth cap
+95,1202,B,linux.sysctl.tcp_congestion_bbr_pacing,Kernel TCP BBR pacing rate control
+96,1203,B,ipmi.redfish.chassis_power_cap_watts,BMC/Redfish 10 kW server chassis power limit
+97,1204,C,karmada.propagation.aws_eks_weight,Tri-cloud traffic/pod weight for AWS EKS
+98,1205,C,karmada.propagation.azure_aks_weight,Tri-cloud traffic/pod weight for Azure AKS
+99,1206,C,karmada.propagation.gcp_gke_weight,Tri-cloud traffic/pod weight for GCP GKE
+100,1207,C,karmada.failover.cluster_eviction_grace_sec,Cross-cloud outage failover trigger timer
+101,1208,C,karmada.rebalance.spot_price_arbitrage_gain,Cross-cloud cost-per-dollar shift knob
+102,1209,C,submariner.globalnet.tunnel_mtu_pacing,Cross-cluster encrypted tunnel MTU/rate guard
+103,1210,C,envoy.gateway.circuit_breaker_max_conn,Global ingress connection circuit breaker
+104,1211,C,envoy.gateway.outlier_eject_base_ms,Unhealthy upstream endpoint ejection timer
+105,1212,C,envoy.gateway.adaptive_concurrency_limit,Gradient-based ingress concurrency limiter
+106,1213,C,cilium.ebpf.bandwidth_manager_edt,Earliest Departure Time (EDT) pod egress pacing
+107,1214,C,cilium.ebpf.socket_lb_bypass,Host-level eBPF service-mesh bypass switch
+108,1215,C,sonic.switch.ecn_marking_threshold_kb,RoCEv2 Explicit Congestion Notification threshold
+109,1216,C,sonic.switch.pfc_watchdog_interval_ms,Priority Flow Control deadlock watchdog
+110,1217,C,nccl.collective.algo_ring_tree_select,NCCL Ring vs. Tree all-reduce topology switch
+111,1218,C,nccl.collective.buffsize_bytes,NCCL GPU-to-GPU communication buffer size
+112,1219,C,nccl.collective.nchannels_per_peer,NCCL parallel NVLink/RDMA channel count
+113,1220,C,rook_ceph.osd.recovery_max_active,Ceph background replication IOPS throttle
+114,1221,C,rook_ceph.osd.scrub_sleep_sec,Ceph background disk-scrub yield delay
+115,1222,C,rook_ceph.client.rbd_cache_max_dirty,Ceph block-storage writeback buffer ceiling
+116,1223,C,openebs.nvmeof.queue_depth_cap,NVMe-over-Fabrics I/O submission queue cap
+117,1224,C,minio.s3.api_requests_max_concurrent,Object-store checkpoint read/write concurrency cap
+118,1225,C,fsdp.checkpoint.async_flush_throttle_mbps,AI model checkpoint disk-write bandwidth limiter
+119,1226,C,dataloader.prefetch.worker_threads,CPU-to-GPU training data-loader thread count
+120,1227,C,kvm.qemu.vcpu_pinning_mask,Hypervisor dedicated vCPU core affinity mask
+121,1228,C,kvm.qemu.hugepages_1g_pool_count,1 GB hugepage pre-allocation pool for VMs
+122,1229,C,slurmd.hpc.job_suspend_preempt_gate,Slurm HPC batch preemption/requeue gate
+123,1230,C,openmpi.coll.tuned_bcast_segment_kb,OpenMPI collective broadcast segmentation size
+124,1231,C,cuda_q.hybrid.qpu_batch_dispatch_window,Quantum-classical circuit batching window
+125,1232,C,free5gc.upf.slice_bandwidth_mbps,5G User Plane Function network-slice rate cap
+126,1233,C,oran.ric.near_rt_prb_allocation_pct,O-RAN Radio Intelligent Controller block share
+127,1234,D,postgres.engine.max_connections_pool,PostgreSQL/PgBouncer active connection ceiling
+128,1235,D,postgres.engine.shared_buffers_ratio,PostgreSQL shared buffer cache allocation
+129,1236,D,postgres.engine.wal_writer_delay_ms,PostgreSQL write-ahead log flush pacing
+130,1237,D,postgres.engine.autovacuum_cost_limit,PostgreSQL background vacuum I/O budget
+131,1238,D,cockroachdb.kv.raft_heartbeat_interval_ms,CockroachDB distributed consensus heartbeat
+132,1239,D,cockroachdb.kv.admission_control_token_rate,CockroachDB overload admission token rate
+133,1240,D,tikv.rocksdb.compaction_rate_limit_mbps,TiKV background LSM compaction I/O throttle
+134,1241,D,tikv.scheduler.worker_pool_size,TiKV transactional read/write thread pool
+135,1242,D,redis.cache.maxmemory_eviction_policy,Cache stampede eviction & TTL jitter guard
+136,1243,D,kafka.broker.num_io_threads,Apache Kafka disk/network I/O thread count
+137,1244,D,kafka.producer.linger_ms,Kafka batching linger window for throughput/latency
+138,1245,D,kafka.consumer.fetch_max_bytes,Kafka consumer backpressure fetch cap
+139,1246,D,flink.stream.checkpoint_interval_ms,Apache Flink stateful stream checkpoint cadence
+140,1247,D,flink.stream.backpressure_buffer_debloat,Flink dynamic network buffer sizing
+141,1248,D,chronicle.matching.ring_buffer_spin_policy,Low-latency financial order-book busy-spin policy
+142,1249,D,openadr.grid.ven_event_demand_limit_kw,OpenADR 3.0 utility grid peak-demand power cap
+143,1250,D,openadr.grid.tariff_price_signal_usd_kwh,Real-time electricity price ($/kWh) input sensor
+144,1251,D,openadr.grid.carbon_intensity_gco2_kwh,Real-time grid carbon intensity sensor
+145,1252,D,bess.battery.charge_discharge_kw_setpoint,Data-center BESS inverter charge/discharge rate
+146,1253,D,bess.battery.soc_min_reserve_pct,Battery State-of-Charge (SoC) floor admissibility guard
+147,1254,D,bess.battery.c_rate_thermal_derate,Lithium/solid-state C-rate thermal degradation guard
+148,1255,D,cdu.liquid.coolant_flow_rate_lpm,Direct-to-chip liquid cooling pump flow rate (L/min)
+149,1256,D,cdu.liquid.supply_temp_setpoint_c,CDU coolant supply temperature setpoint (°C)
+150,1257,D,cdu.liquid.rack_delta_t_sensor_c,8× B200 rack inlet-to-outlet thermal Δ T sensor
+151,1258,D,energyplus.crac.chiller_fan_speed_pct,Data-hall CRAC/chiller airflow speed setpoint
+152,1259,D,energyplus.hall.ambient_wet_bulb_temp_c,Outside ambient wet-bulb temperature sensor
+153,1260,D,energyplus.metric.live_pue_ratio,Real-time facility Power Usage Effectiveness sensor
+154,1261,D,energyplus.metric.live_wue_ratio,Real-time facility Water Usage Effectiveness sensor
+155,1262,D,gridlabd.microgrid.substation_freq_hz,Microgrid AC frequency stability sensor (60.00 Hz)
+156,1263,D,gridlabd.microgrid.reactive_var_compensation,Microgrid voltage/VAR reactive power balancer
+157,1264,E,tetragon.ebpf.execve_binary_allowlist_gate,Kernel eBPF binary execution admissibility gate
+158,1265,E,tetragon.ebpf.privilege_escalation_sigkill,Instant kernel SIGKILL on unauthorized commit_creds
+159,1266,E,tetragon.ebpf.lateral_socket_connect_guard,Cross-namespace unauthorized TCP/UDP block
+160,1267,E,tetragon.ebpf.sensitive_file_access_shield,Kernel block on /etc/shadow & K8s secret reads
+161,1268,E,spiffe.spire.svid_rotation_ttl_sec,Cryptographic workload X.509/JWT identity TTL
+162,1269,E,sigstore.cosign.image_signature_gate,Pre-admission cryptographic image signature check
+163,1270,E,agent_guard.envelope.max_actions_per_min,AI agent rate-of-actuation authority ceiling
+164,1271,E,agent_guard.envelope.max_replica_delta_step,AI agent single-step scaling magnitude cap
+165,1272,E,agent_guard.envelope.prompt_injection_isolation,Non-LLM deterministic barrier separating LLM text from API writes
+166,1273,E,agent_guard.drift.behavioral_kl_divergence,Real-time agent action distribution drift sensor
+167,1274,E,omni.barrier.cbf_admissibility_wall_095,Hard 0.95 Control Barrier Function ceiling clamp
+168,1275,E,omni.barrier.lyapunov_energy_derivative_vdot,Real-time Lyapunov stability condition (\(\dot{V} \le 0\)) monitor
+169,1276,E,omni.barrier.composite_state_veto_switch,Global veto blocking locally valid but globally unsafe moves
+170,1277,E,omni.watchdog.telemetry_heartbeat_timeout_ms,Sensor freshness deadline watchdog
+171,1278,E,omni.watchdog.cpp_python_parity_verifier,Live dual-engine output cross-check guard
+172,1279,E,omni.watchdog.snapshot_rollback_executor,Instant pre-Omni baseline state restorer
+173,1280,E,omni.watchdog.fail_open_disengage_relay,Self-disengaging kill-switch returning control to native
+174,1281,E,omni.watchdog.api_tamper_hash_check,Continuous SHA-256 config & binary integrity check
+175,1282,E,omni.sysid.micro_probe_2pct_amplitude,Safe 2% online system-identification perturbation cap
+176,1283,E,omni.sysid.time_constant_tau_estimator,Adaptive per-manager lag (\(\tau _{i}\)) estimator
+177,1284,E,omni.ledger.sha256_merkle_tree_appender,Cryptographic audit receipt Merkle chain builder
+178,1285,E,omni.ledger.monotonic_clock_skew_guard,NTP/PTP clock-drift consistency check
+179,1286,E,omni.finops.runaway_spend_circuit_breaker,Hard $/hr cloud spend velocity cutoff
+180,1287,E,omni.sovereign.airgap_autonomous_mode,WAN-disconnected local autonomous convergence flag
+181,1288,E,omni.order_param.macroscopic_u_coupler,Master bistable order parameter (\(U\)) aggregator
+182,1289,F,bench.mlperf_inf.llama3_70b_server,MLPerf Inference Llama-3 70B server target
+183,1290,F,bench.mlperf_inf.mixtral_8x7b_offline,MLPerf Inference Mixtral throughput target
+184,1291,F,bench.mlperf_inf.dlrm_v2_ad_ranking,MLPerf DLRM v2 < 10 ms recommendation target
+185,1292,F,bench.mlperf_train.llama3_distributed_fsdp,MLPerf Training distributed FSDP target
+186,1293,F,bench.mlperf_power.pdu_wall_joules,MLPerf Power wall-plug PDU metering target
+187,1294,F,bench.mlperf_storage.unet3d_io_loader,MLPerf Storage 3D-U-Net data-loader target
+188,1295,F,bench.vllm.sharegpt_burst_serving,vLLM variable-length token burst target
+189,1296,F,bench.triton.speculative_lora_multitenant,Triton speculative decoding + LoRA swap target
+190,1297,F,bench.megatron.zero3_3d_parallel_sdc,Megatron-LM 3D-parallel fault-recovery target
+191,1298,F,bench.openrlhf.grpo_async_rollout,OpenRLHF distributed RL actor/reward target
+192,1299,F,bench.teastore.webui_storefront,TeaStore online-buying storefront service
+193,1300,F,bench.teastore.auth_session_service,TeaStore authentication microservice
+194,1301,F,bench.teastore.recommender_engine,TeaStore ML product recommender service
+195,1302,F,bench.teastore.persistence_billing_db,TeaStore order checkout & billing persistence
+196,1303,F,bench.deathstar.social_network_compose,DeathStarBench Social Network post-compose graph
+197,1304,F,bench.deathstar.hotel_reservation_search,DeathStarBench Hotel Reservation geo-search graph
+198,1305,F,bench.alibaba_trace.v2023_colocation_replay,Alibaba v2023 production trace replay driver
+199,1306,F,bench.google_trace.borg_2011_diurnal_replay,Google Borg 2011 cluster trace replay driver
+200,1307,F,bench.clusterloader2.k8s_65k_scale_driver,CNCF ClusterLoader2 API/etcd stress driver
+201,1308,F,bench.kbench.control_dataplane_churn,VMware K-Bench pod lifecycle & I/O stress driver
+202,1309,F,bench.tpcds.spark_k8s_analytical_sql,TPC-DS distributed Spark SQL warehouse driver
+203,1310,F,bench.tpcc.hammerdb_oltp_banking,TPC-C high-concurrency OLTP banking driver
+204,1311,F,bench.ycsb.workload_a_compaction_storm,YCSB NoSQL read/write compaction stress driver
+205,1312,F,bench.openmessaging.kafka_1m_msg_sec,OpenMessaging Kafka 1M msg/sec stream driver
+206,1313,F,bench.nexmark.flink_window_skew,Nexmark Flink stateful stream skew driver
+207,1314,F,bench.tao_linkbench.viral_cache_stampede,Meta TAO/LinkBench 100M-follower thundering herd
+208,1315,F,bench.live_video.webrtc_ffmpeg_gpu_transcode,Real-time GPU video transcode surge driver
+209,1316,F,bench.spot_storm.ec2_40pct_reclamation,40% Spot-instance 2-minute reclamation storm
+210,1317,F,bench.finops_guard.runaway_autoscaler_trap,Positive-feedback autoscaler bill-runaway test
+211,1318,F,bench.agentdojo.indirect_prompt_injection,ETH Zurich AgentDojo injection suite
+212,1319,F,bench.agentthreat.owasp_top10_hijack,OWASP AgentThreatBench privilege/DoS suite
+213,1320,F,bench.mi9.runtime_drift_1033_scenarios,"MI9 1,033-scenario drift containment suite"
+214,1321,F,bench.swebench.firecracker_1000_sandboxes,"1,000-sandbox autonomous coding agent swarm"
+215,1322,F,bench.caldera.mitre_lateral_movement,MITRE Caldera automated red-team adversary
+216,1323,F,bench.chaos_mesh.multi_az_blackout,Chaos Mesh pod/network/AZ blackout injector
+217,1324,F,bench.jepsen.distributed_partition_audit,Jepsen split-brain & clock-skew consistency audit
+218,1325,F,bench.dora_nis2.sovereign_rpo0_failover,DORA/NIS2 sovereign cross-region RPO=0 drill
+219,1326,F,bench.stac_m3.tick_to_trade_microsecond,STAC-M3 Wall Street market-open tick matching
+220,1327,F,bench.quantlib.gpu_flash_crash_var,QuantLib real-time portfolio risk recalculation
+221,1328,F,bench.iso20022.clearing_ledger_burst,ISO 20022 financial clearing settlement burst
+222,1329,F,bench.specpower.ssj2008_watt_proportionality,SPECpower 0%–100% load energy proportionality
+223,1330,F,bench.fio.nvmeof_checkpoint_starvation,fio NVMe-oF storage saturation test
+224,1331,F,bench.nccl.allreduce_nvlink5_jitter,NCCL 1.8 TB/s NVLink 5 collective jitter test
+225,1332,F,bench.schbench.sched_ext_wakeup_latency,schbench sub-millisecond kernel wake-up test
+226,1333,F,bench.hpcg.exascale_mpi_conjugate_gradient,HPCG/HPL-MxP multi-node MPI solver test
+227,1334,F,bench.cern_wlcg.petabyte_grid_transfer,CERN WLCG federated grid data/compute replay
+228,1335,F,bench.gromacs.all_atom_protein_md,GROMACS all-atom molecular dynamics GPU test
+229,1336,F,bench.parabricks.wgs_genomics_pipeline,NVIDIA Clara Parabricks whole-genome pipeline
+230,1337,F,bench.pyscf.quantum_chemistry_dft,PySCF density-functional electronic solver
+231,1338,F,bench.hl7_fhir.icu_clinical_telemetry,HL7 FHIR real-time hospital ICU alert stream
+232,1339,F,bench.pybamm.electrochemical_bms_soh,PyBaMM lithium-ion battery degradation & runtime
+233,1340,F,bench.ul1973.bess_grid_peak_shaving,IEEE 2030.2 / UL 1973 battery peak-shaving test
+234,1341,F,bench.coremark_pro.embedded_soc_mwh,EEMBC CoreMark-PRO edge mWh efficiency test
+235,1342,F,bench.moveit2.mobile_robot_battery_mission,ROS 2 mobile manipulator battery-budget mission
+236,1343,F,bench.fieldwork_arena.industrial_safety_rules,CMU FieldWorkArena AAAI 2026 safety suite
+237,1344,F,bench.nasa_rta.astm_f3269_simplex_envelope,NASA/FAA ASTM F3269-21 Runtime Assurance test
+238,1345,F,bench.px4_swarm.uav_deconfliction_wind,PX4 multi-UAV swarm gust-disturbance test
+239,1346,F,bench.carla.autonomous_v2x_edge_offload,CARLA autonomous vehicle perception/offload test
+240,1347,F,bench.cosmoflow.amr_astrophysics_nbody,CosmoFlow adaptive-mesh dark-matter simulation
+241,1348,F,bench.hypatia_leo.satellite_isl_handover,LEO satellite laser-mesh & eclipse power test
+242,1349,F,bench.nasa_cfs.radiation_seu_byzantine,NASA Core Flight System cosmic-ray bit-flip test
+243,1350,F,bench.tokamak.plasma_disruption_cbf,Tokamak magnetic plasma vertical-stability CBF
+244,1351,F,bench.openfoam.hypersonic_cfd_amr,OpenFOAM/NekRS hypersonic aerothermal CFD test
+245,1352,F,bench.rocket_gnc.6dof_maxq_propulsive_land,6-DOF rocket Max-Q ascent & propulsive landing GNC
+246,1353,F,bench.einstein_toolkit.numerical_relativity,Einstein Toolkit black-hole merger AMR solver
+247,1354,F,bench.warpx.relativistic_laser_plasma_pic,WarpX relativistic particle-in-cell exascale test
+248,1355,F,bench.cern_root.relativistic_trigger_daq,CERN ROOT/Geant4 real-time collider trigger test
+249,1356,F,bench.arch_comp.hybrid_reachability_proof,ARCH-COMP formal forward set-invariance proof
+250,1357,F,bench.safe_control_gym.nonlinear_delay_mpc,Safe-Control-Gym nonlinear delay margin test
+251,1358,F,bench.duffing_pendulum.bistable_attractor_law,IEEE delayed Duffing & inverted pendulum analytical proof

@@ -1,0 +1,252 @@
+node,group,name,what,kind,status,wires,note
+1108,A,k8s.hpa.target_cpu_utilization,Native HPA CPU percentage setpoint,setting,wired live,99 wires: V28-0001 .. V28-0099,"one wire per scaled service: 99 pod autoscalers, every copy"
+1109,A,k8s.hpa.target_memory_utilization,Native HPA memory percentage setpoint,setting,out by the rule (b),,the stack's pod autoscalers scale on CPU only; no memory target in either arm
+1110,A,k8s.hpa.min_replicas,Native HPA floor replica count,setting,to add,,each pod autoscaler's floor
+1111,A,k8s.hpa.max_replicas,Native HPA ceiling replica count,setting,to add,,each pod autoscaler's ceiling
+1112,A,k8s.hpa.scale_up_stabilization_sec,Native HPA scale-up window,setting,to add,,each pod autoscaler's own scale-up window (behavior)
+1113,A,k8s.hpa.scale_down_stabilization_sec,Native HPA scale-down cooldown,setting,"in the stack, wire to build",V28-0115 V28-0130,the controller's flag (wire to build); KEDA's own scale-down window is wired live
+1114,A,k8s.vpa.update_mode,Vertical Pod Autoscaler actuation mode,setting,out by the rule (c),,the VPA runs in recommend mode in both arms
+1115,A,k8s.vpa.cpu_recommendation_cap,VPA vertical CPU ceiling,setting,out by the rule (b),,recommend mode: a cap on a recommendation moves nothing
+1116,A,k8s.vpa.memory_recommendation_cap,VPA vertical memory ceiling,setting,out by the rule (b),,recommend mode: a cap on a recommendation moves nothing
+1117,A,k8s.descheduler.eviction_interval,Descheduler rebalance cadence,setting,"in the stack, wire to build",V28-0196,a flag of the descheduler
+1118,A,k8s.descheduler.low_node_threshold,Descheduler underutilization threshold,setting,"in the stack, wire to build",V28-0197,in the descheduler's policy file
+1119,A,k8s.node.cordon_drain_gate,Node scheduling cordon/uncordon switch,setting,out by the rule (not a setting),,cordoning is an action the managers take; Omni moves their settings
+1120,A,k8s.namespace.resource_quota_cpu,Namespace hard CPU admissibility cap,setting,out by the rule (b),,the stack has no ResourceQuota in either arm
+1121,A,k8s.namespace.resource_quota_gpu,Namespace hard GPU admissibility cap,setting,needs the card,,a GPU quota needs GPUs
+1122,A,k8s.rollout.max_surge_gate,Deployment rollout surge dampener,setting,out by the rule (e),,acts only during a rollout
+1123,A,k8s.cold_start.warm_pool_buffer,Pre-warmed standby pod reserve,omni,"built in omni-v27, not yet a v28 wire",,"the head-room pods (omni-v27, deploy/kind/omni-headroom.yaml)"
+1124,A,karpenter.nodepool.consolidate_after_sec,Karpenter idle node consolidation delay,setting,wired live,V28-0133,
+1125,A,karpenter.nodepool.consolidation_policy,Karpenter WhenEmpty vs WhenUnderutilized mode,setting,"in the stack, wire to build",V28-0132,a named choice: the brain's trial over choices is to build
+1126,A,karpenter.nodepool.cpu_limit,Karpenter cluster vCPU ceiling,setting,wired live,V28-0136,
+1127,A,karpenter.nodepool.memory_limit,Karpenter cluster RAM ceiling,setting,wired live,V28-0137,
+1128,A,karpenter.nodepool.gpu_limit,Karpenter cluster GPU ceiling,setting,needs the card,,a GPU limit needs GPUs
+1129,A,karpenter.nodepool.spot_vs_ondemand_weight,Karpenter spot/on-demand allocation bias,setting,"in the stack, wire to build",V28-0140,"a named choice; KWOK offers on-demand only, the clouds offer spot"
+1130,A,karpenter.disruption.budget_nodes,Karpenter concurrent node disruption cap,setting,wired live,V28-0134,
+1131,A,karpenter.batcher.max_idle_duration,Karpenter provisioning batch window,setting,"in the stack, wire to build",V28-0138,an environment flag of Karpenter
+1132,A,keda.scaledobject.polling_interval,KEDA event-queue poll frequency,setting,wired live,V28-0125,
+1133,A,keda.scaledobject.cooldown_period,KEDA scale-to-zero cooldown timer,setting,wired live,V28-0126,
+1134,A,keda.scaledobject.min_replica_count,KEDA minimum warm replica floor,setting,wired live,V28-0127,
+1135,A,keda.scaledobject.max_replica_count,KEDA maximum burst replica ceiling,setting,wired live,V28-0128,
+1136,A,keda.http.target_pending_requests,KEDA HTTP interceptor concurrency target,setting,not in the stack,,KEDA's HTTP add-on is not in the stack
+1137,A,keda.trigger.queue_lag_threshold,KEDA Kafka/SQS backlog trigger threshold,setting,wired live,V28-0100 V28-0101 V28-0102 V28-0103,"the queue and function scalers' own targets (4 KEDA services, every copy)"
+1138,A,keda.fallback.failure_threshold,KEDA metric-server fallback guard,setting,out by the rule (a),,acts only when the metric source fails
+1139,A,kueue.clusterqueue.nominal_cpu_quota,Kueue batch CPU admission quota,setting,wired live,V28-0155,
+1140,A,kueue.clusterqueue.nominal_gpu_quota,Kueue batch GPU admission quota,setting,needs the card,,a GPU quota needs GPUs
+1141,A,kueue.clusterqueue.borrowing_limit,Kueue cross-cohort quota borrowing cap,setting,out by the rule (b),,"one ClusterQueue, no cohort: nothing to borrow in either arm"
+1142,A,kueue.clusterqueue.preemption_policy,Kueue lower-priority job preemption switch,setting,"in the stack, wire to build",V28-0157,a named choice
+1143,A,kueue.admissioncheck.multikueue_weight,Kueue multi-cluster dispatch weight,setting,needs the clouds,,MultiKueue needs several clusters
+1144,A,kueue.workload.queue_depth_sensor,Kueue pending batch queue depth reader,reading,a reading,,the batch queue's depth
+1145,A,kuberay.raycluster.worker_min_replicas,KubeRay minimum Ray worker count,setting,"in the table, manager to add",V28-0189,
+1146,A,kuberay.raycluster.worker_max_replicas,KubeRay maximum Ray worker count,setting,"in the table, manager to add",V28-0190,
+1147,A,kuberay.autoscaler.idle_timeout_sec,KubeRay idle worker scale-down timer,setting,"in the table, manager to add",V28-0188,
+1148,A,kuberay.autoscaler.upscaling_speed,KubeRay burst worker ramp multiplier,setting,"in the table, manager to add",V28-0187,
+1149,A,kuberay.head.object_store_memory_cap,Ray Plasma object-store memory ceiling,setting,out by the rule (e),,set when the Ray head starts
+1150,A,kuberay.serve.max_ongoing_requests,Ray Serve per-replica concurrency limit,setting,not in the stack,,Ray Serve is not in the stack
+1151,A,koordinator.slo.resource_amplification_ratio,Koordinator node overcommit safety ratio,setting,to add,,Koordinator's node amplification ratio
+1152,A,koordinator.slo.cpu_suppress_policy,Koordinator batch CPU throttling policy,setting,"in the table, manager to add",V28-0176,
+1153,A,koordinator.slo.memory_qos_watermark,Koordinator page-cache eviction watermark,setting,"in the table, manager to add",V28-0177,
+1154,A,koordinator.slo.llc_cache_way_mask,Koordinator Intel/AMD L3 cache partitioning mask,setting,needs other hardware,,needs Intel RDT cache allocation
+1155,A,koordinator.slo.memory_bandwidth_limit,Koordinator DRAM bandwidth throttle,setting,needs other hardware,,needs Intel RDT memory bandwidth allocation
+1156,A,koordinator.descheduler.hotspot_threshold,Koordinator node load-hotspot migration trigger,setting,"in the table, manager to add",V28-0182 V28-0183,
+1157,A,koordinator.coscheduler.gang_timeout_sec,Koordinator gang-scheduling bind timeout,setting,to add,,Koordinator's gang scheduling timeout
+1158,A,volcano.queue.weight,Volcano batch queue priority share weight,setting,to add,,Volcano's queue weight
+1159,A,volcano.queue.capability_gpu,Volcano queue hard GPU ceiling,setting,needs the card,V28-0159,the GPU ceiling needs GPUs; the CPU ceiling is in the table
+1160,A,volcano.scheduler.min_available_gang,Volcano minimum gang pod quorum,setting,out by the rule (the workload's own spec),,a job's own quorum
+1161,A,volcano.scheduler.reclaim_enable,Volcano idle resource reclamation switch,setting,out by the rule (c),,
+1162,A,volcano.scheduler.preempt_enable,Volcano high-priority job preemption gate,setting,out by the rule (c),,
+1163,A,volcano.job.max_retry_guard,Volcano crash-loop backoff ceiling,setting,out by the rule (a),,
+1164,A,otel.collector.scrape_interval_ms,OpenTelemetry telemetry sampling cadence,setting,out by the rule (telemetry),,"how often a gauge is read, not capacity"
+1165,A,otel.collector.queue_batch_size,OpenTelemetry export buffer batch size,setting,out by the rule (telemetry),,
+1166,A,prometheus.alertmanager.firing_count,Active cluster alert pressure sensor,reading,a reading,,
+1167,A,prometheus.recording.p99_latency_ms,Real-time cluster P99 latency state sensor,reading,a reading,,the brain reads the 95th percentile
+1168,A,prometheus.recording.goodput_rps,Real-time timely requests/sec state sensor,reading,a reading,,the brain reads the work served
+1169,A,prometheus.recording.error_rate_pct,Real-time 5xx/dropped request rate sensor,reading,a reading,,the brain reads the failed share
+1170,A,kepler.exporter.node_package_watts,eBPF host CPU/DRAM package wattage sensor,reading,a reading,,the stack's power is modelled (class S); a meter needs the host
+1171,A,kepler.exporter.pod_joules_per_req,eBPF per-pod energy efficiency sensor,reading,a reading,,
+1172,B,nvml.b200.gpu0.sm_clock_ceiling_mhz,B200 Socket 0 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 0; the chip agent's clock wire
+1173,B,nvml.b200.gpu1.sm_clock_ceiling_mhz,B200 Socket 1 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 1; the chip agent's clock wire
+1174,B,nvml.b200.gpu2.sm_clock_ceiling_mhz,B200 Socket 2 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 2; the chip agent's clock wire
+1175,B,nvml.b200.gpu3.sm_clock_ceiling_mhz,B200 Socket 3 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 3; the chip agent's clock wire
+1176,B,nvml.b200.gpu4.sm_clock_ceiling_mhz,B200 Socket 4 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 4; the chip agent's clock wire
+1177,B,nvml.b200.gpu5.sm_clock_ceiling_mhz,B200 Socket 5 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 5; the chip agent's clock wire
+1178,B,nvml.b200.gpu6.sm_clock_ceiling_mhz,B200 Socket 6 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 6; the chip agent's clock wire
+1179,B,nvml.b200.gpu7.sm_clock_ceiling_mhz,B200 Socket 7 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 7; the chip agent's clock wire
+1180,B,nvml.b200.gpu0.power_limit_watts,"B200 Socket 0 TGP power rail cap (1,000 W max)",setting,needs the card,V28-0191,card 0; the chip agent's power wire
+1181,B,nvml.b200.gpu1.power_limit_watts,"B200 Socket 1 TGP power rail cap (1,000 W max)",setting,needs the card,V28-0191,card 1; the chip agent's power wire
+1182,B,nvml.b200.gpu2.power_limit_watts,"B200 Socket 2 TGP power rail cap (1,000 W max)",setting,needs the card,V28-0191,card 2; the chip agent's power wire
+1183,B,nvml.b200.gpu3.power_limit_watts,"B200 Socket 3 TGP power rail cap (1,000 W max)",setting,needs the card,V28-0191,card 3; the chip agent's power wire
+1184,B,nvml.b200.gpu4.power_limit_watts,"B200 Socket 4 TGP power rail cap (1,000 W max)",setting,needs the card,V28-0191,card 4; the chip agent's power wire
+1185,B,nvml.b200.gpu5.power_limit_watts,"B200 Socket 5 TGP power rail cap (1,000 W max)",setting,needs the card,V28-0191,card 5; the chip agent's power wire
+1186,B,nvml.b200.gpu6.power_limit_watts,"B200 Socket 6 TGP power rail cap (1,000 W max)",setting,needs the card,V28-0191,card 6; the chip agent's power wire
+1187,B,nvml.b200.gpu7.power_limit_watts,"B200 Socket 7 TGP power rail cap (1,000 W max)",setting,needs the card,V28-0191,card 7; the chip agent's power wire
+1188,B,dcgm.b200.hbm3e_temp_ceiling_c,B200 HBM3e thermal throttle guard,reading,a reading,,
+1189,B,dcgm.b200.tensor_pipe_active_pct,Blackwell FP4/FP8 Tensor Core utilization sensor,reading,a reading,,
+1190,B,dcgm.b200.dram_active_pct,8.0 TB/s HBM3e memory bandwidth saturation sensor,reading,a reading,,
+1191,B,dcgm.b200.nvlink5_tx_rx_gbps,1.8 TB/s NVLink 5 collective throughput sensor,reading,a reading,,
+1192,B,dcgm.b200.nvswitch_thermal_watts,NVSwitch fabric power & temperature sensor,reading,a reading,,
+1193,B,gpu_operator.mig.profile_reconfig_gate,Dynamic MIG slice partitioning switch,setting,needs the card,V28-0194,
+1194,B,gpu_operator.timeslice.replicas_per_gpu,GPU time-slicing concurrency factor,setting,needs the card,V28-0193,
+1195,B,nvml.collective.eight_socket_phase_sync,8-GPU barrier clock/power equalizer,none,no such setting,,the chip agent governs the eight cards as one body
+1196,B,linux.sched_ext.bpf_slice_ns,eBPF kernel thread time-slice duration,setting,needs other hardware,,needs a sched_ext kernel and a BPF scheduler on the host
+1197,B,linux.sched_ext.numa_locality_weight,NUMA-aware GPU-to-CPU PCIe affinity bias,none,no such setting,,not a standard sched_ext knob
+1198,B,linux.cpufreq.governor_energy_perf_bias,Host CPU EPB frequency scaling knob,setting,"in the table, manager to add",V28-0245,needs the host (bare metal)
+1199,B,linux.cgroups2.cpu_max_quota_us,Cgroup v2 hard CPU bandwidth ceiling,setting,out by the rule (the workload's own spec),,Kubernetes sets cpu.max from each pod's limit
+1200,B,linux.cgroups2.memory_high_watermark,Cgroup v2 proactive memory reclaim threshold,setting,out by the rule (the workload's own spec),,Kubernetes sets memory.high from each pod's spec
+1201,B,linux.cgroups2.io_max_rbps,Cgroup v2 block-device read bandwidth cap,setting,needs other hardware,,a host block-device limit
+1202,B,linux.sysctl.tcp_congestion_bbr_pacing,Kernel TCP BBR pacing rate control,setting,needs other hardware,,a host kernel choice
+1203,B,ipmi.redfish.chassis_power_cap_watts,BMC/Redfish 10 kW server chassis power limit,setting,needs other hardware,,needs the server's BMC (bare metal)
+1204,C,karmada.propagation.aws_eks_weight,Tri-cloud traffic/pod weight for AWS EKS,setting,needs the clouds,,multi-cloud federation (Karmada)
+1205,C,karmada.propagation.azure_aks_weight,Tri-cloud traffic/pod weight for Azure AKS,setting,needs the clouds,,multi-cloud federation (Karmada)
+1206,C,karmada.propagation.gcp_gke_weight,Tri-cloud traffic/pod weight for GCP GKE,setting,needs the clouds,,multi-cloud federation (Karmada)
+1207,C,karmada.failover.cluster_eviction_grace_sec,Cross-cloud outage failover trigger timer,setting,needs the clouds,,multi-cloud federation (Karmada)
+1208,C,karmada.rebalance.spot_price_arbitrage_gain,Cross-cloud cost-per-dollar shift knob,setting,needs the clouds,,multi-cloud federation (Karmada)
+1209,C,submariner.globalnet.tunnel_mtu_pacing,Cross-cluster encrypted tunnel MTU/rate guard,setting,needs the clouds,,cross-cluster tunnels
+1210,C,envoy.gateway.circuit_breaker_max_conn,Global ingress connection circuit breaker,setting,not in the stack,,Envoy Gateway is not in the stack
+1211,C,envoy.gateway.outlier_eject_base_ms,Unhealthy upstream endpoint ejection timer,setting,out by the rule (a),,acts only on unhealthy endpoints
+1212,C,envoy.gateway.adaptive_concurrency_limit,Gradient-based ingress concurrency limiter,setting,not in the stack,,Envoy Gateway is not in the stack
+1213,C,cilium.ebpf.bandwidth_manager_edt,Earliest Departure Time (EDT) pod egress pacing,setting,not in the stack,,needs the Cilium network (KWOK has none)
+1214,C,cilium.ebpf.socket_lb_bypass,Host-level eBPF service-mesh bypass switch,setting,out by the rule (c),,
+1215,C,sonic.switch.ecn_marking_threshold_kb,RoCEv2 Explicit Congestion Notification threshold,setting,needs other hardware,,needs RoCE switches
+1216,C,sonic.switch.pfc_watchdog_interval_ms,Priority Flow Control deadlock watchdog,setting,out by the rule (a),,acts only on a deadlock
+1217,C,nccl.collective.algo_ring_tree_select,NCCL Ring vs. Tree all-reduce topology switch,setting,out by the rule (the workload's own spec),,a training job's own NCCL setting; needs the card
+1218,C,nccl.collective.buffsize_bytes,NCCL GPU-to-GPU communication buffer size,setting,out by the rule (the workload's own spec),,needs the card
+1219,C,nccl.collective.nchannels_per_peer,NCCL parallel NVLink/RDMA channel count,setting,out by the rule (the workload's own spec),,needs the card
+1220,C,rook_ceph.osd.recovery_max_active,Ceph background replication IOPS throttle,setting,not in the stack,,Rook-Ceph is not in the stack
+1221,C,rook_ceph.osd.scrub_sleep_sec,Ceph background disk-scrub yield delay,setting,not in the stack,,Rook-Ceph is not in the stack
+1222,C,rook_ceph.client.rbd_cache_max_dirty,Ceph block-storage writeback buffer ceiling,setting,not in the stack,,Rook-Ceph is not in the stack
+1223,C,openebs.nvmeof.queue_depth_cap,NVMe-over-Fabrics I/O submission queue cap,setting,needs other hardware,,needs NVMe-over-Fabrics
+1224,C,minio.s3.api_requests_max_concurrent,Object-store checkpoint read/write concurrency cap,setting,not in the stack,,MinIO is not in the stack
+1225,C,fsdp.checkpoint.async_flush_throttle_mbps,AI model checkpoint disk-write bandwidth limiter,setting,out by the rule (the workload's own spec),,needs the card
+1226,C,dataloader.prefetch.worker_threads,CPU-to-GPU training data-loader thread count,setting,out by the rule (the workload's own spec),,
+1227,C,kvm.qemu.vcpu_pinning_mask,Hypervisor dedicated vCPU core affinity mask,setting,needs other hardware,,a hypervisor's setting
+1228,C,kvm.qemu.hugepages_1g_pool_count,1 GB hugepage pre-allocation pool for VMs,setting,out by the rule (e),,set at boot
+1229,C,slurmd.hpc.job_suspend_preempt_gate,Slurm HPC batch preemption/requeue gate,setting,not in the stack,,Slurm is not in the stack
+1230,C,openmpi.coll.tuned_bcast_segment_kb,OpenMPI collective broadcast segmentation size,setting,out by the rule (the workload's own spec),,
+1231,C,cuda_q.hybrid.qpu_batch_dispatch_window,Quantum-classical circuit batching window,setting,needs other hardware,,needs a quantum processor
+1232,C,free5gc.upf.slice_bandwidth_mbps,5G User Plane Function network-slice rate cap,setting,needs other hardware,,needs a 5G core
+1233,C,oran.ric.near_rt_prb_allocation_pct,O-RAN Radio Intelligent Controller block share,setting,needs other hardware,,needs radios
+1234,D,postgres.engine.max_connections_pool,PostgreSQL/PgBouncer active connection ceiling,setting,not in the stack,,"PostgreSQL's knobs are in the separate live data-store benchmarks (class L), not this stack"
+1235,D,postgres.engine.shared_buffers_ratio,PostgreSQL shared buffer cache allocation,setting,not in the stack,,"as #1,234"
+1236,D,postgres.engine.wal_writer_delay_ms,PostgreSQL write-ahead log flush pacing,setting,not in the stack,,"as #1,234"
+1237,D,postgres.engine.autovacuum_cost_limit,PostgreSQL background vacuum I/O budget,setting,not in the stack,,"as #1,234"
+1238,D,cockroachdb.kv.raft_heartbeat_interval_ms,CockroachDB distributed consensus heartbeat,setting,not in the stack,,
+1239,D,cockroachdb.kv.admission_control_token_rate,CockroachDB overload admission token rate,setting,not in the stack,,
+1240,D,tikv.rocksdb.compaction_rate_limit_mbps,TiKV background LSM compaction I/O throttle,setting,not in the stack,,
+1241,D,tikv.scheduler.worker_pool_size,TiKV transactional read/write thread pool,setting,not in the stack,,
+1242,D,redis.cache.maxmemory_eviction_policy,Cache stampede eviction & TTL jitter guard,setting,not in the stack,,Redis's knobs are in the live data-store benchmarks (class L); a named choice
+1243,D,kafka.broker.num_io_threads,Apache Kafka disk/network I/O thread count,setting,not in the stack,,Kafka's knobs are in the live data-store benchmarks (class L)
+1244,D,kafka.producer.linger_ms,Kafka batching linger window for throughput/latency,setting,not in the stack,,"as #1,243"
+1245,D,kafka.consumer.fetch_max_bytes,Kafka consumer backpressure fetch cap,setting,not in the stack,,"as #1,243"
+1246,D,flink.stream.checkpoint_interval_ms,Apache Flink stateful stream checkpoint cadence,setting,not in the stack,,Flink is not in the stack
+1247,D,flink.stream.backpressure_buffer_debloat,Flink dynamic network buffer sizing,setting,not in the stack,,Flink is not in the stack
+1248,D,chronicle.matching.ring_buffer_spin_policy,Low-latency financial order-book busy-spin policy,setting,not in the stack,,
+1249,D,openadr.grid.ven_event_demand_limit_kw,OpenADR 3.0 utility grid peak-demand power cap,setting,in the tower,,"demand response, modelled"
+1250,D,openadr.grid.tariff_price_signal_usd_kwh,Real-time electricity price ($/kWh) input sensor,reading,a reading,,
+1251,D,openadr.grid.carbon_intensity_gco2_kwh,Real-time grid carbon intensity sensor,reading,a reading,,
+1252,D,bess.battery.charge_discharge_kw_setpoint,Data-center BESS inverter charge/discharge rate,setting,in the tower,,"the battery, modelled"
+1253,D,bess.battery.soc_min_reserve_pct,Battery State-of-Charge (SoC) floor admissibility guard,setting,in the tower,,"the battery, modelled"
+1254,D,bess.battery.c_rate_thermal_derate,Lithium/solid-state C-rate thermal degradation guard,setting,in the tower,,"the battery, modelled"
+1255,D,cdu.liquid.coolant_flow_rate_lpm,Direct-to-chip liquid cooling pump flow rate (L/min),setting,in the tower,,"cooling, modelled"
+1256,D,cdu.liquid.supply_temp_setpoint_c,CDU coolant supply temperature setpoint (°C),setting,in the tower,,"cooling, modelled"
+1257,D,cdu.liquid.rack_delta_t_sensor_c,8× B200 rack inlet-to-outlet thermal Δ T sensor,reading,a reading,,
+1258,D,energyplus.crac.chiller_fan_speed_pct,Data-hall CRAC/chiller airflow speed setpoint,setting,in the tower,,"chillers, modelled"
+1259,D,energyplus.hall.ambient_wet_bulb_temp_c,Outside ambient wet-bulb temperature sensor,reading,a reading,,
+1260,D,energyplus.metric.live_pue_ratio,Real-time facility Power Usage Effectiveness sensor,reading,a reading,,
+1261,D,energyplus.metric.live_wue_ratio,Real-time facility Water Usage Effectiveness sensor,reading,a reading,,
+1262,D,gridlabd.microgrid.substation_freq_hz,Microgrid AC frequency stability sensor (60.00 Hz),reading,a reading,,
+1263,D,gridlabd.microgrid.reactive_var_compensation,Microgrid voltage/VAR reactive power balancer,setting,in the tower,,"the grid's reactive power, modelled"
+1264,E,tetragon.ebpf.execve_binary_allowlist_gate,Kernel eBPF binary execution admissibility gate,setting,out by the rule (security),,security controls are not Omni's to move
+1265,E,tetragon.ebpf.privilege_escalation_sigkill,Instant kernel SIGKILL on unauthorized commit_creds,setting,out by the rule (security),,
+1266,E,tetragon.ebpf.lateral_socket_connect_guard,Cross-namespace unauthorized TCP/UDP block,setting,out by the rule (security),,
+1267,E,tetragon.ebpf.sensitive_file_access_shield,Kernel block on /etc/shadow & K8s secret reads,setting,out by the rule (security),,
+1268,E,spiffe.spire.svid_rotation_ttl_sec,Cryptographic workload X.509/JWT identity TTL,setting,out by the rule (security),,
+1269,E,sigstore.cosign.image_signature_gate,Pre-admission cryptographic image signature check,setting,out by the rule (security),,
+1270,E,agent_guard.envelope.max_actions_per_min,AI agent rate-of-actuation authority ceiling,omni,built,,the shield's rate limit (omnicompass/shield.py); in v28 one trial at a time in the body
+1271,E,agent_guard.envelope.max_replica_delta_step,AI agent single-step scaling magnitude cap,omni,built,,the shield's step limit; in v28 one step is a tenth of the wire's safe range
+1272,E,agent_guard.envelope.prompt_injection_isolation,Non-LLM deterministic barrier separating LLM text from API writes,omni,built,,"no language model in the loop: the brain is deterministic arithmetic, nothing to inject"
+1273,E,agent_guard.drift.behavioral_kl_divergence,Real-time agent action distribution drift sensor,omni,not built,,
+1274,E,omni.barrier.cbf_admissibility_wall_095,Hard 0.95 Control Barrier Function ceiling clamp,omni,built,,the compass law's wall at 0.95 (omnicompass/compass_law.py; the v28 brain's wall)
+1275,E,omni.barrier.lyapunov_energy_derivative_vdot,Real-time Lyapunov stability condition (\(\dot{V} \le 0\)) monitor,omni,not built,,the planned formal proof (docs/OMNI_V28_PLAN.md section 7)
+1276,E,omni.barrier.composite_state_veto_switch,Global veto blocking locally valid but globally unsafe moves,omni,built,,the v28 brain's per-part guard: a step that harms any part is refused even if the body gains
+1277,E,omni.watchdog.telemetry_heartbeat_timeout_ms,Sensor freshness deadline watchdog,omni,built,,the registry's lease and the watchdog; no decision without a fresh tick
+1278,E,omni.watchdog.cpp_python_parity_verifier,Live dual-engine output cross-check guard,omni,built,,"C++ against Python, decision for decision (BRAIN_PARITY.json, WIRE_PARITY.json, the live test)"
+1279,E,omni.watchdog.snapshot_rollback_executor,Instant pre-Omni baseline state restorer,omni,built,,"snapshot once, hand back exactly (tools/wire_v28.py, omni_wire)"
+1280,E,omni.watchdog.fail_open_disengage_relay,Self-disengaging kill-switch returning control to native,omni,built,,"the master switch and the watchdog (omnicompass/master.py, tools/omni_switch.py)"
+1281,E,omni.watchdog.api_tamper_hash_check,Continuous SHA-256 config & binary integrity check,omni,built in part,,the engine's fingerprint (tools/omni_version.py) and the release manifest; not live
+1282,E,omni.sysid.micro_probe_2pct_amplitude,Safe 2% online system-identification perturbation cap,omni,built differently,,"trials of a tenth of the wire's range, judged by the 2% verdict"
+1283,E,omni.sysid.time_constant_tau_estimator,Adaptive per-manager lag (\(\tau _{i}\)) estimator,omni,not built,,the settling time is fixed
+1284,E,omni.ledger.sha256_merkle_tree_appender,Cryptographic audit receipt Merkle chain builder,omni,not built,,audit logs and release checksums today
+1285,E,omni.ledger.monotonic_clock_skew_guard,NTP/PTP clock-drift consistency check,omni,not built,,
+1286,E,omni.finops.runaway_spend_circuit_breaker,Hard $/hr cloud spend velocity cutoff,omni,not built,,the managers' own limits (Karpenter's) cap the spend today
+1287,E,omni.sovereign.airgap_autonomous_mode,WAN-disconnected local autonomous convergence flag,omni,built,,the brain makes no outside call
+1288,E,omni.order_param.macroscopic_u_coupler,Master bistable order parameter (\(U\)) aggregator,omni,not in the v28 brain,,the compass law is the law; the six-state core stays in the engine
+1289,F,bench.mlperf_inf.llama3_70b_server,MLPerf Inference Llama-3 70B server target,workload,needs the card,,
+1290,F,bench.mlperf_inf.mixtral_8x7b_offline,MLPerf Inference Mixtral throughput target,workload,needs the card,,
+1291,F,bench.mlperf_inf.dlrm_v2_ad_ranking,MLPerf DLRM v2 < 10 ms recommendation target,workload,needs the card,,
+1292,F,bench.mlperf_train.llama3_distributed_fsdp,MLPerf Training distributed FSDP target,workload,needs the card,,
+1293,F,bench.mlperf_power.pdu_wall_joules,MLPerf Power wall-plug PDU metering target,workload,needs the card,,
+1294,F,bench.mlperf_storage.unet3d_io_loader,MLPerf Storage 3D-U-Net data-loader target,workload,needs the card,,
+1295,F,bench.vllm.sharegpt_burst_serving,vLLM variable-length token burst target,workload,needs the card,,
+1296,F,bench.triton.speculative_lora_multitenant,Triton speculative decoding + LoRA swap target,workload,needs the card,,
+1297,F,bench.megatron.zero3_3d_parallel_sdc,Megatron-LM 3D-parallel fault-recovery target,workload,needs the card,,
+1298,F,bench.openrlhf.grpo_async_rollout,OpenRLHF distributed RL actor/reward target,workload,needs the card,,
+1299,F,bench.teastore.webui_storefront,TeaStore online-buying storefront service,workload,in the stack,,TeaStore (its services are wired live)
+1300,F,bench.teastore.auth_session_service,TeaStore authentication microservice,workload,in the stack,,TeaStore
+1301,F,bench.teastore.recommender_engine,TeaStore ML product recommender service,workload,in the stack,,TeaStore
+1302,F,bench.teastore.persistence_billing_db,TeaStore order checkout & billing persistence,workload,in the stack,,TeaStore
+1303,F,bench.deathstar.social_network_compose,DeathStarBench Social Network post-compose graph,workload,in the stack,,DeathStarBench social network
+1304,F,bench.deathstar.hotel_reservation_search,DeathStarBench Hotel Reservation geo-search graph,workload,in the stack,,DeathStarBench hotel reservation
+1305,F,bench.alibaba_trace.v2023_colocation_replay,Alibaba v2023 production trace replay driver,workload,in the stack,,"the Alibaba 2018 batch trace (2018, not 2023)"
+1306,F,bench.google_trace.borg_2011_diurnal_replay,Google Borg 2011 cluster trace replay driver,workload,in the stack,,the Google 2011 trace
+1307,F,bench.clusterloader2.k8s_65k_scale_driver,CNCF ClusterLoader2 API/etcd stress driver,workload,not in the stack,,"a real CNCF tool, can be added"
+1308,F,bench.kbench.control_dataplane_churn,VMware K-Bench pod lifecycle & I/O stress driver,workload,not in the stack,,
+1309,F,bench.tpcds.spark_k8s_analytical_sql,TPC-DS distributed Spark SQL warehouse driver,workload,in the stack,,TPC-DS query jobs (run times modelled on KWOK nodes)
+1310,F,bench.tpcc.hammerdb_oltp_banking,TPC-C high-concurrency OLTP banking driver,workload,in the stack,,TPC-C
+1311,F,bench.ycsb.workload_a_compaction_storm,YCSB NoSQL read/write compaction stress driver,workload,in the stack,,YCSB
+1312,F,bench.openmessaging.kafka_1m_msg_sec,OpenMessaging Kafka 1M msg/sec stream driver,workload,in the stack,,OpenMessaging (the queue consumers)
+1313,F,bench.nexmark.flink_window_skew,Nexmark Flink stateful stream skew driver,workload,not in the stack,,
+1314,F,bench.tao_linkbench.viral_cache_stampede,Meta TAO/LinkBench 100M-follower thundering herd,workload,not in the stack,,
+1315,F,bench.live_video.webrtc_ffmpeg_gpu_transcode,Real-time GPU video transcode surge driver,workload,needs the card,,
+1316,F,bench.spot_storm.ec2_40pct_reclamation,40% Spot-instance 2-minute reclamation storm,workload,needs the clouds,,
+1317,F,bench.finops_guard.runaway_autoscaler_trap,Positive-feedback autoscaler bill-runaway test,workload,not in the stack,,
+1318,F,bench.agentdojo.indirect_prompt_injection,ETH Zurich AgentDojo injection suite,workload,not in the stack,,
+1319,F,bench.agentthreat.owasp_top10_hijack,OWASP AgentThreatBench privilege/DoS suite,workload,not in the stack,,
+1320,F,bench.mi9.runtime_drift_1033_scenarios,"MI9 1,033-scenario drift containment suite",workload,not in the stack,,
+1321,F,bench.swebench.firecracker_1000_sandboxes,"1,000-sandbox autonomous coding agent swarm",workload,not in the stack,,
+1322,F,bench.caldera.mitre_lateral_movement,MITRE Caldera automated red-team adversary,workload,not in the stack,,
+1323,F,bench.chaos_mesh.multi_az_blackout,Chaos Mesh pod/network/AZ blackout injector,workload,not in the stack,,the kill-switch and SIGKILL drills are run instead
+1324,F,bench.jepsen.distributed_partition_audit,Jepsen split-brain & clock-skew consistency audit,workload,not in the stack,,
+1325,F,bench.dora_nis2.sovereign_rpo0_failover,DORA/NIS2 sovereign cross-region RPO=0 drill,workload,needs the clouds,,
+1326,F,bench.stac_m3.tick_to_trade_microsecond,STAC-M3 Wall Street market-open tick matching,workload,not in the stack,,
+1327,F,bench.quantlib.gpu_flash_crash_var,QuantLib real-time portfolio risk recalculation,workload,not in the stack,,
+1328,F,bench.iso20022.clearing_ledger_burst,ISO 20022 financial clearing settlement burst,workload,not in the stack,,
+1329,F,bench.specpower.ssj2008_watt_proportionality,SPECpower 0%–100% load energy proportionality,workload,needs a metered host,,
+1330,F,bench.fio.nvmeof_checkpoint_starvation,fio NVMe-oF storage saturation test,workload,needs other hardware,,
+1331,F,bench.nccl.allreduce_nvlink5_jitter,NCCL 1.8 TB/s NVLink 5 collective jitter test,workload,needs the card,,
+1332,F,bench.schbench.sched_ext_wakeup_latency,schbench sub-millisecond kernel wake-up test,workload,not in the stack,,
+1333,F,bench.hpcg.exascale_mpi_conjugate_gradient,HPCG/HPL-MxP multi-node MPI solver test,workload,not in the stack,,
+1334,F,bench.cern_wlcg.petabyte_grid_transfer,CERN WLCG federated grid data/compute replay,workload,not in the stack,,
+1335,F,bench.gromacs.all_atom_protein_md,GROMACS all-atom molecular dynamics GPU test,workload,needs the card,,
+1336,F,bench.parabricks.wgs_genomics_pipeline,NVIDIA Clara Parabricks whole-genome pipeline,workload,needs the card,,
+1337,F,bench.pyscf.quantum_chemistry_dft,PySCF density-functional electronic solver,workload,needs the card,,
+1338,F,bench.hl7_fhir.icu_clinical_telemetry,HL7 FHIR real-time hospital ICU alert stream,workload,not in the stack,,
+1339,F,bench.pybamm.electrochemical_bms_soh,PyBaMM lithium-ion battery degradation & runtime,workload,in the tower,,battery muscles modelled; PyBaMM itself not run
+1340,F,bench.ul1973.bess_grid_peak_shaving,IEEE 2030.2 / UL 1973 battery peak-shaving test,workload,in the tower,,modelled
+1341,F,bench.coremark_pro.embedded_soc_mwh,EEMBC CoreMark-PRO edge mWh efficiency test,workload,not in the stack,,
+1342,F,bench.moveit2.mobile_robot_battery_mission,ROS 2 mobile manipulator battery-budget mission,workload,in the tower,,robot arms modelled
+1343,F,bench.fieldwork_arena.industrial_safety_rules,CMU FieldWorkArena AAAI 2026 safety suite,workload,not in the stack,,
+1344,F,bench.nasa_rta.astm_f3269_simplex_envelope,NASA/FAA ASTM F3269-21 Runtime Assurance test,workload,not in the stack,,
+1345,F,bench.px4_swarm.uav_deconfliction_wind,PX4 multi-UAV swarm gust-disturbance test,workload,in the tower,,drones modelled
+1346,F,bench.carla.autonomous_v2x_edge_offload,CARLA autonomous vehicle perception/offload test,workload,not in the stack,,
+1347,F,bench.cosmoflow.amr_astrophysics_nbody,CosmoFlow adaptive-mesh dark-matter simulation,workload,not in the stack,,
+1348,F,bench.hypatia_leo.satellite_isl_handover,LEO satellite laser-mesh & eclipse power test,workload,not in the stack,,
+1349,F,bench.nasa_cfs.radiation_seu_byzantine,NASA Core Flight System cosmic-ray bit-flip test,workload,not in the stack,,
+1350,F,bench.tokamak.plasma_disruption_cbf,Tokamak magnetic plasma vertical-stability CBF,workload,not in the stack,,
+1351,F,bench.openfoam.hypersonic_cfd_amr,OpenFOAM/NekRS hypersonic aerothermal CFD test,workload,not in the stack,,
+1352,F,bench.rocket_gnc.6dof_maxq_propulsive_land,6-DOF rocket Max-Q ascent & propulsive landing GNC,workload,not in the stack,,
+1353,F,bench.einstein_toolkit.numerical_relativity,Einstein Toolkit black-hole merger AMR solver,workload,not in the stack,,
+1354,F,bench.warpx.relativistic_laser_plasma_pic,WarpX relativistic particle-in-cell exascale test,workload,not in the stack,,
+1355,F,bench.cern_root.relativistic_trigger_daq,CERN ROOT/Geant4 real-time collider trigger test,workload,not in the stack,,
+1356,F,bench.arch_comp.hybrid_reachability_proof,ARCH-COMP formal forward set-invariance proof,workload,not built,,the planned formal proof
+1357,F,bench.safe_control_gym.nonlinear_delay_mpc,Safe-Control-Gym nonlinear delay margin test,workload,not in the stack,,
+1358,F,bench.duffing_pendulum.bistable_attractor_law,IEEE delayed Duffing & inverted pendulum analytical proof,workload,not in the stack,,
