@@ -483,6 +483,41 @@ the founder overrides one in the conversation.
   report and export, and `--check` (run by `verify.py`) fails any push where a file lacks it. Engine files locked by a
   fingerprint take the new header only with the next engine version.
 
+## Orders of 26 December (read first, before the orders of 21 to 25 December)
+
+- **No cap.** "I don't have no cap": every setting the manager rule keeps goes in the organism, and nothing a real stack
+  runs ever leaves it ("if it's something that's used and is in a tower and a stack, then it's still supposed to be
+  there, especially if it's open source and can be benchmarked"). The organism is **1,410 = 1,107 tower + 103 standard
+  services + 200 manager settings** (`tools/organism_v28.py`). A rival of a kept manager (same job, same cluster) is the
+  only thing kept out of the organism's own cluster, and it is proven on its own rig, Omni on top of it alone. Never
+  shrink the count without the founder's word.
+- **The cluster's managers on GitHub**: the scheduler, the HPA (with the metrics server), KEDA, VPA, Karpenter, Kueue,
+  KubeRay, LeaderWorkerSet, JobSet, Argo Workflows and the cluster-proportional autoscaler, each with its own work, none
+  doing another's job. The cluster autoscaler is the machines' manager on Google's cloud (never beside Karpenter); the
+  card, vLLM and llm-d settings act on the 8-card machines; the host power settings on a real host.
+- **Two arms, always: native and omni.** Native against native is a one-time check of the ruler (the noise floor), never
+  an arm; there is no omni against omni (the A, B and C runs already show omni's spread).
+- **Nothing is pushed and nothing runs on GitHub until the founder confirms the organism is built right.**
+- **Self-wiring on stacks it has never seen** (`tools/unseen_v28.py`): it reads what the cluster publishes and proposes
+  every knob with its evidence; nothing moves until the operator signs it in and its commissioning trial passes. An AI
+  reader may add its reading of the makers' words; it never holds the write key and never decides.
+- **What referees will look for** (the proof list, 29 items, to build): a tuned native beside the default native, the
+  perfect-foresight ceiling, which piece makes the gain, measured energy (RAPL, NVML, Redfish, Kepler), carbon and energy
+  standards (ISO/IEC 21031 SCI, ISO/IEC 30134 PUE, MLPerf Power, a 10% to 100% load curve), p99 and p99.9 per service, the
+  scale sweep, unseen days, recordings, clouds and chips, faults inside the day, a formal proof of the guard's rules,
+  Omni's own cost, the model checked against a real small cluster, real AI work, the open research autoscalers on their
+  own rigs, a security audit and signed releases, a full disclosure report per run, outside review (artifact badges),
+  the noise floor, a random-move control, a real-time 24-hour day, a week-long run, AMD and ARM, GPU-network and disk
+  tests, a measurement error budget, machine-checked proofs of any mathematical claim, open data with a DOI,
+  reproducible builds, fairness and goodput, and a power analysis written before the runs.
+- **Legal, on the website and every page**: a competitor's name only for a sourced fact (deal prices as reported, its
+  own published claims labelled as its own); no put-down a test does not back; no "partner" without a signed agreement;
+  a paid product is neither tested nor named in a claim until a lawyer has read its terms; real runs on a cloud or a
+  chip name it plainly, with the receipt and the bill (account numbers blacked out). The founder is not given legal
+  advice: say "a lawyer should read this".
+- **A recording that cannot be read stops the run** (`standard/plant.py`, `standard/usage.py`): a flat stand-in once ran
+  missing layers at their peak. This machine's network blocks Wikipedia's API at times; GitHub's machines read it.
+
 ## Orders of 21 to 25 December: building v28 (read first; every message of the founder's, read word for word on 25 December)
 
 **The engine is the one already built.** v28 is v1 to v27 carried forward, with new pieces put in and wired into it. It is
@@ -512,7 +547,7 @@ the work is on 28.
 - **Copies and runs**: 10 copies everywhere, GitHub's machines, the clouds and the chip; no 1, no 100. Three runs, A, B
   and C. GitHub's machines first (no money) to see and tune; then the three clouds (Azure, AWS, Google) and the chip
   (8x Hopper and 8x Blackwell), only on the founder's word with the cost stated first.
-- **One organism**, at most 1,385 muscles (1,107 tower, 103 standard services, 175 manager settings): the founder's own
+- **One organism** (the cap of 1,385 was lifted on 26 December; see above), once 1,385 muscles (1,107 tower, 103 standard services, 175 manager settings): the founder's own
   tower plus the industry's standard benchmarks (the DeathStarBench apps, TeaStore, Online Boutique and the like) and the
   field simulators with their native controllers (grid, robots, cooling, vehicles, space). Find everything, then cut the
   least valuable to stay within 1,385.
