@@ -1,0 +1,7 @@
+object,list,selector,item_or_list,json,source
+HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleUp.policies,,list,"[{""type"":""Pods"",""value"":4,""periodSeconds"":15},{""type"":""Percent"",""value"":100,""periodSeconds"":15}]",Kubernetes v1.37.4 pkg/apis/autoscaling/v2/defaults.go (defaultHPAScaleUpRules)
+HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleDown.policies,,list,"[{""type"":""Percent"",""value"":100,""periodSeconds"":15}]",Kubernetes v1.37.4 pkg/apis/autoscaling/v2/defaults.go (defaultHPAScaleDownRules)
+ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies,,list,"[{""type"":""Pods"",""value"":4,""periodSeconds"":15},{""type"":""Percent"",""value"":100,""periodSeconds"":15}]",the HPA KEDA builds inherits Kubernetes' defaults
+ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies,,list,"[{""type"":""Percent"",""value"":100,""periodSeconds"":15}]",the HPA KEDA builds inherits Kubernetes' defaults
+NodePool,spec.disruption.budgets,reasons=Underutilized,item,"{""nodes"":""10%"",""reasons"":[""Underutilized""]}","Karpenter v1.16.0 pkg/apis/v1/nodepool.go: a budget for one reason; absent, the general budget (10%) holds"
+NodePool,spec.disruption.budgets,reasons=Empty,item,"{""nodes"":""10%"",""reasons"":[""Empty""]}","Karpenter v1.16.0 pkg/apis/v1/nodepool.go: a budget for one reason; absent, the general budget (10%) holds"

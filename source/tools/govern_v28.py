@@ -236,10 +236,11 @@ class Governor:
         if k in self.touched:
             return True
         e = self.snap["entries"][k]
-        ptype, body = plan_handback(e)
-        cmd = self.cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)
-        if cmd not in self.restore:
-            self.restore.append(cmd)
+        hb = W.handback_cmds(self.cluster, e)
+        for cmd in hb:
+            if cmd not in self.restore:
+                self.restore.append(cmd)
+        cmd = hb[-1]
         master._ME["rec"]["restore"] = self.restore
         master.heartbeat()
         try:
@@ -262,12 +263,11 @@ class Governor:
             if not self.record_restore(k):
                 rec["error"] = "hand-back not recorded on disk; not written"
             else:
-                if depth == 0:
-                    ptype, body = plan_handback(e)
-                else:
-                    ptype, body = W.entry_patch(self.cluster, e, self.current[k], new)
-                r = subprocess.run(self.cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body),
-                                   capture_output=True, text=True, timeout=60)
+                cmds = W.handback_cmds(self.cluster, e) if depth == 0 else W.write_cmds(self.cluster, e, self.current[k], new)
+                for cmd in cmds:
+                    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+                    if r.returncode != 0:
+                        break
                 rec["ok"] = r.returncode == 0
                 rec["error"] = r.stderr.strip()[:200] if r.returncode else ""
                 if rec["ok"]:
@@ -279,9 +279,10 @@ class Governor:
     def handback(self, why, writing):
         """Every written setting back to its snapshot, read again to prove it; the brain starts over."""
         bad = W.run_cmds(self.restore) if writing else 0
-        diff = [r for r in W.reread(self.cluster, self.snap) if r[2] != r[3]]
+        first, diff = W.settled(self.cluster, self.snap)
         rec = {"why": why, "settings": len(self.snap["entries"]), "written": len(self.touched),
-               "hand-back commands": len(self.restore), "failed_writes": bad, "not_back": [list(r) for r in diff]}
+               "hand-back commands": len(self.restore), "failed_writes": bad, "not_back": [list(r) for r in diff],
+               "not_back_at_first_read": [list(r) for r in first]}
         with open(self.state / "handbacks.jsonl", "a") as f:
             f.write(json.dumps(rec) + "\n")
         (self.state / "handback.json").write_text(json.dumps(rec, indent=1) + "\n")

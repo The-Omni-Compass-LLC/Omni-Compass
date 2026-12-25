@@ -46,8 +46,17 @@ def _segments(field):
 
 
 def _item_matches(item, sel):
-    return sel == "" or (isinstance(item, dict) and sel in (item.get("name"), item.get("type"),
-                                                           (item.get("resource") or {}).get("name")))
+    """"" every item; "key=value" the item whose key holds the value (or a list holding it: a Karpenter budget's
+    reasons); else the item whose name, type or resource name it is."""
+    if sel == "":
+        return True
+    if not isinstance(item, dict):
+        return False
+    if "=" in sel:
+        k, v = sel.split("=", 1)
+        x = item.get(k)
+        return x == v or (isinstance(x, list) and v in x)
+    return sel in (item.get("name"), item.get("type"), (item.get("resource") or {}).get("name"))
 
 
 def locate(obj, field):
@@ -234,7 +243,11 @@ def plan_handback(entry):
     as snapshotted."""
     if entry.get("embed_key"):
         return "merge", embed_handback(entry["embed_key"], entry["embed_text"])
-    if entry.get("list_kind"):                 # a manager's start-up list, as snapshotted (or removed if it had none)
+    if entry.get("list_kind") == YAML:          # the configuration file put back whole, as snapshotted
+        return "merge", embed_handback(entry["yaml_key"], entry["yaml_text"])
+    if entry.get("list_kind") == "item" and entry.get("list_original") is None:   # the list the write made: removed
+        return patch_for(entry.get("absent_from") or entry["list_pointer"], False, "present", NOT_SET)
+    if entry.get("list_kind"):                 # the list as snapshotted (or removed if the container had none)
         return list_handback(entry["list_pointer"], entry.get("list_original"))
     if entry["original"] == NOT_SET and not entry["in_list"]:
         return patch_for(entry.get("absent_from") or entry["pointer"], False, "present", NOT_SET)
@@ -408,3 +421,172 @@ def list_handback(pointer, original_items):
     if original_items is None:
         return "json", _dump([{"op": "remove", "path": pointer}])
     return "json", _dump([{"op": "add", "path": pointer, "value": original_items}])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting in a list item that may not be there yet (an HPA's scaling policies when the operator never wrote them, a
+# Karpenter budget for one reason): the object behaves by its documented defaults (v28/list_defaults_v28.csv), so the
+# wire reads the list as those defaults, writes the list with the one setting changed (the parents made when missing),
+# and the hand-back puts the list back as it was, or removes what the write made. The C++ twin does the same
+# (cpp/v28/omni_wire.cpp, item lists).
+ITEM = "item"
+
+
+def split_item_field(field):
+    """(the list's path, the item's selector, the field inside the item) for a field with one list selector; None when
+    the field names no list item."""
+    segs = _segments(field)
+    for i, (key, sel) in enumerate(segs):
+        if sel is not None:
+            lst = ".".join(k if s is None else f"{k}[{s}]" for k, s in segs[:i]) + ("." if i else "") + key
+            rest = ".".join(k if s is None else f"{k}[{s}]" for k, s in segs[i + 1:])
+            return lst, sel, rest
+    return None
+
+
+def item_list(items, sel, template):
+    """The list with the selector's item there: as it is, or with the template appended when no item matches."""
+    out = [dict(it) if isinstance(it, dict) else it for it in (items or [])]
+    if sel and not any(_item_matches(it, sel) for it in out) and template is not None:
+        out.append(dict(template))
+    return out
+
+
+def item_value(items, sel, field):
+    """The setting's value: the field of the first item the selector matches (every item for ""); NOT_SET if none."""
+    for it in items or []:
+        if _item_matches(it, sel) and isinstance(it, dict):
+            return it.get(field, NOT_SET)
+    return NOT_SET
+
+
+def item_set(items, sel, field, new):
+    """The list with the field at new in every item the selector matches (the item made from nothing else)."""
+    out = [dict(it) if isinstance(it, dict) else it for it in (items or [])]
+    for it in out:
+        if isinstance(it, dict) and _item_matches(it, sel):
+            it[field] = new
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting in a manager's configuration file held in a ConfigMap key (Kueue's, JobSet's, LeaderWorkerSet's
+# controller_manager_config.yaml): the one line that holds the setting is found by its indented key path and its value
+# rewritten (or the key inserted under its parent); every other byte of the document, comments included, as it was. The
+# manager reads the file at its start, so the wire restarts it (an annotation on its Deployment's pod template, named
+# after the document it now reads); the hand-back writes the document back whole and removes the annotation, and the
+# manager restarts with its own file. The C++ twin (cpp/v28/jsonv28.hpp yaml_*) edits the same lines the same way.
+YAML = "yaml"
+_YKEY = re.compile(r'^("([^"]*)"|\'([^\']*)\'|([^\s:#"\'][^:#]*?))\s*:(?:\s+(.*))?$')
+
+
+def yaml_keys(field):
+    """A field's key path: dots between keys, a key with dots in it written in brackets ("a.b[Job.batch]")."""
+    out, cur, i = [], "", 0
+    while i < len(field):
+        ch = field[i]
+        if ch == "[":
+            j = field.index("]", i)
+            if cur:
+                out.append(cur)
+                cur = ""
+            out.append(field[i + 1:j])
+            i = j + 1
+            continue
+        if ch == ".":
+            if cur:
+                out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+        i += 1
+    if cur:
+        out.append(cur)
+    return out
+
+
+def _yaml_scan(lines):
+    """Every block-mapping key line: (line index, indent, key path, value text or None for a parent)."""
+    stack, out = [], []
+    for i, ln in enumerate(lines):
+        body = ln.lstrip(" ")
+        if not body or body.startswith("#") or body.startswith("- ") or body == "-":
+            continue
+        ind = len(ln) - len(body)
+        m = _YKEY.match(body.rstrip())
+        if not m:
+            continue
+        key = m.group(2) if m.group(2) is not None else (m.group(3) if m.group(3) is not None else m.group(4).strip())
+        rest = m.group(5)
+        while stack and stack[-1][0] >= ind:
+            stack.pop()
+        path = [k for _, k in stack] + [key]
+        val = None
+        if rest is not None:
+            v = rest
+            if not (v.startswith('"') or v.startswith("'")):
+                h = v.find(" #")
+                v = v[:h] if h >= 0 else v
+            val = v.strip()
+            if val == "":
+                val = None
+        out.append((i, ind, path, val))
+        if val is None:
+            stack.append((ind, key))
+    return out
+
+
+def yaml_get(text, keys):
+    """The setting's value as written (text); NOT_SET when the key is not in the document."""
+    for _, _, path, val in _yaml_scan((text or "").split("\n")):
+        if path == keys and val is not None:
+            return val
+    return NOT_SET
+
+
+def yaml_set(text, keys, new):
+    """The document with the setting's line at new: rewritten in place (its trailing comment kept), or the key, and any
+    missing parents, inserted at the end of its deepest present parent's block, two spaces deeper."""
+    lines = (text or "").split("\n")
+    scan = _yaml_scan(lines)
+    for i, ind, path, val in scan:
+        if path == keys and val is not None:
+            body = lines[i][ind:]
+            colon = body.index(":", len(body) - len(body.lstrip()))
+            q = body[:colon] if not body.startswith(('"', "'")) else body[:body.index(body[0], 1) + 1]
+            rest = body[len(q):].lstrip()[1:]
+            h = rest.find(" #") if not rest.lstrip().startswith(('"', "'")) else -1
+            tail = rest[h:] if h >= 0 else ""
+            lines[i] = " " * ind + q + ": " + new + tail
+            return "\n".join(lines)
+    # the deepest parent present, and where its block ends
+    depth, at, pind, step = 0, len(lines), 0, 2
+    for n in range(len(keys) - 1, 0, -1):
+        hit = [(i, ind) for i, ind, path, val in scan if path == keys[:n] and val is None]
+        if hit:
+            depth, (pi, pind) = n, hit[0]
+            at = pi + 1
+            kids = [ind for i, ind, path, val in scan if i > pi and len(path) == n + 1 and path[:n] == keys[:n]]
+            if kids:
+                step = kids[0] - pind          # the indentation its own children use
+            for i, ind, path, val in scan:
+                if i > pi and len(path) > n and path[:n] == keys[:n]:
+                    at = i + 1
+            break
+    if depth == 0:                         # no parent in the document: appended at its end (before a final newline)
+        while at > 0 and lines[at - 1] == "":
+            at -= 1
+    add = []
+    for k, key in enumerate(keys[depth:]):
+        ind = max(0, (pind + step * (k + 1)) if depth else 2 * k)   # never left of the margin
+        last = k == len(keys) - depth - 1
+        add.append(" " * ind + key + ":" + (" " + new if last else ""))
+    lines[at:at] = add
+    return "\n".join(lines)
+
+
+def restart_patch(muscle_id, value):
+    """The merge patch that restarts a manager on its new configuration file: an annotation on its Deployment's pod
+    template named after the setting (its value written; None removes it again, and the manager restarts on its own)."""
+    v = "null" if value is None else jstr(value)
+    return '{"spec":{"template":{"metadata":{"annotations":{' + jstr("omni-compass.io/" + muscle_id) + ":" + v + "}}}}}"

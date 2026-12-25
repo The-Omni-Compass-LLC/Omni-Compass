@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from omni_v28.wires import (NOT_SET, _dump, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
+from omni_v28.wires import (NOT_SET, _dump, jstr, yaml_get, yaml_keys, yaml_set, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
                              patch_for, plan_handback, plan_move)
 
 VALUES = [50, 30, 0, 15, 300, 1000, 0.5, 0.15, 1.2, 0.9, "16", "500", "64Gi", "8Gi", "2.5", "10m", "LeastAllocated",
@@ -77,6 +77,59 @@ def list_cases(rng):
                                 [{"name": "X", "value": "é\"q"}], [{"name": name}]])
             out.append(("env", items, name, val, unit))
     return out
+
+
+def yaml_line(text, field, new):
+    k = yaml_keys(field)
+    g = yaml_get(text, k)
+    return "[" + ("null" if g == NOT_SET else jstr(g)) + "," + jstr(yaml_set(text, k, new)) + "]"
+
+
+REAL_CONFIGS = ["results/organism_v28/configs/kueue-controller_manager_config.yaml",
+                "results/organism_v28/configs/jobset-controller_manager_config.yaml",
+                "results/organism_v28/configs/lws-controller_manager_config.yaml"]
+
+
+def yaml_cases(rng):
+    """Documents of every shape the managers' files take (2- and 4-space blocks, comments whole and trailing, quoted
+    keys, lists of strings and of maps, values holding colons and #, keys holding dots) and each release's own file,
+    with settings present, absent, and under parents present or absent."""
+    keys = ["qps", "burst", "Job.batch", "Workload.kueue.x-k8s.io", "leaderElect", "port", "timeout", "a b", "x"]
+    vals = ["300", "500", ":8081", "true", '"quoted # not a comment"', "c1f6bfd2.kueue.x-k8s.io", "5m", "null", "a:b"]
+
+    def block(depth, ind, step):
+        out = []
+        for _ in range(rng.randint(1, 4)):
+            k = rng.choice(keys)
+            kk = f'"{k}"' if rng.random() < 0.1 else k
+            r = rng.random()
+            if depth < 3 and r < 0.35:
+                out.append(" " * ind + kk + ":" + rng.choice(["", " # parent"]))
+                out.extend(block(depth + 1, ind + step, step))
+            elif r < 0.45:
+                out.append(" " * ind + kk + ":")
+                out.extend(" " * ind + rng.choice(["- ", "  - "]) + rng.choice(['"batch/job"', "item", "key: v"]) for _ in range(2))
+            else:
+                out.append(" " * ind + kk + ": " + rng.choice(vals) + rng.choice(["", "", " # note"]))
+            if rng.random() < 0.15:
+                out.append(" " * ind + "#" + rng.choice(["commented: 1", " waitForPodsReady:"]))
+        return out
+    cases = []
+    for p in REAL_CONFIGS:
+        f = ROOT / p
+        if f.exists():
+            t = f.read_text(encoding="utf-8")
+            for fld in ["clientConnection.qps", "clientConnection.burst", "controller.groupKindConcurrency[Job.batch]",
+                        "controller.groupKindConcurrency[Workload.kueue.x-k8s.io]", "leaderElection.leaderElect",
+                        "health.healthProbeBindAddress", "newsection.qps"]:
+                cases.append([t, fld, "777"])
+    for _ in range(4000):
+        step = rng.choice([2, 4])
+        text = "\n".join(block(0, 0, step)) + rng.choice(["", "\n"])
+        path = [rng.choice(keys) for _ in range(rng.randint(1, 3))]
+        fld = ".".join(f"[{k}]" if "." in k else k for k in path).replace(".[", "[")
+        cases.append([text, fld, rng.choice(["310", "12", "0.5", "x"])])
+    return cases
 
 
 def main():
@@ -129,6 +182,19 @@ def main():
                     "sha256_of_python_lines": hashlib.sha256("\n".join(lwant).encode()).hexdigest()}
     print(f"list parity: {doc['lists']['identical']} of {len(lcases)} start-up list cases identical")
     diff = diff + [f"list {i}" for i in ldiff]
+    # the configuration-file wire (a setting in Kueue's, JobSet's or LeaderWorkerSet's controller_manager_config.yaml)
+    ycases = yaml_cases(rng)
+    yr = subprocess.run([binary, "--yaml"], input="".join(json.dumps(c, ensure_ascii=False) + "\n" for c in ycases),
+                        capture_output=True, text=True, check=True)
+    ygot = yr.stdout.splitlines()
+    ywant = [yaml_line(*c) for c in ycases]
+    ydiff = [i for i, (x, y) in enumerate(zip(ywant, ygot)) if x != y] + list(range(len(ygot), len(ywant)))
+    doc["yaml"] = {"cases": len(ycases), "identical": len(ycases) - len(ydiff),
+                   "first_differences": [{"case": ycases[i], "python": ywant[i], "cpp": ygot[i] if i < len(ygot) else None}
+                                         for i in ydiff[:5]],
+                   "sha256_of_python_lines": hashlib.sha256("\n".join(ywant).encode()).hexdigest()}
+    print(f"yaml parity: {doc['yaml']['identical']} of {len(ycases)} configuration-file cases identical")
+    diff = diff + [f"yaml {i}" for i in ydiff]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, indent=2) + "\n")
     print(f"wire parity: {doc['identical']} of {doc['cases']} cases identical ({moves} moves, {doc['refused']} refused)")

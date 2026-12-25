@@ -27,3 +27,9 @@ metrics-server flag,metrics-server,deployments.apps,*,metrics-server,,args,
 cluster-proportional-autoscaler flag,cpa,deployments.apps,*,~dns-autoscaler,,args,
 vllm flag,vllm,deployments.apps,*,~vllm,,args,
 karpenter controller env,karpenter,deployments.apps,*,~karpenter,,env,controller
+HorizontalPodAutoscaler (every scaled service's),,horizontalpodautoscalers.autoscaling,,,,,
+Kueue Configuration,kueue,configmaps,kueue-system,kueue-manager-config,,yaml,controller_manager_config.yaml@kueue-controller-manager
+JobSet Configuration,jobset,configmaps,jobset-system,jobset-manager-config,,yaml,controller_manager_config.yaml@jobset-controller-manager
+LeaderWorkerSet Configuration,jobset,configmaps,lws-system,lws-manager-config,,yaml,controller_manager_config.yaml@lws-controller-manager
+KubeSchedulerConfiguration,kube-scheduler,configmaps,kube-system,kube-scheduler-config,,json,config.json@kube-scheduler
+kube-controller-manager flag,hpa-controller,deployments.apps,kube-system,kube-controller-manager,,args,kube-controller-manager

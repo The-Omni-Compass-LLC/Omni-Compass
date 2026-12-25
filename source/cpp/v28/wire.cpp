@@ -59,8 +59,23 @@ int lists_mode() {
   return 0;
 }
 
+// --yaml: the configuration-file wire (jsonv28.hpp yaml_*) against omni_v28/wires.py: one case a line, JSON
+// [document, field, new value]; out: [value or null, the document with the setting at the new value]
+int yaml_mode() {
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    J c = parse(line);
+    const std::string& doc = (*c.a)[0].s; const std::string& field = (*c.a)[1].s; const std::string& nv = (*c.a)[2].s;
+    auto keys = yaml_keys(field);
+    auto g = yaml_get(doc, keys);
+    std::cout << "[" << (g ? jstr(*g) : "null") << "," << jstr(yaml_set(doc, keys, nv)) << "]\n";
+  }
+  return 0;
+}
+
 int main(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--lists") return lists_mode();
+  for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--yaml") return yaml_mode();
   std::string wires_path = "v28/wires_v28.csv";
   for (int i = 1; i + 1 < argc; ++i)
     if (std::string(argv[i]) == "--wires") wires_path = argv[++i];

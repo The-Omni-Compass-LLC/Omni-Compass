@@ -76,7 +76,9 @@ def start(arm):
                   "spec": {"clusterQueue": "ray"}} for c in range(1, n + 1)]
     qp = w / "kueue-queues.json"; qp.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": objs}))
     arm.k_quiet("create", "namespace", "kueue-system")    # where its leader-election lease lives, as in a production install
-    arm.spawn("kueue", [str(arm.bin / "kueue"), f"--config={cp}", f"--kubeconfig={arm.kubeconfig}", "--zap-log-level=info"])
+    arm.spawn("kueue", [str(arm.bin / "kueue"), f"--config={cp}", f"--kubeconfig={arm.kubeconfig}", "--zap-log-level=info"],
+              deploy=("kueue-system", "kueue-controller-manager", "manager"),
+              config=(cp, "kueue-manager-config", "controller_manager_config.yaml"))
     for t in range(20):
         r = arm.k_quiet("apply", "-f", str(qp))
         if r == 0:

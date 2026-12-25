@@ -40,6 +40,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <thread>
+#include <tuple>
 #include <unistd.h>
 
 #include "omniagent/master.hpp"
@@ -184,6 +185,13 @@ std::vector<std::pair<std::string, std::string>> segments(const std::string& fie
 bool item_matches(const J& item, const std::string& sel) {
   if (sel.empty()) return true;
   if (item.t != J::OBJ) return false;
+  if (auto eq = sel.find('='); eq != std::string::npos) {   // "key=value": the key holds the value, or a list holding it
+    const J* x = item.get(sel.substr(0, eq));
+    const std::string v = sel.substr(eq + 1);
+    if (x && x->t == J::STR) return x->s == v;
+    if (x && x->t == J::ARR) for (auto& y : *x->a) if (y.t == J::STR && y.s == v) return true;
+    return false;
+  }
   const J* n = item.get("name"); if (n && n->t == J::STR && n->s == sel) return true;
   const J* t = item.get("type"); if (t && t->t == J::STR && t->s == sel) return true;
   const J* r = item.get("resource");
@@ -280,6 +288,13 @@ struct Entry {
   std::string list_unit;                                 // "s" or "h": a duration, written with its unit
   J list_original;                                       // the list as snapshotted
   bool list_absent = false;                              // the container had no such list
+  // a list item that may not be there yet (list_kind "item"): the list's documented default, the item's template
+  J list_default, item_template;
+  bool has_default = false, has_template = false;
+  std::string item_sel, item_field;
+  // a setting in a manager's configuration file (list_kind "yaml"): the ConfigMap key, its text, the Deployment restarted
+  std::string yaml_key, yaml_text, restart_ns, restart_name;
+  bool yaml_absent = false;
 };
 
 // a wire object's name in the table against an object's: the same, or "~part": the part is in the name (installs name a
@@ -302,6 +317,97 @@ std::pair<int, const J*> container_of(const J& o, const std::string& key) {
 }
 
 ListKind list_kind_of(const std::string& k) { return k == "env" ? ListKind::ENV : ListKind::ARGS; }
+
+// the restart of a manager on its new configuration file: an annotation on its Deployment's pod template named after the
+// setting (null removes it, and the manager restarts on its own file) (omni_v28/wires.py restart_patch)
+std::string restart_patch(const std::string& muscle_id, const std::string* value) {
+  return "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{" + jstr("omni-compass.io/" + muscle_id) + ":" +
+         (value ? jstr(*value) : std::string("null")) + "}}}}}";
+}
+
+// ---- a list item that may not be there yet (omni_v28/wires.py split_item_field, item_list, item_value, item_set)
+std::vector<std::map<std::string, std::string>> DEFAULT_ROWS;   // v28/list_defaults_v28.csv
+
+std::optional<std::tuple<std::string, std::string, std::string>> split_item_field(const std::string& field) {
+  auto segs = segments(field);
+  for (size_t i = 0; i < segs.size(); ++i) {
+    if (segs[i].second == "\x01") continue;
+    auto part = [&](size_t a, size_t b) {
+      std::string o;
+      for (size_t k = a; k < b; ++k) {
+        if (!o.empty()) o += ".";
+        o += segs[k].second == "\x01" ? segs[k].first : segs[k].first + "[" + segs[k].second + "]";
+      }
+      return o;
+    };
+    std::string lst = part(0, i);
+    lst += (lst.empty() ? "" : ".") + segs[i].first;
+    return std::make_tuple(lst, segs[i].second, part(i + 1, segs.size()));
+  }
+  return std::nullopt;
+}
+
+J copy_list(const J* items) {
+  J out; out.t = J::ARR; out.a = std::make_shared<JArr>();
+  if (items && items->t == J::ARR)
+    for (const J& it : *items->a) { J c = it; if (it.t == J::OBJ) c.o = std::make_shared<JObj>(*it.o); out.a->push_back(c); }
+  return out;
+}
+
+J item_list(const J* items, const std::string& sel, const J* tmpl) {
+  J out = copy_list(items);
+  bool any = false;
+  for (auto& it : *out.a) if (item_matches(it, sel)) any = true;
+  if (!sel.empty() && !any && tmpl) { J c = *tmpl; if (tmpl->t == J::OBJ) c.o = std::make_shared<JObj>(*tmpl->o); out.a->push_back(c); }
+  return out;
+}
+
+const J* item_value(const J& items, const std::string& sel, const std::string& field) {
+  for (auto& it : *items.a) if (it.t == J::OBJ && item_matches(it, sel)) return it.get(field);
+  return nullptr;
+}
+
+J val_to_j(const Val& v) {
+  J j;
+  if (v.t == Val::INT) { j.t = J::INT; j.i = v.i; }
+  else if (v.t == Val::FLOAT) { j.t = J::DBL; j.d = v.f; j.s = v.s; }
+  else { j.t = J::STR; j.s = v.s; }
+  return j;
+}
+
+J item_set(const J& items, const std::string& sel, const std::string& field, const Val& nv) {
+  J out = copy_list(&items);
+  for (auto& it : *out.a)
+    if (it.t == J::OBJ && item_matches(it, sel)) {
+      bool done = false;
+      for (auto& kv : *it.o) if (kv.first == field) { kv.second = val_to_j(nv); done = true; }
+      if (!done) it.o->push_back({field, val_to_j(nv)});
+    }
+  return out;
+}
+
+const J* at_ptr(const J& o, const std::string& pointer) {
+  const J* cur = &o;
+  std::string k;
+  for (char c : pointer + "/") {
+    if (c != '/') { k += c; continue; }
+    if (k.empty()) continue;
+    if (cur->t == J::OBJ) cur = cur->get(k);
+    else if (cur->t == J::ARR && digits(k) && std::stoul(k) < cur->a->size()) cur = &(*cur->a)[std::stoul(k)];
+    else cur = nullptr;
+    k.clear();
+    if (!cur) return nullptr;
+  }
+  return cur;
+}
+
+// the documented default of a list, or one item's template (v28/list_defaults_v28.csv)
+std::pair<std::string, J> list_default(const std::string& obj, const std::string& lst, const std::string& sel) {
+  for (auto& r : DEFAULT_ROWS) if (r.at("object") == obj && r.at("list") == lst && r.at("item_or_list") == "list") return {"list", parse(r.at("json"))};
+  for (auto& r : DEFAULT_ROWS)
+    if (r.at("object") == obj && r.at("list") == lst && r.at("item_or_list") == "item" && r.at("selector") == sel) return {"item", parse(r.at("json"))};
+  return {"", J{}};
+}
 
 struct Snapshot {
   long long copies = 1;
@@ -388,8 +494,8 @@ J view_of(const J& o, const std::string& key) {
 std::pair<std::string, std::string> embed_of(const std::map<std::string, std::string>& wh, const std::string& field) {
   auto get = [&](const char* k) { auto it = wh.find(k); return it == wh.end() ? std::string() : it->second; };
   if (get("embed") != "json") return {"", ""};
-  if (!get("key").empty()) {   // "key#path": the setting sits under that path inside the document
-    const std::string k = get("key");
+  if (!get("key").empty()) {   // "key#path": the setting sits under that path inside the document; "@deployment" restarted
+    const std::string k = get("key").substr(0, get("key").find('@'));
     auto h = k.find('#');
     if (h == std::string::npos) return {k, field};
     return {k.substr(0, h), k.substr(h + 1) + "." + field};
@@ -433,6 +539,30 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
     }
     if (objs.empty()) { sn.refused.emplace_back(w.at("muscle_id"), "object absent"); continue; }
     const std::string emb = wh.count("embed") ? wh.at("embed") : "";
+    if (emb == "yaml") {                 // a setting in a manager's configuration file, in a ConfigMap key
+      const std::string kk = wh.count("key") ? wh.at("key") : "";
+      const std::string key = kk.substr(0, kk.find('@')), dep = kk.find('@') == std::string::npos ? "" : kk.substr(kk.find('@') + 1);
+      for (auto* o : objs) {
+        const J* d = o->get("data"); const J* tx = d ? d->get(key) : nullptr;
+        std::string text = tx && tx->t == J::STR ? tx->s : "";
+        auto g = yaml_get(text, yaml_keys(w.at("field")));
+        Entry e;
+        e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
+        e.field = w.at("field"); e.path = key + ":" + w.at("field"); e.list_kind = "yaml";
+        e.yaml_key = key; e.yaml_text = text; e.yaml_absent = !(tx && tx->t == J::STR);
+        e.list_unit = (w.at("unit") == "s" || w.at("unit") == "h") ? w.at("unit") : "";
+        e.restart_ns = e.ns; e.restart_name = dep;
+        e.original.t = Val::STR; e.original.s = g ? *g : NOT_SET;
+        sn.objects[res + "/" + e.ns + "/" + e.name] = d ? *d : J{};
+        for (auto& dd : cl.items("deployments.apps"))       // the manager's Deployment, read again after the hand-back
+          if (meta(dd, "name") == dep && meta(dd, "namespace") == e.ns) {
+            const J* sp = dd.get("spec");
+            sn.objects["deployments.apps/" + e.ns + "/" + dep] = sp ? *sp : J{};
+          }
+        sn.entries.push_back(e);
+      }
+      continue;
+    }
     if (emb == "args" || emb == "env") {
       for (auto* o : objs) {
         auto [ci, c] = container_of(*o, wh.count("key") ? wh.at("key") : "");
@@ -467,6 +597,33 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
       std::string path = wh.at("prefix") + (ekey.empty() ? field_path(w.at("object"), w.at("field")) : ekey + "." + einner);
       J ov = ekey.empty() ? *o : view_of(*o, ekey);   // the document read as JSON; the referee keeps the raw text
       auto locs = locate(ov, path);
+      auto sp = ekey.empty() ? split_item_field(path) : std::nullopt;
+      if (sp && (std::get<1>(*sp).find('=') != std::string::npos || locs.empty())) {
+        // a list item, possibly not there yet: read by the object's list, else the list's documented default
+        auto [lst, sel, rest] = *sp;
+        std::string lptr = "/" + lst; for (auto& ch : lptr) if (ch == '.') ch = '/';
+        const J* items = at_ptr(*o, lptr);
+        if (items && items->t != J::ARR) items = nullptr;
+        auto [dkind, dflt] = list_default(w.at("object"), lst, sel);
+        if (items || dkind == "list") {
+          J base = items ? *items : dflt;
+          J eff = item_list(&base, sel, dkind == "item" ? &dflt : nullptr);
+          const J* v = item_value(eff, sel, rest);
+          if (v) {
+            Entry e;
+            e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
+            e.field = w.at("field"); e.path = path; e.list_kind = "item"; e.list_pointer = lptr;
+            if (items) e.list_original = *items; else { e.list_absent = true; e.absent = absent_from(*o, lptr); }
+            if (dkind == "list") { e.list_default = dflt; e.has_default = true; }
+            if (dkind == "item") { e.item_template = dflt; e.has_template = true; }
+            e.item_sel = sel; e.item_field = rest; e.original = to_val(v);
+            const J* spec = o->get(content_of(res));
+            sn.objects[res + "/" + e.ns + "/" + e.name] = spec ? *spec : J{};
+            sn.entries.push_back(e);
+            continue;
+          }
+        }
+      }
       if (locs.empty()) { sn.refused.emplace_back(w.at("muscle_id"), "not set inside a list: no item to move it in; stays native"); continue; }
       Entry e;
       e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
@@ -480,6 +637,15 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         const J* d = o->get("data");
         const J* tx = d ? d->get(ekey) : nullptr;
         if (tx && tx->t == J::STR) e.embed_text = tx->s; else e.embed_absent = true;
+        const std::string kk = wh.count("key") ? wh.at("key") : "";
+        if (kk.find('@') != std::string::npos) {          // a manager's configuration file: its Deployment restarted on it
+          e.restart_ns = e.ns; e.restart_name = kk.substr(kk.find('@') + 1);
+          for (auto& dd : cl.items("deployments.apps"))
+            if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
+              const J* sp = dd.get("spec");
+              sn.objects["deployments.apps/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
+            }
+        }
       }
       const J* spec = o->get(content_of(res));
       sn.objects[res + "/" + e.ns + "/" + e.name] = spec ? *spec : J{};
@@ -504,7 +670,14 @@ void write_snapshot(const Snapshot& sn, const std::string& path) {
           jstr(e.embed_pointer) + ",\"embed_text\":" + (e.embed_absent ? std::string("null") : jstr(e.embed_text))) +
          (e.list_kind.empty() ? std::string() : ",\"list_kind\":" + jstr(e.list_kind) + ",\"list_pointer\":" +
           jstr(e.list_pointer) + ",\"list_original\":" + (e.list_absent ? std::string("null") : dump(e.list_original)) +
-          ",\"list_container\":" + jstr(e.list_container) + ",\"list_unit\":" + jstr(e.list_unit)) + "}";
+          ",\"list_container\":" + jstr(e.list_container) + ",\"list_unit\":" + jstr(e.list_unit) +
+          (e.list_kind == "item" ? ",\"list_default\":" + (e.has_default ? dump(e.list_default) : std::string("null")) +
+           ",\"item_template\":" + (e.has_template ? dump(e.item_template) : std::string("null")) +
+           ",\"item_sel\":" + jstr(e.item_sel) + ",\"item_field\":" + jstr(e.item_field) : std::string()) +
+          (e.list_kind == "yaml" ? ",\"yaml_key\":" + jstr(e.yaml_key) + ",\"yaml_text\":" +
+           (e.yaml_absent ? std::string("null") : jstr(e.yaml_text)) : std::string())) +
+         (e.restart_name.empty() ? std::string() : ",\"restart\":{\"resource\":\"deployments.apps\",\"namespace\":" +
+          jstr(e.restart_ns) + ",\"name\":" + jstr(e.restart_name) + "}") + "}";
   }
   o += "],\"refused\":[";
   for (size_t k = 0; k < sn.refused.size(); ++k)
@@ -530,7 +703,15 @@ Snapshot read_snapshot(const std::string& path) {
     e.embed_absent = !e.embed_key.empty() && (!x.get("embed_text") || x.get("embed_text")->t != J::STR);
     e.in_list = x.get("in_list") && x.get("in_list")->b;
     e.list_kind = S("list_kind"); e.list_pointer = S("list_pointer"); e.list_container = S("list_container");
-    e.list_unit = S("list_unit");
+    e.list_unit = S("list_unit"); e.item_sel = S("item_sel"); e.item_field = S("item_field");
+    e.yaml_key = S("yaml_key"); e.yaml_text = S("yaml_text");
+    e.yaml_absent = e.list_kind == "yaml" && (!x.get("yaml_text") || x.get("yaml_text")->t != J::STR);
+    if (const J* r = x.get("restart"); r && r->t == J::OBJ) {
+      if (const J* rn = r->get("namespace")) e.restart_ns = rn->s;
+      if (const J* rm = r->get("name")) e.restart_name = rm->s;
+    }
+    if (const J* d = x.get("list_default"); d && d->t == J::ARR) { e.list_default = *d; e.has_default = true; }
+    if (const J* t = x.get("item_template"); t && t->t == J::OBJ) { e.item_template = *t; e.has_template = true; }
     if (!e.list_kind.empty()) {
       const J* lo = x.get("list_original");
       if (lo && lo->t == J::ARR) e.list_original = *lo; else e.list_absent = true;
@@ -556,7 +737,38 @@ std::pair<const J*, bool> list_now(Cluster& cl, const Entry& e) {
   return {nullptr, false};
 }
 
+std::pair<const J*, bool> item_now(Cluster& cl, const Entry& e) {
+  for (auto& o : cl.items(e.resource))
+    if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) {
+      const J* items = at_ptr(o, e.list_pointer);
+      return {items && items->t == J::ARR ? items : nullptr, true};
+    }
+  return {nullptr, false};
+}
+
 std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set, const Val& nv) {
+  if (e.list_kind == "yaml") {         // the document read fresh, the one line set, written on condition it is unchanged
+    cl.cache.erase(e.resource + "/" + e.ns + "/" + e.name);
+    const auto& items = cl.items(e.resource, e.ns, e.name);
+    std::string text, rv;
+    if (!items.empty()) {
+      const J* d = items[0].get("data"); const J* tx = d ? d->get(e.yaml_key) : nullptr;
+      if (tx && tx->t == J::STR) text = tx->s;
+      rv = meta(items[0], "resourceVersion");
+    }
+    std::string nt = yaml_set(text, yaml_keys(e.field), list_text(nv, e.list_unit));
+    std::string m = rv.empty() ? "" : "\"metadata\":{\"resourceVersion\":" + jstr(rv) + "},";
+    return cl.patch_cmd(e.resource, e.ns, e.name, "merge", "{" + m + "\"data\":{" + jstr(e.yaml_key) + ":" + jstr(nt) + "}}");
+  }
+  if (e.list_kind == "item") {         // the list read fresh (its default when absent), the one setting set
+    cl.cache.erase(e.resource);
+    auto [items, ok] = item_now(cl, e);
+    (void)ok;
+    J base = items ? *items : e.list_default;
+    J nl = item_set(item_list(&base, e.item_sel, e.has_template ? &e.item_template : nullptr), e.item_sel, e.item_field, nv);
+    if (!items) return cl.patch_cmd(e.resource, e.ns, e.name, "merge", merge_doc(e.list_pointer, dump(nl)));
+    return cl.patch_cmd(e.resource, e.ns, e.name, "json", list_patch(e.list_pointer, items, nl));
+  }
   if (!e.list_kind.empty()) {          // the manager's list read fresh, the one item set, written on condition it is unchanged
     cl.cache.erase(e.resource);
     auto [items, ok] = list_now(cl, e);
@@ -582,6 +794,13 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
 }
 
 std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
+  if (e.list_kind == "yaml")            // the configuration file put back whole, as snapshotted
+    return cl.patch_cmd(e.resource, e.ns, e.name, "merge", embed_handback(e.yaml_key, e.yaml_text, e.yaml_absent));
+  if (e.list_kind == "item" && e.list_absent) {      // the list the write made, removed from its shallowest new part
+    Val none; none.t = Val::NOTSET;
+    J arr = parse(patch_for(e.absent.empty() ? e.list_pointer : e.absent, false, false, none, nullptr, nullptr));
+    return cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, (*arr.a)[1].s);
+  }
   if (!e.list_kind.empty())             // the manager's start-up list as snapshotted, or removed if it had none
     return cl.patch_cmd(e.resource, e.ns, e.name, "json", list_handback(e.list_pointer, e.list_absent ? nullptr : &e.list_original));
   if (!e.embed_key.empty())   // a setting inside a document: the document whole, as snapshotted
@@ -599,6 +818,12 @@ std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
   return cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, (*arr.a)[1].s);
 }
 
+// a configuration-file setting's restart (value) or the restart's removal (nullptr); empty for any other setting
+std::vector<std::string> restart_cmd(const Cluster& cl, const Entry& e, const std::string* value) {
+  if (e.restart_name.empty()) return {};
+  return cl.patch_cmd("deployments.apps", e.restart_ns, e.restart_name, "merge", restart_patch(e.muscle_id, value));
+}
+
 // every entry read again: count of settings not back, and of touched objects whose spec changed
 std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
   cl.cache.clear();
@@ -608,6 +833,25 @@ std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
     for (auto& o : cl.items(e.resource, e.ns, e.name))
       if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) obj = &o;
     Val now; now.t = Val::STR; now.s = NOT_SET;
+    if (e.list_kind == "yaml") {
+      cl.cache.erase(e.resource + "/" + e.ns + "/" + e.name);
+      const auto& its = cl.items(e.resource, e.ns, e.name);
+      std::string text;
+      if (!its.empty()) { const J* d = its[0].get("data"); const J* tx = d ? d->get(e.yaml_key) : nullptr; if (tx && tx->t == J::STR) text = tx->s; }
+      if (auto g = yaml_get(text, yaml_keys(e.field))) now.s = *g;
+      if (!same_val(now, e.original)) ++settings;
+      continue;
+    }
+    if (e.list_kind == "item") {
+      auto [items, ok] = item_now(cl, e);
+      if (ok) {
+        J base = items ? *items : e.list_default;
+        J eff = item_list(&base, e.item_sel, e.has_template ? &e.item_template : nullptr);
+        if (const J* v = item_value(eff, e.item_sel, e.item_field)) now = to_val(v);
+      }
+      if (!same_val(now, e.original)) ++settings;
+      continue;
+    }
     if (!e.list_kind.empty()) {
       auto [items, ok] = list_now(cl, e);
       std::string v;
@@ -633,6 +877,22 @@ std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
     if (!equal(now ? *now : empty, spec)) ++specs;
   }
   return {settings, specs};
+}
+
+// the hand-back proved: read again at once and, while anything differs, every 5 s for up to 30 s (a native manager may
+// still be answering the hand-back itself: Kueue suspends and re-admits a RayCluster whose groups changed size);
+// {settings, specs} not back at the first read, then once settled (tools/wire_v28.py settled)
+struct Settled { int first_set = 0, first_spec = 0, set = 0, spec = 0; };
+Settled settled(Cluster& cl, const Snapshot& sn) {
+  Settled r;
+  std::tie(r.first_set, r.first_spec) = reread(cl, sn);
+  r.set = r.first_set; r.spec = r.first_spec;
+  auto end = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+  while (r.set + r.spec > 0 && std::chrono::steady_clock::now() < end) {
+    std::this_thread::sleep_for(std::chrono::seconds(5));
+    std::tie(r.set, r.spec) = reread(cl, sn);
+  }
+  return r;
 }
 
 int run_cmds(const std::vector<std::vector<std::string>>& cmds) {
@@ -801,7 +1061,10 @@ int main(int argc, char** argv) {
   if (!handback_path.empty()) {
     Snapshot sn = read_snapshot(handback_path);
     std::vector<std::vector<std::string>> cmds;
-    for (auto& e : sn.entries) { auto c = handback_cmd(cl, e); if (std::find(cmds.begin(), cmds.end(), c) == cmds.end()) cmds.push_back(c); }
+    for (auto& e : sn.entries) {
+      auto c = handback_cmd(cl, e); if (std::find(cmds.begin(), cmds.end(), c) == cmds.end()) cmds.push_back(c);
+      auto r = restart_cmd(cl, e, nullptr); if (!r.empty() && std::find(cmds.begin(), cmds.end(), r) == cmds.end()) cmds.push_back(r);
+    }
     int bad = run_cmds(cmds);
     auto [ns, nspec] = reread(cl, sn);
     std::cout << "handback: " << sn.entries.size() << " settings, " << bad << " writes refused (a removal of a field never "
@@ -854,11 +1117,14 @@ int main(int argc, char** argv) {
   if (std::ifstream(more_path).good()) { auto more = read_csv(more_path); all_rows.insert(all_rows.end(), more.begin(), more.end()); }
   std::string objects_path = more_path.substr(0, more_path.size() - std::string("wires_more_v28.csv").size()) + "wire_objects_v28.csv";
   for (auto& r : read_csv(objects_path)) OBJECT_ROWS.push_back(r);
+  for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "list_defaults_v28.csv"))
+    DEFAULT_ROWS.push_back(r);
   if (OBJECT_ROWS.empty()) { std::cerr << "omni_wire: no object table at " << objects_path << "\n"; return 2; }
   auto wires_for = [&](const std::set<std::string>& ms) {
     std::vector<Row> out;
     for (auto& w : all_rows) {
       std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
+      if (w["object"].rfind("HorizontalPodAutoscaler", 0) == 0) key = "hpa";   // every wire on the HPA objects: the pod scaler's
       if (ms.count(key) && where(w)) out.push_back(w);
     }
     return out;
@@ -924,10 +1190,12 @@ int main(int argc, char** argv) {
     if (handed) return;
     handed = true;
     int bad = writing ? run_cmds(restore) : 0;
-    auto [nset, nspec] = reread(cl, sn);
+    Settled st = settled(cl, sn);
+    const int nset = st.set, nspec = st.spec;
     std::ofstream(state + "/handback.json") << "{\"why\":" << jstr(why) << ",\"settings\":" << sn.entries.size()
         << ",\"written\":" << touched.size() << ",\"hand-back commands\":" << restore.size() << ",\"failed_writes\":" << bad
-        << ",\"settings_not_back\":" << nset << ",\"specs_not_back\":" << nspec << "}\n";
+        << ",\"settings_not_back\":" << nset << ",\"specs_not_back\":" << nspec
+        << ",\"at_first_read\":{\"settings_not_back\":" << st.first_set << ",\"specs_not_back\":" << st.first_spec << "}}\n";
     std::cout << "handback (" << why << "): " << sn.entries.size() << " settings, " << touched.size() << " written, "
               << bad << " failed writes, " << nset + nspec << " not back" << std::endl;
     if (writing) omniagent::master::unregister();
@@ -936,6 +1204,10 @@ int main(int argc, char** argv) {
     if (touched.count(i)) return true;
     auto c = handback_cmd(cl, sn.entries[i]);
     if (std::find(restore.begin(), restore.end(), c) == restore.end()) restore.push_back(c);
+    if (auto r = restart_cmd(cl, sn.entries[i], nullptr); !r.empty()) {   // the restart's removal recorded too, last
+      if (std::find(restore.begin(), restore.end(), r) == restore.end()) restore.push_back(r);
+      c = r;
+    }
     omniagent::master::register_running(me, restore, stale);
     std::ifstream in(omniagent::master::registry_dir() + "/" + std::to_string(getpid()) + ".json");
     std::stringstream ss; ss << in.rdbuf();
@@ -1071,16 +1343,20 @@ int main(int argc, char** argv) {
         bool ok = false;
         std::string err = "hand-back not recorded on disk; not written";
         if (record(k)) {
-          std::vector<std::string> cmd;
+          std::vector<std::string> cmd, rcmd;
           if (depth == 0) {
             cmd = handback_cmd(cl, e);
+            rcmd = restart_cmd(cl, e, nullptr);
           } else {
             bool cur_not_set = current[k].t == Val::STR && current[k].s == NOT_SET;
             cmd = write_cmd(cl, e, cur_not_set, nv);
+            const std::string vt = list_text(nv, e.list_unit);
+            rcmd = restart_cmd(cl, e, &vt);
           }
           int rc = 0;
           err.clear();
           run(cmd, rc, &err);
+          if (rc == 0 && !rcmd.empty()) run(rcmd, rc, &err);   // the manager restarted on its new file
           ok = rc == 0;
           if (ok) current[k] = nv;
         }
@@ -1095,11 +1371,13 @@ int main(int argc, char** argv) {
     auto gov_handback = [&](const std::string& why, bool writing_now) {
       int bad = writing_now ? run_cmds(restore) : 0;
       cl.cache.clear();
-      auto [nset, nspec] = reread(cl, sn);
+      Settled st = settled(cl, sn);
+      const int nset = st.set, nspec = st.spec;
       std::string rec = "{\"why\":" + jstr(why) + ",\"settings\":" + std::to_string(sn.entries.size()) + ",\"written\":" +
                         std::to_string(touched.size()) + ",\"hand-back commands\":" + std::to_string(restore.size()) +
                         ",\"failed_writes\":" + std::to_string(bad) + ",\"settings_not_back\":" + std::to_string(nset) +
-                        ",\"specs_not_back\":" + std::to_string(nspec) + "}";
+                        ",\"specs_not_back\":" + std::to_string(nspec) + ",\"at_first_read\":{\"settings_not_back\":" +
+                        std::to_string(st.first_set) + ",\"specs_not_back\":" + std::to_string(st.first_spec) + "}}";
       std::ofstream(state + "/handback.json") << rec << "\n";
       std::ofstream(state + "/handbacks.jsonl", std::ios::app) << rec << "\n";
       counts["handbacks"] += 1;
@@ -1209,11 +1487,12 @@ int main(int argc, char** argv) {
 
   std::string log = "[";
   int nlog = 0;
+  auto save = [&]() { std::ofstream(state + "/writes.json") << log << "]\n"; };   // the writes so far, before any hand-back
   for (int s = 1; s <= steps; ++s) {
     int writes = 0;
     for (size_t i = 0; i < sn.entries.size(); ++i) {
-      if (g_signal) { handback("signal " + std::to_string(g_signal)); return 0; }
-      if (omniagent::master::is_off()) { handback("master switch OFF"); return 0; }
+      if (g_signal) { save(); handback("signal " + std::to_string(g_signal)); return 0; }
+      if (omniagent::master::is_off()) { save(); handback("master switch OFF"); return 0; }
       Val nv; std::string lo, hi;
       if (!plan(i, nv, lo, hi) || same_val(nv, current[i])) continue;
       auto& e = sn.entries[i];
@@ -1223,6 +1502,8 @@ int main(int argc, char** argv) {
         bool cur_not_set = current[i].t == Val::STR && current[i].s == NOT_SET;
         int rc = 0; err.clear();
         run(write_cmd(cl, e, cur_not_set, nv), rc, &err);
+        const std::string vt = list_text(nv, e.list_unit);
+        if (rc == 0) if (auto rcmd = restart_cmd(cl, e, &vt); !rcmd.empty()) run(rcmd, rc, &err);
         ok = rc == 0;
         if (ok) { current[i] = nv; ++writes; }
       }
@@ -1232,7 +1513,7 @@ int main(int argc, char** argv) {
              ",\"error\":" + jstr(ok ? "" : err.substr(0, 200)) + "}";
     }
     omniagent::master::heartbeat();
-    std::ofstream(state + "/writes.json") << log << "]\n";
+    save();
     std::cout << "auto step " << s << ": " << writes << " writes" << std::endl;
     for (double t = 0; t < hold; t += 1.0) {
       if (g_signal) { handback("signal " + std::to_string(g_signal)); return 0; }

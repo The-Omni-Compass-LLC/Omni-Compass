@@ -73,5 +73,5 @@ def start(arm, max_nodes, src, cpu="8", mem_gi=32):
                LEADER_ELECTION_NAMESPACE="kube-system",   # outside the cluster it is told where its lease lives
                METRICS_PORT=str(18380 + off), HEALTH_PROBE_PORT=str(18381 + off), INSTANCE_TYPES_FILE_PATH=str(it),
                KUBERNETES_MIN_VERSION="1.19.0-0", LOG_LEVEL="info")
-    arm.spawn("karpenter", [str(arm.bin / "karpenter-kwok")], env=env)
+    arm.spawn("karpenter", [str(arm.bin / "karpenter-kwok")], env=env, deploy=("kube-system", "karpenter", "controller"))
     arm.ran["karpenter"] = f"kubernetes-sigs/karpenter {KARPENTER_TAG} (kwok provider; one type {TYPE}: {cpu} cores, {mem_gi} GiB)"
