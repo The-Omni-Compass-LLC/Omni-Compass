@@ -1,0 +1,14 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only;
+# any commercialization or monetization requires a signed, paid Omni-Compass Enterprise License or, for a
+# pilot, a signed, paid pilot agreement. All patents, copyrights and trademarks filed in the USA.
+# www.omni-compass.com
+# Written by tools/install_v28.py for managers hpa,keda,karpenter,kuberay,argo,vpa,cpa,kueue,jobset; read before applying.
+# the governor's own namespace
+---
+apiVersion: "v1"
+kind: "Namespace"
+metadata:
+  name: "omni-part"
+  labels:
+    app.kubernetes.io/name: "omni-v28"
+    app.kubernetes.io/part-of: "omni-compass"

@@ -143,14 +143,47 @@ def bound(text, base, copies):
     return None
 
 
+def choices(wire):
+    """A named choice's documented alternatives, in order: its low, its native default where that is neither, its high;
+    a number among them carries the setting's own duration unit ("720" of a setting in hours reads "720h", as the object
+    holds it)."""
+    unit = duration_unit(wire.get("field", ""), wire.get("unit", ""))
+    out = []
+    for v in (wire["low"], wire["native_default"].split(" (")[0], wire["high"]):
+        v = v.strip()
+        if v and unit and quantity(v) is not None and not quantity(v)[1]:
+            v += unit
+        if v and v not in out:
+            out.append(v)
+    return out
+
+
 def plan_move(wire, value, copies, direction, step):
     """One step for one setting. Returns {"value": new} or {"refused": why}. value is the setting's present value (the
-    snapshot's, or the last one written); when it == NOT_SET the wire's documented native default is the base."""
+    snapshot's, or the last one written); when it == NOT_SET the wire's documented native default is the base.
+
+    Every setting that can be turned has a ladder (the founder's order of 25 December: anything with a knob is wired). A
+    setting with a capacity side ("+" or "-") steps toward more or less capacity. A choice has no capacity side: a named
+    choice steps through its documented alternatives in order (low, native, high; "more" the later one), a tenth of the
+    range a rung being one alternative; a numeric choice steps through its range ("more" the higher number). The trial's
+    verdict alone decides whether a step is kept."""
     more = wire["more_capacity"]
-    if more not in SIDE:
-        return {"refused": "a named choice: moved only by the brain's trial, not by a direction"}
     if direction not in ("more", "less"):
         return {"refused": f"unknown direction {direction!r}"}
+    if more == "choice":
+        if quantity(wire["low"]) is None or quantity(wire["high"]) is None:      # a named choice
+            opts = choices(wire)
+            cur = wire["native_default"].split(" (")[0].strip() if value == NOT_SET else (value if isinstance(value, str) else None)
+            if cur not in opts:
+                return {"refused": "the present value is none of its documented choices"}
+            n = int(step * 10 + 1e-9)
+            j = min(len(opts) - 1, max(0, opts.index(cur) + (n if direction == "more" else -n)))
+            return {"value": opts[j], "low": opts[0], "high": opts[-1]}
+        side = 1                                                                 # a numeric choice: "more" the higher
+    elif more in SIDE:
+        side = SIDE[more]
+    else:
+        return {"refused": f"no ladder for a setting marked {more!r}"}
     base_q = quantity(value) if value != NOT_SET else quantity(wire["native_default"].split(" ")[0])
     if base_q is None:
         return {"refused": "the present value is not a number this wire can move"}
@@ -171,7 +204,7 @@ def plan_move(wire, value, copies, direction, step):
         return {"refused": "the safe range cannot be sized here"}
     if lo > hi:
         lo, hi = hi, lo
-    sign = SIDE[more] * (1 if direction == "more" else -1)
+    sign = side * (1 if direction == "more" else -1)
     x = min(hi, max(lo, base + sign * step * (hi - lo)))
     return {"value": like(kind, suffix, x), "low": like(kind, suffix, lo), "high": like(kind, suffix, hi)}
 

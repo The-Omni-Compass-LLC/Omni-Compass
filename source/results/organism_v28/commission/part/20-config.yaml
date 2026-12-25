@@ -1,0 +1,28 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only;
+# any commercialization or monetization requires a signed, paid Omni-Compass Enterprise License or, for a
+# pilot, a signed, paid pilot agreement. All patents, copyrights and trademarks filed in the USA.
+# www.omni-compass.com
+# Written by tools/install_v28.py for managers hpa,keda,karpenter,kuberay,argo,vpa,cpa,kueue,jobset; read before applying.
+# the reader's queries (adjust the metric names to this cluster's own); the live switch, WATCH at first
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "omni-v28-feed"
+  namespace: "omni-part"
+  labels:
+    app.kubernetes.io/name: "omni-v28"
+    app.kubernetes.io/part-of: "omni-compass"
+data:
+  queries.json: "{\n \"_what\": \"tools/feed_prom_v28.py queries for a buyer's cluster with the common exporters: an HTTP server latency histogram and request counter (OpenTelemetry semantic names), kube-state-metrics and Kepler. Adjust the metric names to the buyer's own, and app_label to the label the buyer's relabelling gives each service (often app, service or job); a required reading that returns nothing writes no tick. Every query here parses on Prometheus 3.17.0 (checked).\",\n \"p95_ms\": \"1000 * histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket[1m])))\",\n \"fail\": \"(sum(rate(http_server_request_duration_seconds_count{http_response_status_code=~\\\"5..\\\"}[1m])) or vector(0)) / sum(rate(http_server_request_duration_seconds_count[1m]))\",\n \"nodes\": \"sum(kube_node_status_condition{condition=\\\"Ready\\\",status=\\\"true\\\"})\",\n \"pending\": \"sum(kube_pod_status_phase{phase=\\\"Pending\\\"})\",\n \"power_w\": \"sum(rate(kepler_node_platform_joules_total[1m]))\",\n \"app_served\": \"sum by (app) (rate(http_server_request_duration_seconds_count{http_response_status_code!~\\\"5..\\\"}[1m]))\",\n \"app_p95_ms\": \"1000 * histogram_quantile(0.95, sum by (le, app) (rate(http_server_request_duration_seconds_bucket[1m])))\",\n \"app_fail\": \"(sum by (app) (rate(http_server_request_duration_seconds_count{http_response_status_code=~\\\"5..\\\"}[1m])) or sum by (app) (rate(http_server_request_duration_seconds_count[1m])) * 0) / sum by (app) (rate(http_server_request_duration_seconds_count[1m]))\",\n \"app_label\": \"app\"\n}"
+---
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: "omni-v28-mode"
+  namespace: "omni-part"
+  labels:
+    app.kubernetes.io/name: "omni-v28"
+    app.kubernetes.io/part-of: "omni-compass"
+data:
+  mode: "WATCH"

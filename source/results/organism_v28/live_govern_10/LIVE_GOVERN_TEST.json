@@ -1,0 +1,135 @@
+{
+ "managers": "hpa,hpa-controller,kube-scheduler,keda,karpenter,kuberay,argo,vpa,cpa,kueue,jobset",
+ "test settings": {
+  "settle_s": 20,
+  "batch_ticks": 2,
+  "batches": 3,
+  "recheck_s": 240
+ },
+ "1 watch, both twins": {
+  "ticks decided": 296,
+  "identical": true,
+  "first difference": null,
+  "lengths": [
+   296,
+   296
+  ],
+  "muscles": 217,
+  "muscles the same": true,
+  "events": {
+   "trial": 26,
+   "wall": 26
+  },
+  "python said": [
+   "commission: 218 muscles, 216 passed, 1 refused and left native"
+  ],
+  "c++ said": [
+   "govern-watch: 222 wires, 7641 settings read in 10 copies, 244 left native (['kept by its owner (ScaledObject/aes): one field, one setter; left to the owner', 'kept by its owner (ScaledObject/auth): one field, one setter; left to the owner', 'kept by its owner (ScaledObject/consumers): one field, one setter; left to the owner', 'kept by its owner (ScaledObject/fibonacci): one field, one setter; left to the owner', 'not set inside a list: no item to move it in; stays native'])"
+  ],
+  "cluster unchanged": {
+   "settings": 7641,
+   "objects": 1081,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "2 C++ auto, then the kill switch": {
+  "ticks decided": 69,
+  "events": {
+   "trial": 9,
+   "wall": 8
+  },
+  "writes": 0,
+  "settings moved at the end of the run": 0,
+  "bad writes": [],
+  "switch off took s": 9.7,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 7631,
+   "written": 0,
+   "hand-back commands": 0,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "summary": {
+   "mode": "auto",
+   "muscles": 217,
+   "settings": 7631,
+   "events": {
+    "handbacks": 1,
+    "trial": 9,
+    "wall": 8
+   }
+  },
+  "after": {
+   "settings": 7641,
+   "objects": 1081,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "log": [
+   "commission: 218 muscles, 216 passed, 1 refused and left native",
+   "govern auto (C++): 222 wires, 7631 settings in 10 copies, 217 muscles for the brain (216 can move), wires table sha256 97762f2264266727",
+   "handback (signal 15): 7631 settings, 0 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "3 C++ auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 10,
+  "settings moved when killed": 10,
+  "bad writes": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 governor (C++)\", \"pid\": 25162, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-002\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-003\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-004\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-005\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-006\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-007\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-008\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-009\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/c10/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"cartservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-010\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798227232.430536}"
+  ],
+  "after": {
+   "settings": 7641,
+   "objects": 1081,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "4 Python auto, to the end": {
+  "ticks decided": 77,
+  "events": {
+   "trial": 7,
+   "wall": 6
+  },
+  "writes": 40,
+  "bad writes": [],
+  "hand-back": {
+   "why": "end of run",
+   "settings": 7631,
+   "written": 20,
+   "hand-back commands": 20,
+   "failed_writes": 0,
+   "not_back": [],
+   "not_back_at_first_read": []
+  },
+  "after": {
+   "settings": 7641,
+   "objects": 1081,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "log": [
+   "govern auto: 222 wires, 7631 settings in 10 copies, 217 muscles for the brain (216 can move), wires table sha256 97762f2264266727",
+   "handback (end of run): 7631 settings, 20 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "all held": true,
+ "the brain wrote": {
+  "C++ switch run": 0,
+  "C++ killed run": 10,
+  "Python run": 40
+ }
+}

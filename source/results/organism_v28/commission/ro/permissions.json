@@ -1,0 +1,183 @@
+{
+ "managers": [
+  "hpa",
+  "hpa-controller",
+  "kube-scheduler",
+  "keda",
+  "karpenter",
+  "kuberay",
+  "argo",
+  "vpa",
+  "cpa",
+  "kueue",
+  "jobset"
+ ],
+ "read_only": true,
+ "wires": 222,
+ "objects written": [
+  "ClusterQueue",
+  "HorizontalPodAutoscaler",
+  "HorizontalPodAutoscaler (every scaled service's)",
+  "JobSet",
+  "JobSet Configuration",
+  "KubeSchedulerConfiguration",
+  "Kueue Configuration",
+  "LeaderWorkerSet",
+  "LeaderWorkerSet Configuration",
+  "NodePool",
+  "RayCluster",
+  "ScaledObject",
+  "cluster-proportional-autoscaler ConfigMap",
+  "cluster-proportional-autoscaler flag",
+  "karpenter controller env",
+  "karpenter env",
+  "keda-operator env",
+  "keda-operator flag",
+  "kube-controller-manager flag",
+  "kuberay-operator flag",
+  "vpa-recommender flag",
+  "vpa-updater flag",
+  "workflow-controller flag",
+  "workflow-controller-configmap",
+  "workflow-controller-configmap resourceRateLimit"
+ ],
+ "cluster read (get, list)": [
+  "apiextensions.k8s.io/customresourcedefinitions",
+  "apiregistration.k8s.io/apiservices",
+  "apps/daemonsets",
+  "apps/deployments",
+  "autoscaling/horizontalpodautoscalers",
+  "coordination.k8s.io/leases",
+  "core/services",
+  "discovery.k8s.io/endpointslices",
+  "jobset.x-k8s.io/jobsets",
+  "karpenter.sh/nodepools",
+  "keda.sh/scaledobjects",
+  "kueue.x-k8s.io/clusterqueues",
+  "leaderworkerset.x-k8s.io/leaderworkersets",
+  "ray.io/rayclusters"
+ ],
+ "kube-system read (get, list)": [
+  "core/pods"
+ ],
+ "configmaps (get, by name)": [
+  "cluster-autoscaler-status",
+  "config-autoscaler",
+  "dns-autoscaler",
+  "jobset-manager-config",
+  "kube-scheduler-config",
+  "kueue-manager-config",
+  "lws-manager-config",
+  "workflow-controller-configmap",
+  "yunikorn-configs"
+ ],
+ "patch": [],
+ "configmaps (patch, by name)": [],
+ "why each": {
+  "apiregistration.k8s.io/apiservices": [
+   "discovery lists apiservice"
+  ],
+  "apiextensions.k8s.io/customresourcedefinitions": [
+   "discovery lists crd"
+  ],
+  "apps/deployments": [
+   "discovery lists deploy"
+  ],
+  "apps/daemonsets": [
+   "discovery lists ds"
+  ],
+  "autoscaling/horizontalpodautoscalers": [
+   "discovery lists hpa",
+   "99 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch HorizontalPodAutoscaler",
+   "6 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch HorizontalPodAutoscaler (every scaled service's)"
+  ],
+  "coordination.k8s.io/leases": [
+   "discovery lists lease"
+  ],
+  "core/pods": [
+   "discovery lists pod"
+  ],
+  "keda.sh/scaledobjects": [
+   "discovery lists scaledobject",
+   "16 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch ScaledObject"
+  ],
+  "kueue.x-k8s.io/clusterqueues": [
+   "4 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch ClusterQueue"
+  ],
+  "jobset.x-k8s.io/jobsets": [
+   "1 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch JobSet"
+  ],
+  "core/configmaps/jobset-manager-config": [
+   "2 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch JobSet Configuration"
+  ],
+  "apps/deployments/jobset-controller-manager": [
+   "JobSet Configuration: its manager restarted on its new file"
+  ],
+  "core/configmaps/kube-scheduler-config": [
+   "18 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch KubeSchedulerConfiguration"
+  ],
+  "apps/deployments/kube-scheduler": [
+   "KubeSchedulerConfiguration: its manager restarted on its new file"
+  ],
+  "core/configmaps/kueue-manager-config": [
+   "6 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch Kueue Configuration"
+  ],
+  "apps/deployments/kueue-controller-manager": [
+   "Kueue Configuration: its manager restarted on its new file"
+  ],
+  "leaderworkerset.x-k8s.io/leaderworkersets": [
+   "5 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch LeaderWorkerSet"
+  ],
+  "core/configmaps/lws-manager-config": [
+   "2 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch LeaderWorkerSet Configuration"
+  ],
+  "apps/deployments/lws-controller-manager": [
+   "LeaderWorkerSet Configuration: its manager restarted on its new file"
+  ],
+  "karpenter.sh/nodepools": [
+   "11 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch NodePool"
+  ],
+  "ray.io/rayclusters": [
+   "4 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch RayCluster"
+  ],
+  "core/configmaps/dns-autoscaler": [
+   "4 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch cluster-proportional-autoscaler ConfigMap"
+  ],
+  "apps/deployments/dns-autoscaler": [
+   "1 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch cluster-proportional-autoscaler flag"
+  ],
+  "apps/deployments/karpenter": [
+   "2 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch karpenter controller env",
+   "2 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch karpenter env"
+  ],
+  "apps/deployments/keda-operator": [
+   "1 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch keda-operator env",
+   "2 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch keda-operator flag"
+  ],
+  "apps/deployments/kube-controller-manager": [
+   "11 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch kube-controller-manager flag"
+  ],
+  "apps/deployments/kuberay-operator": [
+   "3 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch kuberay-operator flag"
+  ],
+  "apps/deployments/vpa-recommender": [
+   "8 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch vpa-recommender flag"
+  ],
+  "apps/deployments/vpa-updater": [
+   "6 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch vpa-updater flag"
+  ],
+  "apps/deployments/workflow-controller": [
+   "4 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch workflow-controller flag"
+  ],
+  "core/configmaps/workflow-controller-configmap": [
+   "2 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch workflow-controller-configmap",
+   "2 wires of argo,cpa,hpa,hpa-controller,jobset,karpenter,keda,kube-scheduler,kuberay,kueue,vpa touch workflow-controller-configmap resourceRateLimit"
+  ],
+  "core/services": [
+   "the reader finds the cluster's Prometheus (tools/feed_prom_v28.py --prometheus auto)"
+  ],
+  "discovery.k8s.io/endpointslices": [
+   "the reader finds the cluster's Prometheus (tools/feed_prom_v28.py --prometheus auto)"
+  ]
+ }
+}

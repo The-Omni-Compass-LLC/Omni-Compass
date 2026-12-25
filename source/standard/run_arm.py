@@ -490,6 +490,18 @@ class Arm:
                 ctl = [sys.executable, str(ROOT / "tools" / "govern_v28.py"), "--mode", "auto"]
             ctl += ["--managers", "auto", "--feed", str(self.out), "--state", str(gov_state), "--kubectl", self.kubectl,
                     "--rediscover-s", "300"]
+            # the operator's arming (omni_v28/guard.py): this run's own key, readable by the governor alone, and one token for
+            # this cluster, to auto, until the day's end; without them the governor only watches
+            sys.path.insert(0, str(ROOT))
+            from omni_v28 import guard as G  # noqa: E402
+            arm = self.out / "arm"
+            arm.mkdir(exist_ok=True)
+            keyf, tokf = arm / "key", arm / "token"
+            keyf.write_text(os.urandom(32).hex())
+            os.chmod(keyf, 0o400)
+            tokf.write_text(G.issue(keyf.read_text().encode(), "standard-organism", int(time.time()) + 20 * 3600,
+                                    os.urandom(8).hex()))
+            ctl += ["--arm-key", str(keyf), "--arm-token-file", str(tokf), "--cluster", "standard-organism"]
             env = dict(self.env, OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"),
                        OMNI_REGISTRY=str(self.out / "switch" / "running"))
             omni = self.spawn("omni", ctl, env=env)

@@ -50,6 +50,7 @@ import signal
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
 from collections import Counter
 from pathlib import Path
 
@@ -60,27 +61,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 from omnicompass import master  # noqa: E402
 from omni_v28.brain import BODY, Brain, dump  # noqa: E402
 from omni_v28.wires import NOT_SET, plan_handback, plan_move, patch_for  # noqa: E402
+from omni_v28 import organs as O  # noqa: E402
+from omni_v28 import guard as G  # noqa: E402
 import wire_v28 as W  # noqa: E402
 import discover_v28 as D  # noqa: E402
 
-STEP, RUNGS = 0.1, 10
-
-
-def ladder(wire, original, copies, direction):
-    """The distinct values one wire takes from its native value outward, a tenth of its safe range a step."""
-    base = plan_move(wire, original, copies, direction, 0.0)
-    if "value" not in base:
-        return []
-    out = []
-    for k in range(1, RUNGS + 1):
-        p = plan_move(wire, original, copies, direction, k * STEP)
-        if "value" not in p:
-            break
-        v = p["value"]
-        if v == original or v == base["value"] or (out and v == out[-1]):
-            continue
-        out.append(v)
-    return out
+ladder = W.ladder          # the wire's steps from native outward (tools/wire_v28.py ladder), the one commissioning tests
 
 
 def part_of(wire):
@@ -182,18 +168,65 @@ class Governor:
     """One governed cluster: its snapshot, its muscles and their ladders, the brain, and what has been written."""
 
     def __init__(self, a, cluster, wires, state):
-        self.a, self.cluster, self.wires, self.state = a, cluster, wires, state
-        self.wmap = {w["muscle_id"]: w for w in wires}
+        self.a, self.cluster, self.state = a, cluster, state
         self.restore, self.touched = [], set()
         self.counts = Counter()
         self.registered = False
+        self.organs, self.organ_mode, self.organ_sets = [], None, {}
+        self.guard, self.depth_now = None, {}
+        self.split(wires)
         self.fresh()
+
+    def split(self, wires):
+        """The knobs the wires table gives an organ (the engine's proven governors, omni_v28/organs.py) go to that organ;
+        the rest to the ladder brain. An organ whose knobs changed is built again (it was stopped by the hand-back)."""
+        brain, organ_wires = O.split(wires) if self.a.organs == "on" else (wires, {})
+        sets = {k: sorted(w["muscle_id"] for w in v) for k, v in organ_wires.items()}
+        if sets != self.organ_sets:
+            self.organs_to(None, "the organs' knobs changed")
+            self.organs = O.build(self.state, organ_wires, self.a.kubectl, self.a.feed)
+            self.organ_sets = sets
+        self.wires = brain
+        self.wmap = {w["muscle_id"]: w for w in brain}
+
+    def organs_to(self, mode, why):
+        """Every organ to one mode: "write" (governing), "watch" (deciding, never writing) or None (stopped, every setting
+        handed back and proved back)."""
+        if mode == self.organ_mode:
+            return
+        for o in self.organs:
+            rec = o.stop(why)
+            if rec:
+                print(f"organ {o.name} stopped ({why}): exit {rec['exit']}, restore proof {rec['restore_only_exit']}",
+                      flush=True)
+                self.counts[f"organ {o.name} stopped"] += 1
+        if mode is not None:
+            for o in self.organs:
+                o.start(mode == "write")
+                if o.procs:
+                    print(f"organ {o.name}: {mode}, {len(o.procs)} governor(s)", flush=True)
+                    self.counts[f"organ {o.name} {mode}"] += 1
+        self.organ_mode = mode
 
     def fresh(self):
         """Read every setting again (the snapshot) and start a new brain: at the start, and each time governing
         resumes after a hand-back."""
         a, wires = self.a, self.wires
         self.snap = W.snapshot(self.cluster, wires)
+        # commissioning (tools/wire_v28.py commission): every muscle's planned write is first judged by the API server as
+        # a dry-run; a muscle it refuses is left native, with the server's own words, and is never written
+        recs = W.commission(self.cluster, self.snap, wires)
+        refused = {r["muscle_id"]: r["why"] for r in recs if r["result"] == "refused"}
+        self.commissioned = {r["muscle_id"] for r in recs if r["result"] == "passed"}
+        self.barred = {r["muscle_id"]: set(r.get("barred", [])) for r in recs if r.get("barred")}
+        if refused:
+            self.snap["refused"] += [{"muscle_id": e["muscle_id"], "object": e["name"],
+                                      "why": f"commissioning: the API server refused its write ({refused[e['muscle_id']]})"}
+                                     for e in self.snap["entries"] if e["muscle_id"] in refused]
+            self.snap["entries"] = [e for e in self.snap["entries"] if e["muscle_id"] not in refused]
+        (self.state / "commission.json").write_text(json.dumps(recs, indent=1) + "\n")
+        print(f"commission: {len(recs)} muscles, {sum(1 for r in recs if r['result'] == 'passed')} passed, "
+              f"{len(refused)} refused and left native", flush=True)
         (self.state / "snapshot.json").write_text(json.dumps(self.snap, indent=1) + "\n")
         entries_of, order = {}, []
         for k, e in enumerate(self.snap["entries"]):
@@ -204,7 +237,8 @@ class Governor:
         rank = {w["muscle_id"]: k for k, w in enumerate(wires)}
         order.sort(key=lambda m: rank[m])
         self.entries_of = entries_of
-        self.ladders = {k: {d: ladder(self.wmap[e["muscle_id"]], e["original"], self.snap["copies"], d)
+        self.ladders = {k: {d: ([] if d in self.barred.get(e["muscle_id"], ()) else  # a direction the server refused
+                                ladder(self.wmap[e["muscle_id"]], e["original"], self.snap["copies"], d))
                             for d in ("more", "less")} for k, e in enumerate(self.snap["entries"])}
         self.muscles = [{"id": m, "part": part_of(self.wmap[m]),
                          "max_more": max(len(self.ladders[k]["more"]) for k in entries_of[m]),
@@ -216,8 +250,7 @@ class Governor:
     def rewire(self, wires):
         """A new set of wires (self-wiring found a change): every setting read again and a new brain. The caller hands every
         written setting back first."""
-        self.wires = wires
-        self.wmap = {w["muscle_id"]: w for w in wires}
+        self.split(wires)
         self.fresh()
 
     def target(self, k, depth):
@@ -253,6 +286,21 @@ class Governor:
         return False
 
     def apply(self, t, muscle, depth, wlog):
+        # the guard (omni_v28/guard.py): a move away from native is checked again on its own, apart from the brain, before
+        # anything is sent; a move toward native, the safe direction, never waits on it
+        if self.guard is not None:
+            if abs(depth) > abs(self.depth_now.get(muscle, 0)):
+                w, k0 = self.wmap[muscle], self.entries_of[muscle][0]
+                why = self.guard.limits.check(time.time(), muscle, depth, self.target(k0, depth), w.get("low"),
+                                              w.get("high"), muscle in self.commissioned, self.barred.get(muscle, set()))
+                if why:
+                    self.counts["guard refused"] += 1
+                    self.guard.chain.append({"t": t, "refused": muscle, "depth": depth, "why": why})
+                    return
+            elif depth == 0:
+                self.guard.limits.off.discard(muscle)
+        self.depth_now[muscle] = depth
+        oks = []
         for k in self.entries_of[muscle]:
             e = self.snap["entries"][k]
             new = self.target(k, depth)
@@ -273,12 +321,20 @@ class Governor:
                 if rec["ok"]:
                     self.current[k] = new
             self.counts["writes_ok" if rec["ok"] else "writes_failed"] += 1
+            oks.append(rec["ok"])
             wlog.write(json.dumps(rec) + "\n")
             wlog.flush()
+        if self.guard is not None and oks:
+            self.guard.chain.append({"t": t, "write": muscle, "depth": depth, "settings": len(oks), "ok": sum(oks)})
 
     def handback(self, why, writing):
-        """Every written setting back to its snapshot, read again to prove it; the brain starts over."""
+        """Every written setting back to its snapshot, read again to prove it; the brain starts over. The organs hand back
+        with it, each proved back by its own way back."""
+        self.organs_to(None, why)
         bad = W.run_cmds(self.restore) if writing else 0
+        self.depth_now = {}
+        if self.guard is not None:
+            self.guard.limits.off.clear()
         first, diff = W.settled(self.cluster, self.snap)
         rec = {"why": why, "settings": len(self.snap["entries"]), "written": len(self.touched),
                "hand-back commands": len(self.restore), "failed_writes": bad, "not_back": [list(r) for r in diff],
@@ -287,6 +343,9 @@ class Governor:
             f.write(json.dumps(rec) + "\n")
         (self.state / "handback.json").write_text(json.dumps(rec, indent=1) + "\n")
         self.counts["handbacks"] += 1
+        if self.guard is not None:
+            self.guard.chain.append({"handback": why, "written": len(self.touched), "failed_writes": bad,
+                                     "not_back": len(diff)})
         print(f"handback ({why}): {len(self.snap['entries'])} settings, {len(self.touched)} written, {bad} failed "
               f"writes, {len(diff)} not back", flush=True)
         self.restore.clear()
@@ -301,7 +360,21 @@ class Governor:
     def summary(self, mode):
         (self.state / "summary.json").write_text(json.dumps({
             "mode": mode, "muscles": len(self.muscles), "settings": len(self.snap["entries"]), "events": dict(self.counts),
+            "organs": {k: len(v) for k, v in self.organ_sets.items()},
             "depths": {m["id"]: d for m, d in zip(self.muscles, self.brain.depth) if d}}, indent=1) + "\n")
+
+
+def guard_view(s):
+    """The guard's check of one reading (omni_v28/guard.py sane_tick): its own numbers, then each part's, in the parts'
+    order; the brain names the response time p95, the guard p95_ms. "" when the body can show it; else why not."""
+    why = G.sane_tick({("p95_ms" if k == "p95" else k): v for k, v in s.items() if k != "parts"})
+    if why:
+        return why
+    for name, part in sorted((s.get("parts") or {}).items()):
+        why = G.sane_tick({("p95_ms" if k == "p95" else k): v for k, v in part.items()})
+        if why:
+            return f"part {name}: {why}"
+    return ""
 
 
 def selfwire(kubectl, state):
@@ -331,6 +404,13 @@ def main():
                     "writes")
     ap.add_argument("--params", default="{}", help="the brain's settings over its defaults (JSON)")
     ap.add_argument("--kubectl", default="kubectl")
+    ap.add_argument("--guard", choices=["on", "off"], default="on", help="the seal, the arming, the write limits and the "
+                    "signed audit chain (omni_v28/guard.py); off only for a replay")
+    ap.add_argument("--arm-key", default="", help="the operator's arming key, a file only the governor may read")
+    ap.add_argument("--arm-token-file", default="", help="the arming token the operator issued for this cluster")
+    ap.add_argument("--cluster", default="omni", help="the cluster's name, as the arming token names it")
+    ap.add_argument("--organs", choices=["on", "off"], default="on", help="the engine's proven governors take the knobs "
+                    "the wires table gives them (omni_v28/organs.py); off: the ladder brain takes every knob")
     a = ap.parse_args()
     if a.from_start and a.mode == "auto":
         ap.error("--from-start replays readings already taken: watch only")
@@ -349,12 +429,45 @@ def main():
         managers = a.managers.split(",")
     wires = W.wires_for(set(managers))
     g = Governor(a, cluster, wires, state)
-    print(f"govern {a.mode}: {len(wires)} wires, {len(g.snap['entries'])} settings in {g.snap['copies']} copies, "
+    print(f"organs: {', '.join(f'{k} {len(v)} wires' for k, v in g.organ_sets.items()) or 'none'}", flush=True)
+    print(f"govern {a.mode}: {len(g.wires)} wires, {len(g.snap['entries'])} settings in {g.snap['copies']} copies, "
           f"{len(g.muscles)} muscles for the brain ({sum(1 for m in g.muscles if m['max_more'] or m['max_less'])} can "
           f"move), wires table sha256 {sealed[:16]}", flush=True)
+    if a.guard == "on":
+        # the guard: the seal of the tables, then the operator's arming; either missing keeps the governor watching
+        key = G.read_key(a.arm_key) if a.arm_key else None
+        chain = G.Chain(state / "audit_chain.jsonl", key)
+        broken = G.seal_check(ROOT)
+        armed_until, why_not = 0, ""
+        if broken:
+            why_not = "the seal is broken: " + "; ".join(f"{p} {w}" for p, w in broken)
+        elif not key or not a.arm_token_file:
+            why_not = "no arming key or token: watching only"
+        else:
+            nonces = state / "nonces.txt"
+            used = set(nonces.read_text().split()) if nonces.exists() else set()
+            token = Path(a.arm_token_file).read_text().strip()
+            ok, got = G.verify(token, key, a.cluster, time.time(), used)
+            if ok:
+                with nonces.open("a") as f:
+                    f.write(got + "\n")
+                armed_until = int(token.split(":")[4])
+            else:
+                why_not = f"the arming token is refused: {got}"
+        chain.append({"start": a.mode, "cluster": a.cluster, "sealed": not broken, "armed_until": armed_until,
+                      "why_not": why_not})
+        print(f"guard: {'armed until ' + time.strftime('%H:%M:%S', time.localtime(armed_until)) if armed_until else why_not}",
+              flush=True)
+        g.guard = SimpleNamespace(limits=G.Limits(len(g.muscles)), chain=chain, armed_until=armed_until)
     decisions = open(state / "decisions.jsonl", "w")
     wlog = open(state / "writes.jsonl", "w")
-    mode_of = (lambda: "watch") if a.from_start else (lambda: read_mode(a.mode_file, a.mode))
+    def mode_of():
+        if a.from_start:
+            return "watch"
+        m = read_mode(a.mode_file, a.mode)
+        if m == "auto" and g.guard is not None and time.time() >= g.guard.armed_until:
+            return "watch"                    # not armed, or the arming has expired: every setting handed back, watching
+        return m
     st = {"mode": mode_of(), "stalled": False, "last_tick": time.time(), "done": False}
     if st["mode"] == "auto":
         g.register()
@@ -364,6 +477,8 @@ def main():
             st["done"] = True
             g.handback(why, st["mode"] == "auto" and not st["stalled"])
             g.summary(st["mode"])
+            if g.guard is not None:
+                g.guard.chain.append({"stop": why, "exit": code})
         sys.exit(code)
 
     signal.signal(signal.SIGTERM, lambda s, _f: finish(f"signal {s}"))
@@ -415,6 +530,16 @@ def main():
                 st["stalled"] = True
                 g.counts["feed stale"] += 1
                 writing = False
+            if g.guard is not None:
+                kept = []
+                for s in ticks:
+                    why = guard_view(s)
+                    if why:
+                        g.counts["readings refused"] += 1
+                        g.guard.chain.append({"t": s.get("t"), "reading refused": why})
+                    else:
+                        kept.append(s)
+                ticks = kept
             for s in ticks:
                 out = g.brain.tick(s)
                 decisions.write(dump(out) + "\n")
@@ -426,8 +551,11 @@ def main():
                         if master.is_off():
                             finish("master switch OFF")
                         g.apply(s["t"], muscle, depth, wlog)
+                        if g.guard is not None and g.guard.limits.tripped:
+                            finish(f"the guard tripped after {g.guard.limits.refusals} refused writes", 4)
                 if s["t"] >= a.until_s:
                     finish("end of run")
+            g.organs_to("write" if writing else "watch", "watch" if not writing else "govern")
             if writing:
                 master.heartbeat()
             time.sleep(1.0)

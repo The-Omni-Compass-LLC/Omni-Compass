@@ -2,24 +2,24 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `98cb0404b1c64648`, 91 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `bae9f99c259a8700`, 95 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
 and the organism holds only the 9-best stack's managers: the brain (its law, gains, guards and verdict) byte for byte; the
 organism refilled, every manager's start-up flags, environment and configuration file wired, and the hand-back proven
-after native managers settle (`docs/CHANGE_CONTROL.md`). A result is read only on the stamp it ran on.
+after native managers settle (`98cb0404b1c64648`, 91 files); and stamped a third time late that night, the engine already built carried in: the proven governors as organs, the engine's own steps, one manager per job and the guard (section 3b; `docs/CHANGE_CONTROL.md`). A result is read only on the stamp it ran on.
 
 ## 1. What is in the fingerprint
 
 | Part | Files | What it holds |
 |---|---:|---|
 | The compass law, the verdict and the realms, carried byte for byte from omni-v27 | 65 | `omnicompass/`, `omni_controller/`, `omni_orchestrator/`, `realms/`, the store wires' shared rules and the runners: the same 65 files and bytes as `OMNI_V27.json` |
-| The v28 brain, Python | 3 | `omni_v28/brain.py` (the compass law, the trials, the 2% verdict and the load-moved check over every wire), `omni_v28/wires.py` (the move within range, the hand-back, the embedded-document writer) |
-| The v28 brain and governor, C++ twin | 8 | `cpp/v28/`: `brain.hpp`, `plan.hpp`, `omni_wire.cpp`, `discover.cpp`, `wire.cpp`, `brain_main.cpp`, `jsonv28.hpp`, `sha256.hpp` |
+| The v28 brain, organs and guard, Python | 5 | `omni_v28/brain.py` (the compass law, the trials, the 2% verdict and the load-moved check over every wire), `omni_v28/wires.py` (the move within range, the hand-back, the embedded-document writer), `omni_v28/organs.py` (the proven governors run unchanged on the knobs the tables give them), `omni_v28/guard.py` (the seal, the arming, the write limits, the signed audit chain), `omni_v28/__init__.py` |
+| The v28 brain, governor and guard, C++ twin | 10 | `cpp/v28/`: `brain.hpp`, `plan.hpp`, `omni_wire.cpp`, `discover.cpp`, `wire.cpp`, `brain_main.cpp`, `jsonv28.hpp`, `sha256.hpp`, `guard.hpp`, `guard_main.cpp` |
 | The tools that hold its rules | 7 | `tools/govern_v28.py`, `wire_v28.py`, `snapshot_v28.py`, `discover_v28.py`, `organism_v28.py`, `install_v28.py`, `feed_prom_v28.py` |
-| The organism and wire tables | 7 | `v28/catalog_v28.csv` (the 1,385 pieces), `wires_v28.csv`, `wire_objects_v28.csv`, `wire_tests_v28.csv`, `discovery_v28.csv`, `managers_v28.csv`, `candidates_v28.csv` |
-| **Total** | **90** | |
+| The organism and wire tables | 8 | `v28/catalog_v28.csv` (the 1,385 pieces), `wires_v28.csv`, `wire_objects_v28.csv`, `list_defaults_v28.csv`, `wire_tests_v28.csv`, `discovery_v28.csv`, `managers_v28.csv`, `candidates_v28.csv` |
+| **Total** | **95** | |
 
 The test stack (`standard/`), the tests and the founder's text and its map (`v28/text_251*.csv`) are the harness and the
 record, outside the fingerprint. A version declared before omni-v28 never covered the v28 files: a commit carrying omni-v27's
@@ -99,6 +99,19 @@ switch, a kill outright and the Python run's own end each put every setting back
 both, its written setting handed back first; started again, it was wired again by both. The cluster-proportional
 autoscaler runs outside the test cluster with no lease of its own, so it is not seen there (in a cluster its Deployment
 is its sign).
+
+## 3b. The engine already built, carried in (25 December, late night)
+
+The founder's orders of that night: v28 is v1 to v27 carried forward with new pieces wired into it, never a new engine; the
+mechanism of every real receipt kept; one manager per job; nobody can hijack it (`docs/STANDARD_ORGANISM_PREREGISTRATION.md`,
+section 6i). Four changes, the same in both governors:
+
+| Change | What it is |
+|---|---|
+| The organs (`omni_v28/organs.py`) | A knob the wires table gives to one of the engine's proven governors (column `engine_wire_today`) is that governor's, run unchanged: the Kubernetes governor of the Azure receipts (`omni_controller/controller.py`, the compass law at the max dial with the closure law, nodepool mode with the machine lever, a decision every 60 s) on the 99 scaled services' HPA targets; the card governor of the A10 and A100 receipts (`omni_controller/gpu_compass.py`) on the cards. One master switch, one hand-back: the organs stop and are proved back at every hand-back. The C++ governor reaches them through one supervisor child (`python3 -m omni_v28.organs run`), so the two twins run the same organ code |
+| The brain's steps | The engine's own move, the same on every muscle (`COMPASS_UP, COMPASS_DOWN = 0.10, 0.02`): toward more capacity a tenth of the safe range a step, toward less a fiftieth, each way out to the whole range. Planner parity over every step: 276,552 of 276,552 identical |
+| One manager per job | The organism's stack: the scheduler, the HPA, KEDA, VPA, Karpenter, Kueue and the cluster-proportional autoscaler, each with work of its own. Out of the organism, each to be proven on its own work with Omni on top of it alone: the cluster autoscaler, JobSet, LeaderWorkerSet, Argo Workflows and KubeRay |
+| The guard (`omni_v28/guard.py`, `cpp/v28/guard.hpp`) | The tables' seal and the operator's signed, one-use, expiring arming token, both needed to write; every move away from native checked again apart from the brain (inside the safe range, commissioned, not barred, at most 30 writes a minute, at most half the muscles away from native; three refusals hand everything back and stop it); every write, refusal, hand-back and stop on a hash-chained, signed audit line; impossible readings refused. A move toward native never waits on it |
 
 ## 4. The twins, proved before the declaration
 

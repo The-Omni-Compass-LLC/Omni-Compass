@@ -20,4 +20,5 @@ target_include_directories(omni_wire PRIVATE ../agent/include)
 target_compile_options(omni_wire PRIVATE -O2 -Wall -Wextra -ffp-contract=off)
 # the brain (cpp/v28/brain.hpp, the twin of omni_v28/brain.py) as a filter for the parity proof
 add_executable(omni_brain brain_main.cpp)
+add_executable(omni_guard guard_main.cpp)   # the guard's checks, for the twin check and the operator
 target_compile_options(omni_brain PRIVATE -O2 -Wall -Wextra -ffp-contract=off)
