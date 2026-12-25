@@ -132,7 +132,7 @@ On GitHub's machines there is no GPU: the GPU families run on the modelled card 
 | 43 | Oil & Gas Pipelines | 14 | stays modelled | pipelines: the standard simulators are commercial | — | S, our model | S, our model |
 | 47 | Mining & Mineral Processing | 14 | stays modelled | mineral processing: the standard simulators are commercial | — | S, our model | S, our model |
 | 48 | District Heating & Cooling | 13 | real controller on the field's standard simulator | district heating in the Modelica Buildings library (OpenModelica) | the library's own controls | S, outside simulator | S, outside simulator |
-| 49 | Power Generation & Turbine Control | 14 | real controller on the field's standard simulator | ANDES on the IEEE 39-bus system with its standard governor and exciter models | TGOV1 / IEEEG1 governors | S, outside simulator | S, outside simulator |
+| 49 | Power Generation & Turbine Control | 14 | real controller on the field's standard simulator | ANDES on the IEEE 39-bus system with its standard governor and exciter models | the TGOV1 and IEEEG1 turbine models | S, outside simulator | S, outside simulator |
 | 50 | Renewable Generation & Inverter Control | 13 | real controller on the field's standard simulator | OpenDSS inverters (volt-var, volt-watt) and OpenFAST wind turbines with NREL's ROSCO controller | IEEE 1547 inverter curves, ROSCO | S, outside simulator | S, outside simulator |
 | 52 | Pharmaceutical & Food Manufacturing | 14 | real controller on the field's standard simulator (partly) | IndPenSim (the industrial penicillin fermentation benchmark); other plant settings modelled | IndPenSim's recipe control | S, outside simulator | S, outside simulator |
 

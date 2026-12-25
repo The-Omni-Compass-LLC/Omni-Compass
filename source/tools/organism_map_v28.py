@@ -105,7 +105,7 @@ MAP = {
     43: ("modelled", False, "pipelines: the standard simulators are commercial", "—"),
     47: ("modelled", False, "mineral processing: the standard simulators are commercial", "—"),
     48: ("sil", False, "district heating in the Modelica Buildings library (OpenModelica)", "the library's own controls"),
-    49: ("sil", False, "ANDES on the IEEE 39-bus system with its standard governor and exciter models", "TGOV1 / IEEEG1 governors"),
+    49: ("sil", False, "ANDES on the IEEE 39-bus system with its standard governor and exciter models", "the TGOV1 and IEEEG1 turbine models"),
     50: ("sil", False, "OpenDSS inverters (volt-var, volt-watt) and OpenFAST wind turbines with NREL's ROSCO controller", "IEEE 1547 inverter curves, ROSCO"),
     52: ("sil", True, "IndPenSim (the industrial penicillin fermentation benchmark); other plant settings modelled", "IndPenSim's recipe control"),
     67: ("sil", False, "EnergyPlus buildings through Sinergym", "EnergyPlus setpoint control"),
