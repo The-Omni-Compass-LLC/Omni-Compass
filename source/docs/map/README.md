@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Every file in this repository has a map ID, an anchor and its owner. **6,613 files are mapped**: 6,593 are the property of Dubra Software Inc. / The Omni-Compass LLC and its entities, 20 are third-party files that keep their own authors' notices; 90 are the engine's fingerprinted files. 0 IDs are retired (their files left the repository; an ID is never given twice).
+Every file in this repository has a map ID, an anchor and its owner. **6,621 files are mapped**: 6,601 are the property of Dubra Software Inc. / The Omni-Compass LLC and its entities, 20 are third-party files that keep their own authors' notices; 90 are the engine's fingerprinted files. 0 IDs are retired (their files left the repository; an ID is never given twice).
 
 **How to cite a file:** by its map ID, OC-<area>-<number> (for example OC-DOC-00042), linked as `docs/map/<page>.md#oc-doc-00042`. The register behind every page is `results/REPO_MAP.json`; `python3 tools/repo_map.py` gives each new file its ID and writes the pages again, and `--check` (run by `verify.py`) fails a push where an ID moved, was given twice, or a page differs from the register.
 
@@ -91,7 +91,7 @@ Every file in this repository has a map ID, an anchor and its owner. **6,613 fil
 | results/orchestra | [RESULTS_ORCHESTRA.md](RESULTS_ORCHESTRA.md) | 4 | OC-RES-04274 | OC-RES-04277 |
 | results/orchestrator | [RESULTS_ORCHESTRATOR.md](RESULTS_ORCHESTRATOR.md) | 5 | OC-RES-04278 | OC-RES-04282 |
 | results/orchestrators | [RESULTS_ORCHESTRATORS.md](RESULTS_ORCHESTRATORS.md) | 2 | OC-RES-04283 | OC-RES-04284 |
-| results/organism_v28 | [RESULTS_ORGANISM_V28.md](RESULTS_ORGANISM_V28.md) | 64 | OC-RES-04531 | OC-RES-04594 |
+| results/organism_v28 | [RESULTS_ORGANISM_V28.md](RESULTS_ORGANISM_V28.md) | 71 | OC-RES-04531 | OC-RES-04601 |
 | results/pace | [RESULTS_PACE.md](RESULTS_PACE.md) | 67 | OC-RES-04285 | OC-RES-04351 |
 | results/protocol | [RESULTS_PROTOCOL.md](RESULTS_PROTOCOL.md) | 3 | OC-RES-04352 | OC-RES-04354 |
 | results/realms | [RESULTS_REALMS.md](RESULTS_REALMS.md) | 32 | OC-RES-04355 | OC-RES-04386 |
@@ -110,7 +110,7 @@ Every file in this repository has a map ID, an anchor and its owner. **6,613 fil
 | standard | [STANDARD.md](STANDARD.md) | 18 | OC-STAND-00001 | OC-STAND-00018 |
 | systems | [SYSTEMS.md](SYSTEMS.md) | 2 | OC-SYS-00001 | OC-SYS-00002 |
 | tests | [TESTS.md](TESTS.md) | 257 | OC-TST-00001 | OC-TST-00257 |
-| tools | [TOOLS.md](TOOLS.md) | 229 | OC-TOOL-00001 | OC-TOOL-00229 |
+| tools | [TOOLS.md](TOOLS.md) | 230 | OC-TOOL-00001 | OC-TOOL-00230 |
 | tuning | [TUNING.md](TUNING.md) | 101 | OC-TUNE-00001 | OC-TUNE-00101 |
 | v28 | [V28.md](V28.md) | 11 | OC-V28-00001 | OC-V28-00011 |
 

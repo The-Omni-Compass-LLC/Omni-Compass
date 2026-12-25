@@ -235,6 +235,7 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-tool-00227"></a>OC-TOOL-00227 | [`tools/wire_v28_livetest.py`](../../tools/wire_v28_livetest.py) | The v28 wires on a live cluster, end to end: watch, recommend, auto with the kill switch, auto killed outright. |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-tool-00228"></a>OC-TOOL-00228 | [`tools/wire_v28_parity.py`](../../tools/wire_v28_parity.py) | Prove the C++ wire planner (cpp/v28/wire.cpp) plans exactly what omni_v28/wires.py plans. |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-tool-00229"></a>OC-TOOL-00229 | [`tools/sweep_v28.py`](../../tools/sweep_v28.py) | The omni-v28 sweep: every field's open-source native controllers, standard simulators, standard tests, public traces and meters, written dow… |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-tool-00230"></a>OC-TOOL-00230 | [`tools/selfwire_v28_livetest.py`](../../tools/selfwire_v28_livetest.py) | Self-wiring on a live cluster: a manager stopped and started while both governors run, nobody naming one. |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 
 ---
 
