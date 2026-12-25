@@ -1384,3 +1384,28 @@ V28-0353,105,v28 manager: Argo Workflows (v4.1.8),argo.workflow_workers,compute_
 V28-0354,105,v28 manager: Argo Workflows (v4.1.8),argo.cron_workflow_workers,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0355,105,v28 manager: Argo Workflows (v4.1.8),argo.client_qps,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
 V28-0356,105,v28 manager: Argo Workflows (v4.1.8),argo.client_burst,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0357,80,v28 manager: Kubernetes scheduler (kube-scheduler),kube-scheduler.balanced_allocation_cpu_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0358,80,v28 manager: Kubernetes scheduler (kube-scheduler),kube-scheduler.balanced_allocation_memory_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0359,80,v28 manager: Kubernetes scheduler (kube-scheduler),kube-scheduler.fit_plugin_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0360,81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",hpa-controller.hpa_scale_up_tolerance,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0361,81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",hpa-controller.hpa_scale_down_tolerance,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0362,81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",hpa-controller.hpa_scale_up_select_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0363,81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",hpa-controller.hpa_scale_down_select_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0364,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.target_memory_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0365,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.lower_bound_cpu_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0366,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.upper_bound_cpu_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0367,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.confidence_interval_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0368,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.lower_bound_memory_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0369,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.upper_bound_memory_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0370,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.confidence_interval_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0371,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.round_cpu_millicores,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0372,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.round_memory_bytes,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0373,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.max_allowed_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0374,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.max_allowed_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0375,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.memory_aggregation_interval_count,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0376,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.update_worker_count,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0377,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.updater_min_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0378,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_up_tolerance,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0379,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_down_tolerance,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0380,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_up_select_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0381,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_down_select_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
