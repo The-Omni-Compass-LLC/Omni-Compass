@@ -157,6 +157,7 @@ MANAGERS = [
     ("kubelet", "Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)", "node:kubelet", False, "node"),
     ("coredns", "CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)", "configmap:kube-system/coredns", False, "server"),
     ("envoy-gateway", "Envoy Gateway (v1.10.1; the front door, Gateway API)", "crd:backendtrafficpolicies.gateway.envoyproxy.io", False, "server"),
+    ("istio", "Istio (1.32.2; traffic between services: its DestinationRules and istiod)", "crd:destinationrules.networking.istio.io", False, "server"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -651,6 +652,24 @@ SETTINGS = [
     S("envoy-gateway", "client_buffer_limit", "ClientTrafficPolicy", "spec.connection.bufferLimit", "KiB", "not set (Envoy's 32)", 16, 1024, "+", "capacity", added=DEC25M),
     S("envoy-gateway", "http2_max_concurrent_streams", "ClientTrafficPolicy", "spec.http2.maxConcurrentStreams", "streams", 100, 50, 1000, "+", "capacity", added=DEC25M),
     S("envoy-gateway", "proxy_replicas", "EnvoyProxy", "spec.provider.kubernetes.envoyDeployment.replicas", "replicas", 1, 1, 10, "+", "capacity", note="the proxy fleet's size when no autoscaler owns it", added=DEC25M),
+    # Istio 1.32.2 (istio/api networking/v1alpha3/destination_rule.proto at 1.32.2; istio/istio pilot/pkg/features/tuning.go):
+    # traffic between the services. Outlier detection, retries, connect timeouts and TCP keepalive are failure (a); the
+    # EDS debounce is a switch (c); istiod's replicas are its autoscaler's. On real machines (no traffic flows through the
+    # GitHub cluster's KWOK machines).
+    S("istio", "tcp_max_connections", "DestinationRule", "spec.trafficPolicy.connectionPool.tcp.maxConnections", "connections", "not set (2^32-1)", 100, 100000, "+", "admission", added=DEC25M),
+    S("istio", "http1_max_pending_requests", "DestinationRule", "spec.trafficPolicy.connectionPool.http.http1MaxPendingRequests", "requests", "not set (2^32-1)", 100, 100000, "+", "admission", added=DEC25M),
+    S("istio", "http2_max_requests", "DestinationRule", "spec.trafficPolicy.connectionPool.http.http2MaxRequests", "requests", "not set (2^32-1)", 100, 100000, "+", "admission", added=DEC25M),
+    S("istio", "max_requests_per_connection", "DestinationRule", "spec.trafficPolicy.connectionPool.http.maxRequestsPerConnection", "requests", "0 (unlimited)", 10, 10000, "choice", "capacity", added=DEC25M),
+    S("istio", "http_idle_timeout", "DestinationRule", "spec.trafficPolicy.connectionPool.http.idleTimeout", "s", 3600, 60, 7200, "+", "capacity", note="how long an idle connection is kept for reuse", added=DEC25M),
+    S("istio", "h2_upgrade_policy", "DestinationRule", "spec.trafficPolicy.connectionPool.http.h2UpgradePolicy", "choice", "DEFAULT", "DO_NOT_UPGRADE", "UPGRADE", "choice", "capacity", added=DEC25M),
+    S("istio", "max_concurrent_streams", "DestinationRule", "spec.trafficPolicy.connectionPool.http.maxConcurrentStreams", "streams", "not set (2^31-1)", 100, 10000, "+", "capacity", added=DEC25M),
+    S("istio", "load_balancer", "DestinationRule", "spec.trafficPolicy.loadBalancer.simple", "choice", "UNSPECIFIED (Istio picks LEAST_REQUEST)", "LEAST_REQUEST", "ROUND_ROBIN", "choice", "placement", note="LEAST_REQUEST, ROUND_ROBIN or RANDOM", added=DEC25M),
+    S("istio", "warmup_duration", "DestinationRule", "spec.trafficPolicy.loadBalancer.warmupDurationSecs", "s", "not set (off)", 5, 120, "choice", "setpoint", note="a new pod's share of traffic ramped over the span", added=DEC25M),
+    S("istio", "warmup_aggression", "DestinationRule", "spec.trafficPolicy.loadBalancer.warmup.aggression", "ratio", 1.0, 0.5, 3.0, "choice", "setpoint", added=DEC25M),
+    S("istio", "pilot_push_throttle", "istiod env", "PILOT_PUSH_THROTTLE", "pushes", "0 (sized by istiod's cores)", 10, 500, "+", "capacity", note="concurrent configuration pushes to the proxies", added=DEC25M),
+    S("istio", "pilot_max_requests_per_second", "istiod env", "PILOT_MAX_REQUESTS_PER_SECOND", "requests/s", "0 (sized by istiod's cores)", 25, 500, "+", "capacity", added=DEC25M),
+    S("istio", "pilot_debounce_after", "istiod env", "PILOT_DEBOUNCE_AFTER", "ms", 100, 10, 1000, "-", "setpoint", note="the quiet a change waits for before it is pushed", added=DEC25M),
+    S("istio", "pilot_debounce_max", "istiod env", "PILOT_DEBOUNCE_MAX", "s", 10, 1, 30, "-", "setpoint", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
