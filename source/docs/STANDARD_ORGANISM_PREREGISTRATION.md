@@ -285,6 +285,22 @@ nobody can hijack it. Four changes, the same in both governors (a new stamp of o
   impossible reading refused before the brain sees it. A move toward native never waits on the guard. The benchmark arm
   issues its own key and one token for the day (`standard/run_arm.py`).
 
+## 6j. Amendment of 26 December 2026, written before any run that carries it
+
+The founder's order of 26 December: "If it's something that's used and is in a tower and a stack, then it's still
+supposed to be there. Especially if it's open source and can be benchmarked." Two changes to 6i, nothing else:
+
+- **The organism stays at 1,385.** The 50 settings 6i took out (the cluster autoscaler's 23, KubeRay's 7, JobSet's and
+  LeaderWorkerSet's 10, Argo Workflows' 8, Kueue's 2 for the Ray clusters' queue) stay in it. 25 more settings of the
+  cluster's managers, each kept by the rule (`docs/ORGANISM_V28.md`, section 2) and read in its maker's source at the
+  pinned version (VPA 14, the HPA 4, KEDA 4, the scheduler 3), are listed in `v28/candidates_v28.csv` as held (h) for
+  room under the cap of 1,385.
+- **KubeRay, LeaderWorkerSet, JobSet and Argo Workflows are back in the stack, each with its own work** (`standard/rehearsal.sh`):
+  a Ray cluster a copy (its queue in Kueue), a group of a leader and its workers a copy, a set of jobs run as one a copy, a
+  workflow a copy. None does another's job: each owns its own kind of work, and Kueue admits the batch kinds. The
+  cluster autoscaler is the machines' manager on Google's cloud, where Karpenter has no provider; never both in one
+  cluster. The rivals of 6i stay out, each to be proven on its own work with Omni on top of it alone.
+
 ## 7. Sizes
 
 10 copies only (6g), on GitHub's machines (4 cores, 16 GB), the clouds and the 8-card machines.

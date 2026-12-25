@@ -42,19 +42,22 @@ fi
 for arm in $order; do
   extra=()
   [ -n "${OMNI_ENGINE:-}" ] && extra+=(--omni-engine "$OMNI_ENGINE")
-  # one manager a job, each with work of its own in the organism (the founder's orders of 25 December: "only the best";
-  # never stack managers that do the same job, nor run one with nothing to do: their static would be native's cost and a
-  # saving on it a saving on waste): the place of a pod, Kubernetes' own scheduler; the count of a web service's pods by
-  # its CPU, the HPA (with the metrics server); the count of a queue consumer's or a function's pods by its queue, down to
-  # none, KEDA; a pod's memory, VPA (applying: recommender, updater, admission controller; memory only where the HPA scales
-  # by CPU); the machines, Karpenter; the batch jobs' queue, Kueue; the DNS service's size by the cluster's, the
-  # cluster-proportional autoscaler. Out of the organism, each proven on its own work with Omni on top of it alone: the
-  # cluster autoscaler (Karpenter's job), JobSet, LeaderWorkerSet, Argo Workflows and KubeRay (no work of theirs in the
-  # organism: its batch work is Kubernetes Jobs, queued by Kueue), and, as before, Volcano, the capacity plugin, Koordinator,
-  # the descheduler and Knative. Their own files kept by standard/build_managers.sh under MANAGERS_DIR/src; the same in
-  # both arms
+  # one manager a job, each with work of its own in the organism, never two doing the same job (the founder's orders of
+  # 25 December: "only the best"; never stack managers that do the same job: their static would be native's cost and a
+  # saving on it a saving on waste), and nothing a real stack runs left out (26 December: "if it's something that's used
+  # and is in a tower and a stack, then it's still supposed to be there"): the place of a pod, Kubernetes' own scheduler;
+  # the count of a web service's pods by its CPU, the HPA (with the metrics server); the count of a queue consumer's or a
+  # function's pods by its queue, down to none, KEDA; a pod's memory, VPA (applying: recommender, updater, admission
+  # controller; memory only where the HPA scales by CPU); the machines, Karpenter; the batch queue, Kueue (the batch jobs
+  # and the Ray clusters); a Ray cluster, KubeRay; a group of a leader and its workers, LeaderWorkerSet; a set of jobs run
+  # as one, JobSet; a workflow of steps, Argo Workflows; the DNS service's size by the cluster's, the cluster-proportional
+  # autoscaler. The cluster autoscaler is the machines' manager on Google's cloud (Karpenter's job here, never both); the
+  # rivals of these (Volcano, the capacity plugin, Koordinator, the descheduler, Knative) each proven on its own work with
+  # Omni on top of it alone. Their own files kept by standard/build_managers.sh under MANAGERS_DIR/src; the same in both arms
   S="$MGR/src"
-  stack=(--keda --kueue --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter" --cpa)
+  stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
+         --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+         --argo --argo-src "$S/argo")
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
        --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" "${mc[@]}" \
        > "$RUN/$arm.log" 2>&1; then
