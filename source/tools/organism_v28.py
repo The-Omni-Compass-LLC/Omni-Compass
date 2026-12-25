@@ -163,6 +163,7 @@ MANAGERS = [
     ("valkey", "Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)", "deploy:valkey", False, "data"),
     ("cilium", "Cilium (v1.20.6; the network and the service load balancer, eBPF)", "configmap:kube-system/cilium-config", False, "node"),
     ("rook-ceph", "Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)", "crd:cephclusters.ceph.rook.io", False, "data"),
+    ("linux-host", "Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)", "host:/proc/sys", False, "cpu_host"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -760,6 +761,20 @@ SETTINGS = [
     S("rook-ceph", "osd_op_num_threads_per_shard_ssd", "CephCluster spec.cephConfig.osd", "osd_op_num_threads_per_shard_ssd", "threads", 2, 1, 8, "+", "capacity", added=DEC25M),
     S("rook-ceph", "osd_mclock_profile", "CephCluster spec.cephConfig.osd", "osd_mclock_profile", "choice", "balanced", "high_client_ops", "high_recovery_ops", "choice", "admission", note="the share of each disk the clients get against background work", added=DEC25M),
     S("rook-ceph", "mds_active_count", "CephFilesystem", "spec.metadataServer.activeCount", "servers", "as the operator set it", 1, 4, "+", "capacity", note="the active metadata servers of a shared file system", added=DEC25M),
+    # Linux 7.4 (include/linux/socket.h SOMAXCONN; net/core/hotdata.c the input backlog; net/ipv4/tcp_ipv4.c the SYN
+    # backlog, sized from the host's memory; mm/vmscan.c swappiness; mm/page-writeback.c the write-back ratios;
+    # kernel/sched/fair.c the scheduler's slice and migration cost): every machine's own kernel, beside the Power Manager's
+    # CPU speed settings (its seven). Written through sysctl and the scheduler's debug files by the node agent the
+    # installer places, read first and written back on the hand-back. On real machines.
+    S("linux-host", "somaxconn", "sysctl", "net.core.somaxconn", "connections", 4096, 1024, 65535, "+", "admission", note="a listening socket's queue", added=DEC25M),
+    S("linux-host", "netdev_max_backlog", "sysctl", "net.core.netdev_max_backlog", "packets", 1000, 1000, 65536, "+", "capacity", added=DEC25M),
+    S("linux-host", "tcp_max_syn_backlog", "sysctl", "net.ipv4.tcp_max_syn_backlog", "connections", "the host's (from its memory)", 1024, 65536, "+", "admission", added=DEC25M),
+    S("linux-host", "swappiness", "sysctl", "vm.swappiness", "weight", 60, 0, 100, "choice", "capacity", added=DEC25M),
+    S("linux-host", "dirty_background_ratio", "sysctl", "vm.dirty_background_ratio", "%", 10, 1, 50, "choice", "setpoint", added=DEC25M),
+    S("linux-host", "dirty_ratio", "sysctl", "vm.dirty_ratio", "%", 20, 5, 80, "choice", "setpoint", added=DEC25M),
+    S("linux-host", "sched_base_slice", "debugfs sched", "base_slice_ns", "us", 700, 100, 3000, "choice", "setpoint", note="the scheduler's time slice: shorter answers sooner, longer wastes less on switching", added=DEC25M),
+    S("linux-host", "sched_migration_cost", "debugfs sched", "migration_cost_ns", "us", 500, 50, 5000, "choice", "placement", note="how readily a task moves to another core", added=DEC25M),
+    S("linux-host", "transparent_hugepage", "sysfs", "/sys/kernel/mm/transparent_hugepage/enabled", "choice", "the host's", "madvise", "always", "choice", "capacity", note="always, madvise or never", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
