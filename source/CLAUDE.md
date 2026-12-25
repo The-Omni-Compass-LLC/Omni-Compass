@@ -515,6 +515,15 @@ the founder overrides one in the conversation.
   a paid product is neither tested nor named in a claim until a lawyer has read its terms; real runs on a cloud or a
   chip name it plainly, with the receipt and the bill (account numbers blacked out). The founder is not given legal
   advice: say "a lawyer should read this".
+- **Found and being added to the organism (the founder, 25 December, late night: "you just found more ... and you didn't
+  add them in yet")**, each read in its maker's source, its manager in the stack with work of its own or its body named
+  (a cloud, the 8-card machines, a real host), never left out because it acts only on real machines: Envoy Gateway (the
+  front door), Istio (traffic between services), the API server's own limits (API Priority and Fairness), the kubelet,
+  CoreDNS, PostgreSQL with PgBouncer (CloudNativePG), Kafka (Strimzi, Cruise Control), Redis or Valkey, Cilium (the
+  network), Rook-Ceph (storage), the Linux host, and OpenKruise (found by the unseen-stack reader on 25 December). The 25
+  tools missing from `v28/sweep_v28.csv` go in it (Grid2Op, OpenCost, Chaos Mesh, HPL, HPCG, Graph500, IO500, nccl-tests,
+  fio, iperf3, ClickBench, Nexmark, SeBS, vSwarm, Rally, Autothrottle, Sinan, FIRM, kube-bench, Kubescape, Trivy, Falco,
+  Sigstore, the Google 2019 and Alibaba 2021 traces). The count is reported each time one lands.
 - **A recording that cannot be read stops the run** (`standard/plant.py`, `standard/usage.py`): a flat stand-in once ran
   missing layers at their peak. This machine's network blocks Wikipedia's API at times; GitHub's machines read it.
 
