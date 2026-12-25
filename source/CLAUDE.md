@@ -527,6 +527,14 @@ the founder overrides one in the conversation.
   the API server 20, the kubelet 18, CoreDNS 11, Envoy Gateway 12, Istio 14, CloudNativePG with PostgreSQL 19 and
   PgBouncer 30, Strimzi with Kafka 4.4 11, Valkey 6, Cilium 7, Rook with Ceph 5, the Linux host 9, OpenKruise 3 (146):
   1,556. Still to do for them: their discovery signals and wires (self-wiring), and their live test on real machines.
+- **No two managers on one job, in one cluster** (checked 25 December, late night, over all 28): 28 managers, 26 jobs.
+  The metrics server is the HPA's meter, not a job of its own; the cluster autoscaler is Karpenter's alternate on
+  Google's cloud, never in the same cluster. Where two could reach the same thing, one owns it: a pod's size under an
+  operator (CloudNativePG, Strimzi, Rook) is its operator's, and VPA stays off those pods; Istio carries traffic between
+  services only, Envoy Gateway the front door (Istio's own ingress gateway stays off); Cilium is the network and the
+  L4 balancer, its own mesh and L7 features off; OpenKruise's WorkloadSpread decides a workload's share of a machine
+  group only where Karpenter's capacity type is not moved, else it stays native; HPA and KEDA never share a workload
+  (the owners check stops an arm whose workload two managers set).
 - **A recording that cannot be read stops the run** (`standard/plant.py`, `standard/usage.py`): a flat stand-in once ran
   missing layers at their peak. This machine's network blocks Wikipedia's API at times; GitHub's machines read it.
 
