@@ -1,12 +1,12 @@
 {
   "organism": "omni-v28",
-  "size": 1410,
+  "size": 1448,
   "cap": "none (the founder, 25 December 2026, late night)",
   "tower": 1107,
   "scaled_services": 103,
-  "manager_settings": 200,
-  "candidates": 329,
-  "kept_by_rule": 200,
+  "manager_settings": 238,
+  "candidates": 367,
+  "kept_by_rule": 238,
   "first_size": 1358,
   "retired": [
     {
@@ -332,13 +332,13 @@
     "the workload's own spec": 1
   },
   "by_realm": {
-    "compute_ai_cloud": 747,
+    "compute_ai_cloud": 785,
     "distribution_specialized": 277,
     "energy_facility_industrial": 249,
     "physics_robotics_autonomous": 137
   },
   "by_template": {
-    "compute_pool": 998,
+    "compute_pool": 1036,
     "thermal_zone": 47,
     "energy_storage": 54,
     "process_loop": 195,
@@ -518,11 +518,23 @@
       "found_by": "crd:workflows.argoproj.io",
       "in_stack_today": true,
       "muscles": 8
+    },
+    "apf": {
+      "software": "Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4)",
+      "found_by": "apiservice:v1.flowcontrol.apiserver.k8s.io",
+      "in_stack_today": true,
+      "muscles": 20
+    },
+    "kubelet": {
+      "software": "Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",
+      "found_by": "node:kubelet",
+      "in_stack_today": false,
+      "muscles": 18
     }
   },
   "engine_wire_today": {
     "yes": 101,
-    "no": 202
+    "no": 240
   },
   "checks": {
     "size": true,
@@ -541,10 +553,10 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "d4f68263c9d55333359efaa19bcbab3f4c05c56636cc69a1d940a7d56ed944ed",
-    "wires_v28.csv": "efeb858f06a7fc9694b97599315a6b941c2542066634b1d7f47c5ea02699c660",
-    "candidates_v28.csv": "1e7c8d69811cd4f8af21cbf3776e860c0c26ba6831dd7f1aaf72458d25a53063",
-    "managers_v28.csv": "872acd7db7a9b20b72f66e185c6522d89353b91a1f464f3ef7bc87fcf3baebf4",
+    "catalog_v28.csv": "be3cf59ef29158ae28624e725f119c41db6416d45120783629ff57bfdbdb9582",
+    "wires_v28.csv": "e4058eb6b96dcdcae49f645ffb4fd854091fc2b471842190c29e3f9a9264a6df",
+    "candidates_v28.csv": "ba51e234f30f0595e0baeb974ec5091d66cb7313d29bb4127301698e6d13564b",
+    "managers_v28.csv": "c6d359b14d3e76445204c7e6119e2ba4f9dbe8952513002e2bde3f6021983666",
     "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },
   "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"

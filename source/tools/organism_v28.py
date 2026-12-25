@@ -152,6 +152,9 @@ MANAGERS = [
     # after every manager above in the order, so the first 1,358 keep their numbers; their kept settings take the next numbers
     ("scheduler-plugins", "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)", "crd:elasticquotas.scheduling.x-k8s.io", False, "batch"),
     ("argo", "Argo Workflows (v4.1.8)", "crd:workflows.argoproj.io", True, "batch"),
+    # found and added 25 December 2026, late night (the founder: "you just found more ... and you didn't add them in yet")
+    ("apf", "Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4)", "apiservice:v1.flowcontrol.apiserver.k8s.io", True, "server"),
+    ("kubelet", "Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)", "node:kubelet", False, "node"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -178,6 +181,7 @@ def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="
 DEC25 = "2026-12-25"
 DEC25E = "2026-12-25e"   # the evening refill, numbered after the 19 of the afternoon
 DEC25L = "2026-12-25f"   # late night: 25 settings read in source, in on the founder's order (no cap)
+DEC25M = "2026-12-25g"   # later that night: the departments found and not yet added, each read in source
 
 
 SETTINGS = [
@@ -559,6 +563,60 @@ SETTINGS = [
     S("vpa", "memory_aggregation_interval_count", "vpa-recommender flag", "--memory-aggregation-interval-count", "intervals", 8, 1, 16, "choice", "setpoint", note="the memory peak window is this count of aggregation intervals", added=DEC25L),
     S("vpa", "update_worker_count", "vpa-recommender flag", "--update-worker-count", "workers", 10, 2, 40, "+", "capacity", added=DEC25L),
     S("vpa", "updater_min_replicas", "vpa-updater flag", "--min-replicas", "replicas", 2, 1, 5, "choice", "capacity", note="a workload with fewer replicas is never evicted to apply a recommendation", added=DEC25L),
+    # --- 25 December 2026, later that night: the departments found and not yet added (the founder's order), each read in
+    # its maker's source at the pinned version. The API server's own limits (Kubernetes v1.37.4: the suggested priority
+    # levels in staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go; the in-flight limits in
+    # staging/src/k8s.io/apiserver/pkg/server/config.go): the levels that carry the controllers' and the managers' own
+    # requests. The API server keeps its suggested levels as written unless a level carries the annotation
+    # apf.kubernetes.io/autoupdate-spec "false": the wire sets it while the level is away from native and takes it off on
+    # the hand-back. A level is open on the managed clouds (an API object); the in-flight limits only where the operator
+    # runs the API server. On the GitHub cluster the managers run as local processes under its admin identity, which the
+    # levels exempt: there they act on what reaches the API server as a workload. The leader-election, system and
+    # node-high levels are failure and heartbeat traffic (a); exempt and catch-all are fixed by the API server.
+    S("apf", "workload_high_concurrency_shares", "PriorityLevelConfiguration workload-high", "spec.limited.nominalConcurrencyShares", "shares", 40, 20, 80, "+", "admission", note="its share of the server's concurrency", added=DEC25M),
+    S("apf", "workload_high_lendable_percent", "PriorityLevelConfiguration workload-high", "spec.limited.lendablePercent", "%", 50, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
+    S("apf", "workload_high_borrowing_limit_percent", "PriorityLevelConfiguration workload-high", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
+    S("apf", "workload_high_queues", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
+    S("apf", "workload_high_hand_size", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "workload_high_queue_length_limit", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
+    S("apf", "workload_low_concurrency_shares", "PriorityLevelConfiguration workload-low", "spec.limited.nominalConcurrencyShares", "shares", 100, 50, 200, "+", "admission", note="its share of the server's concurrency", added=DEC25M),
+    S("apf", "workload_low_lendable_percent", "PriorityLevelConfiguration workload-low", "spec.limited.lendablePercent", "%", 90, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
+    S("apf", "workload_low_borrowing_limit_percent", "PriorityLevelConfiguration workload-low", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
+    S("apf", "workload_low_queues", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
+    S("apf", "workload_low_hand_size", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "workload_low_queue_length_limit", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
+    S("apf", "global_default_concurrency_shares", "PriorityLevelConfiguration global-default", "spec.limited.nominalConcurrencyShares", "shares", 20, 10, 40, "+", "admission", note="its share of the server's concurrency", added=DEC25M),
+    S("apf", "global_default_lendable_percent", "PriorityLevelConfiguration global-default", "spec.limited.lendablePercent", "%", 50, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
+    S("apf", "global_default_borrowing_limit_percent", "PriorityLevelConfiguration global-default", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
+    S("apf", "global_default_queues", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
+    S("apf", "global_default_hand_size", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "global_default_queue_length_limit", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
+    S("apf", "max_requests_inflight", "kube-apiserver flag", "--max-requests-inflight", "requests", 400, 200, 1600, "+", "capacity", note="with --max-mutating-requests-inflight, the server's whole concurrency under the priority levels; only where the operator runs the API server", added=DEC25M),
+    S("apf", "max_mutating_requests_inflight", "kube-apiserver flag", "--max-mutating-requests-inflight", "requests", 200, 100, 800, "+", "capacity", added=DEC25M),
+    # The kubelet (Kubernetes v1.37.4: staging/src/k8s.io/kubelet/config/v1beta1/types.go, pkg/kubelet/apis/config/v1beta1/
+    # defaults.go): every machine's own manager. On the clouds it is written through the node pool's kubelet settings
+    # (Karpenter's NodeClass kubelet section on AWS and Azure; the node system configuration on Google); on a machine the
+    # operator runs, through its configuration file. The GitHub cluster's KWOK machines have no kubelet. Eviction
+    # thresholds, image clean-up, log size and shutdown grace are failure or housekeeping (a); the CFS quota switch and
+    # serialized pulls are switches (c).
+    S("kubelet", "max_pods", "KubeletConfiguration", "maxPods", "pods", 110, 32, 250, "+", "capacity", added=DEC25M),
+    S("kubelet", "pods_per_core", "KubeletConfiguration", "podsPerCore", "pods", "0 (no limit)", 4, 32, "+", "capacity", added=DEC25M),
+    S("kubelet", "kube_reserved_cpu", "KubeletConfiguration", "kubeReserved.cpu", "cores", "not set", 0.05, 1, "-", "capacity", note="reserved for the node's own daemons; less reserved, more for pods", added=DEC25M),
+    S("kubelet", "kube_reserved_memory", "KubeletConfiguration", "kubeReserved.memory", "GiB", "not set", 0.25, 4, "-", "capacity", added=DEC25M),
+    S("kubelet", "system_reserved_cpu", "KubeletConfiguration", "systemReserved.cpu", "cores", "not set", 0.05, 1, "-", "capacity", added=DEC25M),
+    S("kubelet", "system_reserved_memory", "KubeletConfiguration", "systemReserved.memory", "GiB", "not set", 0.25, 4, "-", "capacity", added=DEC25M),
+    S("kubelet", "cpu_manager_policy", "KubeletConfiguration", "cpuManagerPolicy", "choice", "none", "none", "static", "choice", "placement", note="static gives a guaranteed pod whole cores of its own", added=DEC25M),
+    S("kubelet", "cpu_manager_reconcile_period", "KubeletConfiguration", "cpuManagerReconcilePeriod", "s", 10, 2, 60, "-", "setpoint", added=DEC25M),
+    S("kubelet", "memory_manager_policy", "KubeletConfiguration", "memoryManagerPolicy", "choice", "None", "None", "Static", "choice", "placement", added=DEC25M),
+    S("kubelet", "topology_manager_policy", "KubeletConfiguration", "topologyManagerPolicy", "choice", "none", "none", "single-numa-node", "choice", "placement", note="none, best-effort, restricted or single-numa-node", added=DEC25M),
+    S("kubelet", "topology_manager_scope", "KubeletConfiguration", "topologyManagerScope", "choice", "container", "container", "pod", "choice", "placement", added=DEC25M),
+    S("kubelet", "cpu_cfs_quota_period", "KubeletConfiguration", "cpuCFSQuotaPeriod", "ms", 100, 10, 200, "choice", "capacity", note="the window a container's CPU limit is enforced over", added=DEC25M),
+    S("kubelet", "max_parallel_image_pulls", "KubeletConfiguration", "maxParallelImagePulls", "pulls", "not set (one at a time)", 2, 16, "+", "capacity", note="how fast a new machine takes its pods", added=DEC25M),
+    S("kubelet", "registry_pull_qps", "KubeletConfiguration", "registryPullQPS", "qps", 5, 2, 50, "+", "capacity", added=DEC25M),
+    S("kubelet", "registry_burst", "KubeletConfiguration", "registryBurst", "pulls", 10, 5, 100, "+", "capacity", added=DEC25M),
+    S("kubelet", "kube_api_qps", "KubeletConfiguration", "kubeAPIQPS", "qps", 50, 20, 200, "+", "capacity", added=DEC25M),
+    S("kubelet", "kube_api_burst", "KubeletConfiguration", "kubeAPIBurst", "requests", 100, 40, 400, "+", "capacity", added=DEC25M),
+    S("kubelet", "sync_frequency", "KubeletConfiguration", "syncFrequency", "s", 60, 10, 300, "-", "setpoint", note="how often it brings its pods to their spec", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
