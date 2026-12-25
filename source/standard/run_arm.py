@@ -303,6 +303,22 @@ class Arm:
                      "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else []) + \
                     (["--scheduler", batch_scheduler] if batch_scheduler else [])
         plant = self.spawn("plant", plant_cmd)
+        # who owns what (standard/owners.py; the founder's question of 25 December), read inside the warm-up, 150 s before
+        # bin 0 and before Omni-Compass starts, the same in both arms: a workload whose copies two managers set stops the arm
+        # here, never a whole day measured on a native that fights itself
+        time.sleep(max(0.0, t0 - time.time() - self.a.omni_lead_s - 30))
+        import owners
+        try:
+            self.owners = owners.read(self.kubectl, self.env, str(self.work / "descheduler-policy.yaml"))
+        except Exception as e:  # noqa: BLE001  (a reading that fails is written down, never mistaken for no fight)
+            self.owners = {"error": str(e)}
+        (self.out / "owners.json").write_text(json.dumps(self.owners, indent=1) + "\n")
+        two = (self.owners.get("copies") or {}).get("two_setters") or []
+        print(f"owners: {(self.owners.get('copies') or {}).get('by_owner', self.owners.get('error'))}, two setters {len(two)}, "
+              f"overlaps {len(self.owners.get('overlaps') or [])}", flush=True)
+        if two:
+            plant.terminate()
+            raise RuntimeError(f"two managers set the same copies: {two[:5]}")
         omni = None
         if self.a.arm == "omni":
             # Omni-Compass on top: the omni-v28 governor (docs/OMNI_V28.md), self-wiring (--managers auto: it reads the
@@ -344,7 +360,7 @@ class Arm:
             "arm": self.a.arm, "copies": self.a.copies, "t0": t0, "warmup_s": self.a.warmup_s, "kube": KUBE_VERSION,
             "step_s": float(os.environ.get("STD_STEP_S", "108")),
             "kwok": KWOK_TAG, "managers_ran": self.ran, "organism": man, "wall_s": round(time.time() - t_start, 1),
-            "omni_interval": self.a.omni_interval or "factory beat"}, indent=1))
+            "omni_interval": self.a.omni_interval or "factory beat", "owners": getattr(self, "owners", None)}, indent=1))
 
     def stop(self):
         for name, p in reversed(self.procs):

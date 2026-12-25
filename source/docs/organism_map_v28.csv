@@ -1,0 +1,105 @@
+family_id,family,realm,muscles,kind,partly,plugs_into,native_controller,github,paid
+11,AI Inference Serving,compute_ai_cloud,24,gpu,,vLLM serving real models,vLLM's own scheduler,S (no GPU on GitHub),"L, the card's meter"
+12,AI Training,compute_ai_cloud,18,gpu,,"PyTorch training jobs run by JobSet (data, tensor and pipeline parallel)",PyTorch / JobSet,S (no GPU on GitHub),"L, the card's meter"
+7,Cloud VM & Capacity,compute_ai_cloud,21,cluster,,the cloud's own machine groups (in the three clouds only),"AWS, Azure, Google machine groups",L small / S at 100 copies,"L, with the cloud's bill"
+3,Container Resources,compute_ai_cloud,25,cluster,,requests and limits of the apps' containers on real machines,the kubelet,L small / S at 100 copies,"L, with the cloud's bill"
+39,"Cross-Cluster, Multi-Region & Edge",compute_ai_cloud,18,modelled,,several clusters at once (real only in a multi-cluster run with MultiKueue),—,"S, our model","S, our model"
+64,DPU SmartNIC & Programmable IO,compute_ai_cloud,12,modelled,,DPUs (BlueField): not in the machines we rent,—,"S, our model","S, our model"
+14,Distributed Cluster Managers,compute_ai_cloud,15,cluster,,"admission, quota, preemption and packing through Kueue and the scheduler","Kueue, kube-scheduler",L small / S at 100 copies,"L, with the cloud's bill"
+10,GPU Fabric & RDMA,compute_ai_cloud,18,gpu,partly,NVLink placement and collective settings inside one 8-GPU machine (RDMA across machines: modelled),NCCL,S (no GPU on GitHub),"L, the card's meter"
+13,HPC & Distributed Compute,compute_ai_cloud,19,cluster,,"Slurm and MPI jobs on the cluster, with the HPL and HPCG loads",Slurm,L small / S at 100 copies,"L, with the cloud's bill"
+8,Host CPU & Memory,compute_ai_cloud,26,host,partly,"CPU frequency, energy preference and the RAPL power limit (bare metal only; modelled on VMs)",the Linux cpufreq governor,"L (cgroups); S (frequency, RAPL)",L on bare metal
+65,Kubernetes Dynamic Device Allocation,compute_ai_cloud,8,gpu,,Kubernetes dynamic resource allocation with NVIDIA's DRA driver,NVIDIA DRA driver,S (no GPU on GitHub),"L, the card's meter"
+4,Kubernetes Placement & Scheduling,compute_ai_cloud,21,cluster,partly,"affinity, anti-affinity, topology spread (NUMA and GPU topology on the GPU machines)",kube-scheduler,L small / S at 100 copies,"L, with the cloud's bill"
+2,Kubernetes Workload Scaling,compute_ai_cloud,32,cluster,,"HPA, KEDA and VPA on the standard apps","Kubernetes HPA, KEDA, VPA",L small / S at 100 copies,"L, with the cloud's bill"
+9,GPU Hardware,compute_ai_cloud,22,gpu,,"the card's power limit, clocks, MIG and modes through NVML",the GPU's firmware and driver,S (no GPU on GitHub),"L, the card's meter"
+5,Node Fleet & Karpenter-Class Control,compute_ai_cloud,24,cluster,,"Karpenter (AWS, Azure) and the Cluster Autoscaler (Google) adding and removing real machines",Karpenter / Cluster Autoscaler,L small / S at 100 copies,"L, with the cloud's bill"
+6,OpenShift & Machine API,compute_ai_cloud,9,modelled,,OpenShift's machine API (Red Hat's paid product; its open upstream OKD is a later option),—,"S, our model","S, our model"
+38,Quantum Computing Control Simulation,compute_ai_cloud,16,sil,,Qiskit Aer (the standard quantum circuit simulator) and Qiskit's transpiler,Qiskit's transpiler and scheduler,"S, outside simulator","S, outside simulator"
+1,Work Admission & Demand Shaping,compute_ai_cloud,19,cluster,partly,the standard apps' gateway and queue limits; Kueue admission,"Envoy Gateway limits, Kueue",L small / S at 100 copies,"L, with the cloud's bill"
+20,Cache & Memory Services,distribution_specialized,16,data,,Redis (Valkey),Redis,L,L
+26,Commerce & Payment Systems,distribution_specialized,15,modelled,,"payment routing and fraud gates: no open, standard payment system carries these settings",—,"S, our model","S, our model"
+22,Data Analytics & ETL,distribution_specialized,15,data,,"Apache Spark run by its Kubernetes operator, with a TPC-DS-style load",Spark,L,L
+18,Database & Transactions,distribution_specialized,19,data,,PostgreSQL run by CloudNativePG,PostgreSQL,L,L
+19,Messaging & Streaming,distribution_specialized,22,data,,Kafka run by Strimzi,Kafka,L,L
+15,Network Routing & Switching,distribution_specialized,19,cluster,partly,"load-balancing weights, route weights and limits in the gateway (switch hardware: modelled)",Envoy Gateway,L small / S at 100 copies,"L, with the cloud's bill"
+24,Observability & Telemetry,distribution_specialized,9,cluster,,Prometheus and the OpenTelemetry collector,"Prometheus, OpenTelemetry",L small / S at 100 copies,"L, with the cloud's bill"
+25,"Reliability, Security & Recovery",distribution_specialized,18,cluster,partly,"restarts, rollbacks and isolation through Kubernetes' own rollouts",Kubernetes controllers,L small / S at 100 copies,"L, with the cloud's bill"
+23,Runtime & Application,distribution_specialized,21,data,,"the Java apps' heap, threads and pools (TeaStore, Train-Ticket)",the JVM,L,L
+21,"Search, Indexing & Vector DB",distribution_specialized,16,data,,"OpenSearch, and Qdrant for vectors","OpenSearch, Qdrant",L,L
+16,Service Mesh & API Reliability,distribution_specialized,16,cluster,,"circuit breakers, retries, timeouts in the mesh",Istio,L small / S at 100 copies,"L, with the cloud's bill"
+17,Storage Block/File/Object,distribution_specialized,20,cluster,partly,"the clouds' disks through their CSI drivers (size, IOPS, throughput)",the cloud's CSI driver,L small / S at 100 copies,"L, with the cloud's bill"
+66,Telecom RAN & Edge Radio,distribution_specialized,12,sil,,srsRAN (an open 4G/5G radio stack) on a software radio link,srsRAN's scheduler,"S, outside simulator","S, outside simulator"
+27,"Workflow, Logistics & Fulfillment",distribution_specialized,15,cluster,partly,"workflow admission, retries and back-off in Argo Workflows",Argo Workflows,L small / S at 100 copies,"L, with the cloud's bill"
+67,Building & Critical Environment HVAC,energy_facility_industrial,15,sil,,EnergyPlus buildings through Sinergym,EnergyPlus setpoint control,"S, outside simulator","S, outside simulator"
+35,"Cooling, Chillers & Thermodynamics",energy_facility_industrial,18,sil,,EnergyPlus's data-center model through Sinergym,EnergyPlus setpoint control,"S, outside simulator","S, outside simulator"
+33,Energy Storage & Microgrid,energy_facility_industrial,19,sil,,"CityLearn (batteries, solar, EV charging)",CityLearn's rule-based controller,"S, outside simulator","S, outside simulator"
+36,Facility & Grid Optimization,energy_facility_industrial,15,sil,,CityLearn's price and carbon signals,CityLearn's rule-based controller,"S, outside simulator","S, outside simulator"
+68,Grid Transmission & Distribution,energy_facility_industrial,12,sil,,"OpenDSS on the IEEE 13, 34 and 123-bus feeders",OpenDSS regulator and capacitor controls,"S, outside simulator","S, outside simulator"
+30,Industrial PLC & Process Automation,energy_facility_industrial,18,sil,,"the Tennessee Eastman plant with its standard control, the control run in OpenPLC (an IEC 61131-3 runtime)",Tennessee Eastman decentralized control on OpenPLC,"S, outside simulator","S, outside simulator"
+34,"PDU, UPS & Electrical Distribution",energy_facility_industrial,18,gpu,partly,server and card power caps on the GPU machines (PDU and UPS hardware: modelled),nvidia-smi power cap,S (no GPU on GitHub),"L, the card's meter"
+69,Semiconductor Fab & Precision Manufacturing,energy_facility_industrial,13,modelled,,"chip fabs: the SMT2020 testbed is published, an open runnable model is not yet found",—,"S, our model","S, our model"
+70,Water Wastewater & Pumping,energy_facility_industrial,12,sil,,EPANET (the US EPA's water network model) and BSM1 (the wastewater benchmark),"EPANET rules, BSM1 PI loops","S, outside simulator","S, outside simulator"
+71,Automotive EV & Mobile Powertrain,physics_robotics_autonomous,14,sil,,FASTSim (NREL's vehicle energy simulator); driving in CARLA with Autoware,"FASTSim controls, Autoware","S, outside simulator","S, outside simulator"
+31,Aviation & Autonomous Flight,physics_robotics_autonomous,28,sil,,PX4 software-in-the-loop with Gazebo and JSBSim,the PX4 autopilot,"S, outside simulator","S, outside simulator"
+29,Robotics Fleet & Warehouse Automation,physics_robotics_autonomous,17,sil,,Open-RMF (ROS fleet management) in Gazebo,Open-RMF,"S, outside simulator","S, outside simulator"
+28,Robotics Motion Control,physics_robotics_autonomous,26,sil,,MuJoCo with the Menagerie robot models,ros2_control,"S, outside simulator","S, outside simulator"
+32,Spacecraft & Flight Software,physics_robotics_autonomous,14,sil,,Basilisk (an open spacecraft simulator) with its flight-software modules,Basilisk flight software,"S, outside simulator","S, outside simulator"
+40,Healthcare Critical Environments,energy_facility_industrial,13,sil,,EnergyPlus's reference hospital,EnergyPlus setpoint control,"S, outside simulator","S, outside simulator"
+41,Medical Imaging & Clinical Systems,distribution_specialized,12,data,,Orthanc (an open PACS image archive) and HAPI FHIR (an open health-record server),"Orthanc, HAPI FHIR",L,L
+42,Agriculture & Irrigation,energy_facility_industrial,14,sil,partly,AquaCrop (the UN FAO's crop and irrigation model); greenhouse settings modelled,AquaCrop irrigation schedule,"S, outside simulator","S, outside simulator"
+43,Oil & Gas Pipelines,energy_facility_industrial,14,modelled,,pipelines: the standard simulators are commercial,—,"S, our model","S, our model"
+44,Rail Traction & Train Control,physics_robotics_autonomous,14,modelled,,rail traction: the standard simulators are commercial,—,"S, our model","S, our model"
+45,Marine Propulsion & Vessel Automation,physics_robotics_autonomous,12,modelled,,"ship propulsion: no open, standard simulator",—,"S, our model","S, our model"
+46,Ports & Maritime Logistics,distribution_specialized,12,modelled,,"port cranes and berths: no open, standard port simulator",—,"S, our model","S, our model"
+47,Mining & Mineral Processing,energy_facility_industrial,14,modelled,,mineral processing: the standard simulators are commercial,—,"S, our model","S, our model"
+48,District Heating & Cooling,energy_facility_industrial,13,sil,,district heating in the Modelica Buildings library (OpenModelica),the library's own controls,"S, outside simulator","S, outside simulator"
+49,Power Generation & Turbine Control,energy_facility_industrial,14,sil,,ANDES on the IEEE 39-bus system with its standard governor and exciter models,TGOV1 / IEEEG1 governors,"S, outside simulator","S, outside simulator"
+50,Renewable Generation & Inverter Control,energy_facility_industrial,13,sil,,"OpenDSS inverters (volt-var, volt-watt) and OpenFAST wind turbines with NREL's ROSCO controller","IEEE 1547 inverter curves, ROSCO","S, outside simulator","S, outside simulator"
+51,Elevators & Vertical Transport,physics_robotics_autonomous,12,modelled,,elevators: the standard simulators are commercial,—,"S, our model","S, our model"
+52,Pharmaceutical & Food Manufacturing,energy_facility_industrial,14,sil,partly,IndPenSim (the industrial penicillin fermentation benchmark); other plant settings modelled,IndPenSim's recipe control,"S, outside simulator","S, outside simulator"
+53,Linux Kernel & OS Control,compute_ai_cloud,20,host,,"cgroups, the CPU scheduler, huge pages and the I/O scheduler of every Linux machine",the Linux kernel,"L (cgroups); S (frequency, RAPL)",L on bare metal
+54,Serverless & Functions (FaaS),compute_ai_cloud,9,cluster,,the KEDA-scaled function layer,KEDA,L small / S at 100 copies,"L, with the cloud's bill"
+55,Virtualization & Hypervisor,compute_ai_cloud,9,cluster,,KubeVirt virtual machines (needs KVM: GitHub's machines and bare metal carry it),KubeVirt,L small / S at 100 copies,"L, with the cloud's bill"
+56,Content Delivery & Edge Cache,distribution_specialized,6,data,,Varnish cache in front of the apps,Varnish,L,L
+57,Gut: Data-plane Intake & Waste,compute_ai_cloud,8,data,,"intake pacing, dead-letter retries and compaction in Kafka and Redis","Kafka, Redis",L,L
+58,Skin: Perimeter & Admission,compute_ai_cloud,5,cluster,,"the gateway's rate limits, TLS cache and admission",Envoy Gateway,L small / S at 100 copies,"L, with the cloud's bill"
+59,Financial Markets & Trading Systems,distribution_specialized,14,modelled,,"exchange matching engines: no open, standard exchange",—,"S, our model","S, our model"
+60,Media Streaming & CDN,compute_ai_cloud,14,cluster,partly,FFmpeg transcoding workers (GPU clocks on the GPU machines),FFmpeg workers,L small / S at 100 copies,"L, with the cloud's bill"
+61,Game Servers & Real-Time Interactive,compute_ai_cloud,12,cluster,,Agones game-server fleets with its sample server,Agones,L small / S at 100 copies,"L, with the cloud's bill"
+62,Blockchain & Ledger Nodes,compute_ai_cloud,10,data,,a Bitcoin Core node on its own local test network,Bitcoin Core,L,L
+63,CI/CD & Build Farms,compute_ai_cloud,10,cluster,,GitHub's Actions Runner Controller scale sets,Actions Runner Controller,L small / S at 100 copies,"L, with the cloud's bill"
+72,"Standard stack: Online Boutique (Google, microservices-demo v0.10.7)",compute_ai_cloud,10,cluster,,Online Boutique,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
+73,"Standard stack: TeaStore (SPEC Research Group, v1.4.2)",compute_ai_cloud,5,cluster,,TeaStore,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
+74,Standard stack: Sock Shop (Weaveworks),compute_ai_cloud,8,cluster,,Sock Shop,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
+75,Standard stack: DeathStarBench hotel reservation,compute_ai_cloud,8,cluster,,DeathStarBench hotel,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
+76,Standard stack: DeathStarBench social network,compute_ai_cloud,13,cluster,,DeathStarBench social network,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
+77,Standard stack: DeathStarBench media microservices,compute_ai_cloud,14,cluster,,DeathStarBench media,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
+78,"Standard stack: Train-Ticket (FudanSELab, v1.0.0)",compute_ai_cloud,41,cluster,,Train-Ticket,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
+79,"Standard stack: the KEDA-scaled layer (messaging consumers, functions)",compute_ai_cloud,4,cluster,,the queue consumers and functions,KEDA,L small / S at 100 copies,"L, with the cloud's bill"
+80,v28 manager: Kubernetes scheduler (kube-scheduler),compute_ai_cloud,10,cluster,,kube-scheduler,itself,L small / S at 100 copies,"L, with the cloud's bill"
+81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",compute_ai_cloud,3,cluster,,the HPA controller,itself,L small / S at 100 copies,"L, with the cloud's bill"
+82,v28 manager: Kubernetes metrics-server,compute_ai_cloud,1,cluster,,metrics-server,itself,L small / S at 100 copies,"L, with the cloud's bill"
+83,"v28 manager: Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1)",compute_ai_cloud,8,cluster,,"VPA, suggest only",itself,L small / S at 100 copies,"L, with the cloud's bill"
+84,v28 manager: KEDA (v2.21.2),compute_ai_cloud,9,cluster,,KEDA,itself,L small / S at 100 copies,"L, with the cloud's bill"
+85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),compute_ai_cloud,9,cluster,,"Karpenter (AWS, Azure)",itself,L small / S at 100 copies,"L, with the cloud's bill"
+86,v28 manager: Kubernetes cluster autoscaler (1.37.0),compute_ai_cloud,14,cluster,,"the Cluster Autoscaler (Google's cloud, where Karpenter has no official provider)",itself,L small / S at 100 copies,"L, with the cloud's bill"
+87,v28 manager: Kueue (v0.21.2),compute_ai_cloud,4,cluster,,Kueue,itself,L small / S at 100 copies,"L, with the cloud's bill"
+88,v28 manager: Volcano (v1.16.1),compute_ai_cloud,10,out,,Volcano: Kueue keeps the batch line,—,—,—
+89,v28 manager: NVIDIA KAI scheduler,compute_ai_cloud,7,out,,NVIDIA KAI: Kueue keeps the batch line,—,—,—
+90,v28 manager: Koordinator (v1.9.0),compute_ai_cloud,22,out,,Koordinator,—,—,—
+91,v28 manager: Crane,compute_ai_cloud,1,out,,Crane,—,—,—
+92,v28 manager: KubeRay (v1.8.0),compute_ai_cloud,4,cluster,,KubeRay,itself,L small / S at 100 copies,"L, with the cloud's bill"
+93,"v28 manager: NVIDIA GPU Operator, device plugin and the card (NVML)",compute_ai_cloud,5,gpu,,NVIDIA GPU Operator,itself,S (no GPU on GitHub),"L, the card's meter"
+94,v28 manager: Kubernetes descheduler (v0.37.0),compute_ai_cloud,7,out,,the descheduler: Karpenter packs the machines,—,—,—
+95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",compute_ai_cloud,15,out,,Knative: KEDA scales the functions,—,—,—
+96,v28 manager: Apache YuniKorn,compute_ai_cloud,5,out,,YuniKorn: Kueue keeps the batch line,—,—,—
+97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),compute_ai_cloud,6,cluster,,JobSet and LeaderWorkerSet,itself,L small / S at 100 copies,"L, with the cloud's bill"
+98,v28 manager: vLLM,compute_ai_cloud,6,gpu,,vLLM,itself,S (no GPU on GitHub),"L, the card's meter"
+99,v28 manager: llm-d inference scheduler,compute_ai_cloud,3,gpu,,"llm-d (Kubernetes' own distributed serving, on LeaderWorkerSet)",itself,S (no GPU on GitHub),"L, the card's meter"
+100,v28 manager: NVIDIA Dynamo planner,compute_ai_cloud,3,out,,NVIDIA Dynamo: a rival of llm-d for distributed serving,—,—,—
+101,v28 manager: HAMi (GPU sharing),compute_ai_cloud,4,out,,HAMi: the GPU Operator shares the cards,—,—,—
+102,v28 manager: Intel Kubernetes Power Manager,compute_ai_cloud,7,host,,Intel's Kubernetes Power Manager (Intel bare metal only),itself,"L (cgroups); S (frequency, RAPL)",L on bare metal
+103,v28 manager: cluster-proportional-autoscaler (v1.11.0),compute_ai_cloud,4,cluster,,the cluster-proportional autoscaler,itself,L small / S at 100 copies,"L, with the cloud's bill"
+104,"v28 manager: kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",compute_ai_cloud,4,out,,scheduler-plugins' capacity scheduling: Kueue keeps the quotas,—,—,—
+105,v28 manager: Argo Workflows (v4.1.8),compute_ai_cloud,4,cluster,,Argo Workflows,itself,L small / S at 100 copies,"L, with the cloud's bill"

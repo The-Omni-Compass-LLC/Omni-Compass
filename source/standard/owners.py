@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Who owns what on the stack: read from the live cluster once the warm-up is over, written into each arm's record.
+
+The founder's question of 25 December: "We can't have so many managers fighting themselves in one organism to do the same
+job, can we?" The stack gives every manager its own piece; this reads the cluster and shows it, object by object:
+
+  copies     every workload whose number of copies a manager sets (an HPA, KEDA through its own HPA); two setters on one
+             workload is the fight the founder named, and the arm stops there (never a five-hour run on a native that
+             fights itself)
+  vpa        every VPA object and its mode (Off: it recommends and never resizes)
+  placing    every pod and the one scheduler that places it
+  machines   every machine and what made it
+  overlaps   two managers that act on the same pods or the same work by design, read from their own settings and written
+             down, never hidden: the descheduler's LowNodeUtilization (it moves pods onto lightly used machines) beside
+             Karpenter's consolidation (it empties lightly used machines and removes them); Kueue's ClusterQueue and the
+             capacity plugin's ElasticQuota, both a cap on the same batch pods
+
+Usage: python3 standard/owners.py KUBECTL KUBECONFIG [--descheduler-policy FILE] [--out FILE]   (exit 1: a workload with
+two setters). Class S: a real control plane and real managers on KWOK nodes.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import os
+import subprocess
+import sys
+
+
+def _items(kubectl, env, kind):
+    r = subprocess.run([kubectl, "get", kind, "-A", "-o", "json"], env=env, capture_output=True, text=True, timeout=300)
+    if r.returncode != 0:
+        return None                                   # the kind is not installed in this arm
+    return json.loads(r.stdout).get("items", [])
+
+
+def read(kubectl, env=None, descheduler_policy=None) -> dict:
+    env = env or dict(os.environ)
+    setters = collections.defaultdict(set)
+    for h in _items(kubectl, env, "hpa") or []:
+        ref = h["spec"]["scaleTargetRef"]
+        by_keda = any(o.get("kind") == "ScaledObject" for o in h["metadata"].get("ownerReferences", []))
+        setters[(h["metadata"]["namespace"], ref["kind"], ref["name"])].add("KEDA" if by_keda else "HPA")
+    for s in _items(kubectl, env, "scaledobjects.keda.sh") or []:
+        ref = s["spec"]["scaleTargetRef"]
+        setters[(s["metadata"]["namespace"], ref.get("kind", "Deployment"), ref["name"])].add("KEDA")
+    two = sorted("/".join(k) + ": " + " and ".join(sorted(v)) for k, v in setters.items() if len(v) > 1)
+    vpa = _items(kubectl, env, "verticalpodautoscalers.autoscaling.k8s.io") or []
+    r = subprocess.run([kubectl, "get", "pods", "-A", "--no-headers", "-o", "custom-columns=S:.spec.schedulerName"],
+                       env=env, capture_output=True, text=True, timeout=300)   # one column: 100 copies hold some 60,000 pods
+    placing = collections.Counter(ln.strip() or "default-scheduler" for ln in r.stdout.splitlines()) if r.returncode == 0 else {}
+    nodes = _items(kubectl, env, "nodes") or []
+    overlaps = []
+    if descheduler_policy and os.path.exists(descheduler_policy):
+        text = open(descheduler_policy).read()
+        pools = _items(kubectl, env, "nodepools.karpenter.sh") or []
+        cons = sorted({(p["spec"].get("disruption") or {}).get("consolidationPolicy", "") for p in pools} - {""})
+        if "LowNodeUtilization" in text and cons:
+            overlaps.append("the descheduler's LowNodeUtilization moves pods onto lightly used machines while Karpenter's "
+                            f"consolidation ({', '.join(cons)}) empties lightly used machines and removes them: the same pods, "
+                            "opposite directions")
+    cqs = _items(kubectl, env, "clusterqueues.kueue.x-k8s.io") or []
+    eqs = _items(kubectl, env, "elasticquotas.scheduling.x-k8s.io") or []
+    if cqs and eqs:
+        overlaps.append(f"Kueue ({len(cqs)} ClusterQueue) and the capacity plugin ({len(eqs)} ElasticQuota) both cap the "
+                        "batch pods: nested, the tighter cap binds")
+    return {
+        "copies": {"workloads": len(setters),
+                   "by_owner": dict(collections.Counter("+".join(sorted(v)) for v in setters.values())),
+                   "two_setters": two},
+        "vpa": {"objects": len(vpa), "modes": dict(collections.Counter(
+            (v["spec"].get("updatePolicy") or {}).get("updateMode", "Auto") for v in vpa))},
+        "placing": dict(placing),
+        "machines": dict(collections.Counter(
+            "Karpenter" if any(k.startswith("karpenter.sh/") for k in n["metadata"].get("labels", {})) else "the stack's base"
+            for n in nodes)),
+        "overlaps": overlaps,
+    }
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("kubectl")
+    ap.add_argument("kubeconfig")
+    ap.add_argument("--descheduler-policy", default="")
+    ap.add_argument("--out", default="")
+    a = ap.parse_args(argv)
+    rec = read(a.kubectl, dict(os.environ, KUBECONFIG=a.kubeconfig), a.descheduler_policy)
+    text = json.dumps(rec, indent=1)
+    if a.out:
+        open(a.out, "w").write(text + "\n")
+    print(text)
+    return 1 if rec["copies"]["two_setters"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

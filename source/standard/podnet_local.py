@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import fcntl
 import os
+import signal
 import socket
 import struct
 import subprocess
@@ -93,12 +94,21 @@ def inside(sock_path, port, cmd):
                 continue
             _join(c, u)
     threading.Thread(target=serve, daemon=True).start()
-    p = subprocess.Popen(cmd)
-    try:
-        return p.wait()
-    except KeyboardInterrupt:
-        p.terminate()
-        return p.wait()
+    p = subprocess.Popen(cmd, preexec_fn=_die_with_parent)
+
+    def forward(sig, _frame):   # the arm's stop reaches the manager itself, never only this launcher (25 December: the
+        if p.poll() is None:    # manager outlived its arm, orphaned, when the launcher died on the arm's SIGTERM)
+            p.send_signal(sig)
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, forward)
+    return p.wait()
+
+
+def _die_with_parent():
+    """In the manager's process before it starts: if this launcher dies anyway (SIGKILL), the kernel stops the manager too."""
+    import ctypes
+    PR_SET_PDEATHSIG = 1
+    ctypes.CDLL(None, use_errno=True).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 
 def spawn(arm, name, cmd, api_port):

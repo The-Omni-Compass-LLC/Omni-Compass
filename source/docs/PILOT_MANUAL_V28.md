@@ -109,8 +109,8 @@ its commands. Run them by hand, or put the setting back yourself, then delete th
 | the governor on that feed, both twins, the switch, the kill switch, the watchdog | `tools/govern_v28_livetest.py --feed <the reader's feed>`, `tools/govern_v28_switchtest.sh` | everything put back, every time |
 | where a governor starts reading after a restart (never on readings taken before it began) | `tools/govern_v28_feedtest.py` | both twins, seven cases, all held |
 | the permissions, asked of the API server under the governor's token | `tools/install_v28_test.py` | every must yes, every must-not no; discovery reads as much as the admin; Secrets refused |
-| the image's contents | the same tool assembles the image's tree from the Dockerfile's COPY lines alone, builds `omni_wire` in it, and runs the entrypoint from it | the watchdog ran a dead governor's hand-back, then the governor watched; with a hand-back that fails, it refused to start |
-| the governor's writes under the governor's token | `tools/govern_v28_switchtest.sh` with the test's `sa.kubeconfig` | writes accepted, everything put back |
+| the image's contents | the same tool assembles the image's tree from the Dockerfile's COPY lines alone, builds `omni_wire` in it, and runs the entrypoint from it | the watchdog ran a dead governor's hand-back, then its successor watched; with a hand-back that fails, it refused to start |
+| the governor's writes under its own token | `tools/govern_v28_switchtest.sh` with the test's `sa.kubeconfig` | writes accepted, everything put back |
 | the Helm chart | `tools/install_v28_helmtest.py` (Helm 3.19, built from its source) | lint passes; for each of four sets of values the chart renders exactly the installer's objects, field for field; it will not render without an image; installed on the live cluster and asked under its own account (patch a pod scaler yes, Secrets no), then uninstalled: nothing left |
 
 ## 9. What has not been run

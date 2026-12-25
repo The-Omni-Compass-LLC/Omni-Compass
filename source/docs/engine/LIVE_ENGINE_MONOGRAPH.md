@@ -6,7 +6,7 @@ Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outs
 
 Dubra Software Inc. / The Omni-Compass LLC, 7 November 2026.
 
-**Validity.** <!-- monograph: validity (tools/monograph_words.py) -->Valid for omni-v28 (`OMNI_V28.json`, digest `b367b920bb7d8a82`, 90 fingerprinted files), the verdict audit's record `769b51b21e385305` (`results/verdict_audit/VERDICT_AUDIT.json`) and the page built 2026-12-21 02:31 UTC at commit `0afad6ddc951` (`docs/engine/LIVE_ENGINE_VERSION.json`); every count marked in this monograph is written from its record by `tools/monograph_words.py`, whose `--check` fails when one falls out of step.<!-- end of monograph: validity --> (threat T31)
+**Validity.** <!-- monograph: validity (tools/monograph_words.py) -->Valid for omni-v28 (`OMNI_V28.json`, digest `b367b920bb7d8a82`, 90 fingerprinted files), the verdict audit's record `c4cdb2146e34d3eb` (`results/verdict_audit/VERDICT_AUDIT.json`) and the page built 2026-12-25 07:24 UTC at commit `d3ba96c6f8be` (`docs/engine/LIVE_ENGINE_VERSION.json`); every count marked in this monograph is written from its record by `tools/monograph_words.py`, whose `--check` fails when one falls out of step.<!-- end of monograph: validity --> (threat T31)
 
 ## Abstract
 
@@ -107,7 +107,7 @@ Q4 comes first in logic; on the page Q1 leads. Do no harm is judged on the rows 
 
 ### 1.3 What the engine is: one page and its copies
 
-The engine is one page, `docs/engine/OMNI_COMPASS_LIVE_ENGINE.html`, built by `docs/engine/build_live_engine.py` from the engine that stands and the repository's results, "a monitor of the engine, never a drawing of it". It carries its records as JSON blocks: <!-- monograph: page_records (tools/monograph_words.py) -->the page built 2026-12-21 02:31 UTC carries 25 records; it plays back 98 three-run tables with 0 runs, and 0 of 0 raw files matched their runs' own sums<!-- end of monograph: page_records -->. It reaches readers as the source page; as the one-file copy `docs/live/index.html`; and as a split copy published by hand at the address in `README.md` (threat T31).
+The engine is one page, `docs/engine/OMNI_COMPASS_LIVE_ENGINE.html`, built by `docs/engine/build_live_engine.py` from the engine that stands and the repository's results, "a monitor of the engine, never a drawing of it". It carries its records as JSON blocks: <!-- monograph: page_records (tools/monograph_words.py) -->the page built 2026-12-25 07:24 UTC carries 25 records; it plays back 98 three-run tables with 0 runs, and 0 of 0 raw files matched their runs' own sums<!-- end of monograph: page_records -->. It reaches readers as the source page; as the one-file copy `docs/live/index.html`; and as a split copy published by hand at the address in `README.md` (threat T31).
 
 ### 1.4 How the page is fed and rebuilt
 
@@ -115,7 +115,7 @@ One workflow, `.github/workflows/live-engine.yml`, rebuilds the page on a push t
 
 ### 1.5 The self-update and its stamp
 
-Every copy carries `omniSelfUpdate`, which reads the stamp, `docs/engine/LIVE_ENGINE_VERSION.json`, on main: <!-- monograph: page_stamp (tools/monograph_words.py) -->omni-v27 (digest `34548e45437a05bd`), built 2026-12-21 02:31 UTC, 15,046,140 bytes, SHA-256 `d1f34395dc7cab45…`, page identity `0b76d96bd47f9649…`<!-- end of monograph: page_stamp -->, the identity being the SHA-256 of the page with its own tag read as zeros. A copy reads the stamp when it opens and every 24 hours after, and opens a newer page only when its bytes, SHA-256 and identity match and its scripts compile; the script only reads (`tests/test_live_self_update.py`). The stamp shows that a copy is the published page; that its content is right is Q4.
+Every copy carries `omniSelfUpdate`, which reads the stamp, `docs/engine/LIVE_ENGINE_VERSION.json`, on main: <!-- monograph: page_stamp (tools/monograph_words.py) -->omni-v28 (digest `b367b920bb7d8a82`), built 2026-12-25 07:24 UTC, 15,032,591 bytes, SHA-256 `cc4c237e7b156cdc…`, page identity `03e1c20d7ae128f9…`<!-- end of monograph: page_stamp -->, the identity being the SHA-256 of the page with its own tag read as zeros. A copy reads the stamp when it opens and every 24 hours after, and opens a newer page only when its bytes, SHA-256 and identity match and its scripts compile; the script only reads (`tests/test_live_self_update.py`). The stamp shows that a copy is the published page; that its content is right is Q4.
 
 ### 1.6 What runs live, what plays back, and the three evidence classes
 
@@ -465,7 +465,7 @@ The replicas rose: power given, more pods kept serving. Failed requests fell far
 
 ### 4.6 The verdict audit and its four comparisons
 
-The batch rigs run a product two ways or four: *nativebare*, the organism alone; *native*, the product as shipped; *compassbare* and *compass*, Omni-Compass on top of each (`docs/BATCH_QUEUE_PREREGISTRATION.md`, amendment 6). The verdict audit (`tools/verdict_audit.py`) files every table under one comparison: against its native (plain tables, `_4W_TOP`, `_4W_BARE`: compass against native, compassbare against nativebare); in place of a controller (`_4W_VS`, `SOLO`); the orchestrator's own (`_4W_ORCH`, Omni-Compass in neither arm); two changes at once (`_4W_BOTH`). Only the first changes one thing, so only it judges *do no harm*. The audit recomputes every judged row with the one key, its `--check` failing on any stale or differing word. Its record holds <!-- monograph: audit_tables (tools/monograph_words.py) -->436 three-run tables (102 standing, 272 superseded, 60 the road, 2 taken out); 13,089 of their 18,151 rows recomputed by the one key, 0 stored readings the key reads otherwise and 0 Markdown readings unlike their JSON twin<!-- end of monograph: audit_tables -->; <!-- monograph: audit_standing (tools/monograph_words.py) -->65 standing tables against native; 13 of the 102 standing tables on omni-v27, 89 not yet run again on it<!-- end of monograph: audit_standing -->:
+The batch rigs run a product two ways or four: *nativebare*, the organism alone; *native*, the product as shipped; *compassbare* and *compass*, Omni-Compass on top of each (`docs/BATCH_QUEUE_PREREGISTRATION.md`, amendment 6). The verdict audit (`tools/verdict_audit.py`) files every table under one comparison: against its native (plain tables, `_4W_TOP`, `_4W_BARE`: compass against native, compassbare against nativebare); in place of a controller (`_4W_VS`, `SOLO`); the orchestrator's own (`_4W_ORCH`, Omni-Compass in neither arm); two changes at once (`_4W_BOTH`). Only the first changes one thing, so only it judges *do no harm*. The audit recomputes every judged row with the one key, its `--check` failing on any stale or differing word. Its record holds <!-- monograph: audit_tables (tools/monograph_words.py) -->436 three-run tables (102 standing, 272 superseded, 60 the road, 2 taken out); 13,089 of their 18,151 rows recomputed by the one key, 0 stored readings the key reads otherwise and 0 Markdown readings unlike their JSON twin<!-- end of monograph: audit_tables -->; <!-- monograph: audit_standing (tools/monograph_words.py) -->65 standing tables against native; 0 of the 102 standing tables on omni-v28, 102 not yet run again on it<!-- end of monograph: audit_standing -->:
 
 <!-- monograph: audit_counts_table (tools/monograph_words.py) -->
 | Comparison | GAIN | power given | STEADY | LOSS | the runs disagree | shown |
@@ -719,7 +719,7 @@ A metrics dashboard closes no loop; the Kubernetes Dashboard's writes are manual
 
 ## 7. The Page, Section by Section
 
-The page opens on its monitor wall and control panel, then its contents, four parts (2 Results, 3 Live Operation, 4 Real Runs and Platforms, 5 Proof and Models) and appendixes A to G. This chapter reads the build <!-- monograph: page_stamp (tools/monograph_words.py) -->omni-v27 (digest `34548e45437a05bd`), built 2026-12-21 02:31 UTC, 15,046,140 bytes, SHA-256 `d1f34395dc7cab45…`, page identity `0b76d96bd47f9649…`<!-- end of monograph: page_stamp --> in that order.
+The page opens on its monitor wall and control panel, then its contents, four parts (2 Results, 3 Live Operation, 4 Real Runs and Platforms, 5 Proof and Models) and appendixes A to G. This chapter reads the build <!-- monograph: page_stamp (tools/monograph_words.py) -->omni-v28 (digest `b367b920bb7d8a82`), built 2026-12-25 07:24 UTC, 15,032,591 bytes, SHA-256 `cc4c237e7b156cdc…`, page identity `03e1c20d7ae128f9…`<!-- end of monograph: page_stamp --> in that order.
 
 ### 7.1 The sections, their monitors and their code
 
@@ -794,7 +794,7 @@ Table 7.3. Every record the page carries, with the Python that writes it (the bu
 | Record | Written by | Engine, base, batch or seed |
 |---|---|---|
 | `ctlrec` | `docs/engine/export_controller_trace.py` | names none |
-| `build` | `docs/engine/build_live_engine.py` `records()` | omni-v27; the organisms omni-v8 |
+| `build` | `docs/engine/build_live_engine.py` `records()` | omni-v28; the organisms omni-v8 |
 | `runs` | `docs/engine/export_runs.py` | omni-v26 65 tables; omni-v25 15 tables; omni-v27 13 tables; omni-v12 5 tables |
 | `fleet` | `docs/engine/build_live_engine.py` `fleet()`; `tools/omni_index.py`; `results/BENEFIT_SHEET.json`; `results/OMNI_INDEX.md`; `results/OMNI_INDEX.json`; `results/STEERING.json` | names none |
 | `whole` | `docs/engine/export_whole.py`; `results/WHOLE_SYSTEM.md`; `tools/whole_system.py` | names none |
@@ -811,7 +811,7 @@ Table 7.3. Every record the page carries, with the Python that writes it (the bu
 | `scenarios` | `docs/engine/build_live_engine.py` `scenarios20()`; `tools/scenarios_20.py`; `tools/whole_system.py`; `results/scenarios/SCENARIOS_20.json` | omni-v23 |
 | `glossary` | `docs/engine/build_live_engine.py` `glossary()`; `tools/live_glossary.py`; `docs/engine/glossary.json` | omni-v27 |
 | `injgrid` | `docs/engine/build_live_engine.py` `injection_grid()`; `tools/injection_grid.py`; `results/injection_grid/INJECTION_GRID_3467287551.json` | batch 3467287551; omni-v27 |
-| `audit` | `docs/engine/build_live_engine.py` `verdict_audit()`; `tools/loss_ledger.py`; `tools/verdict_audit.py`; `results/verdict_audit/DISCREPANCIES.json`; `results/verdict_audit/VERDICT_AUDIT.md` | record `769b51b21e385305` |
+| `audit` | `docs/engine/build_live_engine.py` `verdict_audit()`; `tools/loss_ledger.py`; `tools/verdict_audit.py`; `results/verdict_audit/DISCREPANCIES.json`; `results/verdict_audit/VERDICT_AUDIT.md` | record `c4cdb2146e34d3eb` |
 | `lawwires` | `docs/engine/build_live_engine.py` `law_wires()`; `omnicompass/compass_law.py` | names none |
 | `field` | `docs/engine/build_live_engine.py` `field()`; `docs/THE_FIELD.md` | names none |
 | `bills` | `docs/engine/build_live_engine.py` `bills()`; `tools/site_numbers.py`; `tools/two_bills.py`; `tools/work_per_bill.py`; `results/TWO_BILLS.json`; `results/WORK_PER_BILL.json`; `results/OVERSIGHT.json`; `results/SITE_NUMBERS.json` | names none |

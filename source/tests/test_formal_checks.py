@@ -30,7 +30,7 @@ def main():
     n = sum(r["result"] == "PROVED" for r in rows)
     print(f"PASS  formal checks: {n} properties PROVED, {sum(r['result'] == 'REACHABLE' for r in rows)} situations REACHABLE, "
           f"one known counterexample (the verdict trial's cover; the omni-v28 fix PROVED)")
-    return n
+    return 0   # an exit code: the runner (tools/function_tests.py) reads any other number as a failure
 
 
 if __name__ == "__main__":

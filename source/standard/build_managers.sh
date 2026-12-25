@@ -54,7 +54,9 @@ keep() {   # name path...
     [ -e "$OUT/src/$name/$p" ] && continue
     [ -e "$SRC/$name/$p" ] || { echo "keep: $name/$p is not in the source tree" >&2; exit 1; }
     mkdir -p "$OUT/src/$name/$(dirname "$p")"
-    cp -r "$SRC/$name/$p" "$OUT/src/$name/$p"
+    # -L: a release links some of its files to others in its tree (Karpenter's KWOK node class, Knative's networking types);
+    # the file itself is kept, never a link that points nowhere once the rest of the tree is gone (25 December)
+    cp -rL "$SRC/$name/$p" "$OUT/src/$name/$p"
   done
 }
 if [ -d "$SRC/karpenter" ]; then keep karpenter kwok/charts/crds; fi

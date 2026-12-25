@@ -63,7 +63,7 @@ CHECKS = {
     "stale": re.compile(r"Omni index[^.\n]{0,80}?\b(?:5\.0|12\.9)\s?%|\b(?:5\.0|12\.9)\s?%[^.\n]{0,40}?Omni index"),
 }
 # proper names in which the word stands twice by its own right (a section's or a product's own title)
-REPEAT_NAMES = re.compile(r"Governor Heartbeat|Self-Governed|governors_page|Orchestrators and Governors")
+REPEAT_NAMES = re.compile(r"Governor Heartbeat|Self-Governed|governors_page|Orchestrators and Governors|govern_v28\w*|--mode govern")
 # the founder's aim may be quoted as the aim: "the aim: more work, faster, on fewer machines"
 AIM = re.compile(r"\baim\b|founder's (?:words|aim|line)|\bgoal\b", re.I)
 
