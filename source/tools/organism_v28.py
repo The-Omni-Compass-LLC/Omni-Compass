@@ -65,9 +65,14 @@ OUT_CANDIDATES = ROOT / "v28" / "candidates_v28.csv"
 OUT_MANAGERS = ROOT / "v28" / "managers_v28.csv"
 OUT_MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
 FIRST_SIZE = 1358                                      # the organism as first set (22 to 24 December 2026)
+# the founder's cap, 25 December 2026: "I want no more than 1385 with the whole thing collected ... whatever's the most least
+# valuable benchmark can be deleted". Anything added from here displaces the least valuable pieces by the value rule
+# (docs/ORGANISM_V28.md, section 2), so the organism never passes 1,385
+CAP = 1385
 # every set the organism stood at, pinned: (size, SHA-256 over "muscle_id,muscle" of its first rows); a later set keeps every one
 PINNED = ((1358, "d396b0c3dce09fbf335bac4361341a90bedbbd059085649f72162000faaa7e83"),     # 24 December
-          (1366, "2802599f5d15bc3df71a933548856f353b6c8e8900bfa666dcde89c2a570cf7b"))     # 25 December, before the 19
+          (1366, "2802599f5d15bc3df71a933548856f353b6c8e8900bfa666dcde89c2a570cf7b"),     # 25 December, before the 19
+          (1385, "92263e1c651c1060b63ae98d3cb90da55ab855a8ab0cc575f13c26d38fdff67e"))     # 25 December, before the 36 services
 TOWER_SIZE = 1107
 SERVICES_SIZE = 103
 REALM = "compute_ai_cloud"
@@ -574,8 +579,9 @@ def render_all():
     muscles = [r["muscle"] for r in rows]
     checks = {
         "size": len(rows) == TOWER_SIZE + SERVICES_SIZE + kept,
+        "within the founder's cap of 1,385 (25 December)": len(rows) <= CAP,
         "the first 1,358 keep their numbers": len(rows) >= FIRST_SIZE,
-        "every earlier set keeps its numbers (1,358 and 1,366)": all(
+        "every earlier set keeps its numbers (1,358, 1,366 and 1,385)": all(
             len(rows) >= n and hashlib.sha256("".join(f"{r['muscle_id']},{r['muscle']}\n" for r in rows[:n]).encode()).hexdigest() == d
             for n, d in PINNED),
         "tower carried byte for byte": catalog_text.startswith(tower_text.rstrip("\n")),
@@ -589,7 +595,7 @@ def render_all():
     from collections import Counter
     out_reasons = Counter(c["reason"] for c in cand_rows if c["status"] == "out")
     manifest = {
-        "organism": "omni-v28", "size": len(rows), "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
+        "organism": "omni-v28", "size": len(rows), "cap": CAP, "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
         "manager_settings": kept, "candidates": len(cand_rows), "kept_by_rule": kept, "first_size": FIRST_SIZE,
         "out_by_reason": dict(sorted(out_reasons.items())),
         "by_realm": dict(Counter(r["realm"] for r in rows)),

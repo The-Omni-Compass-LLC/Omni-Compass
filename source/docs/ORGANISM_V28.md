@@ -1,4 +1,4 @@
-# The omni-v28 organism: one body, 1,385 muscles today, growing with every manager added
+# The omni-v28 organism: one body, 1,385 muscles, the founder's cap
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
@@ -14,7 +14,7 @@ into one big organism ... 1,358 ... stack it all and wire it all and build it al
 | The tower | 1,107 | every muscle of `realms/catalog_v5.csv` once, carried byte for byte | S (modelled bodies) |
 | The standard stack's scaled services | 103 | every service the stack scales with a native scaler: 99 under the Kubernetes pod scaler, 4 under KEDA, from the makers' own files (`standard/render.py`) | real software on KWOK nodes on GitHub; real machines on the clouds |
 | The managers' settings | 175 | documented settings of the public managers in the stack, by the rule in section 2: the first 148 set with the count on 22 to 24 December; 8 from the managers added since (scheduler-plugins 4, the proportional autoscaler 2, Argo 2); 19 on 25 December on the founder's order ("You make it 1385 and you go find another 19"): settings of managers already in the stack not yet in the organism, each field and default read in the manager's own source | real software on KWOK nodes on GitHub; real machines on the clouds |
-| **The organism** | **1,385** | one body, one clock; it grows as each manager on the list (`docs/MANAGERS_V28.md`) goes in | |
+| **The organism** | **1,385** | one body, one clock; capped at 1,385 by the founder's order of 25 December: a piece goes in only by displacing a less valuable one (section 2) | |
 
 A muscle is one knob on one body that a native controller already moves, which Omni-Compass may move on top of it within a
 safe range and always hand back. The tower holds each kind of knob once, on a modelled body. The 278 added muscles sit on
@@ -73,6 +73,20 @@ The 175 settings, by manager (from `v28/managers_v28.csv`):
   8 more came with the managers added after; 19 more on 25 December. Every earlier set's numbers are pinned by a
   fingerprint (`tools/organism_v28.py --check`, 1,358 and 1,366), so no muscle's number moves. The list is every setting
   written down so far, not every setting these managers have.
+- **The cap (the founder's order of 25 December 2026):** "I want no more than 1385 with the whole thing collected ... whatever's
+  the most least valuable benchmark can be deleted". `tools/organism_v28.py --check` fails above 1,385.
+- **The value rule, written before it was applied:** when something would take the organism past 1,385, the least valuable
+  pieces come out first, judged in this order: (1) outside the preregistration (`docs/STANDARD_ORGANISM_PREREGISTRATION.md`):
+  a result on it compares with no planned or published run; (2) the maker's files incomplete or not reproducible (images not
+  pinned, names left as placeholders, parts missing); (3) a second copy of a kept body (a fork of a kept application); (4) a
+  sample or demo, not built or used as a performance benchmark.
+- **Applied the same day:** four applications from their makers' own files had been added (36 services, the organism at 1,421).
+  By the rule all 36 came out, and the organism is 1,385 again: Spring PetClinic 4 (its files lack its databases and its
+  image names are unresolved placeholders), Bookinfo 6 (a service-mesh routing sample), Stan's Robot Shop 8 (its images are
+  not pinned), the OpenTelemetry Demo 18 (forked from Online Boutique, a second copy of a kept shop); all four outside the
+  preregistration. Next in line by the same rule: Sock Shop 8 (its maker, Weaveworks, closed in 2024; its images are from its
+  last release) and Online Boutique 10 only if the OpenTelemetry Demo were taken in its place. `docs/SWEEP_V28.md` keeps
+  every one with its reason.
 
 ## 3. What is built and tested
 

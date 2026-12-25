@@ -53,7 +53,8 @@ the founder overrides one in the conversation.
 
 - **Omni v28** (`OMNI_V28.json`, 90 files; `docs/OMNI_V28.md`) stands from 25 December, on the founder's word: "Everything I built is
   28. Why are you talking about 27 anymore". It is omni-v27's 65 files byte for byte plus the multi-stack governor (`omni_v28/`, its C++
-  twin `cpp/v28/`, the v28 tools and the `v28/` tables, the 1,385-piece organism). Its stamp is written again with each manager added
+  twin `cpp/v28/`, the v28 tools and the `v28/` tables, the 1,385-piece organism, capped at 1,385 by the founder's order of 25
+  December: a piece goes in only by displacing a less valuable one, `docs/ORGANISM_V28.md` section 2). Its stamp is written again with each manager added
   (`docs/OMNI_V28.md`, section 5). Every result runs again on it.
 - **Omni v27** (`OMNI_V27.json`, digest `34548e45437a05bd`, 65 files; `docs/OMNI_V27.md`) stood on main from 15 November, on the founder's
   orders of 14 and 15 November ("one whole new version of engine with all these new metrics as one shot"; "we don't want to make

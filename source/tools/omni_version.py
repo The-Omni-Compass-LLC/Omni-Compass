@@ -56,7 +56,8 @@ STORE_WIRES = ("tools/store_brain.py", "tools/knob_verdict.py")
 V28_DIRS = ("omni_v28/", "cpp/v28/", "v28/")
 V28_TOOLS = ("tools/govern_v28.py", "tools/wire_v28.py", "tools/snapshot_v28.py", "tools/discover_v28.py",
              "tools/organism_v28.py", "tools/install_v28.py", "tools/feed_prom_v28.py")
-V28_OUTSIDE = ("v28/text_251.csv", "v28/text_251_map.csv")   # the founder's text and its map: a record, not a rule
+V28_OUTSIDE = ("v28/text_251.csv", "v28/text_251_map.csv",   # the founder's text and its map: a record, not a rule
+               "v28/sweep_v28.csv")                            # the sweep (tools/sweep_v28.py): a list of what to build
 
 
 def is_v28(n: str) -> bool:
@@ -99,7 +100,17 @@ def digest(files: dict[str, str]) -> str:
     return hashlib.sha256("".join(f"{h}  {n}\n" for n, h in sorted(files.items())).encode()).hexdigest()
 
 
-def own_files(files: dict[str, str], want: dict[str, str]) -> dict[str, str]:
+def declared_in(commit: str | None = None) -> set[str]:
+    """The versions whose fingerprint file the tree holds (this checkout's folder, or a commit's tree)."""
+    if commit is None:
+        return {v for v, path in VERSIONS.items() if path.exists()}
+    # paths as git shows them from this folder (the engine may live under source/)
+    names = subprocess.run(["git", "ls-tree", "--name-only", commit, "--", *(p.name for p in VERSIONS.values())],
+                           cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    return {v for v, path in VERSIONS.items() if path.name in names}
+
+
+def own_files(files: dict[str, str], want: dict[str, str], v28_declared: bool = False) -> dict[str, str]:
     """A tree's engine files as a version's fingerprint covers them. A version declared before omni-v15 took the late wires
     into the scope (its list names none of them) is read without those eight files and only those: a tree carrying
     omni-v14's 47 files byte for byte is omni-v14 whatever the late wires hold, because its fingerprint never covered them,
@@ -111,18 +122,20 @@ def own_files(files: dict[str, str], want: dict[str, str]) -> dict[str, str]:
         out = {n: h for n, h in out.items() if n not in ORCHESTRATOR_WIRES}
     if not any(n in want for n in STORE_WIRES):          # a version declared before omni-v22 took the store wires' shared rules in
         out = {n: h for n, h in out.items() if n not in STORE_WIRES}
-    if not any(is_v28(n) for n in want):                 # a version declared before omni-v28 took the multi-stack governor in
+    # a version declared before omni-v28 took the multi-stack governor in: its files are left out of a tree from before the
+    # declaration, never from a tree that holds OMNI_V28.json (25 December: a changed v28 file there read as omni-v27)
+    if not any(is_v28(n) for n in want) and not v28_declared:
         out = {n: h for n, h in out.items() if not is_v28(n)}
     return out
 
 
-def version_match(files: dict[str, str]) -> tuple[str, dict] | None:
+def version_match(files: dict[str, str], declared: set[str] | None = None) -> tuple[str, dict] | None:
     """('omni-vN', the version's record) for a set of engine files that carries a version's own files byte for byte, else None."""
     for v, path in VERSIONS.items():
         if not path.exists():
             continue
         rec = json.loads(path.read_text())
-        own = own_files(files, rec["files"])
+        own = own_files(files, rec["files"], "v28" in (declared or set()))
         if set(own) == set(rec["files"]) and digest(own) == rec["digest"]:
             return f"omni-{v}", rec
     return None
@@ -134,14 +147,14 @@ def version_of(files: dict[str, str]) -> str | None:
     return m[0] if m else None
 
 
-def version_before(files: dict[str, str]) -> tuple[str | None, list[str]]:
+def version_before(files: dict[str, str], declared: set[str] | None = None) -> tuple[str | None, list[str]]:
     """('omni-vN', [files not yet written]) for a commit that holds a strict subset of a version's engine files, every
     one of them that version's bytes (the commits between a version's freeze and a runner added inside it); else (None, [])."""
     for v, path in VERSIONS.items():
         if not path.exists():
             continue
         want = json.loads(path.read_text())["files"]
-        own = own_files(files, want)
+        own = own_files(files, want, "v28" in (declared or set()))
         missing = sorted(set(want) - set(own))
         if missing and set(own) <= set(want) and all(want[n] == h for n, h in own.items()):
             return f"omni-{v}", missing
@@ -161,11 +174,12 @@ def main() -> int:
         VERSIONS[v].write_text(json.dumps({"version": f"omni-{v}", "digest": digest(files), "files": files}, indent=1) + "\n")
         print(f"{VERSIONS[v].name} written: {len(files)} files, digest {digest(files)[:16]}")
         return 0
-    m = version_match(files)
+    declared = declared_in(commit)
+    m = version_match(files, declared)
     if m:                                             # the version's own digest and file count, as its fingerprint records them
         print(f"{m[0]} (digest {m[1]['digest'][:16]}, {len(m[1]['files'])} files)")
         return 0
-    v, missing = version_before(files)
+    v, missing = version_before(files, declared)
     if v:
         # a commit from before a runner was written, every other engine file that version's bytes: the version's result
         # for every test but the one that runner serves (which could not have run there), and the line says so
