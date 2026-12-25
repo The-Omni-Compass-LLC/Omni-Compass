@@ -13,7 +13,7 @@ into one big organism ... 1,358 ... stack it all and wire it all and build it al
 |---|---:|---|---|
 | The tower | 1,107 | every muscle of `realms/catalog_v5.csv` once, carried byte for byte | S (modelled bodies) |
 | The standard stack's scaled services | 103 | every service the stack scales with a native scaler: 99 under the Kubernetes pod scaler, 4 under KEDA, from the makers' own files (`standard/render.py`) | real software on KWOK nodes on GitHub; real machines on the clouds |
-| The managers' settings | 175 | documented settings of the public managers in the stack, by the rule in section 2: the first 148 set with the count on 22 to 24 December; 8 from the managers added since (scheduler-plugins 4, the proportional autoscaler 2, Argo 2); 19 on 25 December on the founder's order ("You make it 1385 and you go find another 19"): settings of managers already in the stack not yet in the organism, each field and default read in the manager's own source | real software on KWOK nodes on GitHub; real machines on the clouds |
+| The managers' settings | 175 | documented settings of the public managers in the stack, by the rule in section 2: the first 148 set with the count on 22 to 24 December; 8 from the managers added since (scheduler-plugins 4, the proportional autoscaler 2, Argo 2); 19 on 25 December on the founder's order ("You make it 1385 and you go find another 19"): settings of managers already in the stack not yet in the organism, each field and default read in the manager's own source; on 25 December, night, on the founder's order of one manager a job, the 78 settings of the 9-best stack's rivals retired (their numbers kept, never reused) and 78 settings of the kept managers in their places, each read in its maker's source (`tools/organism_v28.py`) | real software on KWOK nodes on GitHub; real machines on the clouds |
 | **The organism** | **1,385** | one body, one clock; capped at 1,385 by the founder's order of 25 December: a piece goes in only by displacing a less valuable one (section 2) | |
 
 A muscle is one knob on one body that a native controller already moves, which Omni-Compass may move on top of it within a
@@ -28,36 +28,26 @@ functions).
 
 The 175 settings, by manager (from `v28/managers_v28.csv`):
 
-| Manager | Settings | Of them added 25 December | In the stack today |
+| Manager | Settings | With a wire live-tested in both governors | In the 9-best stack |
 |---|---:|---:|---|
-| Kubernetes scheduler (kube-scheduler) | 10 | 1 | yes |
-| Kubernetes pod scaler (kube-controller-manager, HPA controller) | 3 |  | yes |
-| Kubernetes metrics-server | 1 |  | yes |
-| Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1) | 8 |  | yes |
-| KEDA (v2.21.2) | 9 | 2 | yes |
-| Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds) | 9 |  | yes |
-| Kubernetes cluster autoscaler (1.37.0) | 14 |  | yes |
-| Kueue (v0.21.2) | 4 |  | yes |
-| Volcano (v1.16.1) | 10 | 2 | yes |
-| NVIDIA KAI scheduler | 7 |  | no |
-| Koordinator (v1.9.0) | 22 | 10 | yes |
-| Crane | 1 |  | no |
-| KubeRay (v1.8.0) | 4 |  | yes |
-| NVIDIA GPU Operator, device plugin and the card (NVML) | 5 |  | no |
-| Kubernetes descheduler (v0.37.0) | 7 |  | yes |
-| Knative Serving autoscaler (KPA, knative-v1.24.2) | 15 | 2 | yes |
-| Apache YuniKorn | 5 |  | no |
-| JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0) | 6 |  | yes |
-| vLLM | 6 |  | no |
-| llm-d inference scheduler | 3 |  | no |
-| NVIDIA Dynamo planner | 3 |  | no |
-| HAMi (GPU sharing) | 4 |  | no |
-| Intel Kubernetes Power Manager | 7 |  | no |
-| cluster-proportional-autoscaler (v1.11.0) | 4 |  | yes |
-| kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling) | 4 |  | yes |
-| Argo Workflows (v4.1.8) | 4 | 2 | yes |
-| Karmada and Open Cluster Management, kube-green, Linux CPU frequency governor | 0 | | out by the rule (section 2) |
-| **Total** | **175** | **19** | |
+| Kubernetes scheduler (kube-scheduler) | 18 | 18 | yes |
+| Kubernetes pod scaler (kube-controller-manager, HPA controller) | 17 | 17 | yes |
+| Kubernetes metrics-server | 1 |  | yes (run by kwokctl) |
+| Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller) | 14 | 14 | yes |
+| KEDA (v2.21.2) | 15 | 15 | yes |
+| Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds) | 15 | 15 | yes |
+| Kubernetes cluster autoscaler (1.37.0) | 23 |  | no: Karpenter keeps the machines here; it is the native on Google, where Karpenter has no provider |
+| Kueue (v0.21.2) | 12 | 10 | yes |
+| KubeRay (v1.8.0) | 7 | 7 | yes |
+| NVIDIA GPU Operator, device plugin and the card (NVML) | 5 |  | no: on the 8-card machines |
+| JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0) | 10 | 10 | yes |
+| vLLM | 12 |  | no: on the 8-card machines |
+| llm-d inference scheduler | 5 |  | no: on the 8-card machines |
+| Intel Kubernetes Power Manager | 7 |  | no: on a real host |
+| cluster-proportional-autoscaler (v1.11.0) | 6 | 5 | yes |
+| Argo Workflows (v4.1.8) | 8 | 8 | yes |
+| The rivals of the kept managers (Volcano, NVIDIA KAI, Koordinator, Crane, the descheduler, Knative, YuniKorn, scheduler-plugins, HAMi, NVIDIA Dynamo): their 78 settings retired on 25 December, their numbers kept and never reused | 0 | | out (one manager a job) |
+| **Total** | **175** | **119** | |
 
 ## 2. The rule for the managers' settings (written before the count)
 

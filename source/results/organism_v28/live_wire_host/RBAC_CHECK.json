@@ -1,0 +1,55 @@
+{
+ "what": "tools/install_v28.py's permissions for the managers hpa, keda, karpenter, kueue, jobset, argo, vpa, cpa, kuberay, kube-scheduler and hpa-controller, applied to the live KWOK stack and asked with kubectl auth can-i as the governor's own service account (system:serviceaccount:omni-compass:omni-v28), 25 December 2026",
+ "rule": "patch only the managers' own Deployments and configuration ConfigMaps, by name; never a workload, never a Secret, never delete",
+ "asked": [
+  {
+   "request": "patch deployment/karpenter -n kube-system",
+   "answer": "yes"
+  },
+  {
+   "request": "patch deployment/kube-controller-manager -n kube-system",
+   "answer": "yes"
+  },
+  {
+   "request": "patch deployment/keda-operator -n keda",
+   "answer": "yes"
+  },
+  {
+   "request": "patch deployment/kueue-controller-manager -n kueue-system",
+   "answer": "yes"
+  },
+  {
+   "request": "patch configmap/kube-scheduler-config -n kube-system",
+   "answer": "yes"
+  },
+  {
+   "request": "patch configmap/kueue-manager-config -n kueue-system",
+   "answer": "yes"
+  },
+  {
+   "request": "patch deployment/dns-backend -n kube-system",
+   "answer": "no"
+  },
+  {
+   "request": "patch deployment/frontend -n boutique-001",
+   "answer": "no"
+  },
+  {
+   "request": "patch configmap/coredns -n kube-system",
+   "answer": "no"
+  },
+  {
+   "request": "get secrets -n kube-system",
+   "answer": "no"
+  },
+  {
+   "request": "delete deployment/karpenter -n kube-system",
+   "answer": "no"
+  },
+  {
+   "request": "list deployments -A",
+   "answer": "yes"
+  }
+ ],
+ "held": true
+}

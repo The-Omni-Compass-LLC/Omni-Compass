@@ -1,0 +1,82 @@
+{
+ "apiVersion": "kubescheduler.config.k8s.io/v1",
+ "kind": "KubeSchedulerConfiguration",
+ "clientConnection": {
+  "kubeconfig": "/root/kwokwork/host_native/kwok/clusters/std-native/kubeconfig.yaml",
+  "qps": 50,
+  "burst": 100
+ },
+ "parallelism": 16,
+ "percentageOfNodesToScore": 0,
+ "podInitialBackoffSeconds": 1,
+ "podMaxBackoffSeconds": 10,
+ "profiles": [
+  {
+   "schedulerName": "default-scheduler",
+   "plugins": {
+    "multiPoint": {
+     "enabled": [
+      {
+       "name": "TaintToleration",
+       "weight": 3
+      },
+      {
+       "name": "NodeAffinity",
+       "weight": 2
+      },
+      {
+       "name": "NodeResourcesFit",
+       "weight": 1
+      },
+      {
+       "name": "PodTopologySpread",
+       "weight": 2
+      },
+      {
+       "name": "InterPodAffinity",
+       "weight": 2
+      },
+      {
+       "name": "NodeResourcesBalancedAllocation",
+       "weight": 1
+      },
+      {
+       "name": "ImageLocality",
+       "weight": 1
+      },
+      {
+       "name": "DynamicResources",
+       "weight": 2
+      }
+     ]
+    }
+   },
+   "pluginConfig": [
+    {
+     "name": "NodeResourcesFit",
+     "args": {
+      "scoringStrategy": {
+       "type": "LeastAllocated",
+       "resources": [
+        {
+         "name": "cpu",
+         "weight": 1
+        },
+        {
+         "name": "memory",
+         "weight": 1
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "InterPodAffinity",
+     "args": {
+      "hardPodAffinityWeight": 1
+     }
+    }
+   ]
+  }
+ ]
+}

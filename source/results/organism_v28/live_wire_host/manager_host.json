@@ -1,0 +1,1538 @@
+{
+ "managers": {
+  "kube-system/kube-scheduler": {
+   "name": "kube-scheduler",
+   "container": "kube-scheduler",
+   "config": {
+    "configmap": "kube-scheduler-config",
+    "key": "config"
+   }
+  },
+  "kube-system/kube-controller-manager": {
+   "name": "kube-controller-manager",
+   "container": "kube-controller-manager",
+   "config": null
+  },
+  "kube-system/karpenter": {
+   "name": "karpenter",
+   "container": "controller",
+   "config": null
+  },
+  "kube-system/vpa-recommender": {
+   "name": "vpa-recommender",
+   "container": "recommender",
+   "config": null
+  },
+  "kube-system/vpa-updater": {
+   "name": "vpa-updater",
+   "container": "updater",
+   "config": null
+  },
+  "keda/keda-operator": {
+   "name": "keda-operator",
+   "container": "keda-operator",
+   "config": null
+  },
+  "kueue-system/kueue-controller-manager": {
+   "name": "kueue",
+   "container": "manager",
+   "config": {
+    "configmap": "kueue-manager-config",
+    "key": "controller_manager_config.yaml"
+   }
+  },
+  "ray-system/kuberay-operator": {
+   "name": "kuberay-operator",
+   "container": "kuberay-operator",
+   "config": null
+  },
+  "lws-system/lws-controller-manager": {
+   "name": "lws-manager",
+   "container": "manager",
+   "config": {
+    "configmap": "lws-manager-config",
+    "key": "controller_manager_config.yaml"
+   }
+  },
+  "jobset-system/jobset-controller-manager": {
+   "name": "jobset-manager",
+   "container": "manager",
+   "config": {
+    "configmap": "jobset-manager-config",
+    "key": "controller_manager_config.yaml"
+   }
+  },
+  "kube-system/dns-autoscaler": {
+   "name": "cluster-proportional-autoscaler",
+   "container": "autoscaler",
+   "config": null
+  },
+  "argo/workflow-controller": {
+   "name": "argo-workflow-controller",
+   "container": "workflow-controller",
+   "config": null
+  }
+ },
+ "events": [
+  {
+   "t": 1798197068.3,
+   "manager": "kube-scheduler",
+   "pid": 27981,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197068.6,
+   "manager": "kube-controller-manager",
+   "pid": 28005,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197071.9,
+   "manager": "karpenter",
+   "pid": 28112,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197077.7,
+   "manager": "vpa-recommender",
+   "pid": 28206,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197078.2,
+   "manager": "vpa-updater",
+   "pid": 28234,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197080.0,
+   "manager": "keda-operator",
+   "pid": 28280,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197088.4,
+   "manager": "kueue",
+   "pid": 28540,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197093.2,
+   "manager": "kuberay-operator",
+   "pid": 28670,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197099.7,
+   "manager": "lws-manager",
+   "pid": 28781,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197102.6,
+   "manager": "jobset-manager",
+   "pid": 28862,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197103.9,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 28925,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197107.8,
+   "manager": "argo-workflow-controller",
+   "pid": 29049,
+   "why": "started with the stack"
+  },
+  {
+   "t": 1798197116.0,
+   "manager": "kube-scheduler",
+   "pid": 29552,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197118.2,
+   "manager": "kube-scheduler",
+   "pid": 29723,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197118.2,
+   "manager": "kube-controller-manager",
+   "pid": 29729,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197118.2,
+   "manager": "vpa-recommender",
+   "pid": 29735,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197120.4,
+   "manager": "karpenter",
+   "pid": 29976,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197122.6,
+   "manager": "kube-scheduler",
+   "pid": 30222,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197122.6,
+   "manager": "kube-controller-manager",
+   "pid": 30234,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197124.7,
+   "manager": "kube-controller-manager",
+   "pid": 30386,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197134.7,
+   "manager": "vpa-updater",
+   "pid": 30825,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197134.7,
+   "manager": "keda-operator",
+   "pid": 30831,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197137.6,
+   "manager": "karpenter",
+   "pid": 30852,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197137.7,
+   "manager": "kueue",
+   "pid": 30869,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197137.7,
+   "manager": "kuberay-operator",
+   "pid": 30874,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197137.7,
+   "manager": "lws-manager",
+   "pid": 30895,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197138.8,
+   "manager": "jobset-manager",
+   "pid": 30912,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197138.9,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 30918,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197138.9,
+   "manager": "argo-workflow-controller",
+   "pid": 30920,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197170.1,
+   "manager": "kube-scheduler",
+   "pid": 31149,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197170.2,
+   "manager": "kube-controller-manager",
+   "pid": 31157,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197172.2,
+   "manager": "kube-controller-manager",
+   "pid": 31343,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197172.2,
+   "manager": "vpa-recommender",
+   "pid": 31348,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197174.4,
+   "manager": "kube-scheduler",
+   "pid": 31603,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197174.6,
+   "manager": "karpenter",
+   "pid": 31620,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197176.7,
+   "manager": "kube-scheduler",
+   "pid": 31766,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197176.7,
+   "manager": "kube-controller-manager",
+   "pid": 31771,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197186.7,
+   "manager": "vpa-updater",
+   "pid": 32300,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197189.7,
+   "manager": "karpenter",
+   "pid": 32317,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197189.8,
+   "manager": "vpa-updater",
+   "pid": 32322,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197189.8,
+   "manager": "keda-operator",
+   "pid": 32330,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197189.9,
+   "manager": "kueue",
+   "pid": 32350,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197189.9,
+   "manager": "kuberay-operator",
+   "pid": 32355,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197190.0,
+   "manager": "lws-manager",
+   "pid": 32377,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197190.2,
+   "manager": "jobset-manager",
+   "pid": 32393,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197190.2,
+   "manager": "argo-workflow-controller",
+   "pid": 32398,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197223.6,
+   "manager": "kube-scheduler",
+   "pid": 32663,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197223.6,
+   "manager": "kube-controller-manager",
+   "pid": 32669,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197223.6,
+   "manager": "vpa-recommender",
+   "pid": 32672,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197225.7,
+   "manager": "vpa-recommender",
+   "pid": 503,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197227.8,
+   "manager": "kube-scheduler",
+   "pid": 721,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197227.8,
+   "manager": "kube-controller-manager",
+   "pid": 726,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197229.9,
+   "manager": "kube-controller-manager",
+   "pid": 860,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197239.9,
+   "manager": "vpa-updater",
+   "pid": 1264,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197239.9,
+   "manager": "keda-operator",
+   "pid": 1270,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197242.5,
+   "manager": "karpenter",
+   "pid": 1289,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197242.6,
+   "manager": "kueue",
+   "pid": 1306,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197242.6,
+   "manager": "kuberay-operator",
+   "pid": 1310,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197242.8,
+   "manager": "lws-manager",
+   "pid": 1331,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197242.9,
+   "manager": "jobset-manager",
+   "pid": 1348,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197242.9,
+   "manager": "argo-workflow-controller",
+   "pid": 1353,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197265.9,
+   "manager": "kube-scheduler",
+   "pid": 1620,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197268.0,
+   "manager": "kube-controller-manager",
+   "pid": 1878,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197268.9,
+   "manager": "karpenter",
+   "pid": 1972,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197268.9,
+   "manager": "vpa-recommender",
+   "pid": 1982,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197271.0,
+   "manager": "kube-scheduler",
+   "pid": 2259,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197281.0,
+   "manager": "vpa-updater",
+   "pid": 3221,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197281.0,
+   "manager": "keda-operator",
+   "pid": 3227,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197281.1,
+   "manager": "kueue",
+   "pid": 3250,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197281.1,
+   "manager": "kuberay-operator",
+   "pid": 3255,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197281.2,
+   "manager": "lws-manager",
+   "pid": 3281,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197281.3,
+   "manager": "jobset-manager",
+   "pid": 3298,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197281.4,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 3305,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197281.4,
+   "manager": "argo-workflow-controller",
+   "pid": 3308,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197283.5,
+   "manager": "kube-scheduler",
+   "pid": 3491,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197283.5,
+   "manager": "kube-controller-manager",
+   "pid": 3497,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197284.1,
+   "manager": "karpenter",
+   "pid": 3555,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197284.1,
+   "manager": "vpa-recommender",
+   "pid": 3561,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197284.1,
+   "manager": "vpa-updater",
+   "pid": 3567,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197284.1,
+   "manager": "keda-operator",
+   "pid": 3578,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197286.3,
+   "manager": "karpenter",
+   "pid": 3876,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197286.4,
+   "manager": "kueue",
+   "pid": 3900,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197286.4,
+   "manager": "kuberay-operator",
+   "pid": 3901,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197286.5,
+   "manager": "lws-manager",
+   "pid": 3925,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197286.7,
+   "manager": "jobset-manager",
+   "pid": 3949,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197288.8,
+   "manager": "lws-manager",
+   "pid": 4026,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197288.8,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 4031,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197288.8,
+   "manager": "argo-workflow-controller",
+   "pid": 4032,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197327.9,
+   "manager": "kube-scheduler",
+   "pid": 4230,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197330.1,
+   "manager": "kube-scheduler",
+   "pid": 4390,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197330.1,
+   "manager": "kube-controller-manager",
+   "pid": 4397,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197330.1,
+   "manager": "vpa-recommender",
+   "pid": 4398,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197332.8,
+   "manager": "karpenter",
+   "pid": 4672,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197334.9,
+   "manager": "kube-scheduler",
+   "pid": 4841,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197334.9,
+   "manager": "kube-controller-manager",
+   "pid": 4846,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197338.0,
+   "manager": "karpenter",
+   "pid": 5148,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197348.0,
+   "manager": "vpa-updater",
+   "pid": 5295,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197348.0,
+   "manager": "keda-operator",
+   "pid": 5300,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197350.1,
+   "manager": "kueue",
+   "pid": 5328,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197350.1,
+   "manager": "kuberay-operator",
+   "pid": 5334,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197350.2,
+   "manager": "lws-manager",
+   "pid": 5355,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197350.3,
+   "manager": "jobset-manager",
+   "pid": 5372,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197350.4,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 5378,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197350.4,
+   "manager": "argo-workflow-controller",
+   "pid": 5379,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197381.4,
+   "manager": "kube-scheduler",
+   "pid": 5652,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197381.4,
+   "manager": "kube-controller-manager",
+   "pid": 5663,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197381.4,
+   "manager": "vpa-recommender",
+   "pid": 5667,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197384.4,
+   "manager": "karpenter",
+   "pid": 5957,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197384.4,
+   "manager": "vpa-recommender",
+   "pid": 5959,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197386.4,
+   "manager": "kube-controller-manager",
+   "pid": 6177,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197396.4,
+   "manager": "vpa-updater",
+   "pid": 6212,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197396.5,
+   "manager": "kueue",
+   "pid": 6227,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197396.6,
+   "manager": "lws-manager",
+   "pid": 6244,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197396.7,
+   "manager": "jobset-manager",
+   "pid": 6259,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197398.8,
+   "manager": "lws-manager",
+   "pid": 6280,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197398.8,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 6285,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197425.8,
+   "manager": "kube-scheduler",
+   "pid": 6596,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197425.8,
+   "manager": "kube-controller-manager",
+   "pid": 6602,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197425.8,
+   "manager": "vpa-recommender",
+   "pid": 6608,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197437.8,
+   "manager": "karpenter",
+   "pid": 7156,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197439.9,
+   "manager": "kube-scheduler",
+   "pid": 7178,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197449.9,
+   "manager": "vpa-updater",
+   "pid": 7196,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197449.9,
+   "manager": "keda-operator",
+   "pid": 7203,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197450.0,
+   "manager": "kueue",
+   "pid": 7218,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197450.0,
+   "manager": "kuberay-operator",
+   "pid": 7223,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197450.1,
+   "manager": "lws-manager",
+   "pid": 7242,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197450.2,
+   "manager": "jobset-manager",
+   "pid": 7259,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197450.2,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 7265,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197450.2,
+   "manager": "argo-workflow-controller",
+   "pid": 7267,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197634.4,
+   "manager": "kube-scheduler",
+   "pid": 8810,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197634.5,
+   "manager": "kube-controller-manager",
+   "pid": 8816,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197636.6,
+   "manager": "kube-controller-manager",
+   "pid": 8977,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197636.6,
+   "manager": "vpa-recommender",
+   "pid": 8982,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197639.3,
+   "manager": "karpenter",
+   "pid": 9272,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197641.4,
+   "manager": "kube-scheduler",
+   "pid": 9467,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197641.4,
+   "manager": "kube-controller-manager",
+   "pid": 9473,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197643.5,
+   "manager": "kube-controller-manager",
+   "pid": 9633,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197653.5,
+   "manager": "vpa-updater",
+   "pid": 10028,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197653.5,
+   "manager": "keda-operator",
+   "pid": 10034,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197656.5,
+   "manager": "karpenter",
+   "pid": 10056,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197656.6,
+   "manager": "kueue",
+   "pid": 10073,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197656.6,
+   "manager": "kuberay-operator",
+   "pid": 10078,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197656.7,
+   "manager": "lws-manager",
+   "pid": 10097,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197656.8,
+   "manager": "jobset-manager",
+   "pid": 10113,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197656.8,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 10118,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197656.8,
+   "manager": "argo-workflow-controller",
+   "pid": 10120,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197689.9,
+   "manager": "kube-scheduler",
+   "pid": 10415,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197689.9,
+   "manager": "kube-controller-manager",
+   "pid": 10421,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197689.9,
+   "manager": "vpa-recommender",
+   "pid": 10425,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197693.0,
+   "manager": "karpenter",
+   "pid": 10785,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197693.0,
+   "manager": "vpa-recommender",
+   "pid": 10791,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197695.1,
+   "manager": "kube-scheduler",
+   "pid": 10948,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197695.1,
+   "manager": "kube-controller-manager",
+   "pid": 10953,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197698.2,
+   "manager": "karpenter",
+   "pid": 11281,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197708.2,
+   "manager": "vpa-updater",
+   "pid": 11467,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197708.2,
+   "manager": "keda-operator",
+   "pid": 11474,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197710.4,
+   "manager": "kueue",
+   "pid": 11502,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197710.4,
+   "manager": "kuberay-operator",
+   "pid": 11507,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197710.4,
+   "manager": "lws-manager",
+   "pid": 11524,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197710.5,
+   "manager": "jobset-manager",
+   "pid": 11541,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197710.5,
+   "manager": "argo-workflow-controller",
+   "pid": 11547,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197741.5,
+   "manager": "kube-scheduler",
+   "pid": 11792,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197741.6,
+   "manager": "kube-controller-manager",
+   "pid": 11798,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197741.6,
+   "manager": "vpa-recommender",
+   "pid": 11808,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197743.6,
+   "manager": "vpa-recommender",
+   "pid": 12028,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197745.8,
+   "manager": "kube-scheduler",
+   "pid": 12251,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197745.8,
+   "manager": "kube-controller-manager",
+   "pid": 12257,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197747.9,
+   "manager": "kube-controller-manager",
+   "pid": 12407,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197757.9,
+   "manager": "vpa-updater",
+   "pid": 12784,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197757.9,
+   "manager": "keda-operator",
+   "pid": 12790,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197760.5,
+   "manager": "karpenter",
+   "pid": 12810,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197760.6,
+   "manager": "kueue",
+   "pid": 12828,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197760.6,
+   "manager": "kuberay-operator",
+   "pid": 12833,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197760.7,
+   "manager": "lws-manager",
+   "pid": 12851,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197760.8,
+   "manager": "jobset-manager",
+   "pid": 12867,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197760.8,
+   "manager": "argo-workflow-controller",
+   "pid": 12872,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197785.7,
+   "manager": "kube-scheduler",
+   "pid": 13351,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197785.7,
+   "manager": "kube-controller-manager",
+   "pid": 13356,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197785.7,
+   "manager": "vpa-recommender",
+   "pid": 13361,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197787.9,
+   "manager": "kube-scheduler",
+   "pid": 13606,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197788.6,
+   "manager": "karpenter",
+   "pid": 13713,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197798.6,
+   "manager": "vpa-updater",
+   "pid": 14714,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197798.6,
+   "manager": "keda-operator",
+   "pid": 14719,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197800.8,
+   "manager": "kube-scheduler",
+   "pid": 14871,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197800.8,
+   "manager": "kube-controller-manager",
+   "pid": 14876,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197800.8,
+   "manager": "karpenter",
+   "pid": 14885,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197800.8,
+   "manager": "vpa-recommender",
+   "pid": 14890,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197800.8,
+   "manager": "vpa-updater",
+   "pid": 14895,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197801.0,
+   "manager": "kueue",
+   "pid": 14921,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197801.0,
+   "manager": "kuberay-operator",
+   "pid": 14922,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197801.1,
+   "manager": "lws-manager",
+   "pid": 14953,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197801.3,
+   "manager": "jobset-manager",
+   "pid": 14974,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197801.3,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 14990,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197801.4,
+   "manager": "argo-workflow-controller",
+   "pid": 14992,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197804.0,
+   "manager": "karpenter",
+   "pid": 15285,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197804.0,
+   "manager": "keda-operator",
+   "pid": 15290,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197804.2,
+   "manager": "kueue",
+   "pid": 15327,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197806.2,
+   "manager": "kuberay-operator",
+   "pid": 15477,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197806.3,
+   "manager": "lws-manager",
+   "pid": 15494,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197806.3,
+   "manager": "jobset-manager",
+   "pid": 15510,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197806.3,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 15517,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197806.3,
+   "manager": "argo-workflow-controller",
+   "pid": 15520,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197847.5,
+   "manager": "kube-scheduler",
+   "pid": 15828,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197847.5,
+   "manager": "kube-controller-manager",
+   "pid": 15833,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197847.5,
+   "manager": "vpa-recommender",
+   "pid": 15839,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197850.4,
+   "manager": "karpenter",
+   "pid": 16153,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197850.4,
+   "manager": "vpa-recommender",
+   "pid": 16158,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197852.6,
+   "manager": "kube-scheduler",
+   "pid": 16349,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197852.6,
+   "manager": "kube-controller-manager",
+   "pid": 16354,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197855.7,
+   "manager": "karpenter",
+   "pid": 16664,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197865.7,
+   "manager": "vpa-updater",
+   "pid": 16806,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197865.7,
+   "manager": "keda-operator",
+   "pid": 16811,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197865.7,
+   "manager": "kueue",
+   "pid": 16829,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197867.9,
+   "manager": "kueue",
+   "pid": 16856,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197867.9,
+   "manager": "kuberay-operator",
+   "pid": 16857,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197867.9,
+   "manager": "lws-manager",
+   "pid": 16880,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197868.1,
+   "manager": "jobset-manager",
+   "pid": 16896,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197868.1,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 16902,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197868.1,
+   "manager": "argo-workflow-controller",
+   "pid": 16903,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197899.2,
+   "manager": "kube-scheduler",
+   "pid": 17150,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197899.3,
+   "manager": "kube-controller-manager",
+   "pid": 17156,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197899.3,
+   "manager": "vpa-recommender",
+   "pid": 17161,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197904.2,
+   "manager": "karpenter",
+   "pid": 17655,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197904.2,
+   "manager": "vpa-recommender",
+   "pid": 17664,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197906.2,
+   "manager": "kube-controller-manager",
+   "pid": 17731,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197916.2,
+   "manager": "vpa-updater",
+   "pid": 17738,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197916.3,
+   "manager": "kueue",
+   "pid": 17750,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197916.4,
+   "manager": "lws-manager",
+   "pid": 17766,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197916.4,
+   "manager": "jobset-manager",
+   "pid": 17781,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197916.5,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 17787,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197945.4,
+   "manager": "kube-scheduler",
+   "pid": 18244,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197945.4,
+   "manager": "kube-controller-manager",
+   "pid": 18250,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197952.1,
+   "manager": "karpenter",
+   "pid": 18652,
+   "why": "pod template changed: env"
+  },
+  {
+   "t": 1798197952.1,
+   "manager": "vpa-recommender",
+   "pid": 18657,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197954.2,
+   "manager": "kube-scheduler",
+   "pid": 18681,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197964.2,
+   "manager": "vpa-updater",
+   "pid": 18699,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197964.2,
+   "manager": "keda-operator",
+   "pid": 18704,
+   "why": "pod template changed: args, env"
+  },
+  {
+   "t": 1798197964.3,
+   "manager": "kueue",
+   "pid": 18721,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197964.3,
+   "manager": "kuberay-operator",
+   "pid": 18726,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197964.4,
+   "manager": "lws-manager",
+   "pid": 18745,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197964.6,
+   "manager": "jobset-manager",
+   "pid": 18761,
+   "why": "pod template changed: annotations"
+  },
+  {
+   "t": 1798197964.7,
+   "manager": "cluster-proportional-autoscaler",
+   "pid": 18770,
+   "why": "pod template changed: args"
+  },
+  {
+   "t": 1798197964.7,
+   "manager": "argo-workflow-controller",
+   "pid": 18772,
+   "why": "pod template changed: args"
+  }
+ ],
+ "restarts_on_template": 231,
+ "exits": 0
+}

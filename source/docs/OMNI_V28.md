@@ -2,9 +2,13 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `b367b920bb7d8a82`, 90 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `1261d42f5ed0d6ee`, 91 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
-`python3 tools/omni_version.py`: a checkout carrying these 90 files byte for byte prints `omni-v28`.
+`python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
+that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
+and the organism holds only the 9-best stack's managers: the brain (its law, gains, guards and verdict) byte for byte; the
+organism refilled, every manager's start-up flags, environment and configuration file wired, and the hand-back proven
+after native managers settle (`docs/CHANGE_CONTROL.md`). A result is read only on the stamp it ran on.
 
 ## 1. What is in the fingerprint
 
@@ -33,23 +37,31 @@ record, outside the fingerprint. A version declared before omni-v28 never covere
 Every setting the written rule keeps goes into the organism (the founder's order of 24 December), so the count grows with
 every manager added (`docs/MANAGERS_V28.md`: 96 open-source managers found, 18 in the stack, 78 to add).
 
-## 3. Where the wires stand (25 December, after the 19)
+## 3. Where the wires stand (25 December, night)
 
 | | Pieces |
 |---|---:|
-| A live wire tested on a real Kubernetes API with KWOK nodes (read, moved where the test's direction allows, handed back, both twins): the 103 services and 76 settings (KEDA 9, Karpenter 7, Kueue 4, Volcano 2, Koordinator 17, KubeRay 4, Knative 15, JobSet and LeaderWorkerSet 6, the cluster-proportional autoscaler 4, scheduler-plugins 4, Argo 4) | 179 |
-| The manager runs in the stack, its wire (a flag or a configuration file) not built yet | 58 |
-| The manager is not in the stack yet | 41 |
+| A live wire tested on a real Kubernetes API with KWOK nodes in both governors (read, moved where the test's direction allows, handed back, the kill switch and a kill outright each bringing every setting back): the 103 services and 119 settings (Kubernetes' scheduler 18, its controller manager 11, KEDA 15, Karpenter 15, VPA 14, Kueue 10, JobSet and LeaderWorkerSet 10, Argo 8, KubeRay 7, the HPA objects 6, the proportional autoscaler 5) | 222 |
+| The manager runs in the stack, its wire not live-tested: Kueue's Ray queue 2 (kept native: the queue setting above already moves every ClusterQueue, and one field takes one setter), the proportional autoscaler's file setting 1, metrics-server 1 | 4 |
+| The manager is not in this stack: the Cluster Autoscaler 23 (Google's native, where Karpenter has no provider; Karpenter here), the GPU side 29 (vLLM 12, llm-d 5, the card 5, the power manager 7), for the 8-card machines | 52 |
 | The tower, class S | 1,107 |
 | **Total** | **1,385** |
 
-The 19 of 25 December on the live stack (`results/organism_v28/live_wire_19/`): 17 read live (the scheduler's memory weight
-and Volcano's bin-packing memory weight wait for the configuration-file wires), 13 moved and handed back to the byte, 4 read
-and left where they stood in that run (3 named choices the direction test does not move, 1 already at the end of its range in
-the direction asked); the kill switch and a kill outright each brought all 82 settings of the run back; 0 writes outside a
-range. The first run found a fault and is kept beside it (`LIVE_WIRE_TEST_FIRST_RUN_REFUSED.json`): a ConfigMap key the
-document did not hold was written as a number, the API server refused it and native stood; such keys are now written as
-text (`tools/organism_v28.py`, `write_as`), for both twins.
+Of the 119, four read live and stay native in this stack by their own state, never by a choice of ours: the scheduler's
+topology skew (Kubernetes' System defaulting writes no constraint to move) and three Karpenter requirements (the
+capacity type, spot against on-demand, and the two machine-size bounds; a value inside a requirement's list of strings is
+not written yet, and spot on KWOK nodes, which are never interrupted, would be a saving no real cloud pays out).
+
+The tests of 25 December, night (`results/organism_v28/live_wire_host/` and `live_wire_host_cpp/` for the twelve
+managers, `live_wire_hpa/` and `live_wire_hpa_cpp/` for the HPA objects): 153 settings of twelve managers, 109 moved then
+handed back on the kill switch and 103 on a kill outright, the same in both governors, whose plans read identical line
+for line; 717 settings of the 103 HPA objects, 693 and 396 moved and handed back, the same in both; 0 writes outside a
+range. The managers ran under the manager host (`standard/manager_host.py`: each a Deployment, restarted on a change to its
+pod template as the kubelet does), the scheduler on Kubernetes' defaults written out and proven identical by the scheduler
+itself (`results/organism_v28/scheduler_file/`): 231 restarts, 0 refusals. A first run found two faults of ours, never in
+a benchmark (a ConfigMap key holding a dot, a whole count of seconds written with a unit); both are fixed and now a test
+(`tests/test_wire_objects_v28.py`). The installer's permissions on the same cluster: patch only on the managers' own
+Deployments and files, by name; no workload, no Secret, no delete (`results/organism_v28/live_wire_host/RBAC_CHECK.json`).
 
 ## 3a. Self-wiring: nobody wires it
 
