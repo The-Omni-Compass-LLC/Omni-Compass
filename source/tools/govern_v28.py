@@ -60,6 +60,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from omnicompass import master  # noqa: E402
 from omni_v28.brain import BODY, Brain, dump  # noqa: E402
 from omni_v28.wires import NOT_SET, plan_handback, plan_move, patch_for  # noqa: E402
+from omni_v28 import organs as O  # noqa: E402
 import wire_v28 as W  # noqa: E402
 import discover_v28 as D  # noqa: E402
 
@@ -168,12 +169,44 @@ class Governor:
     """One governed cluster: its snapshot, its muscles and their ladders, the brain, and what has been written."""
 
     def __init__(self, a, cluster, wires, state):
-        self.a, self.cluster, self.wires, self.state = a, cluster, wires, state
-        self.wmap = {w["muscle_id"]: w for w in wires}
+        self.a, self.cluster, self.state = a, cluster, state
         self.restore, self.touched = [], set()
         self.counts = Counter()
         self.registered = False
+        self.organs, self.organ_mode, self.organ_sets = [], None, {}
+        self.split(wires)
         self.fresh()
+
+    def split(self, wires):
+        """The knobs the wires table gives an organ (the engine's proven governors, omni_v28/organs.py) go to that organ;
+        the rest to the ladder brain. An organ whose knobs changed is built again (it was stopped by the hand-back)."""
+        brain, organ_wires = O.split(wires) if self.a.organs == "on" else (wires, {})
+        sets = {k: sorted(w["muscle_id"] for w in v) for k, v in organ_wires.items()}
+        if sets != self.organ_sets:
+            self.organs_to(None, "the organs' knobs changed")
+            self.organs = O.build(self.state, organ_wires, self.a.kubectl, self.a.feed)
+            self.organ_sets = sets
+        self.wires = brain
+        self.wmap = {w["muscle_id"]: w for w in brain}
+
+    def organs_to(self, mode, why):
+        """Every organ to one mode: "write" (governing), "watch" (deciding, never writing) or None (stopped, every setting
+        handed back and proved back)."""
+        if mode == self.organ_mode:
+            return
+        for o in self.organs:
+            rec = o.stop(why)
+            if rec:
+                print(f"organ {o.name} stopped ({why}): exit {rec['exit']}, restore proof {rec['restore_only_exit']}",
+                      flush=True)
+                self.counts[f"organ {o.name} stopped"] += 1
+        if mode is not None:
+            for o in self.organs:
+                o.start(mode == "write")
+                if o.procs:
+                    print(f"organ {o.name}: {mode}, {len(o.procs)} governor(s)", flush=True)
+                    self.counts[f"organ {o.name} {mode}"] += 1
+        self.organ_mode = mode
 
     def fresh(self):
         """Read every setting again (the snapshot) and start a new brain: at the start, and each time governing
@@ -216,8 +249,7 @@ class Governor:
     def rewire(self, wires):
         """A new set of wires (self-wiring found a change): every setting read again and a new brain. The caller hands every
         written setting back first."""
-        self.wires = wires
-        self.wmap = {w["muscle_id"]: w for w in wires}
+        self.split(wires)
         self.fresh()
 
     def target(self, k, depth):
@@ -277,7 +309,9 @@ class Governor:
             wlog.flush()
 
     def handback(self, why, writing):
-        """Every written setting back to its snapshot, read again to prove it; the brain starts over."""
+        """Every written setting back to its snapshot, read again to prove it; the brain starts over. The organs hand back
+        with it, each proved back by its own way back."""
+        self.organs_to(None, why)
         bad = W.run_cmds(self.restore) if writing else 0
         first, diff = W.settled(self.cluster, self.snap)
         rec = {"why": why, "settings": len(self.snap["entries"]), "written": len(self.touched),
@@ -301,6 +335,7 @@ class Governor:
     def summary(self, mode):
         (self.state / "summary.json").write_text(json.dumps({
             "mode": mode, "muscles": len(self.muscles), "settings": len(self.snap["entries"]), "events": dict(self.counts),
+            "organs": {k: len(v) for k, v in self.organ_sets.items()},
             "depths": {m["id"]: d for m, d in zip(self.muscles, self.brain.depth) if d}}, indent=1) + "\n")
 
 
@@ -331,6 +366,8 @@ def main():
                     "writes")
     ap.add_argument("--params", default="{}", help="the brain's settings over its defaults (JSON)")
     ap.add_argument("--kubectl", default="kubectl")
+    ap.add_argument("--organs", choices=["on", "off"], default="on", help="the engine's proven governors take the knobs "
+                    "the wires table gives them (omni_v28/organs.py); off: the ladder brain takes every knob")
     a = ap.parse_args()
     if a.from_start and a.mode == "auto":
         ap.error("--from-start replays readings already taken: watch only")
@@ -349,7 +386,8 @@ def main():
         managers = a.managers.split(",")
     wires = W.wires_for(set(managers))
     g = Governor(a, cluster, wires, state)
-    print(f"govern {a.mode}: {len(wires)} wires, {len(g.snap['entries'])} settings in {g.snap['copies']} copies, "
+    print(f"organs: {', '.join(f'{k} {len(v)} wires' for k, v in g.organ_sets.items()) or 'none'}", flush=True)
+    print(f"govern {a.mode}: {len(g.wires)} wires, {len(g.snap['entries'])} settings in {g.snap['copies']} copies, "
           f"{len(g.muscles)} muscles for the brain ({sum(1 for m in g.muscles if m['max_more'] or m['max_less'])} can "
           f"move), wires table sha256 {sealed[:16]}", flush=True)
     decisions = open(state / "decisions.jsonl", "w")
@@ -428,6 +466,7 @@ def main():
                         g.apply(s["t"], muscle, depth, wlog)
                 if s["t"] >= a.until_s:
                     finish("end of run")
+            g.organs_to("write" if writing else "watch", "watch" if not writing else "govern")
             if writing:
                 master.heartbeat()
             time.sleep(1.0)
