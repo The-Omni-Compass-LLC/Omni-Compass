@@ -146,6 +146,11 @@ def plan_move(wire, value, copies, direction, step):
     if base_q is None:
         return {"refused": "the present value is not a number this wire can move"}
     base, suffix, kind = base_q
+    nd = wire["native_default"]
+    if nd.endswith(" (none)"):                # a documented "no limit" value: a step from it would set a limit
+        sq = quantity(nd.split(" ")[0])
+        if sq is not None and base == sq[0]:
+            return {"refused": "the present value means no limit; a step would set one"}
     if value == NOT_SET:                    # a field the operator never set: a plain number, or a string where the
         integral = float(base).is_integer()  # object holds only strings (the wire's write_as)
         if wire.get("write_as") == "string":

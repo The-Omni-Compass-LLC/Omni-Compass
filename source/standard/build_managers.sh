@@ -35,6 +35,17 @@ build kueue   kubernetes-sigs/kueue        v0.21.2                      .       
 build karpenter kubernetes-sigs/karpenter  v1.16.0                      .                        ./kwok         karpenter-kwok
 build schedplug kubernetes-sigs/scheduler-plugins v0.36.8               .                        ./cmd/scheduler kube-scheduler-plugins
 build kruise  openkruise/kruise            v1.9.3                       .                        .              kruise-manager
+build kuberay ray-project/kuberay           v1.8.0                       ray-operator             .              kuberay-operator
+build volcano volcano-sh/volcano           v1.16.1                      .                        ./cmd/scheduler vc-scheduler
+build volcano volcano-sh/volcano           v1.16.1                      .                        ./cmd/controller-manager vc-controller-manager
+build lws     kubernetes-sigs/lws          v1.1.0                       .                        ./cmd          lws-manager
+build jobset  kubernetes-sigs/jobset       v0.13.1                      .                        .              jobset-manager
+build knative knative/serving              knative-v1.24.2              .                        ./cmd/autoscaler knative-autoscaler
+build cpa     kubernetes-sigs/cluster-proportional-autoscaler v1.11.0   .                        ./cmd/cluster-proportional-autoscaler cluster-proportional-autoscaler
+build koord   koordinator-sh/koordinator   v1.9.0                       .                        ./cmd/koord-manager koord-manager
+build koord   koordinator-sh/koordinator   v1.9.0                       .                        ./cmd/koord-scheduler koord-scheduler
+build yunikorn apache/yunikorn-k8shim      v1.10.0                      .                        ./pkg/cmd/shim yunikorn-scheduler
+build argo    argoproj/argo-workflows      v4.1.8                       .                        ./cmd/workflow-controller argo-workflow-controller
 go clean -cache
 if [ ! -x "$OUT/bin/kwokctl" ]; then
   curl -fsSL --retry 4 -o "$OUT/bin/kwokctl" "https://github.com/kubernetes-sigs/kwok/releases/download/$KWOK_VERSION/kwokctl-linux-amd64"

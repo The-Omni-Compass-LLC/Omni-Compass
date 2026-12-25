@@ -1,0 +1,90 @@
+{
+ "managers": "hpa,keda,kueue,karpenter,scheduler-plugins,kuberay,volcano,jobset",
+ "1 watch": {
+  "settings read": 154,
+  "objects": 112,
+  "copies": 1,
+  "left native": 5,
+  "left native, why": [
+   "not set inside a list: no item to move it in; stays native"
+  ]
+ },
+ "2 recommend": {
+  "moves planned": 135,
+  "examples": [
+   "  V28-0001 boutique-001/adservice spec.metrics[cpu].target.averageUtilization: 50 -> 48 (range 30..50)",
+   "  V28-0002 boutique-001/cartservice spec.metrics[cpu].target.averageUtilization: 50 -> 48 (range 30..50)",
+   "  V28-0003 boutique-001/checkoutservice spec.metrics[cpu].target.averageUtilization: 50 -> 48 (range 30..50)",
+   "  V28-0004 boutique-001/currencyservice spec.metrics[cpu].target.averageUtilization: 50 -> 48 (range 30..50)",
+   "  V28-0005 boutique-001/emailservice spec.metrics[cpu].target.averageUtilization: 50 -> 48 (range 30..50)",
+   "  V28-0006 boutique-001/frontend spec.metrics[cpu].target.averageUtilization: 50 -> 48 (range 30..50)"
+  ],
+  "C++ against Python, more": {
+   "lines": 137,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 34,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 154,
+   "objects": 112,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 135,
+  "write steps": [
+   1
+  ],
+  "settings moved while running": 135,
+  "objects changed while running": 109,
+  "writes outside range, the wrong way or refused": [],
+  "switch off took s": 9.1,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 154,
+   "written": 135,
+   "hand-back commands": 135,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0
+  },
+  "after": {
+   "settings": 154,
+   "objects": 112,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 136 wires, 154 settings read in 1 copies, 5 left native (['not set inside a list: no item to move it in; stays native'])",
+   "auto step 1: 135 writes",
+   "handback (signal 15): 154 settings, 135 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 56,
+  "settings moved while running": 32,
+  "writes outside range, the wrong way or refused": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 9029, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pollingInterval\\\":15}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pollingInterval\\\":15}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pollingInterval\\\":15}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pollingInterval\\\":15}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cooldownPeriod\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cooldownPeriod\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cooldownPeriod\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cooldownPeriod\\\":null}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"minReplicaCount\\\":1}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"maxReplicaCount\\\":20}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"maxReplicaCount\\\":20}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"maxReplicaCount\\\":20}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"maxReplicaCount\\\":10}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/triggers/0/type\\\",\\\"value\\\":\\\"metrics-api\\\"},{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/triggers/0/metadata/activationTargetValue\\\"}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/triggers/0/type\\\",\\\"value\\\":\\\"metrics-api\\\"},{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/triggers/0/metadata/activationTargetValue\\\"}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/triggers/0/type\\\",\\\"value\\\":\\\"metrics-api\\\"},{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/triggers/0/metadata/activationTargetValue\\\"}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/triggers/0/type\\\",\\\"value\\\":\\\"metrics-api\\\"},{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/triggers/0/metadata/activationTargetValue\\\"}]\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":null}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"nodepools.karpenter.sh\", \"std8\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/disruption/budgets/0/nodes\\\",\\\"value\\\":\\\"10%\\\"}]\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"clusterqueues.kueue.x-k8s.io\", \"batch\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/resourceGroups/0/flavors/0/resources/0/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/resourceGroups/0/flavors/0/resources/0/nominalQuota\\\",\\\"value\\\":\\\"16\\\"}]\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"clusterqueues.kueue.x-k8s.io\", \"batch\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/resourceGroups/0/flavors/0/resources/1/name\\\",\\\"value\\\":\\\"memory\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/resourceGroups/0/flavors/0/resources/1/nominalQuota\\\",\\\"value\\\":\\\"64Gi\\\"}]\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"rayclusters.ray.io\", \"ray\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"autoscalerOptions\\\":{\\\"idleTimeoutSeconds\\\":60}}}\", \"-n\", \"ray-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"rayclusters.ray.io\", \"ray\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/workerGroupSpecs/0/minReplicas\\\",\\\"value\\\":1}]\", \"-n\", \"ray-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"rayclusters.ray.io\", \"ray\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/workerGroupSpecs/0/maxReplicas\\\",\\\"value\\\":8}]\", \"-n\", \"ray-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"leaderworkersets.leaderworkerset.x-k8s.io\", \"serve\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"replicas\\\":2}}\", \"-n\", \"lws-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"elasticquotas.scheduling.x-k8s.io\", \"batch\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"max\\\":{\\\"cpu\\\":\\\"32\\\"}}}\", \"-n\", \"batch-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"elasticquotas.scheduling.x-k8s.io\", \"batch\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"max\\\":{\\\"memory\\\":\\\"128Gi\\\"}}}\", \"-n\", \"batch-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"elasticquotas.scheduling.x-k8s.io\", \"batch\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"min\\\":{\\\"cpu\\\":\\\"16\\\"}}}\", \"-n\", \"batch-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"elasticquotas.scheduling.x-k8s.io\", \"batch\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"min\\\":{\\\"memory\\\":\\\"64Gi\\\"}}}\", \"-n\", \"batch-001\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798167530.6251416}"
+  ],
+  "after": {
+   "settings": 154,
+   "objects": 112,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

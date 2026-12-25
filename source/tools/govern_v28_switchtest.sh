@@ -13,7 +13,7 @@ set -u
 BIN=$1; K=$2; export KUBECONFIG=$3; FEED=$4; OUT=$5
 rm -rf $OUT; mkdir -p $OUT/switch
 export OMNI_MASTER_OFF=$OUT/switch/OFF OMNI_REGISTRY=$OUT/switch/running
-cp v28/wires_v28.csv $OUT/wires.csv
+cp v28/wires_v28.csv $OUT/wires.csv; cp v28/wires_more_v28.csv v28/wire_objects_v28.csv $OUT/   # the tables the governor reads beside its wires table
 P='{"settle_s": 20, "batch_ticks": 2, "batches": 3, "recheck_s": 240}'
 python3 tools/wire_v28.py --managers hpa,keda,kueue,karpenter --mode watch --state $OUT/s0 --kubectl $K >/dev/null
 echo WATCH > $OUT/mode

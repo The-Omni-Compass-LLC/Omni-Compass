@@ -106,22 +106,42 @@ std::string run(const std::vector<std::string>& argv, int& rc, std::string* err 
   return o;
 }
 
-const std::map<std::string, std::string> RESOURCE = {
-    {"HorizontalPodAutoscaler", "horizontalpodautoscalers.autoscaling"}, {"ScaledObject", "scaledobjects.keda.sh"},
-    {"ClusterQueue", "clusterqueues.kueue.x-k8s.io"}, {"NodePool", "nodepools.karpenter.sh"},
-    {"RayCluster", "rayclusters.ray.io"}, {"ElasticQuota", "elasticquotas.scheduling.x-k8s.io"}};
+// the wired object kinds (v28/wire_objects_v28.csv, beside the wires table): each one's API resource, and for a named
+// object its namespace and name; the Python twin reads the same table (tools/wire_v28.py where)
+std::vector<std::map<std::string, std::string>> OBJECT_ROWS;
+const std::string HPA = "horizontalpodautoscalers.autoscaling";
+const std::map<std::string, std::string>* where(const std::map<std::string, std::string>& w) {
+  const std::map<std::string, std::string>* best = nullptr;
+  auto get = [](const std::map<std::string, std::string>& m, const char* k) {
+    auto it = m.find(k); return it == m.end() ? std::string() : it->second; };
+  for (auto& r : OBJECT_ROWS)
+    if (get(r, "object") == get(w, "object") && (get(r, "body").empty() || get(r, "body") == get(w, "body")))
+      if (!best || (!get(r, "body").empty() && get(*best, "body").empty())) best = &r;
+  return best;
+}
+// what the referee compares on a touched object: a ConfigMap's data, any other object's spec
+const char* content_of(const std::string& res) { return res == "configmaps" ? "data" : "spec"; }
 
 struct Cluster {
   std::string kubectl;
   std::map<std::string, JArr> cache;
-  const JArr& items(const std::string& res) {
-    auto it = cache.find(res);
+  // every object of the resource in every namespace; a ConfigMap only by its name, never listed
+  const JArr& items(const std::string& res, const std::string& ns = "", const std::string& name = "") {
+    const std::string key = res == "configmaps" ? res + "/" + ns + "/" + name : res;
+    auto it = cache.find(key);
     if (it != cache.end()) return it->second;
     int rc = 0;
-    std::string out = run({kubectl, "get", res, "-A", "-o", "json"}, rc);
     JArr items;
-    if (rc == 0) { J doc = parse(out); const J* x = doc.get("items"); if (x && x->t == J::ARR) items = *x->a; }
-    return cache[res] = items;
+    if (res == "configmaps") {
+      if (!name.empty()) {
+        std::string out = run({kubectl, "get", res, name, "-n", ns, "-o", "json"}, rc);
+        if (rc == 0) items.push_back(parse(out));
+      }
+    } else {
+      std::string out = run({kubectl, "get", res, "-A", "-o", "json"}, rc);
+      if (rc == 0) { J doc = parse(out); const J* x = doc.get("items"); if (x && x->t == J::ARR) items = *x->a; }
+    }
+    return cache[key] = items;
   }
   std::vector<std::string> patch_cmd(const std::string& res, const std::string& ns, const std::string& name,
                                      const std::string& type, const std::string& body) const {
@@ -270,7 +290,7 @@ std::string py_list_repr(const std::set<std::string>& xs) {
 Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
   Snapshot sn;
   std::set<std::string> suffixes;
-  for (auto& o : cl.items(RESOURCE.at("HorizontalPodAutoscaler"))) {
+  for (auto& o : cl.items(HPA)) {
     std::string ns = meta(o, "namespace");
     auto d = ns.rfind('-');
     std::string suf = d == std::string::npos ? ns : ns.substr(d + 1);
@@ -278,9 +298,12 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
   }
   sn.copies = suffixes.empty() ? 1 : static_cast<long long>(suffixes.size());
   for (auto& w : wires) {
-    const std::string res = RESOURCE.at(w.at("object"));
+    const auto& wh = *where(w);
+    const std::string res = wh.at("resource");
     std::vector<const J*> objs;
-    for (auto& o : cl.items(res)) {
+    for (auto& o : cl.items(res, wh.at("namespace"), wh.at("name"))) {
+      if (!wh.at("name").empty() && (meta(o, "name") != wh.at("name") || meta(o, "namespace") != wh.at("namespace")))
+        continue;
       if (w.at("group") == "scaled service") {
         const std::string body = w.at("body");
         auto cut = body.find("-NNN/");
@@ -295,7 +318,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
     }
     if (objs.empty()) { sn.refused.emplace_back(w.at("muscle_id"), "object absent"); continue; }
     for (auto* o : objs) {
-      std::string path = field_path(w.at("object"), w.at("field"));
+      std::string path = wh.at("prefix") + field_path(w.at("object"), w.at("field"));
       auto locs = locate(*o, path);
       if (locs.empty()) { sn.refused.emplace_back(w.at("muscle_id"), "not set inside a list: no item to move it in; stays native"); continue; }
       Entry e;
@@ -304,7 +327,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
       e.original = to_val(locs[0].v);
       if (!locs[0].v) e.absent = absent_from(*o, e.pointer);
       if (e.in_list) e.guard = guard_for(*o, e.pointer);
-      const J* spec = o->get("spec");
+      const J* spec = o->get(content_of(res));
       sn.objects[res + "/" + e.ns + "/" + e.name] = spec ? *spec : J{};
       sn.entries.push_back(e);
     }
@@ -375,7 +398,7 @@ std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
   int settings = 0, specs = 0;
   for (auto& e : sn.entries) {
     const J* obj = nullptr;
-    for (auto& o : cl.items(e.resource))
+    for (auto& o : cl.items(e.resource, e.ns, e.name))
       if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) obj = &o;
     Val now; now.t = Val::STR; now.s = NOT_SET;
     if (obj) { auto locs = locate(*obj, e.path); if (!locs.empty()) now = to_val(locs[0].v); }
@@ -385,9 +408,9 @@ std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
     auto a = key.find('/'), b = key.find('/', a + 1);
     std::string res = key.substr(0, a), ns = key.substr(a + 1, b - a - 1), name = key.substr(b + 1);
     const J* obj = nullptr;
-    for (auto& o : cl.items(res))
+    for (auto& o : cl.items(res, ns, name))
       if (meta(o, "name") == name && meta(o, "namespace") == ns) obj = &o;
-    const J* now = obj ? obj->get("spec") : nullptr;
+    const J* now = obj ? obj->get(content_of(res)) : nullptr;
     J empty;
     if (!equal(now ? *now : empty, spec)) ++specs;
   }
@@ -562,9 +585,12 @@ int main(int argc, char** argv) {
   if (wires_path.find('/') == std::string::npos) more_path = "wires_more_v28.csv";
   std::vector<Row> all_rows = read_csv(wires_path);
   if (std::ifstream(more_path).good()) { auto more = read_csv(more_path); all_rows.insert(all_rows.end(), more.begin(), more.end()); }
+  std::string objects_path = more_path.substr(0, more_path.size() - std::string("wires_more_v28.csv").size()) + "wire_objects_v28.csv";
+  for (auto& r : read_csv(objects_path)) OBJECT_ROWS.push_back(r);
+  if (OBJECT_ROWS.empty()) { std::cerr << "omni_wire: no object table at " << objects_path << "\n"; return 2; }
   for (auto& w : all_rows) {
     std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
-    if (want.count(key) && RESOURCE.count(w["object"])) wires.push_back(w);
+    if (want.count(key) && where(w)) wires.push_back(w);
   }
   for (size_t at = 1; at <= state.size(); ++at)          // the state directory and every missing parent (mkdir -p)
     if (at == state.size() || state[at] == '/') mkdir(state.substr(0, at).c_str(), 0755);
@@ -670,9 +696,9 @@ int main(int argc, char** argv) {
       if (m == "WATCH" || m == "RECOMMEND" || m == "OFF") return false;
       return dflt;
     };
-    auto tables_sha = [&]() {   // the wires tables' fingerprint, both tables in order, as the Python twin takes it
+    auto tables_sha = [&]() {   // the wires tables' and the object table's fingerprint, in order, as the Python twin takes it
       std::string bytes;
-      for (const std::string& q : {wires_path, more_path}) {
+      for (const std::string& q : {wires_path, more_path, objects_path}) {
         std::ifstream in(q, std::ios::binary);
         if (!in) continue;
         std::stringstream ss;

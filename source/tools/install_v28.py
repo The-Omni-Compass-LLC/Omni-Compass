@@ -41,7 +41,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from discover_v28 import QUERIES  # noqa: E402
-from wire_v28 import RESOURCE, wires_for  # noqa: E402
+from wire_v28 import where, wires_for  # noqa: E402
 
 NAME = "omni-v28"
 # each kind discovery lists -> (API group, resource, where); "kube-system" is read there only
@@ -110,8 +110,8 @@ def permissions(managers, read_only):
         raise SystemExit(f"install_v28: discovery lists {sorted(missing)} and this installer has no rule for it")
     cluster, kube_system, origin = {}, set(), {}
     for kind in sorted(kinds):
-        group, res, where = DISCOVERY_RBAC[kind]
-        if where == "kube-system":
+        group, res, scope = DISCOVERY_RBAC[kind]
+        if scope == "kube-system":
             kube_system.add((group, res))
         else:
             cluster.setdefault((group, res), set()).update({"get", "list"})
@@ -124,16 +124,24 @@ def permissions(managers, read_only):
     names = sorted(set(names))
     wires = wires_for(set(managers))
     objects = sorted({w["object"] for w in wires})
-    patch = []
+    patch, named_patch = [], []
     for obj in objects:
-        group, res = split_resource(RESOURCE[obj])
+        ws = [w for w in wires if w["object"] == obj]
+        wh = where(ws[0])
+        why = f"{len(ws)} wires of {','.join(sorted(managers))} touch {obj}"
+        if wh["resource"] == "configmaps":               # a named ConfigMap: get and patch that name only, never list
+            names.append(wh["name"])
+            origin.setdefault(f"core/configmaps/{wh['name']}", []).append(why)
+            if not read_only:
+                named_patch.append(wh["name"])
+            continue
+        group, res = split_resource(wh["resource"])
         cluster.setdefault((group, res), set()).update({"get", "list"})
-        origin.setdefault(f"{group or 'core'}/{res}", []).append(
-            f"{sum(1 for w in wires if w['object'] == obj)} wires of {','.join(sorted(managers))} touch {obj}")
+        origin.setdefault(f"{group or 'core'}/{res}", []).append(why)
         if not read_only:
             patch.append((group, res))
-    return {"cluster": cluster, "kube_system": kube_system, "configmaps": names, "patch": patch, "origin": origin,
-            "wires": len(wires), "objects": objects}
+    return {"cluster": cluster, "kube_system": kube_system, "configmaps": sorted(set(names)), "patch": patch,
+            "configmaps_patch": sorted(set(named_patch)), "origin": origin, "wires": len(wires), "objects": objects}
 
 
 def rules_from(pairs_verbs):
@@ -187,9 +195,11 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
                    "metadata": {"name": f"{ns}-{NAME}-read", "namespace": "kube-system", "labels": labels},
                    "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": f"{ns}-{NAME}-read"},
                    "subjects": [sa]}, None)]
-    if p["patch"]:
+    if p["patch"] or p["configmaps_patch"]:
         rbac += [({"apiVersion": rbac_api, "kind": "ClusterRole", "metadata": meta(f"{NAME}-patch", False),
-                   "rules": rules_from({k: {"patch"} for k in p["patch"]})}, "rw"),
+                   "rules": rules_from({k: {"patch"} for k in p["patch"]})
+                   + ([{"apiGroups": [""], "resources": ["configmaps"], "resourceNames": p["configmaps_patch"],
+                        "verbs": ["patch"]}] if p["configmaps_patch"] else [])}, "rw"),
                  ({"apiVersion": rbac_api, "kind": "ClusterRoleBinding", "metadata": meta(f"{NAME}-patch", False),
                    "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole",
                                "name": f"{ns}-{NAME}-patch"}, "subjects": [sa]}, "rw")]
@@ -352,6 +362,7 @@ def main():
             "kube-system read (get, list)": sorted(f"{g or 'core'}/{r}" for g, r in p["kube_system"]),
             "configmaps (get, by name)": p["configmaps"],
             "patch": sorted(f"{g or 'core'}/{r}" for g, r in p["patch"]),
+            "configmaps (patch, by name)": p["configmaps_patch"],
             "why each": p["origin"]}
     (out / "permissions.json").write_text(json.dumps(perm, indent=1) + "\n")
     if a.helm:

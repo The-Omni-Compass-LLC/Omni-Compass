@@ -1237,15 +1237,15 @@ V28-0128,84,v28 manager: KEDA (v2.21.2),keda.max_replica_count,compute_ai_cloud,
 V28-0129,84,v28 manager: KEDA (v2.21.2),keda.activation_target_value,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
 V28-0130,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_down_window,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
 V28-0131,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_up_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0132,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.consolidation_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
-V28-0133,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.consolidate_after,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
-V28-0134,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.disruption_budget_nodes,compute_ai_cloud,compute_ai_cloud,compute_pool,node,admission
-V28-0135,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.expire_after,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
-V28-0136,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.limits_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
-V28-0137,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.limits_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
-V28-0138,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.batch_idle_duration,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
-V28-0139,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.batch_max_duration,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
-V28-0140,85,v28 manager: Karpenter (KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.capacity_type,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0132,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.consolidation_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0133,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.consolidate_after,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0134,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.disruption_budget_nodes,compute_ai_cloud,compute_ai_cloud,compute_pool,node,admission
+V28-0135,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.expire_after,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0136,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.limits_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0137,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.limits_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0138,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.batch_idle_duration,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0139,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.batch_max_duration,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0140,85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),karpenter.capacity_type,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
 V28-0141,86,v28 manager: Kubernetes cluster autoscaler (1.37.0),cluster-autoscaler.scan_interval,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
 V28-0142,86,v28 manager: Kubernetes cluster autoscaler (1.37.0),cluster-autoscaler.scale_down_utilization_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,node,admission
 V28-0143,86,v28 manager: Kubernetes cluster autoscaler (1.37.0),cluster-autoscaler.scale_down_unneeded_time,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
@@ -1264,14 +1264,14 @@ V28-0155,87,v28 manager: Kueue (v0.21.2),kueue.nominal_quota_cpu,compute_ai_clou
 V28-0156,87,v28 manager: Kueue (v0.21.2),kueue.nominal_quota_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0157,87,v28 manager: Kueue (v0.21.2),kueue.preemption_within_cluster_queue,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0158,87,v28 manager: Kueue (v0.21.2),kueue.queueing_strategy,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
-V28-0159,88,v28 manager: Volcano,volcano.queue_capability_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
-V28-0160,88,v28 manager: Volcano,volcano.overcommit_factor,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
-V28-0161,88,v28 manager: Volcano,volcano.binpack_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0162,88,v28 manager: Volcano,volcano.nodeorder_leastrequested_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0163,88,v28 manager: Volcano,volcano.nodeorder_mostrequested_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0164,88,v28 manager: Volcano,volcano.nodeorder_balancedresource_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0165,88,v28 manager: Volcano,volcano.binpack_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0166,88,v28 manager: Volcano,volcano.schedule_period,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
+V28-0159,88,v28 manager: Volcano (v1.16.1),volcano.queue_capability_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
+V28-0160,88,v28 manager: Volcano (v1.16.1),volcano.overcommit_factor,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
+V28-0161,88,v28 manager: Volcano (v1.16.1),volcano.binpack_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0162,88,v28 manager: Volcano (v1.16.1),volcano.nodeorder_leastrequested_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0163,88,v28 manager: Volcano (v1.16.1),volcano.nodeorder_mostrequested_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0164,88,v28 manager: Volcano (v1.16.1),volcano.nodeorder_balancedresource_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0165,88,v28 manager: Volcano (v1.16.1),volcano.binpack_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0166,88,v28 manager: Volcano (v1.16.1),volcano.schedule_period,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0167,89,v28 manager: NVIDIA KAI scheduler,kai.cpu_quota,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0168,89,v28 manager: NVIDIA KAI scheduler,kai.cpu_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0169,89,v28 manager: NVIDIA KAI scheduler,kai.gpu_quota,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
@@ -1292,10 +1292,10 @@ V28-0183,90,v28 manager: Koordinator,koordinator.low_node_load_low_cpu,compute_a
 V28-0184,90,v28 manager: Koordinator,koordinator.memory_evict_lower,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
 V28-0185,90,v28 manager: Koordinator,koordinator.cpu_calculate_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
 V28-0186,91,v28 manager: Crane,crane.ehpa_prediction_window,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
-V28-0187,92,v28 manager: KubeRay,kuberay.upscaling_mode,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0188,92,v28 manager: KubeRay,kuberay.idle_timeout_seconds,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0189,92,v28 manager: KubeRay,kuberay.worker_min_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0190,92,v28 manager: KubeRay,kuberay.worker_max_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0187,92,v28 manager: KubeRay (v1.8.0),kuberay.upscaling_mode,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0188,92,v28 manager: KubeRay (v1.8.0),kuberay.idle_timeout_seconds,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0189,92,v28 manager: KubeRay (v1.8.0),kuberay.worker_min_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0190,92,v28 manager: KubeRay (v1.8.0),kuberay.worker_max_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
 V28-0191,93,"v28 manager: NVIDIA GPU Operator, device plugin and the card (NVML)",gpu.card_power_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,gpu,power
 V28-0192,93,"v28 manager: NVIDIA GPU Operator, device plugin and the card (NVML)",gpu.card_clock_ceiling,compute_ai_cloud,compute_ai_cloud,compute_pool,gpu,power
 V28-0193,93,"v28 manager: NVIDIA GPU Operator, device plugin and the card (NVML)",gpu.time_slicing_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,gpu,capacity
@@ -1308,30 +1308,30 @@ V28-0199,94,v28 manager: Kubernetes descheduler (v0.37.0),descheduler.max_evict_
 V28-0200,94,v28 manager: Kubernetes descheduler (v0.37.0),descheduler.low_util_threshold_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
 V28-0201,94,v28 manager: Kubernetes descheduler (v0.37.0),descheduler.low_util_target_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
 V28-0202,94,v28 manager: Kubernetes descheduler (v0.37.0),descheduler.max_evict_per_namespace,compute_ai_cloud,compute_ai_cloud,compute_pool,node,admission
-V28-0203,95,v28 manager: Knative Serving autoscaler (KPA),knative.container_concurrency_target_default,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
-V28-0204,95,v28 manager: Knative Serving autoscaler (KPA),knative.container_concurrency_target_percentage,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
-V28-0205,95,v28 manager: Knative Serving autoscaler (KPA),knative.requests_per_second_target_default,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
-V28-0206,95,v28 manager: Knative Serving autoscaler (KPA),knative.stable_window,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0207,95,v28 manager: Knative Serving autoscaler (KPA),knative.panic_window_percentage,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0208,95,v28 manager: Knative Serving autoscaler (KPA),knative.panic_threshold_percentage,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
-V28-0209,95,v28 manager: Knative Serving autoscaler (KPA),knative.max_scale_up_rate,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0210,95,v28 manager: Knative Serving autoscaler (KPA),knative.max_scale_down_rate,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0211,95,v28 manager: Knative Serving autoscaler (KPA),knative.scale_to_zero_grace_period,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0212,95,v28 manager: Knative Serving autoscaler (KPA),knative.scale_to_zero_pod_retention_period,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0213,95,v28 manager: Knative Serving autoscaler (KPA),knative.target_burst_capacity,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
-V28-0214,95,v28 manager: Knative Serving autoscaler (KPA),knative.scale_down_delay,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0215,95,v28 manager: Knative Serving autoscaler (KPA),knative.max_scale,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0203,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.container_concurrency_target_default,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0204,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.container_concurrency_target_percentage,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0205,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.requests_per_second_target_default,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0206,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.stable_window,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0207,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.panic_window_percentage,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0208,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.panic_threshold_percentage,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0209,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.max_scale_up_rate,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0210,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.max_scale_down_rate,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0211,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.scale_to_zero_grace_period,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0212,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.scale_to_zero_pod_retention_period,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0213,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.target_burst_capacity,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0214,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.scale_down_delay,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0215,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.max_scale,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
 V28-0216,96,v28 manager: Apache YuniKorn,yunikorn.queue_max_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0217,96,v28 manager: Apache YuniKorn,yunikorn.application_sort_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0218,96,v28 manager: Apache YuniKorn,yunikorn.node_sort_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
 V28-0219,96,v28 manager: Apache YuniKorn,yunikorn.queue_max_applications,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0220,96,v28 manager: Apache YuniKorn,yunikorn.preemption_delay,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
-V28-0221,97,v28 manager: JobSet and LeaderWorkerSet,jobset.jobset_startup_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
-V28-0222,97,v28 manager: JobSet and LeaderWorkerSet,jobset.lws_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0223,97,v28 manager: JobSet and LeaderWorkerSet,jobset.lws_group_size,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0224,97,v28 manager: JobSet and LeaderWorkerSet,jobset.lws_max_surge,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0225,97,v28 manager: JobSet and LeaderWorkerSet,jobset.lws_max_unavailable,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
-V28-0226,97,v28 manager: JobSet and LeaderWorkerSet,jobset.lws_startup_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
+V28-0221,97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),jobset.jobset_startup_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
+V28-0222,97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),jobset.lws_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0223,97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),jobset.lws_group_size,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0224,97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),jobset.lws_max_surge,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0225,97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),jobset.lws_max_unavailable,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0226,97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),jobset.lws_startup_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0227,98,v28 manager: vLLM,vllm.max_num_seqs,compute_ai_cloud,compute_ai_cloud,compute_pool,gpu,admission
 V28-0228,98,v28 manager: vLLM,vllm.max_num_batched_tokens,compute_ai_cloud,compute_ai_cloud,compute_pool,gpu,capacity
 V28-0229,98,v28 manager: vLLM,vllm.gpu_memory_utilization,compute_ai_cloud,compute_ai_cloud,compute_pool,gpu,capacity

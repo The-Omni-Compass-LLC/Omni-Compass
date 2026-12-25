@@ -29,10 +29,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# object kind in wires_v28.csv -> the API resource to list
-RESOURCE = {"HorizontalPodAutoscaler": "horizontalpodautoscalers.autoscaling", "ScaledObject": "scaledobjects.keda.sh",
-            "ClusterQueue": "clusterqueues.kueue.x-k8s.io", "NodePool": "nodepools.karpenter.sh",
-            "Queue": None, "RayCluster": "rayclusters.ray.io"}
+sys.path.insert(0, str(ROOT / "tools"))
+from wire_v28 import where  # noqa: E402  the object table (v28/wire_objects_v28.csv), one for every tool
 NOT_SET = "not set"
 
 
@@ -76,21 +74,29 @@ def main():
     wires = list(csv.DictReader((ROOT / "v28" / "wires_v28.csv").open()))
     cache = {}
 
-    def items(resource):
-        if resource not in cache:
-            r = subprocess.run([a.kubectl, "get", resource, "-A", "-o", "json"], capture_output=True, text=True, timeout=120)
-            cache[resource] = json.loads(r.stdout)["items"] if r.returncode == 0 else None
-        return cache[resource]
+    def items(resource, ns="", name=""):
+        key = (resource, ns, name)
+        if key not in cache:
+            if resource == "configmaps":                 # by its name, never listed
+                r = subprocess.run([a.kubectl, "get", resource, name, "-n", ns, "-o", "json"], capture_output=True,
+                                   text=True, timeout=120)
+                cache[key] = [json.loads(r.stdout)] if r.returncode == 0 else None
+            else:
+                r = subprocess.run([a.kubectl, "get", resource, "-A", "-o", "json"], capture_output=True, text=True,
+                                   timeout=120)
+                cache[key] = json.loads(r.stdout)["items"] if r.returncode == 0 else None
+        return cache[key]
 
     snap, counts = [], {"read": 0, "not set": 0, "object absent": 0, "kept by its own wire": 0}
     for w in wires:
-        res = RESOURCE.get(w["object"], "") if w["object"] in RESOURCE else ""
+        wh = where(w)
+        res = wh["resource"] if wh else ""
         if not res:
             snap.append({"muscle_id": w["muscle_id"], "object": w["object"], "field": w["field"],
                          "read": "by its own wire at start (process arguments, a host file or the card)"})
             counts["kept by its own wire"] += 1
             continue
-        objs = items(res)
+        objs = items(res, wh["namespace"], wh["name"])
         body = w["body"]
         target = body.split("/", 1)[1] if "/" in body else None
         app = body.split("-NNN/")[0] if "-NNN/" in body else None
@@ -102,7 +108,7 @@ def main():
                 ref = (o.get("spec", {}).get("scaleTargetRef") or {}).get("name")
                 if ref != target or not (ns.startswith(app + "-") and ns[len(app) + 1:].isdigit()):
                     continue
-            vals = get_path(o, field_path(w["object"], w["field"]))
+            vals = get_path(o, wh["prefix"] + field_path(w["object"], w["field"]))
             found.append({"object": f"{ns}/{md.get('name')}" if ns else md.get("name"),
                           "value": vals[0] if vals else NOT_SET})
         if objs is None or not found:

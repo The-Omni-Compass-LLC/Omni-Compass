@@ -261,6 +261,23 @@ class Arm:
             sys.path.insert(0, str(HERE))
             import schedplug_local  # standard/schedplug_local.py
             batch_scheduler = schedplug_local.start(self, self.a.schedplug_src)
+        more = {"volcano": ("vc-scheduler", self.a.volcano_src), "kuberay": ("kuberay-operator", self.a.kuberay_src),
+                "lws": ("lws-manager", self.a.lws_src), "jobset": ("jobset-manager", self.a.jobset_src),
+                "knative": ("knative-autoscaler", self.a.knative_src)}
+        want = {k: v for k, v in more.items() if getattr(self.a, k) and (self.bin / v[0]).exists() and v[1]}
+        if want:
+            sys.path.insert(0, str(HERE))
+            import more_managers_local as mm  # standard/more_managers_local.py
+            if "volcano" in want:
+                mm.start_volcano(self, want["volcano"][1])
+            if "kuberay" in want:
+                mm.start_kuberay(self, want["kuberay"][1], volcano="volcano" in want)
+            if "lws" in want:
+                mm.start_lws(self, want["lws"][1])
+            if "jobset" in want:
+                mm.start_jobset(self, want["jobset"][1])
+            if "knative" in want:
+                mm.start_knative(self, want["knative"][1])
         plant_cmd = [sys.executable, str(HERE / "plant.py"), "--traces", self.a.traces, "--out", str(self.out),
                      "--t0", f"{t0:.1f}", "--copies", str(self.a.copies), "--kubectl", self.kubectl,
                      "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else []) + \
@@ -340,6 +357,11 @@ def main(argv=None) -> int:
     ap.add_argument("--schedplug", action="store_true", help="the batch layer scheduled by scheduler-plugins (Capacity "
                     "Scheduling, an ElasticQuota per batch namespace)")
     ap.add_argument("--schedplug-src", default="", help="scheduler-plugins' release source tree (its manifests)")
+    for m, what in (("volcano", "Volcano (the Ray clusters gang-scheduled, a Queue a copy)"),
+                    ("kuberay", "KubeRay (a RayCluster a copy)"), ("lws", "LeaderWorkerSet (one a copy)"),
+                    ("jobset", "JobSet (one a copy)"), ("knative", "Knative Serving's autoscaler (its config-autoscaler)")):
+        ap.add_argument(f"--{m}", action="store_true", help=what)
+        ap.add_argument(f"--{m}-src", default="", help=f"{m}'s release source tree (its CRDs)")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(HERE))
     arm = Arm(a)

@@ -149,11 +149,11 @@ class Feed:
 
 
 def file_sha(path):
-    """The wires tables' fingerprint: SHA-256 over the tables' bytes, in order (path: the main table; its sibling
-    wires_more_v28.csv is included when present)."""
+    """The wires tables' fingerprint: SHA-256 over the tables' bytes, in order (path: the main table; its siblings
+    wires_more_v28.csv and the object table wire_objects_v28.csv are included when present)."""
     import hashlib
     h = hashlib.sha256()
-    for t in W.TABLES:
+    for t in W.TABLES + (W.OBJECTS,):
         q = Path(path).parent / t
         if q.exists():
             h.update(q.read_bytes())

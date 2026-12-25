@@ -1,0 +1,90 @@
+{
+ "managers": "knative",
+ "1 watch": {
+  "settings read": 13,
+  "objects": 1,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 11,
+  "examples": [
+   "  V28-0203 knative-serving/config-autoscaler container-concurrency-target-default: 100 -> 81 (range 10..200)",
+   "  V28-0204 knative-serving/config-autoscaler container-concurrency-target-percentage: 70 -> 64 (range 40..100)",
+   "  V28-0205 knative-serving/config-autoscaler requests-per-second-target-default: 200 -> 162 (range 20..400)",
+   "  V28-0206 knative-serving/config-autoscaler stable-window: 60s -> 419s (range 6s..3600s)",
+   "  V28-0208 knative-serving/config-autoscaler panic-threshold-percentage: 200.0 -> 111 (range 110..1000)",
+   "  V28-0209 knative-serving/config-autoscaler max-scale-up-rate: 1000.0 -> 1000 (range 2..1000)"
+  ],
+  "C++ against Python, more": {
+   "lines": 13,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 11,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 13,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 21,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 11,
+  "objects changed while running": 1,
+  "writes outside range, the wrong way or refused": [],
+  "switch off took s": 1.1,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 13,
+   "written": 11,
+   "hand-back commands": 11,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0
+  },
+  "after": {
+   "settings": 13,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 13 wires, 13 settings read in 1 copies, 0 left native ([])",
+   "auto step 1: 11 writes",
+   "auto step 2: 10 writes",
+   "handback (signal 15): 13 settings, 11 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 16,
+  "settings moved while running": 9,
+  "writes outside range, the wrong way or refused": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 12267, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"container-concurrency-target-default\\\":\\\"100\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"container-concurrency-target-percentage\\\":\\\"70\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"requests-per-second-target-default\\\":\\\"200\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"stable-window\\\":\\\"60s\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"panic-threshold-percentage\\\":\\\"200.0\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"max-scale-up-rate\\\":\\\"1000.0\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"max-scale-down-rate\\\":\\\"2.0\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"scale-to-zero-grace-period\\\":\\\"30s\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm3/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"target-burst-capacity\\\":\\\"211\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798167995.1451433}"
+  ],
+  "after": {
+   "settings": 13,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

@@ -40,9 +40,30 @@ sys.path.insert(0, str(ROOT))
 from omnicompass import master  # noqa: E402
 from omni_v28.wires import NOT_SET, absent_from, field_path, guard_for, locate, plan_handback, plan_move, patch_for  # noqa: E402
 
-RESOURCE = {"HorizontalPodAutoscaler": "horizontalpodautoscalers.autoscaling", "ScaledObject": "scaledobjects.keda.sh",
-            "ClusterQueue": "clusterqueues.kueue.x-k8s.io", "NodePool": "nodepools.karpenter.sh",
-            "RayCluster": "rayclusters.ray.io", "ElasticQuota": "elasticquotas.scheduling.x-k8s.io"}
+OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
+_ROWS = []
+
+
+def where(w):
+    """The wire's object, from v28/wire_objects_v28.csv: {"resource", "namespace", "name", "prefix"} (a row for the
+    wire's own manager first, else the kind's general row), or None when the table has no row for it."""
+    if not _ROWS:
+        with (ROOT / "v28" / OBJECTS).open(newline="") as f:
+            _ROWS.extend(csv.DictReader(f))
+    best = None
+    for r in _ROWS:
+        if r["object"] == w["object"] and r["body"] in ("", w.get("body", "")):
+            if best is None or (r["body"] and not best["body"]):
+                best = r
+    return best
+
+
+def content_of(resource):
+    """What the referee compares on a touched object: a ConfigMap's data, any other object's spec."""
+    return "data" if resource == "configmaps" else "spec"
+
+
+HPA = "horizontalpodautoscalers.autoscaling"
 TABLES = ("wires_v28.csv", "wires_more_v28.csv")    # the 251 added muscles' wires, then the kept settings beyond the count
 
 
@@ -51,7 +72,7 @@ def wires_for(managers):
     out = []
     for w in rows:
         key = w["body"] if w["group"] == "manager setting" else ("hpa" if w["object"] == "HorizontalPodAutoscaler" else "keda")
-        if key in managers and w["object"] in RESOURCE:
+        if key in managers and where(w) is not None:
             out.append(w)
     return out
 
@@ -61,12 +82,20 @@ class Cluster:
         self.kubectl = kubectl
         self.cache = {}
 
-    def items(self, resource, fresh=False):
-        if fresh or resource not in self.cache:
-            r = subprocess.run([self.kubectl, "get", resource, "-A", "-o", "json"], capture_output=True, text=True,
-                               timeout=120)
-            self.cache[resource] = json.loads(r.stdout)["items"] if r.returncode == 0 else []
-        return self.cache[resource]
+    def items(self, resource, namespace="", name="", fresh=False):
+        """Every object of the resource in every namespace; a ConfigMap only by its name, never listed (listing them would
+        read every one, and the safe installer grants get and patch on the named ones only)."""
+        key = (resource, namespace, name) if resource == "configmaps" else (resource, "", "")
+        if fresh or key not in self.cache:
+            if resource == "configmaps":
+                r = subprocess.run([self.kubectl, "get", resource, name, "-n", namespace, "-o", "json"],
+                                   capture_output=True, text=True, timeout=120) if name else None
+                self.cache[key] = [json.loads(r.stdout)] if r is not None and r.returncode == 0 else []
+            else:
+                r = subprocess.run([self.kubectl, "get", resource, "-A", "-o", "json"], capture_output=True, text=True,
+                                   timeout=120)
+                self.cache[key] = json.loads(r.stdout)["items"] if r.returncode == 0 else []
+        return self.cache[key]
 
     def patch_cmd(self, resource, ns, name, ptype, body):
         cmd = [self.kubectl, "patch", resource, name, "--type", ptype, "-p", body]
@@ -74,9 +103,11 @@ class Cluster:
 
 
 def objects_for(cluster, w):
-    res = RESOURCE[w["object"]]
+    wh = where(w)
     out = []
-    for o in cluster.items(res):
+    for o in cluster.items(wh["resource"], wh["namespace"], wh["name"]):
+        if wh["name"] and (o["metadata"]["name"] != wh["name"] or o["metadata"].get("namespace", "") != wh["namespace"]):
+            continue
         md = o["metadata"]
         ns = md.get("namespace", "")
         if w["group"] == "scaled service":                  # one service's own object, in every copy
@@ -90,8 +121,7 @@ def objects_for(cluster, w):
 
 def snapshot(cluster, wires):
     entries, refused = [], []
-    suffixes = {o["metadata"].get("namespace", "").rsplit("-", 1)[-1]
-                for o in cluster.items(RESOURCE["HorizontalPodAutoscaler"])}
+    suffixes = {o["metadata"].get("namespace", "").rsplit("-", 1)[-1] for o in cluster.items(HPA)}
     copies = len({s for s in suffixes if s.isdigit()}) or 1
     objects = {}
     for w in wires:
@@ -99,18 +129,20 @@ def snapshot(cluster, wires):
         if not objs:
             refused.append({"muscle_id": w["muscle_id"], "why": "object absent"})
             continue
+        wh = where(w)
+        path = wh["prefix"] + field_path(w["object"], w["field"])
         for o in objs:
-            locs = locate(o, field_path(w["object"], w["field"]))
+            locs = locate(o, path)
             if not locs:
                 refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"],
                                 "why": "not set inside a list: no item to move it in; stays native"})
                 continue
             ptr, val, inl = locs[0]
-            key = f"{RESOURCE[w['object']]}/{o['metadata'].get('namespace', '')}/{o['metadata']['name']}"
-            objects[key] = o.get("spec", {})
-            entries.append({"muscle_id": w["muscle_id"], "resource": RESOURCE[w["object"]],
+            key = f"{wh['resource']}/{o['metadata'].get('namespace', '')}/{o['metadata']['name']}"
+            objects[key] = o.get(content_of(wh["resource"]), {})
+            entries.append({"muscle_id": w["muscle_id"], "resource": wh["resource"],
                             "namespace": o["metadata"].get("namespace", ""), "name": o["metadata"]["name"],
-                            "field": w["field"], "path": field_path(w["object"], w["field"]), "pointer": ptr,
+                            "field": w["field"], "path": path, "pointer": ptr,
                             "in_list": inl, "original": val,
                             "absent_from": absent_from(o, ptr) if val == NOT_SET else None,
                             "guard": list(guard_for(o, ptr)) if inl and guard_for(o, ptr) else None})
@@ -143,14 +175,15 @@ def reread(cluster, snap):
     cluster.cache.clear()
     out = []
     for e in snap["entries"]:
-        objs = [o for o in cluster.items(e["resource"]) if o["metadata"]["name"] == e["name"]
+        objs = [o for o in cluster.items(e["resource"], e["namespace"], e["name"]) if o["metadata"]["name"] == e["name"]
                 and o["metadata"].get("namespace", "") == e["namespace"]]
         locs = locate(objs[0], e["path"]) if objs else []
         out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], locs[0][1] if locs else NOT_SET))
     for key, spec in snap.get("objects", {}).items():
         res, ns, name = key.split("/", 2)
-        objs = [o for o in cluster.items(res) if o["metadata"]["name"] == name and o["metadata"].get("namespace", "") == ns]
-        now = objs[0].get("spec", {}) if objs else None
+        objs = [o for o in cluster.items(res, ns, name) if o["metadata"]["name"] == name
+                and o["metadata"].get("namespace", "") == ns]
+        now = objs[0].get(content_of(res), {}) if objs else None
         if json.dumps(now, sort_keys=True) != json.dumps(spec, sort_keys=True):
             out.append(("spec", key, "as before", "changed"))
     return out
@@ -158,7 +191,7 @@ def reread(cluster, snap):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--managers", default="keda,kueue", help="comma list: hpa, keda, kueue, karpenter, kuberay")
+    ap.add_argument("--managers", default="keda,kueue", help="comma list of managers (hpa, keda, and any manager with rows in v28/wire_objects_v28.csv)")
     ap.add_argument("--mode", choices=["watch", "recommend", "auto"], default="watch")
     ap.add_argument("--direction", choices=["more", "less"], default="more")
     ap.add_argument("--steps", type=int, default=1)

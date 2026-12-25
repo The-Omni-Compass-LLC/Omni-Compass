@@ -205,6 +205,14 @@ std::string plan_move(const Row& w, const Val& value, long long copies, const st
   if (!q) return "{\"refused\":" + jstr("the present value is not a number this wire can move") + "}";
   double base = q->n;
   std::string suffix = q->suffix, kind = q->kind;
+  {   // a documented "no limit" value: a step from it would set a limit
+    const std::string nd = w.at("native_default"), tag = " (none)";
+    if (nd.size() > tag.size() && nd.compare(nd.size() - tag.size(), tag.size(), tag) == 0) {
+      Val d; d.t = Val::STR; d.s = nd.substr(0, nd.find(' '));
+      auto sq = quantity(d);
+      if (sq && sq->n == base) return "{\"refused\":" + jstr("the present value means no limit; a step would set one") + "}";
+    }
+  }
   if (not_set) {
     bool integral = std::floor(base) == base;
     bool as_string = w.count("write_as") && w.at("write_as") == "string";
