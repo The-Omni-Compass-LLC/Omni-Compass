@@ -160,6 +160,7 @@ MANAGERS = [
     ("istio", "Istio (1.32.2; traffic between services: its DestinationRules and istiod)", "crd:destinationrules.networking.istio.io", False, "server"),
     ("cloudnative-pg", "CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler)", "crd:clusters.postgresql.cnpg.io", False, "data"),
     ("strimzi", "Strimzi (1.4.0) with Apache Kafka 4.4.0, its default", "crd:kafkas.kafka.strimzi.io", False, "data"),
+    ("valkey", "Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)", "deploy:valkey", False, "data"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -724,6 +725,17 @@ SETTINGS = [
     S("strimzi", "kafka_replica_fetch_wait_max_ms", "Kafka spec.kafka.config", "replica.fetch.wait.max.ms", "ms", 500, 100, 1000, "choice", "setpoint", added=DEC25M),
     S("strimzi", "kafka_compression_type", "Kafka spec.kafka.config", "compression.type", "choice", "producer", "producer", "zstd", "choice", "capacity", note="producer, lz4 or zstd: disk and network against the cores", added=DEC25M),
     S("strimzi", "node_pool_replicas", "KafkaNodePool", "spec.replicas", "brokers", "as the operator set it", 3, 9, "+", "capacity", note="the brokers of a node pool; Strimzi moves partitions with Cruise Control when they change", added=DEC25M),
+    # Valkey 9.2.2 (src/config.c: each setting's default and limits; every one below is changed live with CONFIG SET and
+    # handed back the same way): the cache the memtier load drives. Out, with their reasons: maxmemory and
+    # maxmemory-policy (they decide what data survives or whether a write fails: never moved); maxmemory-clients (it
+    # disconnects clients, a); repl-backlog-size (resynchronising after a break, a); tcp-backlog (start-up, e). On real
+    # machines.
+    S("valkey", "io_threads", "valkey CONFIG SET (valkey.conf)", "io-threads", "threads", 1, 1, 8, "+", "capacity", note="single-threaded by default", added=DEC25M),
+    S("valkey", "prefetch_batch_max_size", "valkey CONFIG SET (valkey.conf)", "prefetch-batch-max-size", "keys", 16, 0, 128, "choice", "capacity", added=DEC25M),
+    S("valkey", "hz", "valkey CONFIG SET (valkey.conf)", "hz", "per second", 10, 1, 100, "choice", "setpoint", note="how often its background work runs", added=DEC25M),
+    S("valkey", "active_expire_effort", "valkey CONFIG SET (valkey.conf)", "active-expire-effort", "effort", 1, 1, 10, "choice", "capacity", added=DEC25M),
+    S("valkey", "maxclients", "valkey CONFIG SET (valkey.conf)", "maxclients", "clients", 10000, 1000, 100000, "+", "admission", added=DEC25M),
+    S("valkey", "timeout", "valkey CONFIG SET (valkey.conf)", "timeout", "s", "0 (never)", 60, 3600, "choice", "capacity", note="an idle client's connection closed after it", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
