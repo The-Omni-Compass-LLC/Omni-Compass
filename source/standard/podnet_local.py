@@ -111,14 +111,17 @@ def _die_with_parent():
     ctypes.CDLL(None, use_errno=True).prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 
-def spawn(arm, name, cmd, api_port):
-    """Run cmd as arm.spawn would, in a network of its own reaching only the stack's API server."""
+def spawn(arm, name, cmd, api_port, deploy=None):
+    """Run cmd as arm.spawn would, in a network of its own reaching only the stack's API server. The relay beside the API
+    server is made once; a restart by the manager host (deploy) runs the manager again in a new network of its own."""
     sock = str(arm.work / f"{name}.api.sock")
     arm._podnet = getattr(arm, "_podnet", []) + [outside(sock, api_port)]
     # a new network namespace needs root: GitHub's runner is not root and has sudo without a password
     pre = [] if os.geteuid() == 0 else ["sudo", "env", f"PATH={os.environ.get('PATH', '')}"]
-    return arm.spawn(name, [*pre, "unshare", "-n", sys.executable, os.path.abspath(__file__), "inside", sock, str(api_port),
-                            "--", *cmd])
+
+    def wrap(c):
+        return [*pre, "unshare", "-n", sys.executable, os.path.abspath(__file__), "inside", sock, str(api_port), "--", *c]
+    return arm.spawn(name, cmd, deploy=deploy, wrap=wrap)
 
 
 if __name__ == "__main__" and len(sys.argv) > 4 and sys.argv[1] == "inside":

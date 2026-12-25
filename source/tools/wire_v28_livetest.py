@@ -41,7 +41,7 @@ def wire(args, env, **kw):
 
 def auto_cmd(a, state, direction):
     common = ["--managers", a.managers, "--mode", "auto", "--state", str(state), "--kubectl", a.kubectl,
-              "--direction", direction, "--steps", "3", "--hold", "20"]
+              "--direction", direction, "--steps", str(a.steps), "--hold", str(a.hold)]
     if a.cpp:
         return [a.cpp, "--wires", str(ROOT / "v28/wires_v28.csv"), *common]
     return [PY, str(ROOT / "tools/wire_v28.py"), *common]
@@ -92,6 +92,9 @@ def main():
     ap.add_argument("--kubectl", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--managers", default="hpa,keda,kueue")
+    ap.add_argument("--run-s", type=float, default=30.0, help="seconds the wire runs in auto before the switch or the kill")
+    ap.add_argument("--steps", type=int, default=3, help="auto steps (each moves every setting one step)")
+    ap.add_argument("--hold", type=float, default=20.0, help="seconds held after each auto step")
     ap.add_argument("--cpp", help="the C++ executor (omni_wire): it plans, writes and hands back in steps 2 to 4, and its "
                     "plan is compared line by line with the Python's; the Python's snapshots stay the referee")
     a = ap.parse_args()
@@ -130,7 +133,7 @@ def main():
     # 3: auto, then the kill switch
     p = subprocess.Popen(auto_cmd(a, out / "auto1", "more"), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True)
-    time.sleep(30)
+    time.sleep(a.run_s)
     mid = snapshot(out / "mid1", a, env)
     moved = same(s0, mid)
     t0 = time.time()
@@ -150,7 +153,7 @@ def main():
     # 4: auto, then killed outright; the watchdog restores
     p = subprocess.Popen(auto_cmd(a, out / "auto2", "less"), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True)
-    time.sleep(30)
+    time.sleep(a.run_s)
     mid2 = same(s0, snapshot(out / "mid2", a, env))
     os.kill(p.pid, signal.SIGKILL)
     p.wait()

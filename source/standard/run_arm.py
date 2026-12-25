@@ -45,6 +45,27 @@ CM_TUNING = ["kube-controller-manager=concurrent-horizontal-pod-autoscaler-syncs
              "kube-controller-manager=kube-api-qps=100", "kube-controller-manager=kube-api-burst=200"]
 
 
+def scheduler_native(kubeconfig):
+    """Kubernetes' scheduler defaults, written out (kubernetes v1.37.4 pkg/scheduler/apis/config/v1/defaults.go and
+    default_plugins.go): its client 50 queries a second, bursts of 100; 16 workers; nodes scored adaptively (0); back-off
+    1 s doubling to 10 s; the multiPoint plugins' weights (TaintToleration 3, NodeAffinity 2, NodeResourcesFit 1,
+    PodTopologySpread 2, InterPodAffinity 2, NodeResourcesBalancedAllocation 1, ImageLocality 1, DynamicResources 2); the
+    fit plugin scoring LeastAllocated with CPU and memory weighed 1 each; hard pod affinity weighed 1. Topology spread keeps
+    its System defaulting (no constraints written, so the setting under it stays native)."""
+    weights = [("TaintToleration", 3), ("NodeAffinity", 2), ("NodeResourcesFit", 1), ("PodTopologySpread", 2),
+               ("InterPodAffinity", 2), ("NodeResourcesBalancedAllocation", 1), ("ImageLocality", 1), ("DynamicResources", 2)]
+    return {"apiVersion": "kubescheduler.config.k8s.io/v1", "kind": "KubeSchedulerConfiguration",
+            "clientConnection": {"kubeconfig": str(kubeconfig), "qps": 50, "burst": 100},
+            "parallelism": 16, "percentageOfNodesToScore": 0, "podInitialBackoffSeconds": 1, "podMaxBackoffSeconds": 10,
+            "profiles": [{"schedulerName": "default-scheduler",
+                          "plugins": {"multiPoint": {"enabled": [{"name": n, "weight": w} for n, w in weights]}},
+                          "pluginConfig": [
+                              {"name": "NodeResourcesFit", "args": {"scoringStrategy": {
+                                  "type": "LeastAllocated", "resources": [{"name": "cpu", "weight": 1},
+                                                                          {"name": "memory", "weight": 1}]}}},
+                              {"name": "InterPodAffinity", "args": {"hardPodAffinityWeight": 1}}]}]}
+
+
 def sh(cmd, **kw):
     print("+", " ".join(map(str, cmd)) if isinstance(cmd, list) else cmd, flush=True)
     return subprocess.run(cmd, check=True, **kw)
@@ -93,7 +114,17 @@ class Arm:
     def k_quiet(self, *args):
         return subprocess.run([self.kubectl, *args], env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
 
-    def spawn(self, name, cmd, env=None):
+    def spawn(self, name, cmd, env=None, deploy=None, config=None, wrap=None):
+        """deploy (namespace, Deployment, container): the manager held by the manager host (standard/manager_host.py), its
+        flags and environment in that Deployment, config (file, ConfigMap, key) its configuration file, restarted when the
+        Deployment's pod template changes, as the kubelet does; wrap(cmd) the command that runs it (a network of its own)."""
+        if deploy is not None:
+            if getattr(self, "manager_host", None) is None:
+                import manager_host  # standard/manager_host.py
+                self.manager_host = manager_host.Host(self, ROOT)
+            return self.manager_host.add(name, cmd, env or self.env, *deploy, config=config, wrap=wrap)
+        if wrap is not None:
+            cmd = wrap(cmd)
         log = open(self.out / f"{name}.log", "w")
         p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, env=env or self.env, cwd=str(ROOT))
         self.procs.append((name, p))
@@ -123,6 +154,57 @@ class Arm:
         sc.write_text(json.dumps({"apiVersion": "networking.k8s.io/v1", "kind": "ServiceCIDR", "metadata": {"name": "organism"},
                                   "spec": {"cidrs": ["10.96.0.0/12"]}}))
         self.k("apply", "-f", str(sc))
+        self.control_plane()
+
+    def control_plane(self):
+        """Kubernetes' own scheduler and controller manager under the manager host (standard/manager_host.py), as a
+        self-run cluster's kubelet runs them from their manifests: kwokctl starts them; the arm stops them and starts each
+        again with the same binary and the same flags, held as a Deployment in kube-system (its flags its container's
+        args), so a flag the governor writes restarts it on the new flags, and its hand-back on the old ones. The scheduler
+        reads a configuration file (a ConfigMap, kube-system/kube-scheduler-config) holding Kubernetes' defaults written
+        out; before it starts, the scheduler itself writes the configuration it would run from that file and from no file
+        at all (--write-config-to), and the arm stops unless the two are identical."""
+        import yaml
+        cdir = self.out / "kwok" / "clusters" / self.name
+        comps = {}
+        for d in yaml.safe_load_all((cdir / "kwok.yaml").read_text()):
+            if d and d.get("kind") == "KwokctlConfiguration":
+                comps = {c["name"]: c for c in d.get("components", [])}
+        for name in ("kube-scheduler", "kube-controller-manager"):
+            pid = int((cdir / "pids" / f"{name}.pid").read_text().strip())
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            for _ in range(100):
+                if not Path(f"/proc/{pid}").exists():
+                    break
+                time.sleep(0.1)
+        sch = comps["kube-scheduler"]
+        kcfg = next(a.split("=", 1)[1] for a in sch["args"] if a.startswith("--kubeconfig="))
+        native = scheduler_native(kcfg)
+        f = self.work / "kube-scheduler-config.json"; f.write_text(json.dumps(native, indent=1) + "\n")
+        base = self.work / "kube-scheduler-none.json"
+        base.write_text(json.dumps({"apiVersion": "kubescheduler.config.k8s.io/v1", "kind": "KubeSchedulerConfiguration",
+                                    "clientConnection": {"kubeconfig": kcfg}}))
+        outs = []
+        for cf in (base, f):
+            o = self.work / (cf.stem + "-as-run.yaml")
+            subprocess.run([sch["binary"], f"--config={cf}", f"--write-config-to={o}"], env=self.env,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+            outs.append(o.read_text())
+        self.scheduler_file_check = {"identical to Kubernetes' defaults": outs[0] == outs[1],
+                                     "file": f.name, "as run": [base.stem + "-as-run.yaml", f.stem + "-as-run.yaml"]}
+        if outs[0] != outs[1]:
+            raise SystemExit("control plane: the scheduler's configuration file differs from Kubernetes' defaults")
+        args = [a for a in sch["args"] if not a.startswith("--kubeconfig=")] + [f"--config={f}"]
+        self.spawn("kube-scheduler", [sch["binary"], *args], deploy=("kube-system", "kube-scheduler", "kube-scheduler"),
+                   config=(f, "kube-scheduler-config", "config"))      # a key with no dot: the wire's path reads it whole
+        kcm = comps["kube-controller-manager"]
+        self.spawn("kube-controller-manager", [kcm["binary"], *kcm["args"]],
+                   deploy=("kube-system", "kube-controller-manager", "kube-controller-manager"))
+        self.ran["control plane"] = (f"kube-scheduler and kube-controller-manager {KUBE_VERSION} under the manager host (the "
+                                     "scheduler on Kubernetes' defaults written out, proven identical)")
 
     # ---- the native managers ----
     def ca(self, max_nodes):
@@ -149,7 +231,8 @@ class Arm:
         env = dict(self.env, POD_NAMESPACE="kube-system", KWOK_PROVIDER_MODE="local")
         self.spawn("cluster-autoscaler", [str(self.bin / "cluster-autoscaler"), f"--kubeconfig={self.kubeconfig}",
                                           "--cloud-provider=kwok", "--namespace=kube-system", f"--max-nodes-total={max_nodes}",
-                                          "--v=2", f"--address=127.0.0.1:{18085 + self.port_off}", *CA_PROFILE], env=env)
+                                          "--v=2", f"--address=127.0.0.1:{18085 + self.port_off}", *CA_PROFILE], env=env,
+                   deploy=("kube-system", "cluster-autoscaler", "cluster-autoscaler"))
         self.ran["cluster-autoscaler"] = "cluster-autoscaler-1.37.0 (kwok provider)"
 
     def vpa(self, objs_path: Path):
@@ -163,8 +246,27 @@ class Arm:
         self.k("apply", "--server-side", "-f", str(objs_path))
         self.spawn("vpa-recommender", [str(exe), f"--kubeconfig={self.kubeconfig}", "--v=1",
                                         "--leader-elect=true", "--leader-elect-resource-namespace=kube-system",
-                                        f"--address=127.0.0.1:{18942 + self.port_off}"])
+                                        f"--address=127.0.0.1:{18942 + self.port_off}"],
+                   deploy=("kube-system", "vpa-recommender", "recommender"))
         self.ran["vpa-recommender"] = f"{VPA_TAG} (recommend only, updateMode Off)"
+        upd, adm = self.bin / "vpa-updater", self.bin / "vpa-admission-controller"
+        if self.a.vpa_apply and upd.exists() and adm.exists():
+            # the admission controller: the webhook that sets a recreated pod's requests, served here beside the API server
+            import webhook_local  # standard/webhook_local.py
+            cd = self.work / "vpa-certs"; webhook_local.certs(cd)
+            port = 19543 + self.port_off
+            self.spawn("vpa-admission-controller", [str(adm), f"--kubeconfig={self.kubeconfig}", "--v=1",
+                                                    f"--port={port}", "--register-webhook=true", "--register-by-url=true",
+                                                    "--webhook-address=https://127.0.0.1", f"--webhook-port={port}",
+                                                    f"--client-ca-file={cd / 'ca.crt'}", f"--tls-cert-file={cd / 'tls.crt'}",
+                                                    f"--tls-private-key={cd / 'tls.key'}",
+                                                    f"--address=127.0.0.1:{18944 + self.port_off}"])
+            self.spawn("vpa-updater", [str(upd), f"--kubeconfig={self.kubeconfig}", "--v=1",
+                                       "--leader-elect=true", "--leader-elect-resource-namespace=kube-system",
+                                       f"--address=127.0.0.1:{18943 + self.port_off}"],
+                       deploy=("kube-system", "vpa-updater", "updater"))
+            self.ran["vpa-recommender"] = (f"{VPA_TAG} (recommender, updater and admission controller: applies in place or "
+                                           "by recreation; memory only where the HPA scales by CPU, CPU and memory elsewhere)")
 
     def descheduler(self):
         exe = self.bin / "descheduler"
@@ -205,11 +307,31 @@ class Arm:
                 if r.returncode == 0:
                     break
                 print(f"apply part {i // part}: {r.stderr[-400:]}", file=sys.stderr); time.sleep(5)
-        vpas = [{"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
-                 "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
-                 "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": "Deployment", "name": d["metadata"]["name"]},
-                          "updatePolicy": {"updateMode": "Off"}}}
-                for d in rest if d["kind"] == "HorizontalPodAutoscaler"]
+        if not self.a.vpa_apply:
+            vpas = [{"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
+                     "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
+                     "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": "Deployment", "name": d["metadata"]["name"]},
+                              "updatePolicy": {"updateMode": "Off"}}}
+                    for d in rest if d["kind"] == "HorizontalPodAutoscaler"]
+        else:
+            # VPA applies (the founder's order of 25 December: every manager applies what it decides), one owner a
+            # resource: where the HPA scales a service by its CPU, VPA sets memory only (the documented way to run the two
+            # together); every other workload, VPA sets CPU and memory. InPlaceOrRecreate: resized in place where the
+            # node allows it, else the pod is recreated with the new requests by VPA's admission controller
+            hpa_on = {(d["metadata"]["namespace"], d["spec"]["scaleTargetRef"]["name"]) for d in rest
+                      if d["kind"] == "HorizontalPodAutoscaler"}
+            vpas = []
+            for d in rest:
+                if d["kind"] not in ("Deployment", "StatefulSet"):
+                    continue
+                key = (d["metadata"]["namespace"], d["metadata"]["name"])
+                res = ["memory"] if key in hpa_on else ["cpu", "memory"]
+                vpas.append({"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
+                             "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
+                             "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": d["kind"], "name": d["metadata"]["name"]},
+                                      "updatePolicy": {"updateMode": "InPlaceOrRecreate"},
+                                      "resourcePolicy": {"containerPolicies": [{"containerName": "*",
+                                                                                 "controlledResources": res}]}}})
         vp = self.work / "vpa-objects.yaml"; vp.write_text("---\n".join(yaml.safe_dump(d) for d in vpas))
         return man, vp
 
@@ -366,9 +488,12 @@ class Arm:
             "arm": self.a.arm, "copies": self.a.copies, "t0": t0, "warmup_s": self.a.warmup_s, "kube": KUBE_VERSION,
             "step_s": float(os.environ.get("STD_STEP_S", "108")),
             "kwok": KWOK_TAG, "managers_ran": self.ran, "organism": man, "wall_s": round(time.time() - t_start, 1),
-            "omni_interval": self.a.omni_interval or "factory beat", "owners": getattr(self, "owners", None)}, indent=1))
+            "omni_interval": self.a.omni_interval or "factory beat", "owners": getattr(self, "owners", None),
+            "scheduler_file": getattr(self, "scheduler_file_check", None)}, indent=1))
 
     def stop(self):
+        if getattr(self, "manager_host", None) is not None:
+            self.manager_host.stop()     # no restarts while the stack stops; its record written
         for name, p in reversed(self.procs):
             if p.poll() is None:
                 p.send_signal(signal.SIGTERM)
@@ -408,6 +533,8 @@ def main(argv=None) -> int:
     ap.add_argument("--kueue", action="store_true")
     ap.add_argument("--kueue-ray", action="store_true", help="Kueue queues the Ray clusters too (the 9-best stack: Volcano out)")
     ap.add_argument("--no-descheduler", action="store_true", help="leave the descheduler out (the 9-best stack: Karpenter packs)")
+    ap.add_argument("--vpa-apply", action="store_true", help="VPA applies its recommendations (updater and admission "
+                    "controller; memory only where the HPA scales by CPU)")
     ap.add_argument("--schedplug", action="store_true", help="the batch layer scheduled by scheduler-plugins (Capacity "
                     "Scheduling, an ElasticQuota per batch namespace)")
     ap.add_argument("--schedplug-src", default="", help="scheduler-plugins' release source tree (its manifests)")

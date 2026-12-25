@@ -8,22 +8,37 @@ The organism is the 1,385 muscles of `v28/catalog_v28.csv`, one body, nothing ad
 
 | Where the settings go | Families | Muscles |
 |---|---|---|
-| real software on the cluster | 40 | 511 |
+| real software on the cluster | 40 | 581 |
 | real data software in the cluster | 10 | 145 |
-| real on the 8-GPU machines | 9 | 122 |
+| real on the 8-GPU machines | 9 | 130 |
 | real on the machine's own system | 3 | 53 |
 | real controller on the field's standard simulator | 20 | 317 |
 | stays modelled | 12 | 159 |
-| out (a rival) | 10 | 78 |
-| **all** | **104** | **1,385** |
+| **all** | **94** | **1,385** |
 
-- **Real software or hardware:** 831 muscles (cluster, data, GPU machines, the machine's own system).
+Retired as rivals of a kept manager (the 9-best stack, 25 December): 10 families, 78 settings, their numbers kept and never reused; their places taken by settings of the kept managers, each read in its maker's source (`tools/organism_v28.py`).
+
+- **Real software or hardware:** 909 muscles (cluster, data, GPU machines, the machine's own system).
 - **A real native controller on its field's standard simulator:** 317 muscles (the physics simulated, the controller code real: software in the loop).
 - **Stays our own model:** 159 muscles, every report saying so on its rows.
-- **Out, rivals of a kept manager:** 78 muscles; the count of 1,385 is kept by refilling them from the kept managers' own documented settings, by the organism's written rule, where enough settings pass it.
 - **Partly:** 216 of the muscles above sit in families whose main settings are real while a few have nothing real behind them; those few stay modelled inside the family.
 
 On GitHub's machines there is no GPU: the GPU families run on the modelled card there (class S) and become real on the 8-GPU machines. The 100-copy cluster runs on KWOK nodes (class S); a small real cluster on one GitHub machine gives class L. The simulators are the same everywhere.
+
+## Retired as rivals
+
+| # | Manager | Settings retired | Why |
+|---|---|---|---|
+| 88 | volcano | 10 | Volcano: Kueue keeps the batch line |
+| 89 | kai | 7 | NVIDIA KAI: Kueue keeps the batch line |
+| 90 | koordinator | 22 | Koordinator |
+| 91 | crane | 1 | Crane |
+| 94 | descheduler | 7 | the descheduler: Karpenter packs the machines |
+| 95 | knative | 15 | Knative: KEDA scales the functions |
+| 96 | yunikorn | 5 | YuniKorn: Kueue keeps the batch line |
+| 100 | dynamo | 3 | NVIDIA Dynamo: a rival of llm-d for distributed serving |
+| 101 | hami | 4 | HAMi: the GPU Operator shares the cards |
+| 104 | scheduler-plugins | 4 | scheduler-plugins' capacity scheduling: Kueue keeps the quotas |
 
 ## Compute, AI and cloud
 
@@ -64,32 +79,22 @@ On GitHub's machines there is no GPU: the GPU families run on the modelled card 
 | 77 | Standard stack: DeathStarBench media microservices | 14 | real software on the cluster | DeathStarBench media | Kubernetes HPA | L small / S at 100 copies | L, with the cloud's bill |
 | 78 | Standard stack: Train-Ticket (FudanSELab, v1.0.0) | 41 | real software on the cluster | Train-Ticket | Kubernetes HPA | L small / S at 100 copies | L, with the cloud's bill |
 | 79 | Standard stack: the KEDA-scaled layer (messaging consumers, functions) | 4 | real software on the cluster | the queue consumers and functions | KEDA | L small / S at 100 copies | L, with the cloud's bill |
-| 80 | v28 manager: Kubernetes scheduler (kube-scheduler) | 10 | real software on the cluster | kube-scheduler (its configuration file: real on clusters we run ourselves, the GPU machines and GitHub; the three clouds' managed clusters let no one change it) | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 81 | v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller) | 3 | real software on the cluster | the HPA controller's flags (as kube-scheduler: real on clusters we run ourselves, closed on the managed clouds) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 80 | v28 manager: Kubernetes scheduler (kube-scheduler) | 18 | real software on the cluster | kube-scheduler (its configuration file: real on clusters we run ourselves, the GPU machines and GitHub; the three clouds' managed clusters let no one change it) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 81 | v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller) | 17 | real software on the cluster | the HPA controller's flags (as kube-scheduler: real on clusters we run ourselves, closed on the managed clouds) | itself | L small / S at 100 copies | L, with the cloud's bill |
 | 82 | v28 manager: Kubernetes metrics-server | 1 | real software on the cluster | metrics-server (its start-up flags: a flag wire restarts it with the new value and hands the old back) | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 83 | v28 manager: Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1) | 8 | real software on the cluster | VPA, suggest only (its recommender's start-up flags, the same flag wire) | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 84 | v28 manager: KEDA (v2.21.2) | 9 | real software on the cluster | KEDA | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 85 | v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds) | 9 | real software on the cluster | Karpenter (AWS, Azure) | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 86 | v28 manager: Kubernetes cluster autoscaler (1.37.0) | 14 | real software on the cluster | the Cluster Autoscaler (Google's cloud, where Karpenter has no official provider) | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 87 | v28 manager: Kueue (v0.21.2) | 4 | real software on the cluster | Kueue | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 88 | v28 manager: Volcano (v1.16.1) | 10 | out (a rival) | Volcano: Kueue keeps the batch line | — | — | — |
-| 89 | v28 manager: NVIDIA KAI scheduler | 7 | out (a rival) | NVIDIA KAI: Kueue keeps the batch line | — | — | — |
-| 90 | v28 manager: Koordinator (v1.9.0) | 22 | out (a rival) | Koordinator | — | — | — |
-| 91 | v28 manager: Crane | 1 | out (a rival) | Crane | — | — | — |
-| 92 | v28 manager: KubeRay (v1.8.0) | 4 | real software on the cluster | KubeRay | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 83 | v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller) | 14 | real software on the cluster | VPA, suggest only (its recommender's start-up flags, the same flag wire) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 84 | v28 manager: KEDA (v2.21.2) | 15 | real software on the cluster | KEDA | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 85 | v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds) | 15 | real software on the cluster | Karpenter (AWS, Azure) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 86 | v28 manager: Kubernetes cluster autoscaler (1.37.0) | 23 | real software on the cluster | the Cluster Autoscaler (Google's cloud, where Karpenter has no official provider) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 87 | v28 manager: Kueue (v0.21.2) | 12 | real software on the cluster | Kueue | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 92 | v28 manager: KubeRay (v1.8.0) | 7 | real software on the cluster | KubeRay | itself | L small / S at 100 copies | L, with the cloud's bill |
 | 93 | v28 manager: NVIDIA GPU Operator, device plugin and the card (NVML) | 5 | real on the 8-GPU machines | NVIDIA GPU Operator | itself | S (no GPU on GitHub) | L, the card's meter |
-| 94 | v28 manager: Kubernetes descheduler (v0.37.0) | 7 | out (a rival) | the descheduler: Karpenter packs the machines | — | — | — |
-| 95 | v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2) | 15 | out (a rival) | Knative: KEDA scales the functions | — | — | — |
-| 96 | v28 manager: Apache YuniKorn | 5 | out (a rival) | YuniKorn: Kueue keeps the batch line | — | — | — |
-| 97 | v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0) | 6 | real software on the cluster | JobSet and LeaderWorkerSet | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 98 | v28 manager: vLLM | 6 | real on the 8-GPU machines | vLLM | itself | S (no GPU on GitHub) | L, the card's meter |
-| 99 | v28 manager: llm-d inference scheduler | 3 | real on the 8-GPU machines | llm-d (Kubernetes' own distributed serving, on LeaderWorkerSet) | itself | S (no GPU on GitHub) | L, the card's meter |
-| 100 | v28 manager: NVIDIA Dynamo planner | 3 | out (a rival) | NVIDIA Dynamo: a rival of llm-d for distributed serving | — | — | — |
-| 101 | v28 manager: HAMi (GPU sharing) | 4 | out (a rival) | HAMi: the GPU Operator shares the cards | — | — | — |
+| 97 | v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0) | 10 | real software on the cluster | JobSet and LeaderWorkerSet | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 98 | v28 manager: vLLM | 12 | real on the 8-GPU machines | vLLM | itself | S (no GPU on GitHub) | L, the card's meter |
+| 99 | v28 manager: llm-d inference scheduler | 5 | real on the 8-GPU machines | llm-d (Kubernetes' own distributed serving, on LeaderWorkerSet) | itself | S (no GPU on GitHub) | L, the card's meter |
 | 102 | v28 manager: Intel Kubernetes Power Manager | 7 | real on the machine's own system | Intel's Kubernetes Power Manager (Intel bare metal only) | itself | L (cgroups); S (frequency, RAPL) | L on bare metal |
-| 103 | v28 manager: cluster-proportional-autoscaler (v1.11.0) | 4 | real software on the cluster | the cluster-proportional autoscaler (its ConfigMap, read live; found by its Deployment on a real cluster) | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 104 | v28 manager: kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling) | 4 | out (a rival) | scheduler-plugins' capacity scheduling: Kueue keeps the quotas | — | — | — |
-| 105 | v28 manager: Argo Workflows (v4.1.8) | 4 | real software on the cluster | Argo Workflows | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 103 | v28 manager: cluster-proportional-autoscaler (v1.11.0) | 6 | real software on the cluster | the cluster-proportional autoscaler (its ConfigMap, read live; found by its Deployment on a real cluster) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 105 | v28 manager: Argo Workflows (v4.1.8) | 8 | real software on the cluster | Argo Workflows | itself | L small / S at 100 copies | L, with the cloud's bill |
 
 ## Distribution and specialized
 

@@ -156,7 +156,7 @@ def start_kuberay(arm, src, volcano=False, kueue=False):
     _system_ns(arm, "ray-system")
     if volcano:
         cmd += ["--batch-scheduler=volcano"]
-    arm.spawn("kuberay-operator", cmd)
+    arm.spawn("kuberay-operator", cmd, deploy=("ray-system", "kuberay-operator", "kuberay-operator"))
     _namespaces(arm, "ray")
     image = "rayproject/ray:2.52.0"
     clusters = []
@@ -185,8 +185,9 @@ def _config(arm, name, group, port, metrics, health, cert_dir):
            "metrics": {"bindAddress": f"127.0.0.1:{metrics}"}, "health": {"healthProbeBindAddress": f"127.0.0.1:{health}"},
            "leaderElection": {"leaderElect": True, "resourceNamespace": f"{name}-system"}}
     _system_ns(arm, f"{name}-system")
-    p = arm.work / f"{name}-config.json"
-    p.write_text(json.dumps(cfg))
+    import yaml
+    p = arm.work / f"{name}-config.yaml"      # written as YAML, as its release's ConfigMap holds it
+    p.write_text(yaml.safe_dump(cfg))
     return p
 
 
@@ -197,7 +198,9 @@ def start_lws(arm, src):
     certs = webhook_local.certs(arm.work / "webhook-certs")
     port = free_port()
     cfg = _config(arm, "lws", "config.lws.x-k8s.io", port, free_port(), free_port(), certs)
-    arm.spawn("lws-manager", [str(arm.bin / "lws-manager"), f"--config={cfg}"])
+    arm.spawn("lws-manager", [str(arm.bin / "lws-manager"), f"--config={cfg}"],
+              deploy=("lws-system", "lws-controller-manager", "manager"),
+              config=(cfg, "lws-manager-config", "controller_manager_config.yaml"))
     wh = Path(src) / "config" / "webhook"
     webhook_local.register(arm, "lws", wh / "manifests.yaml", [wh / "mutating-patch.yaml", wh / "validating-patch.yaml"],
                            port, certs)
@@ -224,7 +227,9 @@ def start_jobset(arm, src):
     certs = webhook_local.certs(arm.work / "webhook-certs")
     port = free_port()
     cfg = _config(arm, "jobset", "config.jobset.x-k8s.io", port, free_port(), free_port(), certs)
-    arm.spawn("jobset-manager", [str(arm.bin / "jobset-manager"), f"--config={cfg}"])
+    arm.spawn("jobset-manager", [str(arm.bin / "jobset-manager"), f"--config={cfg}"],
+              deploy=("jobset-system", "jobset-controller-manager", "manager"),
+              config=(cfg, "jobset-manager-config", "controller_manager_config.yaml"))
     wh = Path(src) / "config" / "components" / "webhook"
     webhook_local.register(arm, "jobset", wh / "manifests.yaml", sorted((wh / "patches").glob("*.yaml")), port, certs)
     wait_port(port)
@@ -307,7 +312,8 @@ def start_cpa(arm):
     podnet_local.spawn(arm, "cluster-proportional-autoscaler",
                        [str(arm.bin / "cluster-proportional-autoscaler"), f"--kubeconfig={arm.kubeconfig}",
                         "--namespace=kube-system", "--configmap=dns-autoscaler", "--target=deployment/dns-backend",
-                        "--poll-period-seconds=10", "--logtostderr=true", "--v=1"], api_port(arm))
+                        "--poll-period-seconds=10", "--logtostderr=true", "--v=1"], api_port(arm),
+                       deploy=("kube-system", "dns-autoscaler", "autoscaler"))
     arm.ran["cpa"] = ("kubernetes-sigs/cluster-proportional-autoscaler v1.11.0 (sizing kube-system/dns-backend by the "
                       "cluster's cores and machines; its linear parameters a JSON document in kube-system/dns-autoscaler)")
 
@@ -361,7 +367,8 @@ def start_argo(arm, src):
     _apply_list(arm, "argo-objects", [cm] + crons)
     env = dict(arm.env, LEADER_ELECTION_IDENTITY="omni-stack")   # leader election on: its lease argo/workflow-controller
     arm.spawn("argo-workflow-controller", [str(arm.bin / "argo-workflow-controller"), f"--kubeconfig={arm.kubeconfig}",
-                                           "--namespace=argo", "--configmap=workflow-controller-configmap"], env=env)
+                                           "--namespace=argo", "--configmap=workflow-controller-configmap"], env=env,
+              deploy=("argo", "workflow-controller", "workflow-controller"))
     arm.ran["argo"] = ("argoproj/argo-workflows v4.1.8 (the workflow controller; parallelism 20, 10 a namespace; pods made at "
                        "10 a second, 25 at once; a "
                        "CronWorkflow a copy fanning out 3 steps every minute)")

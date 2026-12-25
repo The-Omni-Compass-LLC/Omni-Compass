@@ -28,6 +28,8 @@ build() {   # name repo tag dir pkg out
 }
 build ca      kubernetes/autoscaler        cluster-autoscaler-1.37.0    cluster-autoscaler       .             cluster-autoscaler
 build vpa     kubernetes/autoscaler        vertical-pod-autoscaler-1.8.1 vertical-pod-autoscaler ./pkg/recommender vpa-recommender
+build vpa     kubernetes/autoscaler        vertical-pod-autoscaler-1.8.1 vertical-pod-autoscaler ./pkg/updater vpa-updater
+build vpa     kubernetes/autoscaler        vertical-pod-autoscaler-1.8.1 vertical-pod-autoscaler ./pkg/admission-controller vpa-admission-controller
 build desched kubernetes-sigs/descheduler  v0.37.0                      .                        ./cmd/descheduler descheduler
 build keda    kedacore/keda                v2.21.2                      .                        ./cmd/operator keda-operator
 build keda    kedacore/keda                v2.21.2                      .                        ./cmd/adapter  keda-adapter

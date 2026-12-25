@@ -38,8 +38,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from omnicompass import master  # noqa: E402
-from omni_v28.wires import (NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, locate,
-                             plan_handback, plan_move, patch_for)  # noqa: E402
+from omni_v28.wires import (ARGS, ENV, ITEM, YAML, duration_unit, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
+                             list_set, list_text, list_value, locate, split_item_field, item_list, item_value, item_set, plan_handback, plan_move, patch_for)  # noqa: E402
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
 _ROWS = []
@@ -65,7 +65,7 @@ def embed_of(wh, field):
     if (wh or {}).get("embed") != "json":
         return None
     if wh.get("key"):                      # "key#path": the setting sits under that path inside the document
-        key, _, under = wh["key"].partition("#")
+        key, _, under = wh["key"].split("@", 1)[0].partition("#")     # "@deployment": the manager restarted on it
         return key, f"{under}.{field}" if under else field
     key, _, inner = field.partition(".")
     return key, inner
@@ -81,7 +81,27 @@ def view(o, key):
 
 def entry_patch(cluster, e, old, new):
     """(type, body) for one write: a setting inside a document is read fresh, the field set, and the document written
-    back on condition the ConfigMap has not changed since (its resourceVersion); any other setting: patch_for."""
+    back on condition the ConfigMap has not changed since (its resourceVersion); a setting in a manager's start-up: its
+    list read fresh, the one item set, written back on condition the list is unchanged; any other setting: patch_for."""
+    if e.get("list_kind") == YAML:            # the document read fresh, the one line set, written on condition unchanged
+        objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
+        o = objs[0] if objs else {"metadata": {}, "data": {}}
+        text = (o.get("data") or {}).get(e["yaml_key"], "")
+        new_text = yaml_set(text, yaml_keys(e["field"]), list_text(new, e.get("list_unit", "")))
+        rv = o["metadata"].get("resourceVersion", "")
+        meta = '"metadata":{"resourceVersion":' + jstr(rv) + "}," if rv else ""
+        return "merge", "{" + meta + '"data":{' + jstr(e["yaml_key"]) + ":" + jstr(new_text) + "}}"
+    if e.get("list_kind") == ITEM:            # the list read fresh (its default when absent), the one setting set
+        items, _ = item_now(cluster, e)
+        base = items if items is not None else e.get("list_default")
+        nl = item_set(item_list(base, e["item_sel"], e.get("item_template")), e["item_sel"], e["item_field"], new)
+        if items is None:                    # the list and its missing parents made by a merge
+            return patch_for(e["list_pointer"], False, NOT_SET, nl)
+        return list_patch(e["list_pointer"], items, nl)
+    if e.get("list_kind"):
+        items, _ = list_now(cluster, e)
+        return list_patch(e["list_pointer"], items,
+                          list_set(e["list_kind"], items, e["field"], list_text(new, e.get("list_unit", ""))))
     if not e.get("embed_key"):
         return patch_for(e["pointer"], e["in_list"], old, new, tuple(e["guard"]) if e.get("guard") else None)
     objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
@@ -104,6 +124,8 @@ def wires_for(managers):
     out = []
     for w in rows:
         key = w["body"] if w["group"] == "manager setting" else ("hpa" if w["object"] == "HorizontalPodAutoscaler" else "keda")
+        if w["object"].startswith("HorizontalPodAutoscaler"):   # every wire on the HPA objects: the pod scaler's
+            key = "hpa"
         if key in managers and where(w) is not None:
             out.append(w)
     return out
@@ -137,8 +159,13 @@ class Cluster:
 def objects_for(cluster, w):
     wh = where(w)
     out = []
-    for o in cluster.items(wh["resource"], wh["namespace"], wh["name"]):
-        if wh["name"] and (o["metadata"]["name"] != wh["name"] or o["metadata"].get("namespace", "") != wh["namespace"]):
+    anywhere = wh["namespace"] == "*"
+    for o in cluster.items(wh["resource"], "" if anywhere else wh["namespace"], "" if anywhere else wh["name"]):
+        if anywhere:     # a manager's own Deployment, in whatever namespace its install put it
+            nm = o["metadata"]["name"]
+            if not (nm == wh["name"] or (wh["name"].startswith("~") and wh["name"][1:] in nm)):
+                continue
+        elif wh["name"] and (o["metadata"]["name"] != wh["name"] or o["metadata"].get("namespace", "") != wh["namespace"]):
             continue
         md = o["metadata"]
         ns = md.get("namespace", "")
@@ -162,11 +189,46 @@ def snapshot(cluster, wires):
             refused.append({"muscle_id": w["muscle_id"], "why": "object absent"})
             continue
         wh = where(w)
+        if wh.get("embed") == YAML:          # a setting in a manager's configuration file, in a ConfigMap key
+            key, _, dep = wh["key"].partition("@")
+            for o in objs:
+                text = (o.get("data") or {}).get(key)
+                val = yaml_get(text or "", yaml_keys(w["field"]))
+                md = o["metadata"]
+                objects[f"{wh['resource']}/{md.get('namespace', '')}/{md['name']}"] = o.get("data", {})
+                entries.append({"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
+                                "name": md["name"], "field": w["field"], "path": f"{key}:{w['field']}", "list_kind": YAML,
+                                "yaml_key": key, "yaml_text": text if text is not None else NOT_SET,
+                                "list_unit": duration_unit(w["field"], w["unit"]),
+                                "restart": {"resource": "deployments.apps", "namespace": md.get("namespace", ""), "name": dep},
+                                "original": val, "in_list": False, "pointer": "", "guard": None})
+                for d in cluster.items("deployments.apps"):   # the manager's Deployment, read again after the hand-back
+                    if d["metadata"]["name"] == dep and d["metadata"].get("namespace", "") == md.get("namespace", ""):
+                        objects[f"deployments.apps/{md.get('namespace', '')}/{dep}"] = d.get("spec", {})
+            continue
+        if wh.get("embed") in (ARGS, ENV):
+            for o in objs:
+                e = list_entry(w, wh, o)
+                if "why" in e:
+                    refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"], "why": e["why"]})
+                    continue
+                key = f"{wh['resource']}/{o['metadata'].get('namespace', '')}/{o['metadata']['name']}"
+                objects[key] = o.get("spec", {})
+                entries.append(e)
+            continue
         emb = embed_of(wh, w["field"])
         path = wh["prefix"] + (f"{emb[0]}.{emb[1]}" if emb else field_path(w["object"], w["field"]))
         for o in objs:
             ov = view(o, emb[0]) if emb else o            # the document read as JSON; the referee keeps the raw text
             locs = locate(ov, path)
+            sp = split_item_field(path) if not emb else None
+            if sp and "=" in sp[1] or (not locs and sp):
+                e = item_entry(w, wh, o, path)       # a list item, possibly not there yet: read by its documented default
+                if e is not None:
+                    key = f"{wh['resource']}/{o['metadata'].get('namespace', '')}/{o['metadata']['name']}"
+                    objects[key] = o.get(content_of(wh["resource"]), {})
+                    entries.append(e)
+                    continue
             if not locs:
                 refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"],
                                 "why": "not set inside a list: no item to move it in; stays native"})
@@ -184,16 +246,148 @@ def snapshot(cluster, wires):
                 entries[-1].update({"embed_key": emb[0], "embed_pointer": ptr[len(f"/data/{emb[0]}"):],
                                     "embed_text": (o.get("data") or {}).get(emb[0], NOT_SET),
                                     "absent_from": None, "guard": None})
+                if "@" in wh.get("key", ""):     # a manager's configuration file: its Deployment restarted on it
+                    dep, ns = wh["key"].split("@", 1)[1], o["metadata"].get("namespace", "")
+                    entries[-1]["restart"] = {"resource": "deployments.apps", "namespace": ns, "name": dep}
+                    for d in cluster.items("deployments.apps"):
+                        if d["metadata"]["name"] == dep and d["metadata"].get("namespace", "") == ns:
+                            objects[f"deployments.apps/{ns}/{dep}"] = d.get("spec", {})
     return {"copies": copies, "entries": entries, "refused": refused, "objects": objects}
+
+
+_DEFAULTS = []
+
+
+def list_default(obj_kind, lst, sel):
+    """The documented default of a list, or the template of one item (v28/list_defaults_v28.csv): (kind, value)."""
+    if not _DEFAULTS:
+        with (ROOT / "v28" / "list_defaults_v28.csv").open(newline="") as f:
+            _DEFAULTS.extend(csv.DictReader(f))
+    for r in _DEFAULTS:
+        if r["object"] == obj_kind and r["list"] == lst and r["item_or_list"] == "list":
+            return "list", json.loads(r["json"])
+    for r in _DEFAULTS:
+        if r["object"] == obj_kind and r["list"] == lst and r["item_or_list"] == "item" and r["selector"] == sel:
+            return "item", json.loads(r["json"])
+    return None, None
+
+
+def _at(o, pointer):
+    cur = o
+    for k in [x for x in pointer.split("/") if x]:
+        if isinstance(cur, list) and k.isdigit() and int(k) < len(cur):
+            cur = cur[int(k)]
+        elif isinstance(cur, dict) and k in cur:
+            cur = cur[k]
+        else:
+            return None
+    return cur
+
+
+def item_entry(w, wh, o, path):
+    """A setting in a list item read by the object's own list, else by the list's documented default; the item made
+    from its template when the selector matches none. None when no default is written for the list."""
+    lst, sel, rest = split_item_field(path)
+    pointer = "/" + "/".join(lst.split("."))
+    items = _at(o, pointer)
+    kind, dflt = list_default(w["object"], lst, sel)
+    if items is None and kind != "list":
+        return None
+    base = items if isinstance(items, list) else dflt
+    template = dflt if kind == "item" else None
+    eff = item_list(base, sel, template)
+    val = item_value(eff, sel, rest)
+    if val == NOT_SET:
+        return None
+    md = o["metadata"]
+    return {"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
+            "name": md["name"], "field": w["field"], "path": path, "list_kind": ITEM, "list_pointer": pointer,
+            "list_original": items if isinstance(items, list) else None,
+            "list_default": dflt if kind == "list" else None, "item_template": template,
+            "item_sel": sel, "item_field": rest, "original": val, "in_list": False, "pointer": "",
+            "absent_from": absent_from(o, pointer) if items is None else None, "guard": None}
+
+
+def item_now(cluster, e, fresh=True):
+    objs = [o for o in cluster.items(e["resource"], "", "", fresh=fresh) if o["metadata"]["name"] == e["name"]
+            and o["metadata"].get("namespace", "") == e["namespace"]]
+    if not objs:
+        return None, None
+    items = _at(objs[0], e["list_pointer"])
+    return (items if isinstance(items, list) else None), objs[0]
+
+
+def _container(o, key):
+    """(index, container) of the manager's own container in a Deployment: the one named key, else the first."""
+    cs = ((o.get("spec") or {}).get("template") or {}).get("spec", {}).get("containers") or []
+    for i, c in enumerate(cs):
+        if not key or c.get("name") == key:
+            return i, c
+    return None, None
+
+
+def list_entry(w, wh, o):
+    """A setting in a manager's start-up, read: the container's argument list (its command when the flags sit there) or
+    its environment, the value, the list kept whole for the hand-back."""
+    i, c = _container(o, wh.get("key", ""))
+    if c is None:
+        return {"why": "the manager's container is not in its Deployment; stays native"}
+    kind = wh["embed"]
+    part = "env" if kind == ENV else ("command" if "args" not in c and any(
+        isinstance(x, str) and x.startswith("--") for x in c.get("command") or []) else "args")
+    items = c.get(part)
+    val = list_value(kind, items, w["field"])
+    if val is None:
+        return {"why": "read from a secret or a field, not a value; stays native"}
+    md = o["metadata"]
+    return {"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
+            "name": md["name"], "field": w["field"], "path": f"{part}:{w['field']}", "list_kind": kind,
+            "list_pointer": f"/spec/template/spec/containers/{i}/{part}", "list_original": items,
+            "list_container": c.get("name", ""), "list_unit": duration_unit(w["field"], w["unit"]),
+            "original": val, "in_list": False, "pointer": "", "guard": None}
+
+
+def list_now(cluster, e, fresh=True):
+    """The list as it stands now in the cluster (None when the container has none), read by the container's name."""
+    objs = [o for o in cluster.items(e["resource"], "", "", fresh=fresh) if o["metadata"]["name"] == e["name"]
+            and o["metadata"].get("namespace", "") == e["namespace"]]
+    if not objs:
+        return None, None
+    i, c = _container(objs[0], e.get("list_container", ""))
+    if c is None:
+        return None, None
+    part = e["list_pointer"].rsplit("/", 1)[-1]
+    return c.get(part), objs[0]
+
+
+def handback_cmds(cluster, e):
+    """The commands that put one setting back: its own object's patch, and for a configuration file the restart's
+    annotation removed (the manager restarts on its own file)."""
+    ptype, body = plan_handback(e)
+    cmds = [cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)]
+    if e.get("restart"):
+        r = e["restart"]
+        cmds.append(cluster.patch_cmd(r["resource"], r["namespace"], r["name"], "merge", restart_patch(e["muscle_id"], None)))
+    return cmds
+
+
+def write_cmds(cluster, e, old, new):
+    """The commands that write one setting: its own object's patch, and for a configuration file the restart."""
+    ptype, body = entry_patch(cluster, e, old, new)
+    cmds = [cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)]
+    if e.get("restart"):
+        r = e["restart"]
+        cmds.append(cluster.patch_cmd(r["resource"], r["namespace"], r["name"], "merge",
+                                      restart_patch(e["muscle_id"], list_text(new, e.get("list_unit", "")))))
+    return cmds
 
 
 def restore_commands(cluster, snap):
     cmds = []
     for e in snap["entries"]:
-        ptype, body = plan_handback(e)
-        cmd = cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)
-        if cmd not in cmds:
-            cmds.append(cmd)
+        for cmd in handback_cmds(cluster, e):
+            if cmd not in cmds:
+                cmds.append(cmd)
     return cmds
 
 
@@ -213,6 +407,23 @@ def reread(cluster, snap):
     cluster.cache.clear()
     out = []
     for e in snap["entries"]:
+        if e.get("list_kind") == YAML:
+            objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
+            text = (objs[0].get("data") or {}).get(e["yaml_key"], "") if objs else ""
+            out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], yaml_get(text, yaml_keys(e["field"]))))
+            continue
+        if e.get("list_kind") == ITEM:
+            items, o = item_now(cluster, e, fresh=False)
+            base = items if items is not None else e.get("list_default")
+            now = item_value(item_list(base, e["item_sel"], e.get("item_template")), e["item_sel"], e["item_field"]) \
+                if o is not None else NOT_SET
+            out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], now))
+            continue
+        if e.get("list_kind"):
+            items, o = list_now(cluster, e, fresh=False)
+            now = list_value(e["list_kind"], items, e["field"]) if o is not None else NOT_SET
+            out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], now))
+            continue
         objs = [o for o in cluster.items(e["resource"], e["namespace"], e["name"]) if o["metadata"]["name"] == e["name"]
                 and o["metadata"].get("namespace", "") == e["namespace"]]
         o = objs[0] if objs else None
@@ -228,6 +439,21 @@ def reread(cluster, snap):
         if json.dumps(now, sort_keys=True) != json.dumps(spec, sort_keys=True):
             out.append(("spec", key, "as before", "changed"))
     return out
+
+
+SETTLE_S, SETTLE_EVERY_S = 30.0, 5.0
+
+
+def settled(cluster, snap):
+    """The hand-back proved: every entry read again at once and, while anything differs, every 5 s for up to 30 s (a
+    native manager may still be answering the hand-back itself: Kueue suspends and re-admits a RayCluster whose groups
+    changed size). Returns (the differences at the first read, the differences once settled)."""
+    first = [r for r in reread(cluster, snap) if r[2] != r[3]]
+    diff, end = first, time.time() + SETTLE_S
+    while diff and time.time() < end:
+        time.sleep(SETTLE_EVERY_S)
+        diff = [r for r in reread(cluster, snap) if r[2] != r[3]]
+    return first, diff
 
 
 def main():
@@ -287,16 +513,18 @@ def main():
     master.register("omni-v28 wire", restore=restore, stale_s=max(60.0, 3 * a.hold))
     touched = set()
     handed = {"done": False}
+    log = []                             # every write so far, saved before any hand-back
 
     def record_restore(i, e):
         """Put this setting's hand-back command in the master switch's registry, on disk, before its first write.
         Returns False (and the setting is not written) if the record cannot be read back."""
         if i in touched:
             return True
-        ptype, body = plan_handback(e)
-        cmd = cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)
-        if cmd not in restore:
-            restore.append(cmd)
+        hb = handback_cmds(cluster, e)
+        for cmd in hb:
+            if cmd not in restore:
+                restore.append(cmd)
+        cmd = hb[-1]
         master._ME["rec"]["restore"] = restore
         master.heartbeat()
         try:
@@ -312,10 +540,11 @@ def main():
         if handed["done"]:
             return
         handed["done"] = True
+        (state / "writes.json").write_text(json.dumps(log, indent=1) + "\n")
         bad = run_cmds(restore)
-        diff = [r for r in reread(cluster, snap) if r[2] != r[3]]
+        first, diff = settled(cluster, snap)
         rec = {"why": why, "settings": len(snap["entries"]), "written": len(touched), "hand-back commands": len(restore),
-               "failed_writes": bad, "not_back": [list(r) for r in diff]}
+               "failed_writes": bad, "not_back": [list(r) for r in diff], "not_back_at_first_read": [list(r) for r in first]}
         (state / "handback.json").write_text(json.dumps(rec, indent=1) + "\n")
         print(f"handback ({why}): {len(snap['entries'])} settings, {bad} failed writes, {len(diff)} not back")
 
@@ -325,7 +554,6 @@ def main():
 
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGINT, on_signal)
-    log = []
     try:
         for step in range(1, a.steps + 1):
             for i, e, p in plans():
@@ -339,9 +567,10 @@ def main():
                                 "from": current[i], "to": p["value"], "range": [p["low"], p["high"]], "ok": False,
                                 "error": "hand-back not recorded on disk; not written"})
                     continue
-                ptype, body = entry_patch(cluster, e, current[i], p["value"])
-                r = subprocess.run(cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body),
-                                   capture_output=True, text=True, timeout=60)
+                for cmd in write_cmds(cluster, e, current[i], p["value"]):
+                    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+                    if r.returncode != 0:
+                        break
                 ok = r.returncode == 0
                 log.append({"step": step, "muscle_id": e["muscle_id"], "object": f"{e['namespace']}/{e['name']}",
                             "from": current[i], "to": p["value"], "range": [p["low"], p["high"]], "ok": ok,

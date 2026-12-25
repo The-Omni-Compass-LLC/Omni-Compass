@@ -140,7 +140,7 @@ def permissions(managers, read_only, find_prometheus=False):
     names = sorted(set(names))
     wires = wires_for(set(managers))
     objects = sorted({w["object"] for w in wires})
-    patch, named_patch = [], []
+    patch, named_patch, deploy_patch = [], [], []
     for obj in objects:
         ws = [w for w in wires if w["object"] == obj]
         wh = where(ws[0])
@@ -150,6 +150,19 @@ def permissions(managers, read_only, find_prometheus=False):
             origin.setdefault(f"core/configmaps/{wh['name']}", []).append(why)
             if not read_only:
                 named_patch.append(wh["name"])
+            if "@" in wh.get("key", ""):                  # a configuration file: its manager's Deployment restarted on it
+                dep = wh["key"].split("@", 1)[1]
+                cluster.setdefault(("apps", "deployments"), set()).update({"get", "list"})
+                origin.setdefault(f"apps/deployments/{dep}", []).append(f"{obj}: its manager restarted on its new file")
+                if not read_only:
+                    deploy_patch.append(dep)
+            continue
+        if wh.get("embed") in ("args", "env"):           # a manager's own Deployment: patch that name only
+            dep = wh["name"].lstrip("~")                 # a name matched by part ("~karpenter"): its release's own name
+            cluster.setdefault(("apps", "deployments"), set()).update({"get", "list"})
+            origin.setdefault(f"apps/deployments/{dep}", []).append(why)
+            if not read_only:
+                deploy_patch.append(dep)
             continue
         group, res = split_resource(wh["resource"])
         cluster.setdefault((group, res), set()).update({"get", "list"})
@@ -161,8 +174,9 @@ def permissions(managers, read_only, find_prometheus=False):
             cluster.setdefault((group, res), set()).update({"get", "list"})
             origin.setdefault(f"{group or 'core'}/{res}", []).append("the reader finds the cluster's Prometheus "
                                                                       "(tools/feed_prom_v28.py --prometheus auto)")
-    return {"cluster": cluster, "kube_system": kube_system, "configmaps": sorted(set(names)), "patch": patch,
-            "configmaps_patch": sorted(set(named_patch)), "origin": origin, "wires": len(wires), "objects": objects}
+    return {"cluster": cluster, "kube_system": kube_system, "configmaps": sorted(set(names)), "patch": sorted(set(patch)),
+            "configmaps_patch": sorted(set(named_patch)), "deployments_patch": sorted(set(deploy_patch)), "origin": origin,
+            "wires": len(wires), "objects": objects}
 
 
 def rules_from(pairs_verbs):
@@ -217,11 +231,14 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
                    "metadata": {"name": f"{ns}-{NAME}-read", "namespace": "kube-system", "labels": labels},
                    "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": f"{ns}-{NAME}-read"},
                    "subjects": [sa]}, None)]
-    if p["patch"] or p["configmaps_patch"]:
+    if p["patch"] or p["configmaps_patch"] or p["deployments_patch"]:
         rbac += [({"apiVersion": rbac_api, "kind": "ClusterRole", "metadata": meta(f"{NAME}-patch", False),
                    "rules": rules_from({k: {"patch"} for k in p["patch"]})
                    + ([{"apiGroups": [""], "resources": ["configmaps"], "resourceNames": p["configmaps_patch"],
-                        "verbs": ["patch"]}] if p["configmaps_patch"] else [])}, "rw"),
+                        "verbs": ["patch"]}] if p["configmaps_patch"] else [])
+                   # a manager's own Deployment, by its name only: its flags, its environment, a restart on its file
+                   + ([{"apiGroups": ["apps"], "resources": ["deployments"], "resourceNames": p["deployments_patch"],
+                        "verbs": ["patch"]}] if p["deployments_patch"] else [])}, "rw"),
                  ({"apiVersion": rbac_api, "kind": "ClusterRoleBinding", "metadata": meta(f"{NAME}-patch", False),
                    "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole",
                                "name": f"{ns}-{NAME}-patch"}, "subjects": [sa]}, "rw")]

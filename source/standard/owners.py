@@ -12,7 +12,8 @@ job, can we?" The stack gives every manager its own piece; this reads the cluste
   copies     every workload whose number of copies a manager sets (an HPA, KEDA through its own HPA); two setters on one
              workload is the fight the founder named, and the arm stops there (never a five-hour run on a native that
              fights itself)
-  vpa        every VPA object and its mode (Off: it recommends and never resizes)
+  vpa        every VPA object, its mode and what it sets (memory only where an HPA sets the copies by CPU: one owner a
+             resource; a VPA that applies CPU there is a fight and stops the arm)
   placing    every pod and the one scheduler that places it
   machines   every machine and what made it
   overlaps   two managers that act on the same pods or the same work by design, read from their own settings and written
@@ -52,6 +53,19 @@ def read(kubectl, env=None, descheduler_policy=None) -> dict:
         setters[(s["metadata"]["namespace"], ref.get("kind", "Deployment"), ref["name"])].add("KEDA")
     two = sorted("/".join(k) + ": " + " and ".join(sorted(v)) for k, v in setters.items() if len(v) > 1)
     vpa = _items(kubectl, env, "verticalpodautoscalers.autoscaling.k8s.io") or []
+    # one owner a resource: a VPA that applies and sets CPU on a workload whose copies an HPA sets by CPU is the fight the
+    # documentation warns of (VPA set to memory there); VPA in Off mode sets nothing
+    for v in vpa:
+        mode = (v["spec"].get("updatePolicy") or {}).get("updateMode", "Auto")
+        if mode == "Off":
+            continue
+        ref = v["spec"]["targetRef"]
+        res = set()
+        for cp in ((v["spec"].get("resourcePolicy") or {}).get("containerPolicies") or [{}]):
+            res |= set(cp.get("controlledResources") or ["cpu", "memory"])
+        key = (v["metadata"]["namespace"], ref.get("kind", "Deployment"), ref["name"])
+        if "cpu" in res and "HPA" in setters.get(key, set()):
+            two.append("/".join(key) + ": HPA (copies by CPU) and VPA (CPU requests)")
     r = subprocess.run([kubectl, "get", "pods", "-A", "--no-headers", "-o", "custom-columns=S:.spec.schedulerName"],
                        env=env, capture_output=True, text=True, timeout=300)   # one column: 100 copies hold some 60,000 pods
     placing = collections.Counter(ln.strip() or "default-scheduler" for ln in r.stdout.splitlines()) if r.returncode == 0 else {}
@@ -75,7 +89,10 @@ def read(kubectl, env=None, descheduler_policy=None) -> dict:
                    "by_owner": dict(collections.Counter("+".join(sorted(v)) for v in setters.values())),
                    "two_setters": two},
         "vpa": {"objects": len(vpa), "modes": dict(collections.Counter(
-            (v["spec"].get("updatePolicy") or {}).get("updateMode", "Auto") for v in vpa))},
+            (v["spec"].get("updatePolicy") or {}).get("updateMode", "Auto") for v in vpa)),
+                "sets": dict(collections.Counter("+".join(sorted(set().union(*[set(cp.get("controlledResources") or ["cpu", "memory"])
+                                                                               for cp in ((v["spec"].get("resourcePolicy") or {}).get("containerPolicies") or [{}])])))
+                                                 for v in vpa))},
         "placing": dict(placing),
         "machines": dict(collections.Counter(
             "Karpenter" if any(k.startswith("karpenter.sh/") for k in n["metadata"].get("labels", {})) else "the stack's base"

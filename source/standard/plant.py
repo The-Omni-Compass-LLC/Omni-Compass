@@ -45,6 +45,9 @@ from collections import defaultdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import prices  # noqa: E402  standard/prices.py: each machine's price an hour
+
 STEP_S = float(os.environ.get("STD_STEP_S", "108"))   # 108 s a bin (the wandering test); a smoke test may shorten it
 TICK_S = 5.0
 BASE_MS = 50.0
@@ -201,7 +204,9 @@ class Plant:
                 if (md.get("labels", {}) or {}).get("type") != "kwok":
                     continue
                 ready = any(c.get("type") == "Ready" and c.get("status") == "True" for c in st.get("conditions", []) or [])
-                self.nodes[md["name"]] = {"cpu_m": milli((st.get("allocatable") or {}).get("cpu", "8")), "ready": ready,
+                cpu_m = milli((st.get("allocatable") or {}).get("cpu", "8"))
+                self.nodes[md["name"]] = {"cpu_m": cpu_m, "ready": ready,
+                                          "price_h": prices.price_of(md.get("labels") or {}, cpu_m),
                                           "schedulable": not sp.get("unschedulable", False),
                                           "annotated": "metrics.k8s.io/resource-metrics-path" in (md.get("annotations") or {})}
 
@@ -309,12 +314,16 @@ class Plant:
         p95 = sum(g["p95_ms"] * g["weight"] for g in lat.values()) / wsum
         fail = sum(g["fail"] * g["weight"] for g in lat.values()) / wsum
         n_ready = [n for n, v in nodes.items() if v["ready"]]
-        power = sum(IDLE_W + (MAX_W - IDLE_W) * min(1.0, node_use.get(n, 0.0) / max(1.0, nodes[n]["cpu_m"])) for n in n_ready)
+        # a machine's power scales with its size: 100 W idle and 300 W busy for every 8 cores (the menu's 8-core type, the
+        # one machine of every earlier run, reads exactly as before)
+        power = sum((IDLE_W + (MAX_W - IDLE_W) * min(1.0, node_use.get(n, 0.0) / max(1.0, nodes[n]["cpu_m"])))
+                    * nodes[n]["cpu_m"] / 8000.0 for n in n_ready)
         pending = sum(1 for p in pods if p["phase"] == "Pending")
         return {"p95": p95, "fail": fail, "apps": apps, "nodes": len(n_ready),
                 "schedulable": sum(1 for n in n_ready if nodes[n]["schedulable"]),
                 "alloc_m": sum(nodes[n]["cpu_m"] for n in n_ready), "use_m": sum(node_use.values()),
-                "power_w": power, "pending": pending, "pods": len(pods)}
+                "power_w": power, "pending": pending, "pods": len(pods),
+                "price_h": sum(nodes[n].get("price_h", 0.0) for n in n_ready)}
 
     # ---- KEDA's metrics-api ----
     def prom_text(self):
@@ -383,7 +392,7 @@ class Plant:
         if lat.tell() == 0:
             lat.write("elapsed_seconds,latency_ms,ok\n")
         if ticks.tell() == 0:
-            ticks.write("t,step,p95_ms,fail,nodes,schedulable,alloc_m,use_m,power_w,pending,pods,writes,jobs\n")
+            ticks.write("t,step,p95_ms,fail,nodes,schedulable,alloc_m,use_m,power_w,pending,pods,writes,jobs,price_h\n")
         if appf.tell() == 0:
             appf.write("t,step,app,demand_m,served_m,ready_pods,req_m,worst_rho,p95_ms,fail\n")
         end = self.t0 + 24 * STEP_S + self.a.tail_s
@@ -408,7 +417,7 @@ class Plant:
                 ok = 1 if g["fail"] < 0.01 else 0
                 lat.write(f"{e:.2f},{g['p95']:.1f},{ok}\n"); lat.flush()
                 ticks.write(f"{e:.1f},{self.k(now)},{g['p95']:.1f},{g['fail']:.5f},{g['nodes']},{g['schedulable']},{g['alloc_m']:.0f},"
-                            f"{g['use_m']:.0f},{g['power_w']:.0f},{g['pending']},{g['pods']},{self.writes},{self.jobs_made}\n")
+                            f"{g['use_m']:.0f},{g['power_w']:.0f},{g['pending']},{g['pods']},{self.writes},{self.jobs_made},{g['price_h']:.4f}\n")
                 ticks.flush()
                 for app, v in sorted(g["apps"].items()):
                     appf.write(f"{e:.1f},{self.k(now)},{app},{v['demand_m']:.0f},{v['served_m']:.0f},{v['pods']},{v['req_m']:.0f},"

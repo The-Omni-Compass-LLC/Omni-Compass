@@ -143,6 +143,55 @@ from 6b, and nothing else:
 - Everything else as 6b: omni-v28's C++ governor self-wiring on top, 100 copies, A, B and C, a 200-second hour (an
   80-minute day) after the 20-minute warm-up; the tuning case, every row shown and never counted.
 
+## 6d. Amendment of 25 December 2026 (night), written before the run that carries it
+
+The founder's orders of 25 December, night: every manager applies what it decides; the organism refilled from the kept
+managers; the stack as the industry runs it. What changes from 6c, the same in both arms, and nothing else:
+
+- **The organism refilled.** The 78 settings of the rivals are retired (their numbers kept, never reused) and 78 settings
+  of the kept managers take their places, each read in its maker's source (`tools/organism_v28.py`; `docs/ORGANISM_V28_MAP.md`):
+  still 1,385 = 1,107 + 103 + 175. A setting with no live-tested wire stays native, as in 6c.
+- **VPA applies** (its updater and its admission controller beside the recommender, `InPlaceOrRecreate`): memory only on
+  the services whose copies the HPA sets by CPU, CPU and memory on every other workload; who owns what (`standard/owners.py`)
+  counts a VPA setting CPU where the HPA scales by CPU as two setters and stops the arm.
+- **Kueue runs with its release's shipped controller concurrency** (Job 5, Workload 10, ClusterQueue 5, LocalQueue 5), not
+  controller-runtime's 1 a kind.
+- **A machine menu** (`standard/prices.py`): Karpenter chooses among 2, 4, 8, 16 and 32-core machines (4 GiB a core) by
+  price, on-demand at 0.048 dollars a core-hour (the 8-core type at 0.384, the one machine of every earlier run) and spot at
+  30% of it; the NodePool asks for on-demand, as before.
+- **The scorecard follows the menu** (`standard/score.py`): a machine's modelled power is 100 W idle and 300 W busy for every
+  8 cores; the bill is dollars (each ready machine's price an hour, over the day), node-hours reported beside it; the headline
+  G = (1 + change in useful work) / (1 + change in dollars) - 1. A run before the menu reads the same as before (its
+  8-core machines at 0.384 dollars an hour).
+
+## 6e. Amendment of 25 December 2026 (night, later), written before the run that carries it
+
+Every manager's own start-up flags, environment and configuration file can now be written, the same in both arms:
+
+- **The manager host** (`standard/manager_host.py`). In a cluster a manager is a Deployment: its flags are its container's
+  args, its environment its env, its configuration file a ConfigMap; a change to its pod template restarts it. On the KWOK
+  stack the managers run as processes beside the API server, so the host plays the kubelet's part: each manager (KEDA's
+  operator, Karpenter, KubeRay, Argo's controller, VPA's recommender and updater, the proportional autoscaler, Kueue, JobSet,
+  LeaderWorkerSet, the Cluster Autoscaler where it runs, and Kubernetes' own scheduler and controller manager) is held as a
+  Deployment (replicas 0: its process runs beside the cluster and takes no machine from the workload) with its own flags,
+  the environment the stack sets, and its file in a ConfigMap under its release's own name; when the pod template changes
+  the host writes the file again and restarts the process (SIGTERM, ten seconds, SIGKILL), and a manager that exits on its
+  own starts again after 10 s, doubling to 300 s. Every restart is written to `manager_host.json`. A restart caused by a
+  governor's write costs the omni arm that manager's downtime, judged as any other cost.
+- **The control plane under the host.** kwokctl starts the scheduler and the controller manager; the arm stops them and
+  starts each again with the same binary and the same flags. The scheduler reads a configuration file holding
+  Kubernetes 1.37's defaults written out (`scheduler_native` in `standard/run_arm.py`); before it starts, the scheduler
+  itself writes the configuration it would run from that file and from no file at all (`--write-config-to`), and the arm
+  stops unless the two are identical (recorded in RUN.json, `scheduler_file`). Topology spread keeps its System defaulting,
+  so its skew setting stays native (no constraint is written to move).
+- **The settings this opens** (each stays native until its wire is live-tested, both governors, `v28/wire_tests_v28.csv`):
+  the scheduler's 18 configuration settings (17 can move; the skew stays native), the controller manager's 11 flags (the HPA's sync period, tolerance and
+  downscale window among them), and the flags, environment and files of the managers above.
+- **Hand-backs proven after native managers settle.** After a hand-back every setting is read again at once and, while
+  anything differs, every 5 s for up to 30 s; both readings are recorded. A RayCluster queued by Kueue is the known case:
+  a change to its group sizes makes Kueue suspend it, delete its pods and admit it again, on the write and on the
+  hand-back alike.
+
 ## 7. Sizes
 
 10 and 100 copies on GitHub's machines (4 cores, 16 GB). If a size is beyond what one machine's control plane can

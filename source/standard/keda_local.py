@@ -54,7 +54,8 @@ def start(arm):
     arm.spawn("keda-operator", [str(arm.bin / "keda-operator"), f"--kubeconfig={arm.kubeconfig}", "--leader-elect=false",
                                 "--enable-cert-rotation=false", f"--cert-dir={cd}", "--enable-apiservice-patching=false",
                                 f"--metrics-bind-address=127.0.0.1:{18080 + off}", f"--health-probe-bind-address=127.0.0.1:{18081 + off}",
-                                f"--metrics-service-bind-address=127.0.0.1:{grpc}", "--zap-log-level=info"], env=env)
+                                f"--metrics-service-bind-address=127.0.0.1:{grpc}", "--zap-log-level=info"], env=env,
+              deploy=("keda", "keda-operator", "keda-operator"))
     arm.spawn("keda-adapter", [str(arm.bin / "keda-adapter"), f"--kubeconfig={arm.kubeconfig}",
                                f"--authentication-kubeconfig={arm.kubeconfig}", f"--authorization-kubeconfig={arm.kubeconfig}",
                                f"--lister-kubeconfig={arm.kubeconfig}",
