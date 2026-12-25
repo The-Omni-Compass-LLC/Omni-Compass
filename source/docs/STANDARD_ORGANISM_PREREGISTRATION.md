@@ -247,6 +247,38 @@ changes to the engine (a new stamp), the same in both governors:
   read-only install every write is refused and nothing is governed; with an install missing two managers, exactly their
   settings are refused.
 
+## 6i. Amendment of 25 December 2026 (late night), written before any run that carries it
+
+The founder's orders of 25 December: v28 is the engine already built, v1 to v27, with new pieces wired into it, never a new
+engine; the best receipts' mechanisms carried; one manager per job, never rivals stacked, never a manager with no work;
+nobody can hijack it. Four changes, the same in both governors (a new stamp of omni-v28; no omni-v28 table exists yet):
+
+- **The proven governors run as organs** (`omni_v28/organs.py`). The knobs the wires table gives to an old governor
+  (column `engine_wire_today`) are that governor's, unchanged: the Kubernetes governor of the Azure receipts
+  (`omni_controller/controller.py`: the compass law, the max dial, the closure law, nodepool mode with the machine lever
+  `standard/node_lever.py` on top of Karpenter, a decision every 60 s) takes the 99 scaled services' HPA targets; the card
+  governor of the A10 and A100 receipts (`omni_controller/gpu_compass.py`) takes the cards wherever nvidia-smi answers. The
+  v28 brain takes every other knob. One master switch and one hand-back: the organs stop and are proved back at every
+  hand-back of the governor, and start again when it governs again. The processor conveyance is on only where every worker's
+  kubelet can resize a pod in place (on KWOK's machines it cannot: off).
+- **The brain's steps are the engine's own move** (`omni_controller/controller.py` COMPASS_UP, COMPASS_DOWN): toward more
+  capacity a tenth of the safe range a step, toward less a fiftieth, each way out to the whole safe range (fast up, gently
+  down). Planner parity across every step: 276,552 of 276,552 cases identical.
+- **One manager per job, each with work of its own in the organism** (`standard/rehearsal.sh`): the scheduler; the HPA
+  (web services by CPU); KEDA (queue consumers and functions by their queue, down to none); VPA (memory where the HPA
+  scales by CPU); Karpenter (the machines); Kueue (the batch jobs' queue); the cluster-proportional autoscaler (the DNS
+  service by the cluster's size). Out of the organism: the cluster autoscaler (Karpenter's job), JobSet, LeaderWorkerSet,
+  Argo Workflows and KubeRay (the organism's batch work is Kubernetes Jobs queued by Kueue: they had none), each to be
+  proven on its own work with Omni on top of it alone. Their 48 settings leave the organism's count until refilled with
+  real settings of the kept managers.
+- **The guard in both governors** (`omni_v28/guard.py`, `cpp/v28/guard.hpp`): the tables' seal against the release's
+  fingerprint and the operator's signed, one-use, expiring arming token, both needed to write (without either the
+  governor watches); every move away from native checked again apart from the brain (inside the safe range, commissioned,
+  not barred, at most 30 writes a minute, at most half the muscles away from native; three refusals hand everything back
+  and stop it); every write, refusal, hand-back and stop on a hash-chained audit line signed with the arming key; an
+  impossible reading refused before the brain sees it. A move toward native never waits on the guard. The benchmark arm
+  issues its own key and one token for the day (`standard/run_arm.py`).
+
 ## 7. Sizes
 
 10 copies only (6g), on GitHub's machines (4 cores, 16 GB), the clouds and the 8-card machines.

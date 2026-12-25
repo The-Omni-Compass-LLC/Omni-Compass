@@ -472,18 +472,22 @@ def reread(cluster, snap):
     return out
 
 
-STEP, RUNGS = 0.1, 10      # the brain's ladder: a tenth of the safe range a rung, ten rungs each way
+# a step is the engine's own move, the same on every muscle (omni_controller/controller.py COMPASS_UP, COMPASS_DOWN;
+# realms/compass_arm.py UP, DOWN): toward more capacity a tenth of the safe range, toward less a fiftieth (fast up, gently
+# down), each way out to the whole safe range
+STEP = {"more": 0.10, "less": 0.02}
+RUNGS = {"more": 10, "less": 50}
 
 
 def ladder(wire, original, copies, direction):
-    """The distinct values one wire takes from its native value outward, a tenth of its safe range a step (the brain's
-    rungs, tools/govern_v28.py; the first rung each way is the write commissioning tests)."""
+    """The distinct values one wire takes from its native value outward, one engine move a step (the brain's steps,
+    tools/govern_v28.py; the first step each way is the write commissioning tests)."""
     base = plan_move(wire, original, copies, direction, 0.0)
     if "value" not in base:
         return []
     out = []
-    for k in range(1, RUNGS + 1):
-        p = plan_move(wire, original, copies, direction, k * STEP)
+    for k in range(1, RUNGS[direction] + 1):
+        p = plan_move(wire, original, copies, direction, k * STEP[direction])
         if "value" not in p:
             break
         v = p["value"]

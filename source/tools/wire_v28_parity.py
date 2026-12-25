@@ -151,6 +151,12 @@ def main():
                 for direction in ("more", "less"):
                     for step in (0.05, 0.1, 0.25, 1.0):
                         cases.append((w, value, copies, direction, step))
+    for w in wires:                                     # every step of the brain's own steps (tools/wire_v28.py STEP, RUNGS)
+        for value in VALUES[:6]:
+            for direction in ("more", "less"):
+                stp = {"more": 0.10, "less": 0.02}[direction]
+                for k in range(1, {"more": 10, "less": 50}[direction] + 1):
+                    cases.append((w, value, 10, direction, k * stp))
     for _ in range(3000):                               # random present values inside and outside the ranges
         w = rng.choice(wires)
         v = rng.choice([rng.randint(-50, 2000), round(rng.uniform(0, 50), rng.randint(0, 4)),

@@ -42,15 +42,19 @@ fi
 for arm in $order; do
   extra=()
   [ -n "${OMNI_ENGINE:-}" ] && extra+=(--omni-engine "$OMNI_ENGINE")
-  # the 9-best stack (docs/ORGANISM_V28_MAP.md; the founder's order of 25 December: "only the best", one manager a job):
-  # Kubernetes' own scheduler and HPA, the metrics server, VPA (applying: recommender, updater, admission controller), KEDA, Karpenter, Kueue (the batch jobs and
-  # the Ray clusters), KubeRay, LeaderWorkerSet, JobSet, the cluster-proportional autoscaler, Argo Workflows; out, as rivals:
-  # Volcano, the capacity plugin, Koordinator, the descheduler, Knative. Their own files kept by standard/build_managers.sh
-  # under MANAGERS_DIR/src; the same in both arms
+  # one manager a job, each with work of its own in the organism (the founder's orders of 25 December: "only the best";
+  # never stack managers that do the same job, nor run one with nothing to do: their static would be native's cost and a
+  # saving on it a saving on waste): the place of a pod, Kubernetes' own scheduler; the count of a web service's pods by
+  # its CPU, the HPA (with the metrics server); the count of a queue consumer's or a function's pods by its queue, down to
+  # none, KEDA; a pod's memory, VPA (applying: recommender, updater, admission controller; memory only where the HPA scales
+  # by CPU); the machines, Karpenter; the batch jobs' queue, Kueue; the DNS service's size by the cluster's, the
+  # cluster-proportional autoscaler. Out of the organism, each proven on its own work with Omni on top of it alone: the
+  # cluster autoscaler (Karpenter's job), JobSet, LeaderWorkerSet, Argo Workflows and KubeRay (no work of theirs in the
+  # organism: its batch work is Kubernetes Jobs, queued by Kueue), and, as before, Volcano, the capacity plugin, Koordinator,
+  # the descheduler and Knative. Their own files kept by standard/build_managers.sh under MANAGERS_DIR/src; the same in
+  # both arms
   S="$MGR/src"
-  stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
-         --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
-         --argo --argo-src "$S/argo")
+  stack=(--keda --kueue --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter" --cpa)
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
        --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" "${mc[@]}" \
        > "$RUN/$arm.log" 2>&1; then

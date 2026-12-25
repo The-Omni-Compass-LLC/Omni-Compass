@@ -48,6 +48,7 @@
 #include "jsonv28.hpp"
 #include "brain.hpp"
 #include "sha256.hpp"
+#include "guard.hpp"
 
 using namespace omniv28;
 
@@ -872,9 +873,14 @@ std::vector<Val> ladder_of(const Row& w, const Val& original, long long copies, 
   std::vector<Val> out;
   Val base;
   if (plan_move(w, original, copies, dir, 0.0, base).rfind("{\"value\":", 0) != 0) return out;
-  for (int r = 1; r <= 10; ++r) {
+  // a step is the engine's own move (omni_controller/controller.py COMPASS_UP, COMPASS_DOWN): toward more capacity a tenth
+  // of the safe range, toward less a fiftieth, each way out to the whole range (tools/wire_v28.py STEP, RUNGS)
+  const bool more = dir == "more";
+  const int rungs = more ? 10 : 50;
+  const double stp = more ? 0.10 : 0.02;
+  for (int r = 1; r <= rungs; ++r) {
     Val v;
-    if (plan_move(w, original, copies, dir, r * 0.1, v).rfind("{\"value\":", 0) != 0) break;
+    if (plan_move(w, original, copies, dir, r * stp, v).rfind("{\"value\":", 0) != 0) break;
     if (same_val(v, original) || same_val(v, base) || (!out.empty() && same_val(v, out.back()))) continue;
     out.push_back(v);
   }
@@ -1172,7 +1178,7 @@ int main(int argc, char** argv) {
               kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
   double until_s = INFINITY, stale_s = 60.0, rediscover_s = 300.0;
   bool from_start = false;
-  std::string embed_test;
+  std::string embed_test, organs = "on", guard_on = "on", arm_key, arm_token_file, cluster_name = "omni";
   int steps = 1;
   double step = 0.1, hold = 10.0;
   for (int k = 1; k < argc; ++k) {
@@ -1189,6 +1195,9 @@ int main(int argc, char** argv) {
     else if (a == "--from-start") from_start = true;
     else if (a == "--rediscover-s") rediscover_s = std::stod(next());
     else if (a == "--embed-test") embed_test = next();
+    else if (a == "--organs") organs = next();
+    else if (a == "--guard") guard_on = next(); else if (a == "--arm-key") arm_key = next();
+    else if (a == "--arm-token-file") arm_token_file = next(); else if (a == "--cluster") cluster_name = next();
     else { std::cerr << "omni_wire: unknown argument " << a << "\n"; return 2; }
   }
   if (from_start && mode == "govern") {
@@ -1267,9 +1276,17 @@ int main(int argc, char** argv) {
   for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "list_defaults_v28.csv"))
     DEFAULT_ROWS.push_back(r);
   if (OBJECT_ROWS.empty()) { std::cerr << "omni_wire: no object table at " << objects_path << "\n"; return 2; }
+  // a knob the wires table gives to one of the engine's proven governors (its column engine_wire_today, "yes (omni-v27
+  // replicas wire)" or "yes (omni-v27 chip wire)") is that governor's, run unchanged as an organ (omni_v28/organs.py, the
+  // same code as the Python governor's), never this brain's
+  auto organ_of = [&](Row& w) {
+    const std::string& t = w["engine_wire_today"];
+    return organs == "on" && (t.rfind("yes (omni-v27 replicas wire)", 0) == 0 || t.rfind("yes (omni-v27 chip wire)", 0) == 0);
+  };
   auto wires_for = [&](const std::set<std::string>& ms) {
     std::vector<Row> out;
     for (auto& w : all_rows) {
+      if (organ_of(w)) continue;
       std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
       if (w["object"].rfind("HorizontalPodAutoscaler", 0) == 0) key = "hpa";   // every wire on the HPA objects: the pod scaler's
       if (ms.count(key) && where(w)) out.push_back(w);
@@ -1428,10 +1445,17 @@ int main(int argc, char** argv) {
     };
     // a fresh snapshot, the muscles and their ladders, a new brain: at the start and each time governing resumes
     // commissioning before any write (tools/govern_v28.py fresh): refused muscles left native, never written
+    std::set<std::string> commissioned;
+    struct GuardState { guard::Limits limits; guard::Chain chain; double armed_until; };
+    std::unique_ptr<GuardState> gd;
+    std::map<std::string, int> depth_now;
+    auto now_s = []() { return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(); };
     auto commission_now = [&]() {
       auto recs = commission(cl, sn, wires, step);
       barred.clear();
       for (auto& c : recs) for (auto& d : c.barred) barred[c.id].insert(d);
+      commissioned.clear();
+      for (auto& c : recs) if (c.result == "passed") commissioned.insert(c.id);
       write_commission(recs, state + "/commission.json");
       int np = 0;
       for (auto& c : recs) if (c.result == "passed") ++np;
@@ -1503,6 +1527,27 @@ int main(int argc, char** argv) {
       return lad[n - 1];
     };
     auto apply = [&](double t, const std::string& id, int depth) {
+      // the guard (cpp/v28/guard.hpp): a move away from native is checked again on its own, apart from the brain, before
+      // anything is sent; a move toward native, the safe direction, never waits on it
+      if (gd) {
+        if (std::abs(depth) > std::abs(depth_now[id])) {
+          const size_t k0 = entries_of[id][0];
+          Val tv = target(k0, depth);
+          std::string vt = tv.t == Val::STR ? tv.s : json(tv);
+          std::string why = gd->limits.check(now_s(), id, depth, vt, wmap[id]["low"], wmap[id]["high"],
+                                             commissioned.count(id) > 0, barred.count(id) ? barred[id] : std::set<std::string>{});
+          if (!why.empty()) {
+            counts["guard refused"] += 1;
+            gd->chain.append("\"t\":" + brain::fnum(t) + ",\"refused\":" + jstr(id) + ",\"depth\":" + std::to_string(depth) +
+                             ",\"why\":" + jstr(why));
+            return;
+          }
+        } else if (depth == 0) {
+          gd->limits.off.erase(id);
+        }
+      }
+      depth_now[id] = depth;
+      int n_ok = 0, n_all = 0;
       for (size_t k : entries_of[id]) {
         const Entry& e = sn.entries[k];
         Val nv = target(k, depth);
@@ -1529,14 +1574,60 @@ int main(int argc, char** argv) {
           if (ok) current[k] = nv;
         }
         counts[ok ? "writes_ok" : "writes_failed"] += 1;
+        n_all += 1;
+        n_ok += ok ? 1 : 0;
         wlog << "{\"t\":" << brain::fnum(t) << ",\"muscle_id\":" << jstr(id) << ",\"depth\":" << depth << ",\"object\":"
              << jstr(e.ns + "/" + e.name) << ",\"from\":" << val_json(before) << ",\"to\":" << val_json(nv)
              << ",\"ok\":" << (ok ? "true" : "false") << ",\"error\":" << jstr(ok ? "" : err.substr(0, 200)) << "}\n";
         wlog.flush();
       }
+      if (gd && n_all > 0)
+        gd->chain.append("\"t\":" + brain::fnum(t) + ",\"write\":" + jstr(id) + ",\"depth\":" + std::to_string(depth) +
+                         ",\"settings\":" + std::to_string(n_all) + ",\"ok\":" + std::to_string(n_ok));
+    };
+    // the organs: one supervisor child (python3 -m omni_v28.organs run) starts the proven governors in one mode and, on
+    // SIGTERM, stops every one and proves it back; stopped at every hand-back, started again when governing resumes
+    std::string root_dir = wires_path.find('/') == std::string::npos ? std::string("..")
+                                                                      : wires_path.substr(0, wires_path.find_last_of('/')) + "/..";
+    pid_t organ_pid = -1;
+    std::string organ_mode;
+    auto organs_to = [&](const std::string& m, const std::string& why) {
+      if (organs != "on" || m == organ_mode) return;
+      if (organ_pid > 0) {
+        kill(organ_pid, SIGTERM);
+        int st = 0;
+        for (int q = 0; q < 1800 && waitpid(organ_pid, &st, WNOHANG) == 0; ++q) usleep(500000);
+        if (waitpid(organ_pid, &st, WNOHANG) == 0) { kill(organ_pid, SIGKILL); waitpid(organ_pid, &st, 0); }
+        int code = WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+        std::cout << "organs stopped (" << why << "): exit " << code << std::endl;
+        counts[code == 0 ? "organs back" : "organs not proved back"] += 1;
+        organ_pid = -1;
+      }
+      organ_mode = m;
+      if (m.empty()) return;
+      std::string ms;
+      for (auto& x : want) ms += (ms.empty() ? "" : ",") + x;
+      const char* py = std::getenv("OMNI_PYTHON") ? std::getenv("OMNI_PYTHON") : "python3";
+      std::vector<std::string> av = {py, "-m", "omni_v28.organs", "run", "--state", state, "--kubectl", kubectl, "--feed",
+                                     feed_dir, "--managers", ms, "--mode", m};
+      pid_t pid = fork();
+      if (pid == 0) {
+        if (chdir(root_dir.c_str()) != 0) _exit(2);
+        int fd = open((state + "/organs.log").c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (fd >= 0) { dup2(fd, 1); dup2(fd, 2); close(fd); }
+        std::vector<char*> cv;
+        for (auto& x : av) cv.push_back(const_cast<char*>(x.c_str()));
+        cv.push_back(nullptr);
+        execvp(cv[0], cv.data());
+        _exit(127);
+      }
+      organ_pid = pid;
+      counts["organs " + m] += 1;
+      std::cout << "organs: " << m << " (pid " << pid << ")" << std::endl;
     };
     // every written setting back to its snapshot, read again to prove it; the brain starts over
     auto gov_handback = [&](const std::string& why, bool writing_now) {
+      organs_to("", why);
       int bad = writing_now ? run_cmds(restore) : 0;
       cl.cache.clear();
       Settled st = settled(cl, sn);
@@ -1549,6 +1640,12 @@ int main(int argc, char** argv) {
       std::ofstream(state + "/handback.json") << rec << "\n";
       std::ofstream(state + "/handbacks.jsonl", std::ios::app) << rec << "\n";
       counts["handbacks"] += 1;
+      depth_now.clear();
+      if (gd) {
+        gd->limits.off.clear();
+        gd->chain.append("\"handback\":" + jstr(why) + ",\"written\":" + std::to_string(touched.size()) +
+                         ",\"failed_writes\":" + std::to_string(bad) + ",\"not_back\":" + std::to_string(nset + nspec));
+      }
       std::cout << "handback (" << why << "): " << sn.entries.size() << " settings, " << touched.size() << " written, "
                 << bad << " failed writes, " << nset + nspec << " not back" << std::endl;
       restore.clear();
@@ -1558,7 +1655,55 @@ int main(int argc, char** argv) {
       for (auto& e : sn.entries) current.push_back(e.original);
       b = std::make_unique<brain::Brain>(muscles, brain::params_from(&pj));
     };
-    bool live = read_mode(writing), stalled = false;
+    // the guard: the seal of the tables, then the operator's arming; either missing keeps the governor watching
+    if (guard_on == "on") {
+      std::string root = wires_path.find('/') == std::string::npos ? std::string("..")
+                                                                   : wires_path.substr(0, wires_path.find_last_of('/')) + "/..";
+      std::string key, why_not;
+      if (!arm_key.empty()) {
+        struct stat ks {};
+        if (stat(arm_key.c_str(), &ks) != 0) { std::cerr << "omni_wire: the arming key " << arm_key << " cannot be read\n"; return 2; }
+        if (ks.st_mode & (S_IWGRP | S_IWOTH | S_IROTH)) {
+          std::cerr << "omni_wire: the arming key " << arm_key << " can be read or written by other users\n";
+          return 2;
+        }
+        std::ifstream kf(arm_key);
+        std::stringstream kss;
+        kss << kf.rdbuf();
+        key = guard::strip(kss.str());
+        if (key.size() < 32) { std::cerr << "omni_wire: the arming key is shorter than 32 bytes\n"; return 2; }
+      }
+      auto broken = guard::seal_check(root, root + "/OMNI_V28.json");
+      double armed_until = 0;
+      if (!broken.empty()) {
+        why_not = "the seal is broken:";
+        for (auto& [bp, bw] : broken) why_not += " " + bp + " " + bw + ";";
+      } else if (key.empty() || arm_token_file.empty()) {
+        why_not = "no arming key or token: watching only";
+      } else {
+        std::set<std::string> used;
+        std::ifstream nf(state + "/nonces.txt");
+        for (std::string nn; nf >> nn;) used.insert(nn);
+        std::ifstream tf(arm_token_file);
+        std::stringstream tss;
+        tss << tf.rdbuf();
+        const std::string token = guard::strip(tss.str());
+        auto vr = guard::verify(token, key, cluster_name, now_s(), used);
+        if (vr.first) {
+          std::ofstream(state + "/nonces.txt", std::ios::app) << vr.second << "\n";
+          armed_until = std::stod(guard::split(token, ':')[4]);
+        } else {
+          why_not = "the arming token is refused: " + vr.second;
+        }
+      }
+      gd.reset(new GuardState{guard::Limits(muscles.size()), guard::Chain(state + "/audit_chain.jsonl", key), armed_until});
+      gd->chain.append("\"start\":" + jstr(writing ? "auto" : "watch") + ",\"cluster\":" + jstr(cluster_name) + ",\"sealed\":" +
+                       (broken.empty() ? "true" : "false") + ",\"armed_until\":" + std::to_string(static_cast<long long>(armed_until)) +
+                       ",\"why_not\":" + jstr(why_not));
+      std::cout << "guard: " << (armed_until > 0 ? std::string("armed") : why_not) << std::endl;
+    }
+    auto armed = [&](bool m) { return m && (!gd || now_s() < gd->armed_until); };
+    bool live = armed(read_mode(writing)), stalled = false;
     if (live && !reg()) return 1;
     auto last_tick = std::chrono::steady_clock::now();
     auto finish = [&](const std::string& why, int code) {
@@ -1568,6 +1713,7 @@ int main(int argc, char** argv) {
       size_t n = 0;
       for (auto& [k, v] : counts) o += (n++ ? "," : "") + jstr(k) + ":" + std::to_string(v);
       std::ofstream(state + "/summary.json") << o << "}}\n";
+      if (gd) gd->chain.append("\"stop\":" + jstr(why) + ",\"exit\":" + std::to_string(code));
       if (registered) omniagent::master::unregister();
       return code;
     };
@@ -1604,7 +1750,7 @@ int main(int argc, char** argv) {
       if (g_signal) return finish("signal " + std::to_string(g_signal), 0);
       if (w && omniagent::master::is_off()) return finish("master switch OFF", 0);
       if (tables_sha() != sealed) { counts["tamper"] += 1; return finish("the wires table changed while running", 3); }
-      bool want = read_mode(writing);
+      bool want = armed(read_mode(writing));
       if (want != live) {
         if (live && !stalled) gov_handback("switched to watch", true);
         if (want) {
@@ -1617,6 +1763,23 @@ int main(int argc, char** argv) {
         w = live && !stalled;
       }
       std::vector<J> ticks = feed.poll();
+      if (gd) {
+        std::vector<J> kept;
+        for (const J& s : ticks) {
+          std::vector<std::pair<std::string, std::string>> kv;
+          if (s.t == J::OBJ)
+            for (auto& [k, x] : *s.o) kv.emplace_back(k, x.t == J::DBL ? brain::fnum(x.d) : x.t == J::INT ? std::to_string(x.i)
+                                                   : x.t == J::STR ? x.s : std::string("?"));
+          std::string why = guard::sane_tick(kv);
+          if (why.empty()) {
+            kept.push_back(s);
+          } else {
+            counts["readings refused"] += 1;
+            gd->chain.append("\"reading refused\":" + jstr(why));
+          }
+        }
+        ticks.swap(kept);
+      }
       if (!ticks.empty()) {
         last_tick = std::chrono::steady_clock::now();
         if (stalled) {
@@ -1645,9 +1808,12 @@ int main(int argc, char** argv) {
             if (g_signal) return finish("signal " + std::to_string(g_signal), 0);
             if (omniagent::master::is_off()) return finish("master switch OFF", 0);
             apply(brain::num(s.get("t")), muscles[wr.muscle].id, wr.depth);
+            if (gd && gd->limits.tripped())
+              return finish("the guard tripped after " + std::to_string(gd->limits.refusals) + " refused writes", 4);
           }
         if (brain::num(s.get("t")) >= until_s) return finish("end of run", 0);
       }
+      organs_to(w ? "write" : "watch", w ? "govern" : "watch");
       if (w) omniagent::master::heartbeat();
       std::this_thread::sleep_for(std::chrono::seconds(1));
     }

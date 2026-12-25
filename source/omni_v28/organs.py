@@ -240,3 +240,45 @@ def build(state, organ_wires, kubectl, feed, env=None):
     if organ_wires.get("chip"):
         out.append(ChipOrgan(state, organ_wires["chip"], feed, env=env))
     return out
+
+
+def run(argv=None):
+    """The organs' supervisor, the C++ governor's way to them (cpp/v28/omni_wire.cpp --mode govern runs it as its child):
+    the organs of the managers named start in one mode, and on SIGTERM or SIGINT every one is stopped and proved back.
+    Exit 0: every organ back (or none here); 3: an organ's own way back did not read back."""
+    import argparse
+    ap = argparse.ArgumentParser(description="the organs' supervisor (omni_v28/organs.py)")
+    ap.add_argument("cmd", choices=["run", "plan"])
+    ap.add_argument("--state", required=True)
+    ap.add_argument("--kubectl", default="kubectl")
+    ap.add_argument("--feed", required=True)
+    ap.add_argument("--managers", required=True, help="the managers the governor wires, comma separated")
+    ap.add_argument("--mode", choices=["write", "watch"], default="watch")
+    a = ap.parse_args(argv)
+    sys.path.insert(0, str(ROOT / "tools"))
+    import wire_v28 as W  # noqa: E402
+    _, organ_wires = split(W.wires_for(set(m for m in a.managers.split(",") if m)))
+    if a.cmd == "plan":                     # what the governor hands to the organs, read only
+        print(json.dumps({k: sorted(w["muscle_id"] for w in v) for k, v in organ_wires.items()}))
+        return 0
+    organs = build(a.state, organ_wires, a.kubectl, a.feed)
+    stop = {"why": None}
+    signal.signal(signal.SIGTERM, lambda s, _f: stop.update(why=f"signal {s}"))
+    signal.signal(signal.SIGINT, lambda s, _f: stop.update(why=f"signal {s}"))
+    for o in organs:
+        o.start(a.mode == "write")
+        print(f"organ {o.name}: {a.mode}, {len(o.procs)} governor(s)", flush=True)
+    while stop["why"] is None:
+        time.sleep(0.5)
+    bad = 0
+    for o in organs:
+        rec = o.stop(stop["why"])
+        if rec:
+            print(f"organ {o.name} stopped ({stop['why']}): exit {rec['exit']}, restore proof {rec['restore_only_exit']}",
+                  flush=True)
+            bad += sum(1 for x in rec["exit"] if x not in (0, None)) + sum(1 for x in rec["restore_only_exit"] if x != 0)
+    return 3 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(run())
