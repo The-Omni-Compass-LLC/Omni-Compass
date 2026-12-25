@@ -33,3 +33,4 @@ kubelet,"Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",node:kubele
 coredns,"CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",configmap:kube-system/coredns,no,11
 envoy-gateway,"Envoy Gateway (v1.10.1; the front door, Gateway API)",crd:backendtrafficpolicies.gateway.envoyproxy.io,no,12
 istio,Istio (1.32.2; traffic between services: its DestinationRules and istiod),crd:destinationrules.networking.istio.io,no,14
+cloudnative-pg,CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),crd:clusters.postgresql.cnpg.io,no,30

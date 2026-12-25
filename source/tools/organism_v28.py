@@ -158,6 +158,7 @@ MANAGERS = [
     ("coredns", "CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)", "configmap:kube-system/coredns", False, "server"),
     ("envoy-gateway", "Envoy Gateway (v1.10.1; the front door, Gateway API)", "crd:backendtrafficpolicies.gateway.envoyproxy.io", False, "server"),
     ("istio", "Istio (1.32.2; traffic between services: its DestinationRules and istiod)", "crd:destinationrules.networking.istio.io", False, "server"),
+    ("cloudnative-pg", "CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler)", "crd:clusters.postgresql.cnpg.io", False, "data"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -670,6 +671,42 @@ SETTINGS = [
     S("istio", "pilot_max_requests_per_second", "istiod env", "PILOT_MAX_REQUESTS_PER_SECOND", "requests/s", "0 (sized by istiod's cores)", 25, 500, "+", "capacity", added=DEC25M),
     S("istio", "pilot_debounce_after", "istiod env", "PILOT_DEBOUNCE_AFTER", "ms", 100, 10, 1000, "-", "setpoint", note="the quiet a change waits for before it is pushed", added=DEC25M),
     S("istio", "pilot_debounce_max", "istiod env", "PILOT_DEBOUNCE_MAX", "s", 10, 1, 30, "-", "setpoint", added=DEC25M),
+    # CloudNativePG v1.31.0 (api/v1/cluster_types.go, api/v1/pooler_types.go, pkg/postgres/configuration.go: it sets
+    # max_parallel_workers and max_worker_processes to 32 and leaves the rest to PostgreSQL), PostgreSQL 19.0, its default
+    # image (src/backend/utils/misc/postgresql.conf.sample at REL_19_0), and PgBouncer 1.26.2 (doc/config.md): the
+    # database, its own manager and its connection pooler, the data stores of the v22 to v26 receipts. Out, with their
+    # reasons: synchronous_commit and the pool mode (they change what the data or the application may rely on: never
+    # moved); huge_pages (a switch, c); timeouts (failure, a). The resources of its pods are VPA's (d). On real machines.
+    S("cloudnative-pg", "instances", "Cluster", "spec.instances", "instances", 1, 1, 5, "+", "capacity", note="a primary and its replicas; the read service spreads over them", added=DEC25M),
+    S("cloudnative-pg", "pg_max_connections", "Cluster spec.postgresql.parameters", "max_connections", "connections", 100, 50, 1000, "+", "admission", note="a change restarts the instances, rolling, by CloudNativePG", added=DEC25M),
+    S("cloudnative-pg", "pg_shared_buffers", "Cluster spec.postgresql.parameters", "shared_buffers", "memory", "128MB", "128MB", "8GB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_work_mem", "Cluster spec.postgresql.parameters", "work_mem", "memory", "4MB", "1MB", "256MB", "+", "capacity", note="per sort or hash, per query", added=DEC25M),
+    S("cloudnative-pg", "pg_maintenance_work_mem", "Cluster spec.postgresql.parameters", "maintenance_work_mem", "memory", "64MB", "16MB", "2GB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_effective_cache_size", "Cluster spec.postgresql.parameters", "effective_cache_size", "memory", "4GB", "1GB", "64GB", "choice", "setpoint", note="the planner's estimate of the cache", added=DEC25M),
+    S("cloudnative-pg", "pg_max_parallel_workers_per_gather", "Cluster spec.postgresql.parameters", "max_parallel_workers_per_gather", "workers", 2, 0, 8, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_max_parallel_workers", "Cluster spec.postgresql.parameters", "max_parallel_workers", "workers", 32, 4, 64, "+", "capacity", note="CloudNativePG's default", added=DEC25M),
+    S("cloudnative-pg", "pg_max_worker_processes", "Cluster spec.postgresql.parameters", "max_worker_processes", "workers", 32, 8, 64, "+", "capacity", note="CloudNativePG's default; a change restarts", added=DEC25M),
+    S("cloudnative-pg", "pg_max_parallel_maintenance_workers", "Cluster spec.postgresql.parameters", "max_parallel_maintenance_workers", "workers", 2, 0, 8, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_random_page_cost", "Cluster spec.postgresql.parameters", "random_page_cost", "cost", 4.0, 1.1, 4.0, "choice", "setpoint", note="the planner's price of a random read", added=DEC25M),
+    S("cloudnative-pg", "pg_effective_io_concurrency", "Cluster spec.postgresql.parameters", "effective_io_concurrency", "requests", 16, 1, 1000, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_checkpoint_completion_target", "Cluster spec.postgresql.parameters", "checkpoint_completion_target", "ratio", 0.9, 0.5, 0.95, "choice", "setpoint", added=DEC25M),
+    S("cloudnative-pg", "pg_max_wal_size", "Cluster spec.postgresql.parameters", "max_wal_size", "size", "1GB", "512MB", "16GB", "+", "capacity", note="fewer checkpoints under write load", added=DEC25M),
+    S("cloudnative-pg", "pg_min_wal_size", "Cluster spec.postgresql.parameters", "min_wal_size", "size", "80MB", "32MB", "4GB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_wal_buffers", "Cluster spec.postgresql.parameters", "wal_buffers", "memory", "-1 (from shared_buffers)", "1MB", "64MB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_autovacuum_max_workers", "Cluster spec.postgresql.parameters", "autovacuum_max_workers", "workers", 3, 1, 10, "choice", "capacity", note="background clean-up competing for the cores", added=DEC25M),
+    S("cloudnative-pg", "pg_autovacuum_naptime", "Cluster spec.postgresql.parameters", "autovacuum_naptime", "s", "1min", "10s", "10min", "choice", "setpoint", added=DEC25M),
+    S("cloudnative-pg", "pg_temp_buffers", "Cluster spec.postgresql.parameters", "temp_buffers", "memory", "8MB", "1MB", "256MB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_commit_delay", "Cluster spec.postgresql.parameters", "commit_delay", "us", 0, 0, 1000, "choice", "capacity", note="group commit: commits gathered over the delay", added=DEC25M),
+    S("cloudnative-pg", "pooler_instances", "Pooler", "spec.instances", "instances", 1, 1, 10, "+", "capacity", note="the PgBouncer pods in front of the database", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_default_pool_size", "Pooler spec.pgbouncer.parameters", "default_pool_size", "connections", 20, 5, 200, "+", "capacity", note="server connections a database and user pair holds", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_max_client_conn", "Pooler spec.pgbouncer.parameters", "max_client_conn", "connections", 100, 50, 10000, "+", "admission", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_min_pool_size", "Pooler spec.pgbouncer.parameters", "min_pool_size", "connections", "0 (off)", 1, 50, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_reserve_pool_size", "Pooler spec.pgbouncer.parameters", "reserve_pool_size", "connections", "0 (off)", 1, 50, "+", "capacity", note="extra connections for a pool that waits", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_reserve_pool_timeout", "Pooler spec.pgbouncer.parameters", "reserve_pool_timeout", "s", 5.0, 1.0, 30.0, "-", "setpoint", note="how long a client waits before the reserve opens", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_max_db_connections", "Pooler spec.pgbouncer.parameters", "max_db_connections", "connections", "0 (unlimited)", 10, 1000, "+", "admission", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_server_idle_timeout", "Pooler spec.pgbouncer.parameters", "server_idle_timeout", "s", 600.0, 60.0, 3600.0, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_server_lifetime", "Pooler spec.pgbouncer.parameters", "server_lifetime", "s", 3600.0, 600.0, 86400.0, "choice", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_max_prepared_statements", "Pooler spec.pgbouncer.parameters", "max_prepared_statements", "statements", 200, 0, 1000, "+", "capacity", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
