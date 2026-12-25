@@ -487,8 +487,8 @@ the founder overrides one in the conversation.
 
 - **No cap.** "I don't have no cap": every setting the manager rule keeps goes in the organism, and nothing a real stack
   runs ever leaves it ("if it's something that's used and is in a tower and a stack, then it's still supposed to be
-  there, especially if it's open source and can be benchmarked"). The organism is **1,410 = 1,107 tower + 103 standard
-  services + 200 manager settings** (`tools/organism_v28.py`). A rival of a kept manager (same job, same cluster) is the
+  there, especially if it's open source and can be benchmarked"). The organism is **1,556 = 1,107 tower + 103 standard
+  services + 346 manager settings of 28 managers** (`tools/organism_v28.py`; 1,410 before the departments below went in). A rival of a kept manager (same job, same cluster) is the
   only thing kept out of the organism's own cluster, and it is proven on its own rig, Omni on top of it alone. Never
   shrink the count without the founder's word.
 - **The cluster's managers on GitHub**: the scheduler, the HPA (with the metrics server), KEDA, VPA, Karpenter, Kueue,
@@ -523,7 +523,10 @@ the founder overrides one in the conversation.
   network), Rook-Ceph (storage), the Linux host, and OpenKruise (found by the unseen-stack reader on 25 December). The 25
   tools missing from `v28/sweep_v28.csv` go in it (Grid2Op, OpenCost, Chaos Mesh, HPL, HPCG, Graph500, IO500, nccl-tests,
   fio, iperf3, ClickBench, Nexmark, SeBS, vSwarm, Rally, Autothrottle, Sinan, FIRM, kube-bench, Kubescape, Trivy, Falco,
-  Sigstore, the Google 2019 and Alibaba 2021 traces). The count is reported each time one lands.
+  Sigstore, the Google 2019 and Alibaba 2021 traces). The count is reported each time one lands. **In, the same night:**
+  the API server 20, the kubelet 18, CoreDNS 11, Envoy Gateway 12, Istio 14, CloudNativePG with PostgreSQL 19 and
+  PgBouncer 30, Strimzi with Kafka 4.4 11, Valkey 6, Cilium 7, Rook with Ceph 5, the Linux host 9, OpenKruise 3 (146):
+  1,556. Still to do for them: their discovery signals and wires (self-wiring), and their live test on real machines.
 - **A recording that cannot be read stops the run** (`standard/plant.py`, `standard/usage.py`): a flat stand-in once ran
   missing layers at their peak. This machine's network blocks Wikipedia's API at times; GitHub's machines read it.
 

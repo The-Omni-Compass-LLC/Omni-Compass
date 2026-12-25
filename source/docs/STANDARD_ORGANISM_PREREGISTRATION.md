@@ -294,8 +294,14 @@ supposed to be there. Especially if it's open source and can be benchmarked." Tw
   the 50 settings 6i took out (the cluster autoscaler's 23, KubeRay's 7, JobSet's and LeaderWorkerSet's 10, Argo
   Workflows' 8, Kueue's 2 for the Ray clusters' queue) stay in it, and 25 more settings of the cluster's managers, each
   kept by the rule (`docs/ORGANISM_V28.md`, section 2) and read in its maker's source at the pinned version (VPA 14, the
-  HPA 4, KEDA 4, the scheduler 3), go in: **1,410 = 1,107 tower + 103 scaled services + 200 manager settings**. Planner
-  parity over every wire: 301,152 of 301,152 cases identical.
+  HPA 4, KEDA 4, the scheduler 3), go in: 1,410 = 1,107 tower + 103 scaled services + 200 manager settings (planner parity over every wire: 301,152
+  of 301,152 cases identical). Then the departments found and not yet in, each read in its maker's source at its
+  newest release: the API server's own limits 20, the kubelet 18, CoreDNS 11, Envoy Gateway 12, Istio 14,
+  CloudNativePG with PostgreSQL 19.0 and PgBouncer 1.26.2 30, Strimzi with Kafka 4.4.0 11, Valkey 9.2.2 6, Cilium
+  7, Rook with Ceph v20.2.4 5, the Linux host (Linux 7.4) 9, OpenKruise 3: **1,556 = 1,107 tower + 103 scaled
+  services + 346 manager settings of 28 managers**. Those of the new ones that act only on real machines (all but the
+  API server's) are measured where they have a body: the clouds and the 8-card machines; on GitHub's KWOK machines
+  they stay native.
 - **KubeRay, LeaderWorkerSet, JobSet and Argo Workflows are back in the stack, each with its own work** (`standard/rehearsal.sh`):
   a Ray cluster a copy (its queue in Kueue), a group of a leader and its workers a copy, a set of jobs run as one a copy, a
   workflow a copy. None does another's job: each owns its own kind of work, and Kueue admits the batch kinds. The
