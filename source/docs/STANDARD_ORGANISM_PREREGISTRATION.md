@@ -224,6 +224,29 @@ it's all one organism", with the Monte Carlo jump generator built into the bench
 - **The Monte Carlo is the default.** The workflow's `mc_base` defaults to 20261225: repetition A meets day 0, B day 1,
   C day 2 of that base (6f). `mc_base` set to `recorded` runs the recorded day.
 
+## 6h. Amendment of 25 December 2026 (night), written before any run that carries it
+
+The founder's orders of 25 December: "anything that has a knob that could be tweaked, turned and adjusted is what
+OmniCompass must wire into"; "it must automatically wire ... if it's not wired right, it will give wrong metrics". Two
+changes to the engine (a new stamp), the same in both governors:
+
+- **Every knob has a ladder.** A setting marked "choice" used to have no step, so the brain never tried it. Now a named
+  choice steps through its documented alternatives in order (low, native, high; a number among them in the setting's own
+  duration unit), one alternative a rung, and a numeric choice steps through its safe range, "more" the higher number. The
+  trial's verdict alone decides whether a step is kept. On the 10-copy stack this opens 27 settings the brain could not
+  turn before (the scheduler's scoring choice and plugin weights, VPA's intervals and thresholds, Karpenter's
+  consolidation policy and expiry, Kueue's preemption and queueing, KubeRay's upscaling mode, LeaderWorkerSet's size and
+  start-up policy, JobSet's start-up order).
+- **Commissioning before any write.** Each muscle's first write each way (the brain's first rung) is sent to the API
+  server as a server-side dry-run: the object, the field, the permission, the schema and the cluster's own admission
+  webhooks judge it, and nothing changes. A direction the server refuses is barred (the brain never steps that way); a
+  muscle refused both ways is left native, with the server's own words in `commission.json`. The governor commissions at
+  its start and each time it reads the cluster again. On the 10-copy stack: 218 muscles, 216 passed, 1 refused (JobSet's
+  start-up order, immutable once a JobSet exists), 1 with no number to start from (Karpenter's memory limit, unset);
+  LeaderWorkerSet's maxUnavailable barred toward 0 (its webhook: not 0 while maxSurge is 0), live the other way. With a
+  read-only install every write is refused and nothing is governed; with an install missing two managers, exactly their
+  settings are refused.
+
 ## 7. Sizes
 
 10 copies only (6g), on GitHub's machines (4 cores, 16 GB), the clouds and the 8-card machines.

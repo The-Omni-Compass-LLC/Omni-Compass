@@ -191,12 +191,80 @@ std::optional<double> bound(const std::string& text, std::optional<double> base,
   return std::nullopt;
 }
 
+// the unit a written start-up value carries: "s" or "h" for a Go duration; none for a whole count of seconds, a flag or
+// key named so (--poll-period-seconds, --max-graceful-termination-sec) (omni_v28/wires.py duration_unit)
+inline std::string duration_unit(const std::string& field, const std::string& unit) {
+  if (unit != "s" && unit != "h") return "";
+  std::string f = field;
+  for (auto& c : f) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  for (const char* end : {"-sec", "-seconds", "_sec", "_seconds", "seconds"}) {
+    const std::string e = end;
+    if (f.size() >= e.size() && f.compare(f.size() - e.size(), e.size(), e) == 0) return "";
+  }
+  return unit;
+}
+
+// a named choice's documented alternatives, in order: its low, its native default where that is neither, its high
+// (omni_v28/wires.py choices)
+inline std::vector<std::string> choices_of(const Row& w) {
+  auto trim = [](std::string v) {
+    size_t a = v.find_first_not_of(" \t\r\n"), b = v.find_last_not_of(" \t\r\n");
+    return a == std::string::npos ? std::string() : v.substr(a, b - a + 1);
+  };
+  std::string nd = w.at("native_default");
+  nd = nd.substr(0, nd.find(" ("));
+  const std::string unit = duration_unit(w.count("field") ? w.at("field") : "", w.count("unit") ? w.at("unit") : "");
+  std::vector<std::string> out;
+  for (const std::string& raw : {w.at("low"), nd, w.at("high")}) {
+    std::string v = trim(raw);
+    if (!v.empty() && !unit.empty()) {          // a number among them carries the setting's own duration unit
+      Val q; q.t = Val::STR; q.s = v;
+      auto qq = quantity(q);
+      if (qq && qq->suffix.empty()) v += unit;
+    }
+    if (!v.empty() && std::find(out.begin(), out.end(), v) == out.end()) out.push_back(v);
+  }
+  return out;
+}
+
+// every setting that can be turned has a ladder (omni_v28/wires.py plan_move): a capacity side steps toward more or less
+// capacity; a named choice through its alternatives in order; a numeric choice through its range, "more" the higher
 std::string plan_move(const Row& w, const Val& value, long long copies, const std::string& direction, double step,
                       Val& out_value) {
   const std::string more = w.at("more_capacity");
-  if (more != "+" && more != "-") return "{\"refused\":" + jstr("a named choice: moved only by the brain's trial, not by a direction") + "}";
-  std::optional<Qty> q;
+  if (direction != "more" && direction != "less")
+    return "{\"refused\":" + jstr("unknown direction '" + direction + "'") + "}";
   bool not_set = value.t == Val::STR && value.s == NOT_SET;
+  int side = 0;
+  if (more == "choice") {
+    Val lv, hv;
+    lv.t = Val::STR; lv.s = w.at("low"); hv.t = Val::STR; hv.s = w.at("high");
+    if (!quantity(lv) || !quantity(hv)) {                     // a named choice
+      auto opts = choices_of(w);
+      std::string cur;
+      if (not_set) {
+        cur = w.at("native_default"); cur = cur.substr(0, cur.find(" ("));
+        size_t a = cur.find_first_not_of(" \t\r\n"), b = cur.find_last_not_of(" \t\r\n");
+        cur = a == std::string::npos ? std::string() : cur.substr(a, b - a + 1);
+      } else if (value.t == Val::STR) {
+        cur = value.s;
+      }
+      auto it = std::find(opts.begin(), opts.end(), cur);
+      if (cur.empty() || it == opts.end())
+        return "{\"refused\":" + jstr("the present value is none of its documented choices") + "}";
+      long long n = static_cast<long long>(std::floor(step * 10 + 1e-9));
+      long long i = it - opts.begin(), j = i + (direction == "more" ? n : -n);
+      j = std::min<long long>(static_cast<long long>(opts.size()) - 1, std::max<long long>(0, j));
+      out_value.t = Val::STR; out_value.s = opts[j];
+      return "{\"value\":" + jstr(opts[j]) + ",\"low\":" + jstr(opts.front()) + ",\"high\":" + jstr(opts.back()) + "}";
+    }
+    side = 1;                                                 // a numeric choice: "more" the higher number
+  } else if (more == "+" || more == "-") {
+    side = more == "+" ? 1 : -1;
+  } else {
+    return "{\"refused\":" + jstr("no ladder for a setting marked '" + more + "'") + "}";
+  }
+  std::optional<Qty> q;
   if (not_set) {
     std::string nd = w.at("native_default");
     Val d; d.t = Val::STR; d.s = nd.substr(0, nd.find(' '));
@@ -225,7 +293,7 @@ std::string plan_move(const Row& w, const Val& value, long long copies, const st
   if (!lo || !hi) return "{\"refused\":" + jstr("the safe range cannot be sized here") + "}";
   double l = *lo, h = *hi;
   if (l > h) std::swap(l, h);
-  int sign = (more == "+" ? 1 : -1) * (direction == "more" ? 1 : -1);
+  int sign = side * (direction == "more" ? 1 : -1);
   double x = std::min(h, std::max(l, base + sign * step * (h - l)));
   out_value = like(kind, suffix, x);
   return "{\"value\":" + json(out_value) + ",\"low\":" + json(like(kind, suffix, l)) + ",\"high\":" +

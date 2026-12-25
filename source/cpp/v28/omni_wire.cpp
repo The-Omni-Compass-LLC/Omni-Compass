@@ -862,6 +862,115 @@ std::vector<std::string> restart_cmd(const Cluster& cl, const Entry& e, const st
   return cl.patch_cmd("deployments.apps", e.restart_ns, e.restart_name, "merge", restart_patch(e.muscle_id, value));
 }
 
+// commissioning, before any write on a live system (tools/wire_v28.py commission): for each muscle, its first object's
+// exact planned write (one step toward more capacity, else toward less) is sent to the API server as a server-side
+// dry-run; the object, the field, the permission, the schema and the cluster's admission webhooks judge it and nothing
+// is changed. A muscle passes only if every command of its write is accepted.
+// the brain's ladder: the distinct values one wire takes from native outward, a tenth of its safe range a rung, ten rungs
+// (tools/wire_v28.py ladder)
+std::vector<Val> ladder_of(const Row& w, const Val& original, long long copies, const std::string& dir) {
+  std::vector<Val> out;
+  Val base;
+  if (plan_move(w, original, copies, dir, 0.0, base).rfind("{\"value\":", 0) != 0) return out;
+  for (int r = 1; r <= 10; ++r) {
+    Val v;
+    if (plan_move(w, original, copies, dir, r * 0.1, v).rfind("{\"value\":", 0) != 0) break;
+    if (same_val(v, original) || same_val(v, base) || (!out.empty() && same_val(v, out.back()))) continue;
+    out.push_back(v);
+  }
+  return out;
+}
+
+struct Tried { std::string dir, result, why; Val to; };
+struct Commission { std::string id, obj, field, result, why; Val from; std::vector<Tried> tried; std::vector<std::string> barred; };
+
+std::string refusal_text(const std::string& err, const std::string& so) {
+  std::string t = !err.empty() ? err : so;
+  size_t b0 = t.find_first_not_of(" \t\r\n"), b1 = t.find_last_not_of(" \t\r\n");
+  t = b0 == std::string::npos ? "" : t.substr(b0, b1 - b0 + 1);
+  if (t.empty()) return "refused";
+  size_t nl = t.rfind('\n');
+  return (nl == std::string::npos ? t : t.substr(nl + 1)).substr(0, 300);
+}
+
+// commissioning, before any write on a live system (tools/wire_v28.py commission): for each muscle and each direction,
+// its first object's first write (the brain's first rung that way) as a server-side dry-run; a refused direction is
+// barred, a muscle refused both ways left native, nothing changed
+std::vector<Commission> commission(Cluster& cl, const Snapshot& sn, const std::vector<Row>& wires, double step) {
+  (void)step;
+  std::map<std::string, Row> wmap;
+  for (auto& w : wires) wmap[w.at("muscle_id")] = w;
+  std::set<std::string> seen;
+  std::vector<Commission> out;
+  for (auto& e : sn.entries) {
+    if (seen.count(e.muscle_id)) continue;
+    seen.insert(e.muscle_id);
+    Commission c;
+    c.id = e.muscle_id; c.obj = e.ns + "/" + e.name; c.field = e.field; c.from = e.original;
+    for (const char* d : {"more", "less"}) {
+      auto rungs = ladder_of(wmap[e.muscle_id], e.original, sn.copies, d);
+      if (rungs.empty()) continue;
+      Tried t; t.dir = d; t.to = rungs[0];
+      const bool cur_not_set = e.original.t == Val::STR && e.original.s == NOT_SET;
+      std::vector<std::vector<std::string>> cmds{write_cmd(cl, e, cur_not_set, t.to)};
+      const std::string vt = list_text(t.to, e.list_unit);
+      if (auto r = restart_cmd(cl, e, &vt); !r.empty()) cmds.push_back(r);
+      for (auto cmd : cmds) {
+        cmd.push_back("--dry-run=server");
+        int rc = 0;
+        std::string err;
+        std::string so = run(cmd, rc, &err);
+        if (rc != 0) { t.why = refusal_text(err, so); break; }
+      }
+      t.result = t.why.empty() ? "passed" : "refused";
+      c.tried.push_back(t);
+    }
+    std::vector<std::string> ok, bad;
+    std::string first_why;
+    for (auto& t : c.tried) {
+      if (t.result == "passed") ok.push_back(t.dir);
+      else { if (bad.empty()) first_why = t.why; bad.push_back(t.dir); }
+    }
+    if (c.tried.empty()) { c.result = "read only"; c.why = "no rung either way"; }
+    else if (ok.empty()) { c.result = "refused"; c.why = first_why; }
+    else if (!bad.empty()) { c.result = "passed"; c.barred = bad; c.why = "toward " + bad[0] + " refused: " + first_why; }
+    else c.result = "passed";
+    out.push_back(c);
+  }
+  return out;
+}
+
+// a commissioning's refused muscles taken out of the snapshot, each entry left native with the server's own words
+int apply_commission(Snapshot& sn, const std::vector<Commission>& recs) {
+  std::map<std::string, std::string> refused;
+  for (auto& c : recs) if (c.result == "refused") refused[c.id] = c.why;
+  std::vector<Entry> keep;
+  for (auto& e : sn.entries) {
+    auto it = refused.find(e.muscle_id);
+    if (it == refused.end()) keep.push_back(e);
+    else sn.refused.emplace_back(e.muscle_id, "commissioning: the API server refused its write (" + it->second + ")");
+  }
+  sn.entries = keep;
+  return static_cast<int>(refused.size());
+}
+
+void write_commission(const std::vector<Commission>& recs, const std::string& path) {
+  std::string o = "[";
+  for (size_t k = 0; k < recs.size(); ++k) {
+    auto& c = recs[k];
+    std::string dirs = "{";
+    for (size_t i = 0; i < c.tried.size(); ++i) {
+      auto& t = c.tried[i];
+      dirs += std::string(i ? "," : "") + jstr(t.dir) + ":{\"to\":" + json(t.to) + ",\"result\":" + jstr(t.result) +
+              (t.why.empty() ? std::string() : ",\"why\":" + jstr(t.why)) + "}";
+    }
+    o += std::string(k ? "," : "") + "\n {\"muscle_id\":" + jstr(c.id) + ",\"object\":" + jstr(c.obj) + ",\"field\":" +
+         jstr(c.field) + ",\"from\":" + json(c.from) + ",\"directions\":" + dirs + "},\"result\":" + jstr(c.result) +
+         (c.why.empty() ? std::string() : ",\"why\":" + jstr(c.why)) + "}";
+  }
+  std::ofstream(path) << o << "\n]\n";
+}
+
 // every entry read again: count of settings not back, and of touched objects whose spec changed
 std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
   cl.cache.clear();
@@ -1179,6 +1288,19 @@ int main(int argc, char** argv) {
   std::cout << mode << ": " << wires.size() << " wires, " << sn.entries.size() << " settings read in " << sn.copies
             << " copies, " << sn.refused.size() << " left native (" << py_list_repr(whys) << ")\n";
   if (mode == "watch") return 0;
+  if (mode == "commission") {
+    auto recs = commission(cl, sn, wires, step);
+    write_commission(recs, state + "/commission.json");
+    int np = 0, nr = 0, no = 0;
+    for (auto& c : recs) {
+      std::cout << "  " << c.id << " " << c.obj << " " << c.field << ": " << c.result << (c.why.empty() ? "" : " (" + c.why + ")")
+                << "\n";
+      if (c.result == "passed") ++np; else if (c.result == "refused") ++nr; else ++no;
+    }
+    std::cout << "commission: " << recs.size() << " muscles, " << np << " passed, " << nr << " refused, " << no
+              << " read only; nothing written\n";
+    return 0;
+  }
 
   std::map<std::string, Row> wmap;
   for (auto& w : wires) wmap[w["muscle_id"]] = w;
@@ -1297,25 +1419,31 @@ int main(int argc, char** argv) {
     J pj = parse(params_json);
     std::unique_ptr<brain::Brain> b;
     std::map<std::string, long> counts;
+    std::map<std::string, std::set<std::string>> barred;    // a direction the API server refused: never stepped
     auto ladder = [&](size_t k, const std::string& dir) {
-      std::vector<Val> out;
       const Entry& e = sn.entries[k];
-      const Row& w = wmap[e.muscle_id];
-      Val base;
-      if (plan_move(w, e.original, sn.copies, dir, 0.0, base).rfind("{\"value\":", 0) != 0) return out;
-      for (int r = 1; r <= 10; ++r) {
-        Val v;
-        if (plan_move(w, e.original, sn.copies, dir, r * 0.1, v).rfind("{\"value\":", 0) != 0) break;
-        if (same_val(v, e.original) || same_val(v, base) || (!out.empty() && same_val(v, out.back()))) continue;
-        out.push_back(v);
-      }
-      return out;
+      auto it = barred.find(e.muscle_id);
+      if (it != barred.end() && it->second.count(dir)) return std::vector<Val>{};
+      return ladder_of(wmap[e.muscle_id], e.original, sn.copies, dir);
     };
     // a fresh snapshot, the muscles and their ladders, a new brain: at the start and each time governing resumes
+    // commissioning before any write (tools/govern_v28.py fresh): refused muscles left native, never written
+    auto commission_now = [&]() {
+      auto recs = commission(cl, sn, wires, step);
+      barred.clear();
+      for (auto& c : recs) for (auto& d : c.barred) barred[c.id].insert(d);
+      write_commission(recs, state + "/commission.json");
+      int np = 0;
+      for (auto& c : recs) if (c.result == "passed") ++np;
+      int nr = apply_commission(sn, recs);
+      std::cout << "commission: " << recs.size() << " muscles, " << np << " passed, " << nr << " refused and left native"
+                << std::endl;
+    };
     auto fresh = [&](bool retake) {
       if (retake) {
         cl.cache.clear();
         sn = take(cl, wires);
+        commission_now();
         write_snapshot(sn, state + "/snapshot.json");
       }
       order.clear(); entries_of.clear(); lad_more.clear(); lad_less.clear(); muscles.clear();
@@ -1345,6 +1473,8 @@ int main(int argc, char** argv) {
       for (auto& e : sn.entries) current.push_back(e.original);
       b = std::make_unique<brain::Brain>(muscles, brain::params_from(&pj));
     };
+    commission_now();
+    write_snapshot(sn, state + "/snapshot.json");
     fresh(false);
     int movable = 0;
     for (auto& m : muscles) movable += (m.max_more || m.max_less) ? 1 : 0;

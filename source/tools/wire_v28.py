@@ -472,6 +472,75 @@ def reread(cluster, snap):
     return out
 
 
+STEP, RUNGS = 0.1, 10      # the brain's ladder: a tenth of the safe range a rung, ten rungs each way
+
+
+def ladder(wire, original, copies, direction):
+    """The distinct values one wire takes from its native value outward, a tenth of its safe range a step (the brain's
+    rungs, tools/govern_v28.py; the first rung each way is the write commissioning tests)."""
+    base = plan_move(wire, original, copies, direction, 0.0)
+    if "value" not in base:
+        return []
+    out = []
+    for k in range(1, RUNGS + 1):
+        p = plan_move(wire, original, copies, direction, k * STEP)
+        if "value" not in p:
+            break
+        v = p["value"]
+        if v == original or v == base["value"] or (out and v == out[-1]):
+            continue
+        out.append(v)
+    return out
+
+
+def _refusal(r):
+    t = (r.stderr or r.stdout).strip()
+    return t.splitlines()[-1][:300] if t else "refused"
+
+
+def commission(cluster, snap, wires, step=0.1):
+    """Commissioning, before any write on a live system: for each muscle and each direction, its first object's exact
+    first write (the brain's first rung that way) is sent to the API server as a server-side dry-run (kubectl patch
+    --dry-run=server): the object, the field, the permission, the schema and the cluster's own admission webhooks all
+    judge it, and nothing is changed. A direction the server refuses is barred (the brain never steps that way); a muscle
+    refused both ways is left native; a muscle with no rung either way has nothing to turn. One record a muscle, in
+    snapshot order: its result and, for each direction tried, the write and the server's answer."""
+    wmap = {w["muscle_id"]: w for w in wires}
+    seen, out = set(), []
+    for e in snap["entries"]:
+        m = e["muscle_id"]
+        if m in seen:
+            continue
+        seen.add(m)
+        rec = {"muscle_id": m, "object": f"{e['namespace']}/{e['name']}", "field": e["field"], "from": e["original"]}
+        tried = {}
+        for direction in ("more", "less"):
+            rungs = ladder(wmap[m], e["original"], snap["copies"], direction)
+            if not rungs:
+                continue
+            why = ""
+            for cmd in write_cmds(cluster, e, e["original"], rungs[0]):
+                r = subprocess.run(cmd + ["--dry-run=server"], capture_output=True, text=True, timeout=120)
+                if r.returncode != 0:
+                    why = _refusal(r)
+                    break
+            tried[direction] = {"to": rungs[0], "result": "refused" if why else "passed", **({"why": why} if why else {})}
+        rec["directions"] = tried
+        ok = [d for d, t in tried.items() if t["result"] == "passed"]
+        bad = [d for d, t in tried.items() if t["result"] == "refused"]
+        if not tried:
+            rec.update({"result": "read only", "why": "no rung either way"})
+        elif not ok:
+            rec.update({"result": "refused", "why": tried[bad[0]]["why"]})
+        elif bad:
+            rec.update({"result": "passed", "barred": bad,
+                        "why": f"toward {bad[0]} refused: {tried[bad[0]]['why']}"})
+        else:
+            rec["result"] = "passed"
+        out.append(rec)
+    return out
+
+
 SETTLE_S, SETTLE_EVERY_S = 30.0, 5.0
 
 
@@ -490,7 +559,7 @@ def settled(cluster, snap):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--managers", default="keda,kueue", help="comma list of managers (hpa, keda, and any manager with rows in v28/wire_objects_v28.csv)")
-    ap.add_argument("--mode", choices=["watch", "recommend", "auto"], default="watch")
+    ap.add_argument("--mode", choices=["watch", "recommend", "commission", "auto"], default="watch")
     ap.add_argument("--direction", choices=["more", "less"], default="more")
     ap.add_argument("--steps", type=int, default=1)
     ap.add_argument("--step", type=float, default=0.1, help="each step as a share of the safe range")
@@ -517,6 +586,15 @@ def main():
     print(f"{a.mode}: {len(wires)} wires, {len(snap['entries'])} settings read in {snap['copies']} copies, "
           f"{len(snap['refused'])} left native ({sorted({r['why'] for r in snap['refused']})})")
     if a.mode == "watch":
+        return
+    if a.mode == "commission":
+        recs = commission(cluster, snap, wires, a.step)
+        (state / "commission.json").write_text(json.dumps(recs, indent=1) + "\n")
+        for r in recs:
+            print(f"  {r['muscle_id']} {r['object']} {r['field']}: {r['result']}" + (f" ({r['why']})" if r.get("why") else ""))
+        n = {k: sum(1 for r in recs if r["result"] == k) for k in ("passed", "refused", "read only")}
+        print(f"commission: {len(recs)} muscles, {n['passed']} passed, {n['refused']} refused, {n['read only']} read only; "
+              "nothing written")
         return
 
     wmap = {w["muscle_id"]: w for w in wires}

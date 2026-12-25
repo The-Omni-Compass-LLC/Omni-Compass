@@ -66,21 +66,7 @@ import discover_v28 as D  # noqa: E402
 STEP, RUNGS = 0.1, 10
 
 
-def ladder(wire, original, copies, direction):
-    """The distinct values one wire takes from its native value outward, a tenth of its safe range a step."""
-    base = plan_move(wire, original, copies, direction, 0.0)
-    if "value" not in base:
-        return []
-    out = []
-    for k in range(1, RUNGS + 1):
-        p = plan_move(wire, original, copies, direction, k * STEP)
-        if "value" not in p:
-            break
-        v = p["value"]
-        if v == original or v == base["value"] or (out and v == out[-1]):
-            continue
-        out.append(v)
-    return out
+ladder = W.ladder          # the wire's steps from native outward (tools/wire_v28.py ladder), the one commissioning tests
 
 
 def part_of(wire):
@@ -194,6 +180,19 @@ class Governor:
         resumes after a hand-back."""
         a, wires = self.a, self.wires
         self.snap = W.snapshot(self.cluster, wires)
+        # commissioning (tools/wire_v28.py commission): every muscle's planned write is first judged by the API server as
+        # a dry-run; a muscle it refuses is left native, with the server's own words, and is never written
+        recs = W.commission(self.cluster, self.snap, wires)
+        refused = {r["muscle_id"]: r["why"] for r in recs if r["result"] == "refused"}
+        self.barred = {r["muscle_id"]: set(r.get("barred", [])) for r in recs if r.get("barred")}
+        if refused:
+            self.snap["refused"] += [{"muscle_id": e["muscle_id"], "object": e["name"],
+                                      "why": f"commissioning: the API server refused its write ({refused[e['muscle_id']]})"}
+                                     for e in self.snap["entries"] if e["muscle_id"] in refused]
+            self.snap["entries"] = [e for e in self.snap["entries"] if e["muscle_id"] not in refused]
+        (self.state / "commission.json").write_text(json.dumps(recs, indent=1) + "\n")
+        print(f"commission: {len(recs)} muscles, {sum(1 for r in recs if r['result'] == 'passed')} passed, "
+              f"{len(refused)} refused and left native", flush=True)
         (self.state / "snapshot.json").write_text(json.dumps(self.snap, indent=1) + "\n")
         entries_of, order = {}, []
         for k, e in enumerate(self.snap["entries"]):
@@ -204,7 +203,8 @@ class Governor:
         rank = {w["muscle_id"]: k for k, w in enumerate(wires)}
         order.sort(key=lambda m: rank[m])
         self.entries_of = entries_of
-        self.ladders = {k: {d: ladder(self.wmap[e["muscle_id"]], e["original"], self.snap["copies"], d)
+        self.ladders = {k: {d: ([] if d in self.barred.get(e["muscle_id"], ()) else  # a direction the server refused
+                                ladder(self.wmap[e["muscle_id"]], e["original"], self.snap["copies"], d))
                             for d in ("more", "less")} for k, e in enumerate(self.snap["entries"])}
         self.muscles = [{"id": m, "part": part_of(self.wmap[m]),
                          "max_more": max(len(self.ladders[k]["more"]) for k in entries_of[m]),

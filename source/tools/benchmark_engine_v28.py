@@ -45,20 +45,31 @@ LAYERS = {
                 "status": "built: the 103 services and the managers' settings live-tested in both governors run here; the "
                           "tower's cluster kinds still run as modelled bodies (the tower layer) until their real software "
                           "is in the stack"},
-    "data": {"name": "real data software in the cluster", "class": "L on a small real cluster",
-             "runner": None, "status": "not built (stage 2): PostgreSQL, Kafka, Redis, OpenSearch and Qdrant, Spark, the JVM "
-                                       "apps, Orthanc, HAPI FHIR, Varnish, Bitcoin Core regtest, Envoy Gateway, Istio, "
-                                       "Prometheus and OpenTelemetry"},
-    "gpu": {"name": "the 8-GPU machines", "class": "S on GitHub (no GPU); L with the card's meter on 8x H100 / 8x B200",
-            "runner": None, "status": "not built for v28: needs the 8-card machines (paid, on the founder's word, cost first)"},
-    "host": {"name": "the machine's own system (power, CPU frequency)", "class": "L, P with a meter",
-             "runner": None, "status": "not built for v28: needs a real host"},
+    "data": {"name": "real data software in the cluster", "class": "L (the real software running)",
+             "runner": "real runners from earlier engines, each on the compass law over the knob an operator sets once: "
+                       "tools/run_pgbench.py (PostgreSQL behind PgBouncer), tools/run_redis.py (Redis), tools/run_kafka.py "
+                       "(Kafka), tools/run_ycsb.py and tools/run_sysbench.py (the standard database loads); their wires "
+                       "tests/test_store_wires.py",
+             "status": "to bring onto the v28 brain (stage 2): each family's full settings (PostgreSQL, Kafka, Redis, "
+                       "OpenSearch and Qdrant, Spark, the JVM apps, Orthanc, HAPI FHIR, Varnish, Bitcoin Core regtest), "
+                       "each read in its maker's documentation, the same wires and commissioning as the cluster"},
+    "gpu": {"name": "the 8-GPU machines", "class": "S on GitHub (the modelled card); L with the card's meter on 8x H100 / 8x B200",
+            "runner": "the C++ chip agent cpp/agent/tools/omni_gpu_agent.cpp (NVML and nvidia-smi, every card of a machine, "
+                      "proven to decide as the Python governor), tools/run_hil.py (the stacks with the real card inside), "
+                      "tools/run_gpu_card.py (the modelled card, class S)",
+            "status": "the agent is built; to bring the GPU families' 130 settings (vLLM, llm-d, the card, the power "
+                      "manager) onto the v28 brain; the real runs on the 8-card machines on the founder's word, cost first"},
+    "host": {"name": "the machine's own system (power, CPU frequency)", "class": "L, P with the processor's own meter",
+             "runner": "tools/run_cpu_power.py (the kernel's own CPU frequency governor, energy from the processor's meter)",
+             "status": "the runner is built; to bring the host families' 53 settings onto the v28 brain; needs a real host "
+                       "(bare metal: GitHub's machines are virtual)"},
     "sil": {"name": "a real native controller on its field's standard simulator", "class": "S (the physics simulated, the "
             "controller real: software in the loop)",
-            "runner": "four simulators have runners from earlier engines on the compass law, one knob each: "
-                      "tools/run_citylearn.py (CityLearn), tools/run_mujoco.py (MuJoCo), tools/run_pandapower.py "
-                      "(pandapower), tools/run_swarm.py (gym-pybullet-drones)",
-            "status": "not built on the v28 brain: the 20 families' settings on their simulators (stage 3)"},
+            "runner": "real simulators with runners from earlier engines on the compass law: tools/run_citylearn.py "
+                      "(CityLearn), tools/run_mujoco.py (MuJoCo), tools/run_pandapower.py (pandapower), tools/run_swarm.py "
+                      "(gym-pybullet-drones); tools/run_kil.py runs the organism with a real Kubernetes cluster inside",
+            "status": "to bring onto the v28 brain (stage 3): the 20 families' 317 settings on their simulators, the four "
+                      "built first"},
     "modelled": {"name": "stays our own model", "class": "S, said on every row", "runner": "tools/run_organism_v28.py",
                  "status": "built"},
 }
