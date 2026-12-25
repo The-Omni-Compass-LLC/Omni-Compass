@@ -71,18 +71,33 @@ def sh(cmd, **kw):
     return subprocess.run(cmd, check=True, **kw)
 
 
+FETCH_CACHE = Path(os.environ.get("STD_FETCH_CACHE", str(Path.home() / ".cache" / "omni-fetch")))
+FETCH_WAITS = (5, 10, 20, 40, 60, 60, 60, 60)        # GitHub's file servers answer 503 when busy: about 5 minutes in all
+
+
 def fetch(url: str, dest: Path) -> Path:
-    if not dest.exists():
-        for t in range(4):
+    """A maker's file by its pinned URL, kept once for every arm on the machine (both arms read the same bytes), retried
+    with waits when the server is busy (25 December: a 503, "Backend.max_conn reached", stopped an arm after 30 s)."""
+    if dest.exists():
+        return dest
+    import hashlib
+    kept = FETCH_CACHE / hashlib.sha256(url.encode()).hexdigest()
+    if not kept.exists():
+        FETCH_CACHE.mkdir(parents=True, exist_ok=True)
+        for t in range(len(FETCH_WAITS) + 1):
             try:
                 with urllib.request.urlopen(url, timeout=60) as r:
-                    dest.write_bytes(r.read())
+                    data = r.read()
+                tmp = kept.with_suffix(".part")
+                tmp.write_bytes(data)
+                tmp.replace(kept)
                 break
             except Exception as e:  # noqa: BLE001
                 print(f"fetch {url}: {e}", file=sys.stderr)
-                if t == 3:
+                if t == len(FETCH_WAITS):
                     raise
-                time.sleep(5 * (t + 1))
+                time.sleep(FETCH_WAITS[t])
+    dest.write_bytes(kept.read_bytes())
     return dest
 
 

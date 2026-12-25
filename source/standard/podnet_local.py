@@ -114,7 +114,12 @@ def _die_with_parent():
 def spawn(arm, name, cmd, api_port, deploy=None):
     """Run cmd as arm.spawn would, in a network of its own reaching only the stack's API server. The relay beside the API
     server is made once; a restart by the manager host (deploy) runs the manager again in a new network of its own."""
-    sock = str(arm.work / f"{name}.api.sock")
+    # a Unix socket's path holds at most 107 bytes and a runner's work path can be longer (25 December, on GitHub:
+    # "AF_UNIX path too long"): the socket sits in the machine's temporary directory, named by the arm and the manager
+    import hashlib
+    import tempfile
+    sock = os.path.join(tempfile.gettempdir(),
+                        "omni-pn-" + hashlib.sha256(str(arm.work / name).encode()).hexdigest()[:16] + ".sock")
     arm._podnet = getattr(arm, "_podnet", []) + [outside(sock, api_port)]
     # a new network namespace needs root: GitHub's runner is not root and has sudo without a password
     pre = [] if os.geteuid() == 0 else ["sudo", "env", f"PATH={os.environ.get('PATH', '')}"]
