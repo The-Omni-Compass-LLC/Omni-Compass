@@ -46,6 +46,26 @@ build koord   koordinator-sh/koordinator   v1.9.0                       .       
 build koord   koordinator-sh/koordinator   v1.9.0                       .                        ./cmd/koord-scheduler koord-scheduler
 build yunikorn apache/yunikorn-k8shim      v1.10.0                      .                        ./pkg/cmd/shim yunikorn-scheduler
 build argo    argoproj/argo-workflows      v4.1.8                       .                        ./cmd/workflow-controller argo-workflow-controller
+# the launchers read a few of each manager's own files at run time (its object types, its configuration, its webhooks):
+# those paths are kept under OUT/src, nothing else of the source tree
+keep() {   # name path...
+  local name=$1; shift
+  for p in "$@"; do
+    [ -e "$OUT/src/$name/$p" ] && continue
+    [ -e "$SRC/$name/$p" ] || { echo "keep: $name/$p is not in the source tree" >&2; exit 1; }
+    mkdir -p "$OUT/src/$name/$(dirname "$p")"
+    cp -r "$SRC/$name/$p" "$OUT/src/$name/$p"
+  done
+}
+if [ -d "$SRC/karpenter" ]; then keep karpenter kwok/charts/crds; fi
+if [ -d "$SRC/schedplug" ]; then keep schedplug manifests/capacityscheduling; fi
+if [ -d "$SRC/volcano" ]; then keep volcano config/crd/volcano/bases config/crd/jobflow/bases installer/helm/chart/volcano/config/volcano-scheduler.conf; fi
+if [ -d "$SRC/kuberay" ]; then keep kuberay ray-operator/config/crd/bases; fi
+if [ -d "$SRC/lws" ]; then keep lws config/crd/bases config/webhook; fi
+if [ -d "$SRC/jobset" ]; then keep jobset config/components/crd/bases config/components/webhook; fi
+if [ -d "$SRC/knative" ]; then keep knative config/core; fi
+if [ -d "$SRC/koord" ]; then keep koord config/crd/bases; fi
+if [ -d "$SRC/argo" ]; then keep argo manifests/base/crds/minimal; fi
 go clean -cache
 if [ ! -x "$OUT/bin/kwokctl" ]; then
   curl -fsSL --retry 4 -o "$OUT/bin/kwokctl" "https://github.com/kubernetes-sigs/kwok/releases/download/$KWOK_VERSION/kwokctl-linux-amd64"

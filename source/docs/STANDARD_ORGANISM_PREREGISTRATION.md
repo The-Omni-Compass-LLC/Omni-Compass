@@ -99,6 +99,28 @@ take 20, so the day left it almost no room, and it changed no scaler. Two settin
 else: each hour of the recorded day lasts 300 s (a 2-hour day), and Omni-Compass decides every 60 s, the cloud beat of
 omni-v26 behind the Azure receipt (docs/OMNI_V28_PLAN.md, section 3). The engine stays omni-v27, unchanged.
 
+## 6b. Amendment of 25 December 2026, written before the omni-v28 run
+
+The founder's order of 25 December: run omni-v28 at 100 copies, A, B and C, on GitHub's machines, "so we can see what it
+does before we spend money in clouds and chips to see what tuning and tweaking we might need". This run is omni-v28's
+**tuning case**: every row is shown, and it is never counted as a result; what it teaches goes into the rules before the
+counted runs. What changes from sections 3, 4 and 6a, and nothing else:
+
+- **Native: the maxed stack** (`docs/OMNI_V28_PLAN.md`, section 6), the same in both arms, every manager one a job:
+  Kubernetes 1.37.4 (scheduler, HPA, metrics server), the VPA recommender (recommend only), the descheduler, KEDA,
+  Kueue, Karpenter (its KWOK provider, in place of the cluster autoscaler), scheduler-plugins (Capacity Scheduling),
+  Volcano, KubeRay, LeaderWorkerSet, JobSet, the Knative autoscaler, the cluster-proportional autoscaler, Koordinator and
+  Argo Workflows, each at the version `standard/build_managers.sh` pins and with leader election on, as a production
+  install runs it (`standard/`).
+- **Omni-Compass on top: the omni-v28 governor** (`docs/OMNI_V28.md`), C++ (`omni_wire`), self-wiring (`--managers auto`:
+  it wires every running manager with a v28 wire built and live-tested, and the scaled services; nobody names one), the
+  v28 brain at its factory settings (a trial: 120 s to settle and 3 minutes of samples, twice), reading the plant's
+  gauges every 5 s, under its own master switch; at the end of the day it hands every written setting back.
+- **The day:** each hour of the recorded day lasts 200 s (an 80-minute day), after the 20-minute warm-up at 100 copies:
+  room for about eight trials, and both arms of a repetition inside one machine's six hours.
+- **The organism:** 1,385 muscles (`docs/ORGANISM_V28.md`); on a cluster the governor drives the ones with a live wire
+  (the 103 scaled services and the settings of the managers it finds); the tower's modelled muscles are not on a cluster.
+
 ## 7. Sizes
 
 10 and 100 copies on GitHub's machines (4 cores, 16 GB). If a size is beyond what one machine's control plane can

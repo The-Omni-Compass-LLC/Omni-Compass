@@ -9,8 +9,8 @@
           the machine autoscaler (cluster-autoscaler, its KWOK provider), the size recommender (VPA, recommend only),
           the descheduler (its chart's default policy), KEDA on the queue and the functions, Kueue on the batch jobs
           (each when its binary is present; the run's manifest says which ran).
-  omni    the same native, every manager left running, with Omni-Compass on top (omni_controller, nodepool mode: the
-          HPA targets and the machines, through standard/node_lever.py).
+  omni    the same native, every manager left running, with Omni-Compass on top: the omni-v28 governor (omni_wire, C++,
+          or tools/govern_v28.py), self-wiring (--managers auto), on the plant's gauges, through the v28 wires.
 
 The cluster is a real control plane (kube-apiserver, etcd, scheduler, controller manager, kwokctl's binary runtime) with
 KWOK nodes; the load is modelled by standard/plant.py (class S). Usage:
@@ -305,24 +305,31 @@ class Arm:
         plant = self.spawn("plant", plant_cmd)
         omni = None
         if self.a.arm == "omni":
+            # Omni-Compass on top: the omni-v28 governor (docs/OMNI_V28.md), self-wiring (--managers auto: it reads the
+            # cluster and wires every running manager with a v28 wire built and live-tested, and the scaled services),
+            # reading the plant's gauges (the feed: this run's ticks.csv and apps.csv), deciding with the v28 brain at its
+            # factory settings, writing through the wires, under its own master switch; at the end of the day SIGTERM:
+            # it hands every written setting back and reads them again to prove it
             time.sleep(max(0.0, t0 - time.time() - self.a.omni_lead_s))
-            ctl = [sys.executable, "-m", "omni_controller.controller", "--kubectl", self.kubectl, "--mode", "nodepool",
-                   "--active-nodes-only", "--law", "compass", "--min-nodes", str(self.a.min_nodes), "--max-nodes", str(max_nodes),
-                   "--max-node-step", "1", "--node-scale-cmd", f"{sys.executable} standard/node_lever.py {{n}}",
-                   "--latency-file", str(self.out / "latency.csv"), "--slo-ms", "500", "--latency-window-s", "20",
-                   "--audit", str(self.out / "omni_audit.jsonl"), "--kill-file", str(self.out / "omni.kill")]
-            if self.a.omni_interval:
-                ctl += ["--interval", str(self.a.omni_interval)]
-            env = dict(self.env, KUBECTL=self.kubectl, OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"))
+            gov_state = self.out / "gov"
+            if self.a.omni_engine == "cpp":
+                ctl = [self.a.omni_wire or str(self.bin / "omni_wire"), "--wires", str(ROOT / "v28" / "wires_v28.csv"),
+                       "--mode", "govern"]
+            else:
+                ctl = [sys.executable, str(ROOT / "tools" / "govern_v28.py"), "--mode", "auto"]
+            ctl += ["--managers", "auto", "--feed", str(self.out), "--state", str(gov_state), "--kubectl", self.kubectl,
+                    "--rediscover-s", "300"]
+            env = dict(self.env, OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"),
+                       OMNI_REGISTRY=str(self.out / "switch" / "running"))
             omni = self.spawn("omni", ctl, env=env)
         print(f"bin 0 at {time.strftime('%H:%M:%S', time.localtime(t0))}", flush=True)
         plant.wait()
         if omni is not None:
-            (self.out / "omni.kill").write_text("end of the measured day\n")
+            omni.send_signal(signal.SIGTERM)          # the end of the measured day: every written setting handed back
             try:
-                omni.wait(timeout=120)
+                omni.wait(timeout=180)
             except subprocess.TimeoutExpired:
-                omni.terminate()
+                omni.kill()
         self.collect(man, t0, t_start)
 
     def collect(self, man, t0, t_start):
@@ -367,7 +374,10 @@ def main(argv=None) -> int:
     ap.add_argument("--max-nodes", type=int, default=0)
     ap.add_argument("--warmup-s", type=float, default=480.0)
     ap.add_argument("--omni-lead-s", type=float, default=120.0, help="Omni-Compass starts this long before bin 0")
-    ap.add_argument("--omni-interval", default="")
+    ap.add_argument("--omni-interval", default="", help=argparse.SUPPRESS)   # the earlier controller's beat; unused by v28
+    ap.add_argument("--omni-engine", choices=["cpp", "python"], default="cpp", help="the v28 governor: C++ (omni_wire) or "
+                    "its Python twin (tools/govern_v28.py)")
+    ap.add_argument("--omni-wire", default="", help="the C++ governor (default: omni_wire beside the managers)")
     ap.add_argument("--plant-port", type=int, default=8090)
     ap.add_argument("--node-manager", choices=["ca", "karpenter"], default="ca",
                     help="the native machine manager: the cluster autoscaler (default) or Karpenter")

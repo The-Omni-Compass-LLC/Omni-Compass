@@ -27,6 +27,7 @@ on:
       suite: {description: "standard-organism: every standard test stacked into one organism on KWOK nodes, native and Omni on top, A/B/C (source/standard, docs/STANDARD_ORGANISM_PREREGISTRATION.md); empty: the paired web test above", default: ""}
       copies: {description: "With suite standard-organism: the organism's copies, a space list (e.g. 10 100)", default: "10"}
       step_s: {description: "With suite standard-organism: seconds per hour of the recorded day (24 bins); 108 gives a 43-minute day, 300 a 2-hour day", default: "108"}
+      omni_engine: {description: "With suite standard-organism: the omni-v28 governor in the Omni arm, cpp (omni_wire) or python (tools/govern_v28.py)", default: "cpp"}
 env:
   OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
 # the token reads the code and nothing else: this workflow pushes nothing, starts nothing and reads no other run
@@ -184,6 +185,14 @@ jobs:
       - name: Build the native managers and the pinned tools
         working-directory: source
         run: bash standard/build_managers.sh ../managers
+      - name: Build the omni-v28 governor (C++) and its discovery, beside the managers
+        working-directory: source
+        run: |
+          set -euo pipefail
+          cmake -S cpp/v28 -B "$RUNNER_TEMP/v28build" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/v28build" --target omni_wire omni_discover -j4
+          cp "$RUNNER_TEMP/v28build/omni_wire" "$RUNNER_TEMP/v28build/omni_discover" ../managers/bin/
+          python3 tools/omni_version.py | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: {python-version: "3.12"}
       - working-directory: source
@@ -240,7 +249,7 @@ jobs:
         env:
           COPIES: ${{ matrix.copies }}
           REP: ${{ matrix.rep }}
-          OMNI_INTERVAL: ${{ github.event.inputs.omni_interval || '' }}
+          OMNI_ENGINE: ${{ github.event.inputs.omni_engine || 'cpp' }}
           STD_STEP_S: ${{ github.event.inputs.step_s || '108' }}
         run: bash standard/rehearsal.sh "$COPIES" "$REP" "../managers" "../standard-out"
       - name: Attach README, licenses and disclosures to this artifact

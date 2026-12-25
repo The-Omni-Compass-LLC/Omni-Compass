@@ -23,9 +23,16 @@ case "$REP" in B) order="omni native" ;; *) order="native omni" ;; esac
 warm=480; [ "$COPIES" -ge 50 ] && warm=1200
 for arm in $order; do
   extra=()
-  [ -n "${OMNI_INTERVAL:-}" ] && extra+=(--omni-interval "$OMNI_INTERVAL")
+  [ -n "${OMNI_ENGINE:-}" ] && extra+=(--omni-engine "$OMNI_ENGINE")
+  # the maxed stack (docs/OMNI_V28_PLAN.md section 6): every manager the stack runs, one a job, with its own files kept by
+  # standard/build_managers.sh under MANAGERS_DIR/src; the same in both arms
+  S="$MGR/src"
+  stack=(--keda --kueue --node-manager karpenter --karpenter-src "$S/karpenter" --schedplug --schedplug-src "$S/schedplug"
+         --volcano --volcano-src "$S/volcano" --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws"
+         --jobset --jobset-src "$S/jobset" --knative --knative-src "$S/knative" --cpa
+         --koordinator --koordinator-src "$S/koord" --argo --argo-src "$S/argo")
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
-       --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" --keda --kueue "${extra[@]}" \
+       --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" \
        > "$RUN/$arm.log" 2>&1; then
     echo "arm $arm ended with an error (its log is kept: $arm.log)" | tee -a "$RUN/ERRORS.txt"
   fi

@@ -105,7 +105,9 @@ def spawn(arm, name, cmd, api_port):
     """Run cmd as arm.spawn would, in a network of its own reaching only the stack's API server."""
     sock = str(arm.work / f"{name}.api.sock")
     arm._podnet = getattr(arm, "_podnet", []) + [outside(sock, api_port)]
-    return arm.spawn(name, ["unshare", "-n", sys.executable, os.path.abspath(__file__), "inside", sock, str(api_port),
+    # a new network namespace needs root: GitHub's runner is not root and has sudo without a password
+    pre = [] if os.geteuid() == 0 else ["sudo", "env", f"PATH={os.environ.get('PATH', '')}"]
+    return arm.spawn(name, [*pre, "unshare", "-n", sys.executable, os.path.abspath(__file__), "inside", sock, str(api_port),
                             "--", *cmd])
 
 
