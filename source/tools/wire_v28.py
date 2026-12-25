@@ -151,6 +151,13 @@ class Cluster:
                 self.cache[key] = json.loads(r.stdout)["items"] if r.returncode == 0 else []
         return self.cache[key]
 
+    def one(self, resource, namespace, name):
+        """One object read fresh by its name: a write's own read, never the whole kind (thousands of objects at 100
+        copies). None when it is gone."""
+        r = subprocess.run([self.kubectl, "get", resource, name, "-o", "json"] + (["-n", namespace] if namespace else []),
+                           capture_output=True, text=True, timeout=120)
+        return json.loads(r.stdout) if r.returncode == 0 else None
+
     def patch_cmd(self, resource, ns, name, ptype, body):
         cmd = [self.kubectl, "patch", resource, name, "--type", ptype, "-p", body]
         return cmd + (["-n", ns] if ns else [])
@@ -178,15 +185,32 @@ def objects_for(cluster, w):
     return out
 
 
+def kept_by(o):
+    """The controller that builds and keeps this object (an ownerReference with controller: true), as "Kind/name", or "".
+    A wire never writes such an object: its owner rebuilds it from its own spec (KEDA's HPA from its ScaledObject), so a
+    write there would be a second setter on one field; the owner's own object carries the setting instead."""
+    for r in o.get("metadata", {}).get("ownerReferences") or []:
+        if r.get("controller"):
+            return f"{r.get('kind', '')}/{r.get('name', '')}"
+    return ""
+
+
 def snapshot(cluster, wires):
     entries, refused = [], []
     suffixes = {o["metadata"].get("namespace", "").rsplit("-", 1)[-1] for o in cluster.items(HPA)}
     copies = len({s for s in suffixes if s.isdigit()}) or 1
     objects = {}
     for w in wires:
-        objs = objects_for(cluster, w)
-        if not objs:
+        found = objects_for(cluster, w)
+        objs = [o for o in found if not kept_by(o)]
+        for o in found:
+            if kept_by(o):
+                refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"],
+                                "why": f"kept by its owner ({kept_by(o)}): one field, one setter; left to the owner"})
+        if not found:
             refused.append({"muscle_id": w["muscle_id"], "why": "object absent"})
+            continue
+        if not objs:
             continue
         wh = where(w)
         if wh.get("embed") == YAML:          # a setting in a manager's configuration file, in a ConfigMap key
@@ -308,9 +332,17 @@ def item_entry(w, wh, o, path):
             "absent_from": absent_from(o, pointer) if items is None else None, "guard": None}
 
 
-def item_now(cluster, e, fresh=True):
-    objs = [o for o in cluster.items(e["resource"], "", "", fresh=fresh) if o["metadata"]["name"] == e["name"]
+def _now(cluster, e, fresh):
+    """The entry's object: fresh, read by its name; else from the kind's listing already read."""
+    if fresh:
+        o = cluster.one(e["resource"], e["namespace"], e["name"])
+        return [o] if o is not None else []
+    return [o for o in cluster.items(e["resource"], "", "") if o["metadata"]["name"] == e["name"]
             and o["metadata"].get("namespace", "") == e["namespace"]]
+
+
+def item_now(cluster, e, fresh=True):
+    objs = _now(cluster, e, fresh)
     if not objs:
         return None, None
     items = _at(objs[0], e["list_pointer"])
@@ -349,8 +381,7 @@ def list_entry(w, wh, o):
 
 def list_now(cluster, e, fresh=True):
     """The list as it stands now in the cluster (None when the container has none), read by the container's name."""
-    objs = [o for o in cluster.items(e["resource"], "", "", fresh=fresh) if o["metadata"]["name"] == e["name"]
-            and o["metadata"].get("namespace", "") == e["namespace"]]
+    objs = _now(cluster, e, fresh)
     if not objs:
         return None, None
     i, c = _container(objs[0], e.get("list_container", ""))

@@ -146,6 +146,19 @@ struct Cluster {
     }
     return cache[key] = items;
   }
+  // one object read fresh by its name: a write's own read, never the whole kind (thousands of objects at 100 copies);
+  // nullptr when it is gone (tools/wire_v28.py Cluster.one)
+  const J* one(const std::string& res, const std::string& ns, const std::string& name) {
+    const std::string key = res + "#" + ns + "/" + name;
+    int rc = 0;
+    std::vector<std::string> c{kubectl, "get", res, name, "-o", "json"};
+    if (!ns.empty()) { c.push_back("-n"); c.push_back(ns); }
+    std::string out = run(c, rc);
+    JArr a;
+    if (rc == 0) a.push_back(parse(out));
+    auto& v = cache[key] = a;
+    return v.empty() ? nullptr : &v[0];
+  }
   std::vector<std::string> patch_cmd(const std::string& res, const std::string& ns, const std::string& name,
                                      const std::string& type, const std::string& body) const {
     std::vector<std::string> c{kubectl, "patch", res, name, "--type", type, "-p", body};
@@ -158,6 +171,21 @@ std::string meta(const J& o, const char* k) {
   const J* m = o.get("metadata");
   const J* v = m ? m->get(k) : nullptr;
   return v && v->t == J::STR ? v->s : "";
+}
+
+// the controller that builds and keeps the object (an ownerReference with controller: true), "Kind/name", or ""
+std::string kept_by(const J& o) {
+  const J* m = o.get("metadata");
+  const J* refs = m ? m->get("ownerReferences") : nullptr;
+  if (!refs || refs->t != J::ARR) return "";
+  for (auto& r : *refs->a) {
+    const J* c = r.get("controller");
+    if (c && c->t == J::BOOL && c->b) {
+      const J* k = r.get("kind"); const J* n = r.get("name");
+      return (k && k->t == J::STR ? k->s : "") + "/" + (n && n->t == J::STR ? n->s : "");
+    }
+  }
+  return "";
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -518,6 +546,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
     const auto& wh = *where(w);
     const std::string res = wh.at("resource");
     std::vector<const J*> objs;
+    int kept = 0;
     const bool anywhere = wh.at("namespace") == "*";
     for (auto& o : cl.items(res, anywhere ? "" : wh.at("namespace"), anywhere ? "" : wh.at("name"))) {
       if (anywhere) {             // a manager's own Deployment, in whatever namespace its install put it
@@ -535,9 +564,16 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         bool copy_ns = ns.size() > app.size() + 1 && ns.compare(0, app.size() + 1, app + "-") == 0 && digits(ns.substr(app.size() + 1));
         if (!rn || rn->t != J::STR || rn->s != svc || !copy_ns) continue;
       }
+      // an object a controller builds and keeps (KEDA's HPA from its ScaledObject) is left to its owner: one field, one
+      // setter (tools/wire_v28.py kept_by)
+      if (std::string owner = kept_by(o); !owner.empty()) {
+        sn.refused.emplace_back(w.at("muscle_id"), "kept by its owner (" + owner + "): one field, one setter; left to the owner");
+        ++kept;
+        continue;
+      }
       objs.push_back(&o);
     }
-    if (objs.empty()) { sn.refused.emplace_back(w.at("muscle_id"), "object absent"); continue; }
+    if (objs.empty()) { if (!kept) sn.refused.emplace_back(w.at("muscle_id"), "object absent"); continue; }
     const std::string emb = wh.count("embed") ? wh.at("embed") : "";
     if (emb == "yaml") {                 // a setting in a manager's configuration file, in a ConfigMap key
       const std::string kk = wh.count("key") ? wh.at("key") : "";
@@ -727,23 +763,27 @@ Snapshot read_snapshot(const std::string& path) {
 }
 
 // a list entry's list as it stands now in the cluster ({nullptr, false} when the object or its container is gone)
-std::pair<const J*, bool> list_now(Cluster& cl, const Entry& e) {
+// the entry's object: fresh, read by its name; else from the kind's listing already read
+const J* object_now(Cluster& cl, const Entry& e, bool fresh) {
+  if (fresh) return cl.one(e.resource, e.ns, e.name);
   for (auto& o : cl.items(e.resource))
-    if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) {
-      auto [ci, c] = container_of(o, e.list_container);
-      if (!c) return {nullptr, false};
-      return {c->get(e.list_pointer.substr(e.list_pointer.rfind('/') + 1)), true};
-    }
-  return {nullptr, false};
+    if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) return &o;
+  return nullptr;
 }
 
-std::pair<const J*, bool> item_now(Cluster& cl, const Entry& e) {
-  for (auto& o : cl.items(e.resource))
-    if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) {
-      const J* items = at_ptr(o, e.list_pointer);
-      return {items && items->t == J::ARR ? items : nullptr, true};
-    }
-  return {nullptr, false};
+std::pair<const J*, bool> list_now(Cluster& cl, const Entry& e, bool fresh = false) {
+  const J* o = object_now(cl, e, fresh);
+  if (!o) return {nullptr, false};
+  auto [ci, c] = container_of(*o, e.list_container);
+  if (!c) return {nullptr, false};
+  return {c->get(e.list_pointer.substr(e.list_pointer.rfind('/') + 1)), true};
+}
+
+std::pair<const J*, bool> item_now(Cluster& cl, const Entry& e, bool fresh = false) {
+  const J* o = object_now(cl, e, fresh);
+  if (!o) return {nullptr, false};
+  const J* items = at_ptr(*o, e.list_pointer);
+  return {items && items->t == J::ARR ? items : nullptr, true};
 }
 
 std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set, const Val& nv) {
@@ -761,8 +801,7 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
     return cl.patch_cmd(e.resource, e.ns, e.name, "merge", "{" + m + "\"data\":{" + jstr(e.yaml_key) + ":" + jstr(nt) + "}}");
   }
   if (e.list_kind == "item") {         // the list read fresh (its default when absent), the one setting set
-    cl.cache.erase(e.resource);
-    auto [items, ok] = item_now(cl, e);
+    auto [items, ok] = item_now(cl, e, true);      // the object read fresh by its name
     (void)ok;
     J base = items ? *items : e.list_default;
     J nl = item_set(item_list(&base, e.item_sel, e.has_template ? &e.item_template : nullptr), e.item_sel, e.item_field, nv);
@@ -770,8 +809,7 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
     return cl.patch_cmd(e.resource, e.ns, e.name, "json", list_patch(e.list_pointer, items, nl));
   }
   if (!e.list_kind.empty()) {          // the manager's list read fresh, the one item set, written on condition it is unchanged
-    cl.cache.erase(e.resource);
-    auto [items, ok] = list_now(cl, e);
+    auto [items, ok] = list_now(cl, e, true);      // the object read fresh by its name
     (void)ok;
     J nl = list_set(list_kind_of(e.list_kind), items, e.field, list_text(nv, e.list_unit));
     return cl.patch_cmd(e.resource, e.ns, e.name, "json", list_patch(e.list_pointer, items, nl));

@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `1261d42f5ed0d6ee`, 91 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `98cb0404b1c64648`, 91 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
@@ -60,7 +60,14 @@ range. The managers ran under the manager host (`standard/manager_host.py`: each
 pod template as the kubelet does), the scheduler on Kubernetes' defaults written out and proven identical by the scheduler
 itself (`results/organism_v28/scheduler_file/`): 231 restarts, 0 refusals. A first run found two faults of ours, never in
 a benchmark (a ConfigMap key holding a dot, a whole count of seconds written with a unit); both are fixed and now a test
-(`tests/test_wire_objects_v28.py`). The installer's permissions on the same cluster: patch only on the managers' own
+(`tests/test_wire_objects_v28.py`). Two more were found by a last run with the pod scaler and KEDA wired together, and
+fixed before the stamp: a write read its object by listing the whole kind (thousands of objects at 100 copies; now read
+by name), and the HPA wire reached the HPAs KEDA builds and keeps from its ScaledObjects, a second setter on one field
+(an object kept by a controller is now left to its owner, the setting carried by the owner's own object). That run on
+the stamped code (`results/organism_v28/live_wire_final/` and `live_wire_final_cpp/`): the pod scaler, the controller
+manager, KEDA, Karpenter and Kueue, 785 settings, 768 moved and handed back on the kill switch and 464 on a kill
+outright, the same in both governors; 27 left native with their reasons, 24 of them on KEDA's own HPAs. The installer's
+permissions on the same cluster: patch only on the managers' own
 Deployments and files, by name; no workload, no Secret, no delete (`results/organism_v28/live_wire_host/RBAC_CHECK.json`).
 
 ## 3a. Self-wiring: nobody wires it
