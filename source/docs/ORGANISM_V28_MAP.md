@@ -64,10 +64,10 @@ On GitHub's machines there is no GPU: the GPU families run on the modelled card 
 | 77 | Standard stack: DeathStarBench media microservices | 14 | real software on the cluster | DeathStarBench media | Kubernetes HPA | L small / S at 100 copies | L, with the cloud's bill |
 | 78 | Standard stack: Train-Ticket (FudanSELab, v1.0.0) | 41 | real software on the cluster | Train-Ticket | Kubernetes HPA | L small / S at 100 copies | L, with the cloud's bill |
 | 79 | Standard stack: the KEDA-scaled layer (messaging consumers, functions) | 4 | real software on the cluster | the queue consumers and functions | KEDA | L small / S at 100 copies | L, with the cloud's bill |
-| 80 | v28 manager: Kubernetes scheduler (kube-scheduler) | 10 | real software on the cluster | kube-scheduler | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 81 | v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller) | 3 | real software on the cluster | the HPA controller | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 82 | v28 manager: Kubernetes metrics-server | 1 | real software on the cluster | metrics-server | itself | L small / S at 100 copies | L, with the cloud's bill |
-| 83 | v28 manager: Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1) | 8 | real software on the cluster | VPA, suggest only | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 80 | v28 manager: Kubernetes scheduler (kube-scheduler) | 10 | real software on the cluster | kube-scheduler (its configuration file: real on clusters we run ourselves, the GPU machines and GitHub; the three clouds' managed clusters let no one change it) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 81 | v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller) | 3 | real software on the cluster | the HPA controller's flags (as kube-scheduler: real on clusters we run ourselves, closed on the managed clouds) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 82 | v28 manager: Kubernetes metrics-server | 1 | real software on the cluster | metrics-server (its start-up flags: a flag wire restarts it with the new value and hands the old back) | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 83 | v28 manager: Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1) | 8 | real software on the cluster | VPA, suggest only (its recommender's start-up flags, the same flag wire) | itself | L small / S at 100 copies | L, with the cloud's bill |
 | 84 | v28 manager: KEDA (v2.21.2) | 9 | real software on the cluster | KEDA | itself | L small / S at 100 copies | L, with the cloud's bill |
 | 85 | v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds) | 9 | real software on the cluster | Karpenter (AWS, Azure) | itself | L small / S at 100 copies | L, with the cloud's bill |
 | 86 | v28 manager: Kubernetes cluster autoscaler (1.37.0) | 14 | real software on the cluster | the Cluster Autoscaler (Google's cloud, where Karpenter has no official provider) | itself | L small / S at 100 copies | L, with the cloud's bill |
@@ -87,7 +87,7 @@ On GitHub's machines there is no GPU: the GPU families run on the modelled card 
 | 100 | v28 manager: NVIDIA Dynamo planner | 3 | out (a rival) | NVIDIA Dynamo: a rival of llm-d for distributed serving | — | — | — |
 | 101 | v28 manager: HAMi (GPU sharing) | 4 | out (a rival) | HAMi: the GPU Operator shares the cards | — | — | — |
 | 102 | v28 manager: Intel Kubernetes Power Manager | 7 | real on the machine's own system | Intel's Kubernetes Power Manager (Intel bare metal only) | itself | L (cgroups); S (frequency, RAPL) | L on bare metal |
-| 103 | v28 manager: cluster-proportional-autoscaler (v1.11.0) | 4 | real software on the cluster | the cluster-proportional autoscaler | itself | L small / S at 100 copies | L, with the cloud's bill |
+| 103 | v28 manager: cluster-proportional-autoscaler (v1.11.0) | 4 | real software on the cluster | the cluster-proportional autoscaler (its ConfigMap, read live; found by its Deployment on a real cluster) | itself | L small / S at 100 copies | L, with the cloud's bill |
 | 104 | v28 manager: kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling) | 4 | out (a rival) | scheduler-plugins' capacity scheduling: Kueue keeps the quotas | — | — | — |
 | 105 | v28 manager: Argo Workflows (v4.1.8) | 4 | real software on the cluster | Argo Workflows | itself | L small / S at 100 copies | L, with the cloud's bill |
 

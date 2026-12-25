@@ -24,13 +24,15 @@ warm=480; [ "$COPIES" -ge 50 ] && warm=1200
 for arm in $order; do
   extra=()
   [ -n "${OMNI_ENGINE:-}" ] && extra+=(--omni-engine "$OMNI_ENGINE")
-  # the maxed stack (docs/OMNI_V28_PLAN.md section 6): every manager the stack runs, one a job, with its own files kept by
-  # standard/build_managers.sh under MANAGERS_DIR/src; the same in both arms
+  # the 9-best stack (docs/ORGANISM_V28_MAP.md; the founder's order of 25 December: "only the best", one manager a job):
+  # Kubernetes' own scheduler and HPA, the metrics server, VPA (suggest only), KEDA, Karpenter, Kueue (the batch jobs and
+  # the Ray clusters), KubeRay, LeaderWorkerSet, JobSet, the cluster-proportional autoscaler, Argo Workflows; out, as rivals:
+  # Volcano, the capacity plugin, Koordinator, the descheduler, Knative. Their own files kept by standard/build_managers.sh
+  # under MANAGERS_DIR/src; the same in both arms
   S="$MGR/src"
-  stack=(--keda --kueue --node-manager karpenter --karpenter-src "$S/karpenter" --schedplug --schedplug-src "$S/schedplug"
-         --volcano --volcano-src "$S/volcano" --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws"
-         --jobset --jobset-src "$S/jobset" --knative --knative-src "$S/knative" --cpa
-         --koordinator --koordinator-src "$S/koord" --argo --argo-src "$S/argo")
+  stack=(--keda --kueue --kueue-ray --no-descheduler --node-manager karpenter --karpenter-src "$S/karpenter"
+         --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+         --argo --argo-src "$S/argo")
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
        --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" \
        > "$RUN/$arm.log" 2>&1; then

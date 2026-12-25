@@ -251,7 +251,8 @@ class Arm:
             self.ca(max_nodes)
         man, vpa_objs = self.organism()
         self.vpa(vpa_objs)
-        self.descheduler()
+        if not self.a.no_descheduler:   # the 9-best stack leaves it out: Karpenter packs the machines (docs/ORGANISM_V28_MAP.md)
+            self.descheduler()
         if (self.bin / "keda-operator").exists() and (self.bin / "keda-adapter").exists() and self.a.keda:
             import keda_local  # standard/keda_local.py
             keda_local.start(self)
@@ -260,6 +261,10 @@ class Arm:
                     break
                 time.sleep(3)
         kueue_on = (self.bin / "kueue").exists() and self.a.kueue
+        if kueue_on and self.a.kueue_ray and self.a.kuberay and self.a.kuberay_src:
+            sys.path.insert(0, str(HERE))
+            import more_managers_local as mm0  # standard/more_managers_local.py
+            mm0.kuberay_crds(self, self.a.kuberay_src)   # served before Kueue starts, so Kueue sets up its Ray integration
         if kueue_on:
             import kueue_local  # standard/kueue_local.py
             kueue_local.start(self)
@@ -285,7 +290,8 @@ class Arm:
             if "volcano" in want:
                 mm.start_volcano(self, want["volcano"][1])
             if "kuberay" in want:
-                mm.start_kuberay(self, want["kuberay"][1], volcano="volcano" in want)
+                mm.start_kuberay(self, want["kuberay"][1], volcano="volcano" in want,
+                                 kueue=kueue_on and self.a.kueue_ray and "volcano" not in want)
             if "lws" in want:
                 mm.start_lws(self, want["lws"][1])
             if "jobset" in want:
@@ -400,6 +406,8 @@ def main(argv=None) -> int:
     ap.add_argument("--karpenter-src", default="", help="Karpenter's release source tree (for its CRDs)")
     ap.add_argument("--keda", action="store_true")
     ap.add_argument("--kueue", action="store_true")
+    ap.add_argument("--kueue-ray", action="store_true", help="Kueue queues the Ray clusters too (the 9-best stack: Volcano out)")
+    ap.add_argument("--no-descheduler", action="store_true", help="leave the descheduler out (the 9-best stack: Karpenter packs)")
     ap.add_argument("--schedplug", action="store_true", help="the batch layer scheduled by scheduler-plugins (Capacity "
                     "Scheduling, an ElasticQuota per batch namespace)")
     ap.add_argument("--schedplug-src", default="", help="scheduler-plugins' release source tree (its manifests)")

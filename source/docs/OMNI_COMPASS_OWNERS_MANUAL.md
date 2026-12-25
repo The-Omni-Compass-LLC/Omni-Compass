@@ -3806,7 +3806,7 @@ omni-v5's ([`results/grid_v5/GRID.md`](../results/grid_v5/GRID.md)); its modelle
 its signs put in words: modelled, 36 of 36 squares of 10 and 100 runs GAIN (fewer misses); the 18 single runs: 18 with fewer
 misses; work STEADY, the same (raw +0.000%); energy STEADY, up 0.000% to 0.065% (under the 0.5% floor). The squares with the
 real cluster inside are read gauge by gauge in the same report. The grid has been sent on every engine since, omni-v6 to
-omni-v27 (`results/grid_v*/DISPATCHED.json`), and no report of those runs has been written yet; until one is, the grid is read
+omni-v28 (`results/grid_v*/DISPATCHED.json`), and no report of those runs has been written yet; until one is, the grid is read
 only on omni-v5.
 <!-- end of results: grid -->
 

@@ -138,7 +138,15 @@ def start_volcano(arm, src):
                           f"capability {RAY_QUEUE_CPU} cores {RAY_QUEUE_MEM}, holding the Ray cluster)")
 
 
-def start_kuberay(arm, src, volcano=False):
+def kuberay_crds(arm, src):
+    """KubeRay's object types, served before Kueue starts when Kueue queues the Ray clusters (Kueue sets up an integration
+    for a type it finds at its start)."""
+    _crds(arm, Path(src) / "ray-operator" / "config" / "crd" / "bases")
+    for crd in ("rayclusters", "rayjobs", "rayservices", "raycronjobs"):
+        _wait_crd(arm, f"{crd}.ray.io")
+
+
+def start_kuberay(arm, src, volcano=False, kueue=False):
     _crds(arm, Path(src) / "ray-operator" / "config" / "crd" / "bases")
     for crd in ("rayclusters", "rayjobs", "rayservices", "raycronjobs"):
         _wait_crd(arm, f"{crd}.ray.io")
@@ -156,17 +164,19 @@ def start_kuberay(arm, src, volcano=False):
         labels = {"omni.io/part": "ray"}
         if volcano:
             labels.update({"ray.io/scheduler-name": "volcano", "volcano.sh/queue-name": f"ray-{c:03d}"})
+        if kueue:   # arrives suspended with its queue's label, as Kueue's webhook would make it; Kueue admits it by its quota
+            labels.update({"kueue.x-k8s.io/queue-name": "ray"})
         clusters.append({
             "apiVersion": "ray.io/v1", "kind": "RayCluster",
             "metadata": {"name": "ray", "namespace": f"ray-{c:03d}", "labels": labels},
-            "spec": {"rayVersion": "2.52.0", "enableInTreeAutoscaling": True,
+            "spec": {**({"suspend": True} if kueue else {}), "rayVersion": "2.52.0", "enableInTreeAutoscaling": True,
                      "autoscalerOptions": {"upscalingMode": "Default", "idleTimeoutSeconds": 60},
                      "headGroupSpec": {"rayStartParams": {}, "template": _pod("ray-head", image, "1", "4Gi")},
                      "workerGroupSpecs": [{"groupName": "workers", "replicas": 2, "minReplicas": 1, "maxReplicas": 8,
                                            "rayStartParams": {}, "template": _pod("ray-worker", image, "2", "8Gi")}]}})
     _apply_list(arm, "rayclusters", clusters)
     arm.ran["kuberay"] = (f"ray-project/kuberay {TAGS['kuberay']} (a RayCluster a copy: a head, 1 to 8 workers of 2 cores"
-                          + ("; gang-scheduled by Volcano)" if volcano else ")"))
+                          + ("; gang-scheduled by Volcano)" if volcano else "; queued by Kueue)" if kueue else ")"))
 
 
 def _config(arm, name, group, port, metrics, health, cert_dir):

@@ -17,6 +17,7 @@ import yaml
 
 KUEUE_TAG = "v0.21.2"
 CPU_PER_COPY, MEM_PER_COPY = 16, 64    # the batch layer's quota per copy (cores, GiB), the same in both arms
+RAY_CPU_PER_COPY, RAY_MEM_PER_COPY = 17, 68   # a Ray cluster at its largest: a head of 1 core, 4 GiB and 8 workers of 2 cores, 8 GiB
 
 
 def start(arm):
@@ -49,7 +50,8 @@ def start(arm):
            "health": {"healthProbeBindAddress": f"127.0.0.1:{18181 + off}"}, "metrics": {"bindAddress": "0"},   # its metrics page off (it would want a certificate)
            "webhook": {"port": 19443 + off, "host": "127.0.0.1", "certDir": str(cd)},
            "leaderElection": {"leaderElect": True, "resourceNamespace": "kueue-system"}, "internalCertManagement": {"enable": False},
-           "clientConnection": {"qps": 300, "burst": 500}, "integrations": {"frameworks": ["batch/job"]}}
+           "clientConnection": {"qps": 300, "burst": 500},
+           "integrations": {"frameworks": ["batch/job"] + (["ray.io/raycluster"] if getattr(arm.a, "kueue_ray", False) else [])}}
     cp = w / "kueue-config.yaml"; cp.write_text(yaml.safe_dump(cfg))
     n = arm.a.copies
     objs = [{"apiVersion": "kueue.x-k8s.io/v1beta2", "kind": "ResourceFlavor", "metadata": {"name": "default"}},
@@ -59,6 +61,14 @@ def start(arm):
                                                    {"name": "memory", "nominalQuota": f"{MEM_PER_COPY * n}Gi"}]}]}]}}]
     objs += [{"apiVersion": "kueue.x-k8s.io/v1beta2", "kind": "LocalQueue", "metadata": {"name": "batch", "namespace": f"batch-{c:03d}"},
               "spec": {"clusterQueue": "batch"}} for c in range(1, n + 1)]
+    if getattr(arm.a, "kueue_ray", False):   # the 9-best stack: Kueue keeps the Ray clusters' line too (Volcano out)
+        objs += [{"apiVersion": "kueue.x-k8s.io/v1beta2", "kind": "ClusterQueue", "metadata": {"name": "ray"},
+                  "spec": {"namespaceSelector": {}, "resourceGroups": [{"coveredResources": ["cpu", "memory"], "flavors": [
+                      {"name": "default", "resources": [{"name": "cpu", "nominalQuota": str(RAY_CPU_PER_COPY * n)},
+                                                        {"name": "memory", "nominalQuota": f"{RAY_MEM_PER_COPY * n}Gi"}]}]}]}}]
+        objs += [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": f"ray-{c:03d}"}} for c in range(1, n + 1)]
+        objs += [{"apiVersion": "kueue.x-k8s.io/v1beta2", "kind": "LocalQueue", "metadata": {"name": "ray", "namespace": f"ray-{c:03d}"},
+                  "spec": {"clusterQueue": "ray"}} for c in range(1, n + 1)]
     qp = w / "kueue-queues.json"; qp.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": objs}))
     arm.k_quiet("create", "namespace", "kueue-system")    # where its leader-election lease lives, as in a production install
     arm.spawn("kueue", [str(arm.bin / "kueue"), f"--config={cp}", f"--kubeconfig={arm.kubeconfig}", "--zap-log-level=info"])
@@ -68,4 +78,6 @@ def start(arm):
             break
         import time
         time.sleep(3)
-    arm.ran["kueue"] = f"kubernetes-sigs/kueue {KUEUE_TAG} (batch/job; one ClusterQueue, {CPU_PER_COPY} cores and {MEM_PER_COPY} GiB a copy)"
+    arm.ran["kueue"] = (f"kubernetes-sigs/kueue {KUEUE_TAG} (batch/job; one ClusterQueue, {CPU_PER_COPY} cores and {MEM_PER_COPY} GiB a copy"
+                        + (f"; the Ray clusters on a ClusterQueue of their own, {RAY_CPU_PER_COPY} cores and {RAY_MEM_PER_COPY} GiB a copy)"
+                           if getattr(arm.a, "kueue_ray", False) else ")"))

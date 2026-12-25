@@ -121,6 +121,28 @@ counted runs. What changes from sections 3, 4 and 6a, and nothing else:
 - **The organism:** 1,385 muscles (`docs/ORGANISM_V28.md`); on a cluster the governor drives the ones with a live wire
   (the 103 scaled services and the settings of the managers it finds); the tower's modelled muscles are not on a cluster.
 
+## 6c. Amendment of 25 December 2026 (evening), written before the 9-best run
+
+The founder's orders of 25 December, evening: no managers fighting over the same job, "only the best" in every section,
+one organism run native and with Omni-Compass on top. The 6b run stopped on all three machines four minutes in (a file of
+Karpenter's kept as a link that pointed nowhere; fixed, `standard/build_managers.sh`), so no 6b row exists. What changes
+from 6b, and nothing else:
+
+- **Native: the 9-best stack** (`docs/ORGANISM_V28_MAP.md`), one manager a job, the same in both arms: Kubernetes 1.37.4
+  (scheduler, HPA, metrics server), the VPA recommender (suggest only), KEDA (the queue and the functions), Karpenter (its
+  KWOK provider), Kueue (the batch jobs, and the Ray clusters on a queue of their own: 17 cores and 68 GiB a copy, a Ray
+  cluster at its largest), KubeRay, LeaderWorkerSet, JobSet, the cluster-proportional autoscaler and Argo Workflows. Out,
+  as rivals of a kept manager: Volcano and the capacity plugin (Kueue keeps the line), Koordinator, the descheduler
+  (Karpenter packs the machines) and Knative (KEDA scales the functions).
+- **Who owns what, read in both arms** inside the warm-up, 150 s before the day and before Omni-Compass starts
+  (`standard/owners.py`): a workload whose copies two managers set stops the arm; the record is each arm's `owners.json`.
+- **The organism:** the 1,385 of `v28/catalog_v28.csv` as they stand. The 78 settings of the managers now out find no
+  running manager, so no wire is built for them and they stay native in both arms; their replacement by settings of the
+  kept managers, each read in its maker's source by the organism's written rule, comes before the counted runs and is
+  written here when it lands.
+- Everything else as 6b: omni-v28's C++ governor self-wiring on top, 100 copies, A, B and C, a 200-second hour (an
+  80-minute day) after the 20-minute warm-up; the tuning case, every row shown and never counted.
+
 ## 7. Sizes
 
 10 and 100 copies on GitHub's machines (4 cores, 16 GB). If a size is beyond what one machine's control plane can
