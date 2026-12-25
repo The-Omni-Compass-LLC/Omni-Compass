@@ -30,3 +30,5 @@ scheduler-plugins,"kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduli
 argo,Argo Workflows (v4.1.8),crd:workflows.argoproj.io,yes,8
 apf,Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apiservice:v1.flowcontrol.apiserver.k8s.io,yes,20
 kubelet,"Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",node:kubelet,no,18
+coredns,"CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",configmap:kube-system/coredns,no,11
+envoy-gateway,"Envoy Gateway (v1.10.1; the front door, Gateway API)",crd:backendtrafficpolicies.gateway.envoyproxy.io,no,12

@@ -1,12 +1,12 @@
 {
   "organism": "omni-v28",
-  "size": 1448,
+  "size": 1471,
   "cap": "none (the founder, 25 December 2026, late night)",
   "tower": 1107,
   "scaled_services": 103,
-  "manager_settings": 238,
-  "candidates": 367,
-  "kept_by_rule": 238,
+  "manager_settings": 261,
+  "candidates": 390,
+  "kept_by_rule": 261,
   "first_size": 1358,
   "retired": [
     {
@@ -332,13 +332,13 @@
     "the workload's own spec": 1
   },
   "by_realm": {
-    "compute_ai_cloud": 785,
+    "compute_ai_cloud": 808,
     "distribution_specialized": 277,
     "energy_facility_industrial": 249,
     "physics_robotics_autonomous": 137
   },
   "by_template": {
-    "compute_pool": 1036,
+    "compute_pool": 1059,
     "thermal_zone": 47,
     "energy_storage": 54,
     "process_loop": 195,
@@ -530,11 +530,23 @@
       "found_by": "node:kubelet",
       "in_stack_today": false,
       "muscles": 18
+    },
+    "coredns": {
+      "software": "CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",
+      "found_by": "configmap:kube-system/coredns",
+      "in_stack_today": false,
+      "muscles": 11
+    },
+    "envoy-gateway": {
+      "software": "Envoy Gateway (v1.10.1; the front door, Gateway API)",
+      "found_by": "crd:backendtrafficpolicies.gateway.envoyproxy.io",
+      "in_stack_today": false,
+      "muscles": 12
     }
   },
   "engine_wire_today": {
     "yes": 101,
-    "no": 240
+    "no": 263
   },
   "checks": {
     "size": true,
@@ -553,10 +565,10 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "be3cf59ef29158ae28624e725f119c41db6416d45120783629ff57bfdbdb9582",
-    "wires_v28.csv": "e4058eb6b96dcdcae49f645ffb4fd854091fc2b471842190c29e3f9a9264a6df",
-    "candidates_v28.csv": "ba51e234f30f0595e0baeb974ec5091d66cb7313d29bb4127301698e6d13564b",
-    "managers_v28.csv": "c6d359b14d3e76445204c7e6119e2ba4f9dbe8952513002e2bde3f6021983666",
+    "catalog_v28.csv": "9f32d9347a50c3f9aa099c55f08146fff6ec3e82011d60ccef1d86eba8d82da7",
+    "wires_v28.csv": "5c68f1c9b6c5882a3cc9fde5552fe67ae387cf6ee59a6615a0c0e3a90ff79d96",
+    "candidates_v28.csv": "30a9c97260a371816aae69b84ff2c4895eaad788d75ce480ea955b4c339ad874",
+    "managers_v28.csv": "7adabbcce0161a2f2d22a4c30066f8b7c7dcf3131d8e60d887694f8e4b786eac",
     "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },
   "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"

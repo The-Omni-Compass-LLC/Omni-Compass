@@ -155,6 +155,8 @@ MANAGERS = [
     # found and added 25 December 2026, late night (the founder: "you just found more ... and you didn't add them in yet")
     ("apf", "Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4)", "apiservice:v1.flowcontrol.apiserver.k8s.io", True, "server"),
     ("kubelet", "Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)", "node:kubelet", False, "node"),
+    ("coredns", "CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)", "configmap:kube-system/coredns", False, "server"),
+    ("envoy-gateway", "Envoy Gateway (v1.10.1; the front door, Gateway API)", "crd:backendtrafficpolicies.gateway.envoyproxy.io", False, "server"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -617,6 +619,38 @@ SETTINGS = [
     S("kubelet", "kube_api_qps", "KubeletConfiguration", "kubeAPIQPS", "qps", 50, 20, 200, "+", "capacity", added=DEC25M),
     S("kubelet", "kube_api_burst", "KubeletConfiguration", "kubeAPIBurst", "requests", 100, 40, 400, "+", "capacity", added=DEC25M),
     S("kubelet", "sync_frequency", "KubeletConfiguration", "syncFrequency", "s", 60, 10, 300, "-", "setpoint", note="how often it brings its pods to their spec", added=DEC25M),
+    # CoreDNS v1.15.0 (plugin/cache, plugin/forward and plugin/kubernetes, their README and setup.go): the cluster's DNS
+    # server; the native values are kubeadm's own Corefile (cache 30, forward with max_concurrent 1000, kubernetes ttl
+    # 30). Every service lookup of every app passes through it. serve_stale, servfail and health_check are failure (a);
+    # loadbalance is a switch (c). Its replicas are the proportional autoscaler's. On real machines (the GitHub
+    # cluster's DNS pods are KWOK's).
+    S("coredns", "cache_ttl", "ConfigMap kube-system/coredns Corefile", "cache [TTL]", "s", 30, 10, 300, "+", "capacity", note="longer cached answers, fewer lookups upstream", added=DEC25M),
+    S("coredns", "cache_success_capacity", "ConfigMap kube-system/coredns Corefile", "cache { success CAPACITY }", "answers", 9984, 2000, 100000, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_denial_capacity", "ConfigMap kube-system/coredns Corefile", "cache { denial CAPACITY }", "answers", 9984, 2000, 100000, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_min_ttl", "ConfigMap kube-system/coredns Corefile", "cache { success CAPACITY TTL MINTTL }", "s", 5, 1, 60, "+", "capacity", added=DEC25M),
+    S("coredns", "prefetch_amount", "ConfigMap kube-system/coredns Corefile", "cache { prefetch AMOUNT }", "queries", "not set (off)", 2, 20, "-", "capacity", note="popular answers refreshed before they expire", added=DEC25M),
+    S("coredns", "prefetch_percentage", "ConfigMap kube-system/coredns Corefile", "cache { prefetch AMOUNT DURATION PERCENTAGE% }", "%", 10, 10, 90, "+", "capacity", added=DEC25M),
+    S("coredns", "forward_max_concurrent", "ConfigMap kube-system/coredns Corefile", "forward { max_concurrent }", "queries", 1000, 250, 5000, "+", "admission", note="above it a query is refused", added=DEC25M),
+    S("coredns", "forward_policy", "ConfigMap kube-system/coredns Corefile", "forward { policy }", "choice", "random", "random", "round_robin", "choice", "placement", note="random, round_robin or sequential", added=DEC25M),
+    S("coredns", "forward_expire", "ConfigMap kube-system/coredns Corefile", "forward { expire }", "s", 10, 5, 60, "+", "capacity", note="how long an upstream connection is kept for reuse", added=DEC25M),
+    S("coredns", "kubernetes_ttl", "ConfigMap kube-system/coredns Corefile", "kubernetes { ttl }", "s", 30, 5, 300, "+", "capacity", note="the plugin's own default is 5; kubeadm writes 30", added=DEC25M),
+    S("coredns", "cache_denial_ttl", "ConfigMap kube-system/coredns Corefile", "cache { denial CAPACITY TTL }", "s", 1800, 60, 3600, "+", "capacity", added=DEC25M),
+    # Envoy Gateway v1.10.1 (api/v1alpha1: circuitbreaker_types.go, loadbalancer_types.go, connection_types.go,
+    # shared_types.go; internal/xds/translator/cluster.go: no load balancer set means LeastRequest): the front door, in
+    # front of the apps. Retries, retry budgets, timeouts and health checks are failure (a). On real machines (no
+    # traffic flows through the GitHub cluster's KWOK machines).
+    S("envoy-gateway", "max_connections", "BackendTrafficPolicy", "spec.circuitBreaker.maxConnections", "connections", 1024, 256, 8192, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "max_pending_requests", "BackendTrafficPolicy", "spec.circuitBreaker.maxPendingRequests", "requests", 1024, 256, 8192, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "max_parallel_requests", "BackendTrafficPolicy", "spec.circuitBreaker.maxParallelRequests", "requests", 1024, 256, 8192, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "max_requests_per_connection", "BackendTrafficPolicy", "spec.circuitBreaker.maxRequestsPerConnection", "requests", "not set (unlimited)", 100, 10000, "choice", "capacity", added=DEC25M),
+    S("envoy-gateway", "per_endpoint_max_connections", "BackendTrafficPolicy", "spec.circuitBreaker.perEndpoint.maxConnections", "connections", 1024, 64, 8192, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "load_balancer_type", "BackendTrafficPolicy", "spec.loadBalancer.type", "choice", "LeastRequest", "LeastRequest", "RoundRobin", "choice", "placement", note="LeastRequest, RoundRobin, Random or ConsistentHash", added=DEC25M),
+    S("envoy-gateway", "slow_start_window", "BackendTrafficPolicy", "spec.loadBalancer.slowStart.window", "s", "not set (off)", 5, 120, "choice", "setpoint", note="a new pod's share of traffic ramped over the window", added=DEC25M),
+    S("envoy-gateway", "local_rate_limit_requests", "BackendTrafficPolicy", "spec.rateLimit.local.rules[].limit.requests", "requests a unit", "not set (no limit)", 100, 100000, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "client_connection_limit", "ClientTrafficPolicy", "spec.connection.connectionLimit.value", "connections", "not set (no limit)", 100, 100000, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "client_buffer_limit", "ClientTrafficPolicy", "spec.connection.bufferLimit", "KiB", "not set (Envoy's 32)", 16, 1024, "+", "capacity", added=DEC25M),
+    S("envoy-gateway", "http2_max_concurrent_streams", "ClientTrafficPolicy", "spec.http2.maxConcurrentStreams", "streams", 100, 50, 1000, "+", "capacity", added=DEC25M),
+    S("envoy-gateway", "proxy_replicas", "EnvoyProxy", "spec.provider.kubernetes.envoyDeployment.replicas", "replicas", 1, 1, 10, "+", "capacity", note="the proxy fleet's size when no autoscaler owns it", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
