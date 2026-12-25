@@ -85,9 +85,9 @@ def yaml_line(text, field, new):
     return "[" + ("null" if g == NOT_SET else jstr(g)) + "," + jstr(yaml_set(text, k, new)) + "]"
 
 
-REAL_CONFIGS = ["results/organism_v28/configs/kueue-controller_manager_config.yaml",
-                "results/organism_v28/configs/jobset-controller_manager_config.yaml",
-                "results/organism_v28/configs/lws-controller_manager_config.yaml"]
+REAL_CONFIGS = ["tests/third_party/kubernetes-sigs/kueue-controller_manager_config.yaml",
+                "tests/third_party/kubernetes-sigs/jobset-controller_manager_config.yaml",
+                "tests/third_party/kubernetes-sigs/lws-controller_manager_config.yaml"]
 
 
 def yaml_cases(rng):

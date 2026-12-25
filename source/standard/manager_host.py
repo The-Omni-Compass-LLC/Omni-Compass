@@ -1,3 +1,8 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 """The manager host: each manager of the stack held as a Deployment (and its configuration file as a ConfigMap), and
 its process restarted when that Deployment's pod template changes, as the kubelet restarts a pod.
 
@@ -17,7 +22,6 @@ the API server (KWOK's pods run no programs), so this module plays the kubelet's
 
 Every restart is written to manager_host.json with its time, its manager and its cause. Both arms run the same host, so a
 manager restarted by a governor's write costs the omni arm the manager's downtime, judged as any other cost."""
-# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 
 from __future__ import annotations
 

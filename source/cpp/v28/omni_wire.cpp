@@ -550,7 +550,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
         e.field = w.at("field"); e.path = key + ":" + w.at("field"); e.list_kind = "yaml";
         e.yaml_key = key; e.yaml_text = text; e.yaml_absent = !(tx && tx->t == J::STR);
-        e.list_unit = (w.at("unit") == "s" || w.at("unit") == "h") ? w.at("unit") : "";
+        e.list_unit = duration_unit(w.at("field"), w.at("unit"));
         e.restart_ns = e.ns; e.restart_name = dep;
         e.original.t = Val::STR; e.original.s = g ? *g : NOT_SET;
         sn.objects[res + "/" + e.ns + "/" + e.name] = d ? *d : J{};
@@ -583,7 +583,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         e.field = w.at("field"); e.path = part + ":" + w.at("field");
         e.list_kind = emb; e.list_pointer = "/spec/template/spec/containers/" + std::to_string(ci) + "/" + part;
         const J* cn = c->get("name"); e.list_container = cn && cn->t == J::STR ? cn->s : "";
-        e.list_unit = (w.at("unit") == "s" || w.at("unit") == "h") ? w.at("unit") : "";
+        e.list_unit = duration_unit(w.at("field"), w.at("unit"));
         if (items) e.list_original = *items; else e.list_absent = true;
         e.original.t = Val::STR; e.original.s = found == 1 ? v : NOT_SET;
         const J* spec = o->get("spec");

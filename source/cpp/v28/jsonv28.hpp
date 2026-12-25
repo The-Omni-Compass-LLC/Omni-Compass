@@ -222,6 +222,19 @@ inline J list_set(ListKind k, const J* items, const std::string& name, const std
 
 // a new value as a start-up list holds it: text; a bare number of a duration setting (unit "s" or "h") gets its unit
 // (omni_v28/wires.py list_text)
+// the unit a written start-up value carries: "s" or "h" for a Go duration; none for a whole count of seconds, a flag or
+// key named so (--poll-period-seconds, --max-graceful-termination-sec) (omni_v28/wires.py duration_unit)
+inline std::string duration_unit(const std::string& field, const std::string& unit) {
+  if (unit != "s" && unit != "h") return "";
+  std::string f = field;
+  for (auto& c : f) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  for (const char* end : {"-sec", "-seconds", "_sec", "_seconds", "seconds"}) {
+    const std::string e = end;
+    if (f.size() >= e.size() && f.compare(f.size() - e.size(), e.size(), e) == 0) return "";
+  }
+  return unit;
+}
+
 inline std::string list_text(const Val& v, const std::string& unit) {
   std::string t = v.t == Val::INT ? std::to_string(v.i) : v.t == Val::FLOAT ? fmt_number(v.f) : v.s;
   if (unit == "s" || unit == "h") {

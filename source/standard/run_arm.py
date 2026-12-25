@@ -199,7 +199,7 @@ class Arm:
             raise SystemExit("control plane: the scheduler's configuration file differs from Kubernetes' defaults")
         args = [a for a in sch["args"] if not a.startswith("--kubeconfig=")] + [f"--config={f}"]
         self.spawn("kube-scheduler", [sch["binary"], *args], deploy=("kube-system", "kube-scheduler", "kube-scheduler"),
-                   config=(f, "kube-scheduler-config", "config.json"))
+                   config=(f, "kube-scheduler-config", "config"))      # a key with no dot: the wire's path reads it whole
         kcm = comps["kube-controller-manager"]
         self.spawn("kube-controller-manager", [kcm["binary"], *kcm["args"]],
                    deploy=("kube-system", "kube-controller-manager", "kube-controller-manager"))

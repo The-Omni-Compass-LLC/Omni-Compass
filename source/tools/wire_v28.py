@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from omnicompass import master  # noqa: E402
-from omni_v28.wires import (ARGS, ENV, ITEM, YAML, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
+from omni_v28.wires import (ARGS, ENV, ITEM, YAML, duration_unit, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
                              list_set, list_text, list_value, locate, split_item_field, item_list, item_value, item_set, plan_handback, plan_move, patch_for)  # noqa: E402
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
@@ -199,7 +199,7 @@ def snapshot(cluster, wires):
                 entries.append({"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
                                 "name": md["name"], "field": w["field"], "path": f"{key}:{w['field']}", "list_kind": YAML,
                                 "yaml_key": key, "yaml_text": text if text is not None else NOT_SET,
-                                "list_unit": w["unit"] if w["unit"] in ("s", "h") else "",
+                                "list_unit": duration_unit(w["field"], w["unit"]),
                                 "restart": {"resource": "deployments.apps", "namespace": md.get("namespace", ""), "name": dep},
                                 "original": val, "in_list": False, "pointer": "", "guard": None})
                 for d in cluster.items("deployments.apps"):   # the manager's Deployment, read again after the hand-back
@@ -343,7 +343,7 @@ def list_entry(w, wh, o):
     return {"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
             "name": md["name"], "field": w["field"], "path": f"{part}:{w['field']}", "list_kind": kind,
             "list_pointer": f"/spec/template/spec/containers/{i}/{part}", "list_original": items,
-            "list_container": c.get("name", ""), "list_unit": w["unit"] if w["unit"] in ("s", "h") else "",
+            "list_container": c.get("name", ""), "list_unit": duration_unit(w["field"], w["unit"]),
             "original": val, "in_list": False, "pointer": "", "guard": None}
 
 

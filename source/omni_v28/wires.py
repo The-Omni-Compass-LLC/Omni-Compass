@@ -397,6 +397,16 @@ def list_set(kind, items, name, new):
     return out
 
 
+def duration_unit(field, unit):
+    """The unit a written start-up value carries: "s" or "h" for a Go duration (--recommender-interval takes "60s"); none
+    for a whole count of seconds, a flag or key named so (--poll-period-seconds, --max-graceful-termination-sec), which
+    its parser reads as an integer and refuses with a unit."""
+    if unit not in ("s", "h"):
+        return ""
+    f = field.lower()
+    return "" if f.endswith(("-sec", "-seconds", "_sec", "_seconds", "seconds")) else unit
+
+
 def list_text(new, unit=""):
     """A new value as a start-up list holds it: text; a bare number of a duration setting (unit "s" or "h") gets its
     unit, as Go's flag parser asks ("70s", never "70", which the manager would refuse at its start)."""
