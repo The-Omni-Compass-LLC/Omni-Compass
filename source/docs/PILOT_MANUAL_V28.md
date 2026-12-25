@@ -98,7 +98,7 @@ its commands. Run them by hand, or put the setting back yourself, then delete th
 
 | Test | Tool | On |
 | --- | --- | --- |
-| the reader against a real Prometheus (3.17.0) scraping the test stack's gauges | `tools/feed_prom_v28.py`, `tools/feed_prom_v28_check.py` | every reading the reader gave the governor equals the stack's own, by the clock |
+| the reader against a real Prometheus (3.17.0) scraping the test stack's gauges | `tools/feed_prom_v28.py`, `tools/feed_prom_v28_check.py` | every reading the reader gave the governor equals the stack's own, by the clock (284 of 284 ticks; held to 4 machines, 219 of 219); against set answers (`tools/feed_prom_v28_apitest.py`), 14 of 14 cases, among them a non-zero failed share and every way a reading can be missing |
 | the governor on that feed, both twins, the switch, the kill switch, the watchdog | `tools/govern_v28_livetest.py --feed <the reader's feed>`, `tools/govern_v28_switchtest.sh` | everything put back, every time |
 | where a governor starts reading after a restart (never on readings taken before it began) | `tools/govern_v28_feedtest.py` | both twins, seven cases, all held |
 | the permissions, asked of the API server under the governor's token | `tools/install_v28_test.py` | every must yes, every must-not no; discovery reads as much as the admin; Secrets refused |
