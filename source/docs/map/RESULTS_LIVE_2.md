@@ -39,6 +39,8 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-res-04523"></a>OC-RES-04523 | [`results/live/V27_KEDA_CPU_REQUESTS.md`](../../results/live/V27_KEDA_CPU_REQUESTS.md) | Kubernetes with KEDA on the CPU target and the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27) | omni-v27 | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-res-04524"></a>OC-RES-04524 | [`results/live/V27_KEDA_REQUESTS.json`](../../results/live/V27_KEDA_REQUESTS.json) | data: Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top | omni-v27 | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-04525"></a>OC-RES-04525 | [`results/live/V27_KEDA_REQUESTS.md`](../../results/live/V27_KEDA_REQUESTS.md) | Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27) | omni-v27 | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-res-04529"></a>OC-RES-04529 | [`results/live/POD_START_RESCORE.json`](../../results/live/POD_START_RESCORE.json) | data (JSON) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
+| <a id="oc-res-04530"></a>OC-RES-04530 | [`results/live/POD_START_RESCORE.md`](../../results/live/POD_START_RESCORE.md) | Pod start wait read both ways: the rule before 21 December 2026 and the rule now |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 
 ---
 

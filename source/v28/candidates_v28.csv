@@ -206,3 +206,22 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 205,scheduler-plugins,podgroup_schedule_timeout,PodGroup,spec.scheduleTimeoutSeconds,out,a: failure handling only,,
 206,argo,parallelism,workflow-controller-configmap,parallelism,in,kept by the rule,V28-0258,
 207,argo,namespace_parallelism,workflow-controller-configmap,namespaceParallelism,in,kept by the rule,V28-0259,
+208,kube-scheduler,fit_memory_weight,KubeSchedulerConfiguration,pluginConfig NodeResourcesFit.scoringStrategy.resources[memory].weight,in,kept by the rule,V28-0260,scheduler_plugin_weights
+209,keda,hpa_behavior_scale_up_window,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.stabilizationWindowSeconds,in,kept by the rule,V28-0261,hpa_scale_up_stabilisation_window
+210,keda,hpa_behavior_scale_down_percent,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[Percent].value,in,kept by the rule,V28-0262,hpa_scaling_rate_policies
+211,volcano,queue_capability_memory,Queue,spec.capability.memory,in,kept by the rule,V28-0263,cluster_quota
+212,volcano,binpack_memory,volcano-scheduler conf (binpack plugin),binpack.memory,in,kept by the rule,V28-0264,binpack_pressure
+213,koordinator,memory_calculate_policy,slo-controller-config colocation-config,memoryCalculatePolicy,in,kept by the rule,V28-0265,
+214,koordinator,mid_cpu_threshold,slo-controller-config colocation-config,midCPUThresholdPercent,in,kept by the rule,V28-0266,resource_reclaim
+215,koordinator,mid_memory_threshold,slo-controller-config colocation-config,midMemoryThresholdPercent,in,kept by the rule,V28-0267,resource_reclaim
+216,koordinator,mid_unallocated_percent,slo-controller-config colocation-config,midUnallocatedPercent,in,kept by the rule,V28-0268,
+217,koordinator,metric_aggregate_duration,slo-controller-config colocation-config,metricAggregateDurationSeconds,in,kept by the rule,V28-0269,
+218,koordinator,metric_report_interval,slo-controller-config colocation-config,metricReportIntervalSeconds,in,kept by the rule,V28-0270,
+219,koordinator,update_time_threshold,slo-controller-config colocation-config,updateTimeThresholdSeconds,in,kept by the rule,V28-0271,
+220,koordinator,resource_diff_threshold,slo-controller-config colocation-config,resourceDiffThreshold,in,kept by the rule,V28-0272,
+221,koordinator,cpu_suppress_policy,slo-controller-config resource-threshold-config,cpuSuppressPolicy,in,kept by the rule,V28-0273,
+222,koordinator,cpu_evict_be_usage_threshold,slo-controller-config resource-threshold-config,cpuEvictBEUsageThresholdPercent,in,kept by the rule,V28-0274,
+223,knative,min_scale,config-autoscaler,min-scale,in,kept by the rule,V28-0275,hpa_min_replicas
+224,knative,activator_capacity,config-autoscaler,activator-capacity,in,kept by the rule,V28-0276,
+225,argo,resource_rate_limit,workflow-controller-configmap resourceRateLimit,limit,in,kept by the rule,V28-0277,rate_limit_token_bucket
+226,argo,resource_rate_burst,workflow-controller-configmap resourceRateLimit,burst,in,kept by the rule,V28-0278,rate_limit_token_bucket

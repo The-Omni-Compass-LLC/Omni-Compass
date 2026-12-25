@@ -35,7 +35,7 @@ read from the newest table of its test (omni-v21's for most), and an A on a resu
 | GitHub workflows (`.github/workflows/`) | 71 |
 | Three-run tables in `results/live/`, all engines | 345 |
 | Of them, by engine, newest first | omni-v25: 95; omni-v21: 31; omni-v18: 8; omni-v17: 13; omni-v16: 13 |
-| Three-run tables on the engine that stands (omni-v27) | 0 (the newest are omni-v26's) |
+| Three-run tables on the engine that stands (omni-v28, since 25 December) | 0 (the newest are omni-v26's) |
 | Model gate pages (`results/model_gate/`) | 35 |
 | Pages in `docs/` (top level), preregistrations, engine pages, history pages | 162, 31, 26, 125 |
 | Drawn figures (`docs/book/figures/`) | 77 |

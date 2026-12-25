@@ -5,7 +5,7 @@
 This connects GitHub to a Lambda Cloud account so one button, the **`lambda-gpu`** workflow, can rent one GPU machine, run
 the GPU test on it at the exact commit the button is pressed on (`scripts/gpu_8card.sh` on eight cards, or
 `scripts/gpu_rented_run.sh` on one), bring every result file back as the run's artifact, and give the machine back. The GPU
-runs start from the branch **`gpu-omni-v27`** (the engine that stands, made at omni-v27's push and levelled with main at every
+runs start from the branch **`gpu-omni-v27`** (omni-v27, the engine before omni-v28; a `gpu-omni-v28` branch is made when omni-v28 is pushed; made at omni-v27's push and levelled with main at every
 landing; the run's page prints the exact commit). The design is
 `docs/GPU_PREREGISTRATION.md`; what each stage measures is `docs/GPU_RUN_GUIDE.md`, sections C and D.
 

@@ -421,54 +421,236 @@
    "role": "Soak test: N consecutive governor decisions on randomized observations spanning and exceeding the sensor ranges.",
    "engine": ""
   },
+  "cpp/agent/CMakeLists.txt": {
+   "id": "OC-CPP-00055",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The chip agent (cpp/agent): built on the engine's C++ (the omnicompass library), linked to the NVIDIA driver library at",
+   "engine": ""
+  },
+  "cpp/agent/README.md": {
+   "id": "OC-CPP-00056",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The C++ chip agent",
+   "engine": ""
+  },
+  "cpp/agent/build.sh": {
+   "id": "OC-CPP-00057",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Builds the C++ chip agent from this checkout's source (once; later calls reuse it) and prints its path:",
+   "engine": ""
+  },
+  "cpp/agent/include/omniagent/agent.hpp": {
+   "id": "OC-CPP-00058",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The chip agent: Omni-Compass on one card through the two wires the card already accepts (the clock ceiling and the power",
+   "engine": ""
+  },
+  "cpp/agent/include/omniagent/device.hpp": {
+   "id": "OC-CPP-00059",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The card, as the agent reads and writes it. Two ways in, the same answers:",
+   "engine": ""
+  },
+  "cpp/agent/include/omniagent/json.hpp": {
+   "id": "OC-CPP-00060",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The agent's audit and registry records: a JSON value with its keys kept in the order written, as Python's json.dumps",
+   "engine": ""
+  },
+  "cpp/agent/include/omniagent/latency.hpp": {
+   "id": "OC-CPP-00061",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The workload's own response times, read from its probe file (elapsed_seconds,latency_ms,ok[,service_ms]) exactly as",
+   "engine": ""
+  },
+  "cpp/agent/include/omniagent/master.hpp": {
+   "id": "OC-CPP-00062",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The kill switch, shared with every Python governor (omnicompass/master.py, tools/omni_switch.py): the master switch file",
+   "engine": ""
+  },
+  "cpp/agent/include/omniagent/util.hpp": {
+   "id": "OC-CPP-00063",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Python's own small rules, so the agent reads text and rounds numbers exactly as the Python governor does.",
+   "engine": ""
+  },
+  "cpp/agent/src/agent.cpp": {
+   "id": "OC-CPP-00064",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "C++ form of omni_controller/gpu_compass.py (class GpuCompass). Read the two side by side: every line here has its Python",
+   "engine": ""
+  },
+  "cpp/agent/src/device_nvml.cpp": {
+   "id": "OC-CPP-00065",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The card through NVIDIA's own driver library, NVML (libnvidia-ml.so.1), the library nvidia-smi itself is built on. It is",
+   "engine": ""
+  },
+  "cpp/agent/src/device_smi.cpp": {
+   "id": "OC-CPP-00066",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The card through the nvidia-smi program: every call here is the call omni_controller/gpu_governor.py and",
+   "engine": ""
+  },
+  "cpp/agent/src/json.cpp": {
+   "id": "OC-CPP-00067",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "include \"omniagent/json.hpp\"",
+   "engine": ""
+  },
+  "cpp/agent/src/latency.cpp": {
+   "id": "OC-CPP-00068",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "C++ twin of omni_controller/muscles.py latency_sense and latency_window. Every line here has its Python line.",
+   "engine": ""
+  },
+  "cpp/agent/src/master.cpp": {
+   "id": "OC-CPP-00069",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "C++ twin of omnicompass/master.py (is_off, reason, register, heartbeat, refuse_if_off). Same files, same record.",
+   "engine": ""
+  },
+  "cpp/agent/src/util.cpp": {
+   "id": "OC-CPP-00070",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "include \"omniagent/util.hpp\"",
+   "engine": ""
+  },
+  "cpp/agent/tools/omni_gpu_agent.cpp": {
+   "id": "OC-CPP-00071",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "omni_gpu_agent: Omni-Compass on NVIDIA cards, in C++, on top of each card's own firmware: one card (--gpus 0), several",
+   "engine": ""
+  },
+  "cpp/v28/CMakeLists.txt": {
+   "id": "OC-CPP-00072",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "omni-v28's C++ pieces, built on their own so the omni-v27 engine files (fingerprinted) are not touched.",
+   "engine": ""
+  },
+  "cpp/v28/brain.hpp": {
+   "id": "OC-CPP-00073",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 brain in C++, the twin of omni_v28/brain.py (read its header for the rules): one body, one brain; the",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "cpp/v28/brain_main.cpp": {
+   "id": "OC-CPP-00074",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "omni_brain: the omni-v28 brain's C++ twin as a filter, senses in and decisions out, one JSON line each; the same",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "cpp/v28/discover.cpp": {
+   "id": "OC-CPP-00075",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "omni_discover: self-wiring, step 1, in C++ (the twin of tools/discover_v28.py; docs/ORGANISM_V28.md).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "cpp/v28/jsonv28.hpp": {
+   "id": "OC-CPP-00076",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "omni-v28's small JSON reader and writer, shared by omni_wire (the wires and the governor) and omni_brain (the brain's",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "cpp/v28/omni_wire.cpp": {
+   "id": "OC-CPP-00077",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "omni_wire: the v28 wires against a cluster in C++, the twin of tools/wire_v28.py (docs/ORGANISM_V28.md).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "cpp/v28/plan.hpp": {
+   "id": "OC-CPP-00078",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The v28 wire's planning (the twin of omni_v28/wires.py): quantities, bounds, one move, the patches and the",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "cpp/v28/sha256.hpp": {
+   "id": "OC-CPP-00079",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "SHA-256 (FIPS 180-4), small and self-contained, for the governor's tamper check on the wires table.",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "cpp/v28/wire.cpp": {
+   "id": "OC-CPP-00080",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "omni_wire_plan: the v28 wire's planning in C++, the twin of omni_v28/wires.py (plan_move, patch_for, plan_handback).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
   "omni_controller/__init__.py": {
    "id": "OC-CTL-00001",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "program (Python)",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_controller/capacity.py": {
    "id": "OC-CTL-00002",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Capacity guards for shared-host Kubernetes clusters.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_controller/controller.py": {
    "id": "OC-CTL-00003",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass live controller for a real Kubernetes cluster.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_controller/gpu_compass.py": {
    "id": "OC-CTL-00004",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on one GPU through two wires: the compass law (omnicompass/compass_law.py) on a real card.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_controller/gpu_governor.py": {
    "id": "OC-CTL-00005",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on one GPU box, no Kubernetes: the engine reads each GPU's own meter and may lower its power limit.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_controller/muscles.py": {
    "id": "OC-CTL-00006",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Live muscles for the Kubernetes controller beyond HPA and nodes.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_controller/quota.py": {
    "id": "OC-CTL-00007",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Conservative CPU-limit admission budget; Kubernetes remains the final authority.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "deploy/Dockerfile": {
    "id": "OC-DEP-00001",
@@ -1063,6 +1245,20 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "the notice in the file",
    "role": "configuration (YAML)",
+   "engine": ""
+  },
+  "deploy/v28/Dockerfile": {
+   "id": "OC-DEP-00086",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 governor image: the C++ governor (omni_wire), its Python twin, the Prometheus reader and kubectl.",
+   "engine": ""
+  },
+  "deploy/v28/entrypoint.sh": {
+   "id": "OC-DEP-00087",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 governor container's entry (deploy/v28/Dockerfile; written into the pod by tools/install_v28.py).",
    "engine": ""
   },
   "docs/.nojekyll": {
@@ -6896,187 +7092,278 @@
    "role": "The map: docs/map",
    "engine": ""
   },
+  "docs/MANAGERS_V28.md": {
+   "id": "OC-DOC-00834",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The managers of the omni-v28 organism: what is in, what is to add",
+   "engine": ""
+  },
+  "docs/OMNI_V28.md": {
+   "id": "OC-DOC-00835",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Omni v28: the multi-stack governor, the 1,385-piece organism and every wired manager, one engine",
+   "engine": "omni-v28"
+  },
+  "docs/OMNI_V28_PLAN.md": {
+   "id": "OC-DOC-00836",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "omni-v28: the plan, written before it is built",
+   "engine": "omni-v28"
+  },
+  "docs/ORGANISM_V28.md": {
+   "id": "OC-DOC-00837",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 organism: one body, 1,385 muscles today, growing with every manager added",
+   "engine": ""
+  },
+  "docs/PILOT_MANUAL_V28.md": {
+   "id": "OC-DOC-00838",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 governor on a buyer's cluster: the pilot manual",
+   "engine": ""
+  },
+  "docs/STANDARD_ORGANISM_PREREGISTRATION.md": {
+   "id": "OC-DOC-00839",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The standard organism: preregistration (omni-v28 rehearsal on GitHub's machines)",
+   "engine": ""
+  },
+  "docs/audits/OUTSIDE_AUDIT_2026-12-20_V27_CHIP_INTAKE.md": {
+   "id": "OC-DOC-00840",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Outside reading of 20 December 2026: v27 evidence and the chips, intake and answers",
+   "engine": ""
+  },
+  "docs/audits/STATIC_SCAN_2026-12-20.md": {
+   "id": "OC-DOC-00841",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Static scan of the workflows and the Python, 20 December 2026",
+   "engine": ""
+  },
+  "docs/audits/outside/OMNI_COMPASS_V27_AND_CHIP_AUDIT_2026-12-20.pdf": {
+   "id": "OC-DOC-00842",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "document (PDF)",
+   "engine": ""
+  },
+  "docs/map/OMNI_V28.md": {
+   "id": "OC-DOC-00843",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The map: omni_v28",
+   "engine": "omni-v28"
+  },
+  "docs/map/RESULTS_ORGANISM_V28.md": {
+   "id": "OC-DOC-00844",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The map: results/organism_v28",
+   "engine": ""
+  },
+  "docs/map/STANDARD.md": {
+   "id": "OC-DOC-00845",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The map: standard",
+   "engine": ""
+  },
+  "docs/map/V28.md": {
+   "id": "OC-DOC-00846",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The map: v28",
+   "engine": ""
+  },
   "omnicompass/__init__.py": {
    "id": "OC-ENG-00001",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "program (Python)",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/adapter.py": {
    "id": "OC-ENG-00002",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass stack governor.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/authority_contract.py": {
    "id": "OC-ENG-00003",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Executable authority/evidence contracts for Omni-Compass.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/ce_score.py": {
    "id": "OC-ENG-00004",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Control-effort index. Experiment-defined. Sweep weights; don't trophy one set.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/closure.py": {
    "id": "OC-ENG-00005",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Closure governor: machines governed by the Omni-Compass closure law, preemptive coherence and the dual-bath tracker.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/compass.py": {
    "id": "OC-ENG-00006",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The Omni-Compass, computed.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/compass_law.py": {
    "id": "OC-ENG-00007",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The compass: one smooth law for every muscle, and the plug every muscle is wired through.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/configurations.py": {
    "id": "OC-ENG-00008",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Named engine configurations.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/conveyance.py": {
    "id": "OC-ENG-00009",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Conveyance law: moving a conserved budget (\"juice\") between organs.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/core.py": {
    "id": "OC-ENG-00010",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass core: six-state ODE, RK4 integrator, bounded feedforward-plus-proportional controller.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/disruption_budget.py": {
    "id": "OC-ENG-00011",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Karpenter-shaped voluntary node-down budget.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/edge.py": {
    "id": "OC-ENG-00012",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The v5 edge: the compass's balance point is not a fixed middle, it moves with each muscle's own risk.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/immune.py": {
    "id": "OC-ENG-00013",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The immune system's self-knowledge, knob by knob (the founder's order of 25 October): Omni-Compass knows when a knob it holds is redlining o…",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/master.py": {
    "id": "OC-ENG-00014",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The kill switch (the master switch): one OFF for the whole harness, not one muscle at a time.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/mathdrive.py": {
    "id": "OC-ENG-00015",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Math-driven actuation: the Omni-Compass equations move the system directly.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/muscle_sdk.py": {
    "id": "OC-ENG-00016",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "OmniCompass Universal Muscle SDK.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/muscles.py": {
    "id": "OC-ENG-00017",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Infrastructure component catalog and fleet overhead model.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/nervous.py": {
    "id": "OC-ENG-00018",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Nervous system: one engine, many muscles.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/nervous_system.py": {
    "id": "OC-ENG-00019",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The supervisory nervous system: one evolving engine state grants authority to every organ family.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/pools.py": {
    "id": "OC-ENG-00020",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Pool actuation policy. Does not change the frozen allocation law.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/shield.py": {
    "id": "OC-ENG-00021",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Safety shield: every governor action set is checked against declared invariants before execution.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/speed.py": {
    "id": "OC-ENG-00022",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Speed-first allocation: the frozen six-state engine, a law that never trades response time for energy.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/stack_sim.py": {
    "id": "OC-ENG-00023",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Synthetic fragmented-stack model: proposal behaviour of Kubernetes, Terraform, HPA/VPA, Karpenter, Argo CD/Rollouts, Istio/Cilium, power/the…",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/storage.py": {
    "id": "OC-ENG-00024",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The engine's composite storage: the ledger that closes the circle.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/student_t.py": {
    "id": "OC-ENG-00025",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The two-sided 95% point of Student's t distribution, for any number of degrees of freedom, computed (no table).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omnicompass/verdict.py": {
    "id": "OC-ENG-00026",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The verdict: Omni-Compass moves a knob only where it measures that the muscle loses nothing by it.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "fixtures/current_500_expected.csv": {
    "id": "OC-FIX-00001",
@@ -8366,47 +8653,68 @@
    "role": "Third-party material held under its publisher's own terms",
    "engine": ""
   },
+  "omni_v28/__init__.py": {
+   "id": "OC-OMNIV-00001",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "omni-v28's new parts, outside the omni-v27 engine's fingerprinted files (docs/ORGANISM_V28.md).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "omni_v28/brain.py": {
+   "id": "OC-OMNIV-00002",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "The omni-v28 brain: one body, one brain; the compass law and the verdict's trials choose every wire's direction.",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "omni_v28/wires.py": {
+   "id": "OC-OMNIV-00003",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "The v28 wire: the five steps every manager setting takes (docs/ORGANISM_V28.md section 4).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
   "omni_orchestrator/__init__.py": {
    "id": "OC-ORC-00001",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass's own orchestrator: the organism run without Kubernetes (the founder's order of 23 October 2026).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_orchestrator/agent.py": {
    "id": "OC-ORC-00002",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "A machine's hand: one process per machine, the only thing that starts or stops a unit on it.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_orchestrator/brain.py": {
    "id": "OC-ORC-00003",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "How many units, how many machines, and how much processor each unit may use.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_orchestrator/cgroup.py": {
    "id": "OC-ORC-00004",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "A machine's and a unit's walls: the kernel's own control groups, version 2 (the unified hierarchy) or version 1.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_orchestrator/control.py": {
    "id": "OC-ORC-00005",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The control plane: one process that decides; the hands on the machines and the front do the rest.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_orchestrator/front.py": {
    "id": "OC-ORC-00006",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "One address for a service: its own process, so the service answers while the control plane is down.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_orchestrator/load.py": {
    "id": "OC-ORC-00007",
@@ -8420,7 +8728,7 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Where a unit goes: the room rule.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "omni_orchestrator/workload.py": {
    "id": "OC-ORC-00009",
@@ -8804,7 +9112,7 @@
    "id": "OC-RES-00045",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "REUSE.toml and the LICENSE (a data or binary file)",
-   "role": "verify.py --quick at commit 77603895f4925df0d2b8e4cca04a22bba26a9111a48f456654db5c07ec3edd2b, 2026-12-20T08:32:44+00:00",
+   "role": "verify.py --quick at commit 70c80d4bebed37504361275c9b8c2545bf64e8742f25ab2139314d0f24753913, 2026-12-21T22:01:15+00:00",
    "engine": ""
   },
   "results/WEBSITE_SURFACE_CONTRACT.json": {
@@ -40167,19 +40475,502 @@
    "role": "Kubernetes with KEDA's HTTP add-on on the live requests in flight: Omni-Compass on top: the A/B/C three-run table (Omni v27)",
    "engine": "omni-v27"
   },
+  "results/gpu/a10-v23-replay/MATCHED_WORK.json": {
+   "id": "OC-RES-04526",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/gpu/a10-v23-replay/MATCHED_WORK.md": {
+   "id": "OC-RES-04527",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The A10's capped full-load runs (omni-v23) read for the same work, and its clock decisions replayed",
+   "engine": ""
+  },
+  "results/gpu/a10-v23-replay/trace.csv": {
+   "id": "OC-RES-04528",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data table (CSV)",
+   "engine": ""
+  },
+  "results/live/POD_START_RESCORE.json": {
+   "id": "OC-RES-04529",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/live/POD_START_RESCORE.md": {
+   "id": "OC-RES-04530",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Pod start wait read both ways: the rule before 21 December 2026 and the rule now",
+   "engine": ""
+  },
+  "results/organism_v28/BRAIN_JUDGE.json": {
+   "id": "OC-RES-04531",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/BRAIN_PARITY.json": {
+   "id": "OC-RES-04532",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/DEV_RUN.json": {
+   "id": "OC-RES-04533",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/DISCOVERY_PARITY.json": {
+   "id": "OC-RES-04534",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/EMBED_PARITY.json": {
+   "id": "OC-RES-04535",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/GOVERN_FEED_TEST.json": {
+   "id": "OC-RES-04536",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/ORGANISM_V28.json": {
+   "id": "OC-RES-04537",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/WIRE_PARITY.json": {
+   "id": "OC-RES-04538",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/facts/standard_1copy_all_managers_live.txt": {
+   "id": "OC-RES-04539",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "apiservice v1. True",
+   "engine": ""
+  },
+  "results/organism_v28/facts/standard_1copy_karpenter_live.txt": {
+   "id": "OC-RES-04540",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "apiservice v1. True",
+   "engine": ""
+  },
+  "results/organism_v28/facts/standard_1copy_more_managers_live.txt": {
+   "id": "OC-RES-04541",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "apiservice v1. True",
+   "engine": ""
+  },
+  "results/organism_v28/facts/standard_1copy_native_live.txt": {
+   "id": "OC-RES-04542",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "apiservice v1. True",
+   "engine": ""
+  },
+  "results/organism_v28/facts/standard_1copy_native_live_snapshot.json": {
+   "id": "OC-RES-04543",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/facts/standard_1copy_prom_live.txt": {
+   "id": "OC-RES-04544",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "apiservice v1. True",
+   "engine": ""
+  },
+  "results/organism_v28/facts/standard_1copy_schedplug_live.txt": {
+   "id": "OC-RES-04545",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "apiservice v1. True",
+   "engine": ""
+  },
+  "results/organism_v28/install/HELM_TEST.json": {
+   "id": "OC-RES-04546",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/install/INSTALL_TEST.json": {
+   "id": "OC-RES-04547",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/install/can-i-list-kube-system.txt": {
+   "id": "OC-RES-04548",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "Resources Non-Resource URLs Resource Names Verbs",
+   "engine": ""
+  },
+  "results/organism_v28/install/permissions.json": {
+   "id": "OC-RES-04549",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern/LIVE_GOVERN_TEST.json": {
+   "id": "OC-RES-04550",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern/decisions_watch_cpp.jsonl": {
+   "id": "OC-RES-04551",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern/decisions_watch_python.jsonl": {
+   "id": "OC-RES-04552",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern/writes_auto-cpp-kill.jsonl": {
+   "id": "OC-RES-04553",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern/writes_auto-cpp.jsonl": {
+   "id": "OC-RES-04554",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern/writes_auto-py.jsonl": {
+   "id": "OC-RES-04555",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern_all/LIVE_GOVERN_TEST.json": {
+   "id": "OC-RES-04556",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern_all/decisions_watch_cpp.jsonl": {
+   "id": "OC-RES-04557",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_govern_all/decisions_watch_python.jsonl": {
+   "id": "OC-RES-04558",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/LIVE_GOVERN_TEST.json": {
+   "id": "OC-RES-04559",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/LIVE_SWITCH_TEST_governor_account.json": {
+   "id": "OC-RES-04560",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/OUTAGE_TEST.json": {
+   "id": "OC-RES-04561",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/READER_API_TEST.json": {
+   "id": "OC-RES-04562",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/READER_CHECK.json": {
+   "id": "OC-RES-04563",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/READER_CHECK_short_of_machines.json": {
+   "id": "OC-RES-04564",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/decisions_watch_cpp.jsonl": {
+   "id": "OC-RES-04565",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/decisions_watch_python.jsonl": {
+   "id": "OC-RES-04566",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/writes_auto-cpp-kill.jsonl": {
+   "id": "OC-RES-04567",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/writes_auto-cpp.jsonl": {
+   "id": "OC-RES-04568",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_prom/writes_auto-py.jsonl": {
+   "id": "OC-RES-04569",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "log (JSON lines)",
+   "engine": ""
+  },
+  "results/organism_v28/live_switch/LIVE_SWITCH_TEST_cpp.json": {
+   "id": "OC-RES-04570",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_switch/LIVE_SWITCH_TEST_python.json": {
+   "id": "OC-RES-04571",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04572",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire/snapshot_after.json": {
+   "id": "OC-RES-04573",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data: adservice",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire/snapshot_before.json": {
+   "id": "OC-RES-04574",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data: adservice",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire/writes_sigkill.json": {
+   "id": "OC-RES-04575",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire/writes_switch.json": {
+   "id": "OC-RES-04576",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_cpa/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04577",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_cpp/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04578",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_cpp/handback_switch.json": {
+   "id": "OC-RES-04579",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_cpp/writes_sigkill.json": {
+   "id": "OC-RES-04580",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_cpp/writes_switch.json": {
+   "id": "OC-RES-04581",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_karpenter/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04582",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_karpenter/snapshot_after.json": {
+   "id": "OC-RES-04583",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data: adservice",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_karpenter/snapshot_before.json": {
+   "id": "OC-RES-04584",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data: adservice",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_karpenter/writes_sigkill.json": {
+   "id": "OC-RES-04585",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_karpenter/writes_switch.json": {
+   "id": "OC-RES-04586",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_knative/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04587",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_koord_argo/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04588",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_more/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04589",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_schedplug/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04590",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_schedplug/handback_switch.json": {
+   "id": "OC-RES-04591",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_schedplug/writes_switch.json": {
+   "id": "OC-RES-04592",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_19/LIVE_WIRE_TEST.json": {
+   "id": "OC-RES-04593",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "results/organism_v28/live_wire_19/LIVE_WIRE_TEST_FIRST_RUN_REFUSED.json": {
+   "id": "OC-RES-04594",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
   "realms/__init__.py": {
    "id": "OC-RLM-00001",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The realm harness: the muscle tower (945 in Omni v2) on modelled plants, native against Omni on top (docs/REALMS.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/catalog.csv": {
    "id": "OC-RLM-00002",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "data table (CSV)",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/catalog_provenance.json": {
    "id": "OC-RLM-00003",
@@ -40193,70 +40984,70 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "data table (CSV)",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/catalog_v5.csv": {
    "id": "OC-RLM-00005",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "data table (CSV)",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/compass_arm.py": {
    "id": "OC-RLM-00006",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The compass law on every realm muscle (omnicompass/compass_law.py): each plant's knob held by its own compass.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/compass_arm_v5.py": {
    "id": "OC-RLM-00007",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "program (Python)",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/gpu_card.py": {
    "id": "OC-RLM-00008",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "A GPU card on its real physics, its own firmware, and the two-wire plug (evidence class S: a model, not a meter).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/harness.py": {
    "id": "OC-RLM-00009",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Realm harness: every muscle native, watched and governed; every realm, and the whole tower, as one organism.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/muscle_cards_v5.csv": {
    "id": "OC-RLM-00010",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "data table (CSV)",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/plants.py": {
    "id": "OC-RLM-00011",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Realm plants: the machines the muscles act on (evidence class S: declared models, not meters).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/presets.py": {
    "id": "OC-RLM-00012",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Parameter sets of the realm plants, fixed before any confirmation run (docs/REALMS_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "realms/wave4_families.csv": {
    "id": "OC-RLM-00013",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "data table (CSV)",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   ".cursorrules": {
    "id": "OC-ROOT-00001",
@@ -40656,6 +41447,13 @@
    "notice": "the notice in the file",
    "role": "One-command verification of the Omni-Compass package.",
    "engine": ""
+  },
+  "OMNI_V28.json": {
+   "id": "OC-ROOT-00058",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": "omni-v28"
   },
   "sbom/omni-compass.cdx.json": {
    "id": "OC-SBOM-00001",
@@ -41159,6 +41957,132 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "the notice in the file",
    "role": "The six organisms up the ladder of runs and sizes, on every core of this machine (tools/run_scale.py). Each rung",
+   "engine": ""
+  },
+  "standard/build_managers.sh": {
+   "id": "OC-STAND-00001",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The standard organism's native managers, built from their official release tags (the same code their released images",
+   "engine": ""
+  },
+  "standard/fetch.sh": {
+   "id": "OC-STAND-00002",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The makers' own Kubernetes files of the seven standard web applications, fetched at the pinned commit and checked",
+   "engine": ""
+  },
+  "standard/karpenter_local.py": {
+   "id": "OC-STAND-00003",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Karpenter beside the standard organism's control plane, in place of the cluster autoscaler (run_arm.py --node-manager karpenter): the Kubern…",
+   "engine": ""
+  },
+  "standard/keda_local.py": {
+   "id": "OC-STAND-00004",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "KEDA beside the standard organism's control plane (the binary runtime has no machine to run its pods on): the operator and the metrics adapt…",
+   "engine": ""
+  },
+  "standard/kueue_local.py": {
+   "id": "OC-STAND-00005",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Kueue beside the standard organism's control plane: its manager from its release source, its CRDs from its release manifest, its own configu…",
+   "engine": ""
+  },
+  "standard/more_managers_local.py": {
+   "id": "OC-STAND-00006",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "More of the open-source managers beside the standard organism's control plane (standard/run_arm.py --kuberay --volcano --lws --jobset), each…",
+   "engine": ""
+  },
+  "standard/node_lever.py": {
+   "id": "OC-STAND-00007",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Omni-Compass's machine lever on the standard organism: scripts/kind_nodepool.sh's rule, unchanged, with one read of the nodes, the pods and …",
+   "engine": ""
+  },
+  "standard/plant.py": {
+   "id": "OC-STAND-00008",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The standard organism's modelled load and its gauges (docs/STANDARD_ORGANISM_PREREGISTRATION.md). Class S.",
+   "engine": ""
+  },
+  "standard/podnet_local.py": {
+   "id": "OC-STAND-00009",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "A manager in a network of its own, as a pod has, so two managers that both bind a fixed port (the cluster-proportional-autoscaler's health s…",
+   "engine": ""
+  },
+  "standard/rehearsal.sh": {
+   "id": "OC-STAND-00010",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "One repetition of the standard organism on one machine: the makers' files fetched and checked, the four public",
+   "engine": ""
+  },
+  "standard/render.py": {
+   "id": "OC-STAND-00011",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The standard organism: every standard test stacked into one cluster, N copies (docs/STANDARD_ORGANISM_PREREGISTRATION.md).",
+   "engine": ""
+  },
+  "standard/run_arm.py": {
+   "id": "OC-STAND-00012",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "One arm of the standard organism on one machine (docs/STANDARD_ORGANISM_PREREGISTRATION.md).",
+   "engine": ""
+  },
+  "standard/schedplug_local.py": {
+   "id": "OC-STAND-00013",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The Kubernetes project's scheduler-plugins beside the standard organism's control plane (run_arm.py --schedplug): a second scheduler, built …",
+   "engine": ""
+  },
+  "standard/score.py": {
+   "id": "OC-STAND-00014",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The standard organism's scorecard (docs/STANDARD_ORGANISM_PREREGISTRATION.md). Class S: the cluster and every manager are the real programs;…",
+   "engine": ""
+  },
+  "standard/sources.lock.json": {
+   "id": "OC-STAND-00015",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data: Online Boutique (Google)",
+   "engine": ""
+  },
+  "standard/traces.py": {
+   "id": "OC-STAND-00016",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The four public demand recordings that drive the standard organism (docs/STANDARD_ORGANISM_PREREGISTRATION.md).",
+   "engine": ""
+  },
+  "standard/usage.py": {
+   "id": "OC-STAND-00017",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "KWOK settings of the standard organism: the CPU reading of every pod (a ClusterResourceUsage whose expression is the plant's demand formula,…",
+   "engine": ""
+  },
+  "standard/webhook_local.py": {
+   "id": "OC-STAND-00018",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "A manager's own admission webhooks, served by the manager running as a local process beside the stack's API server.",
    "engine": ""
   },
   "systems/README.md": {
@@ -41670,7 +42594,7 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The brain's own verdict on one live knob, in real time (the founder's order of 9 October 2026).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/koordinator_causes.py": {
    "id": "OC-TOOL-00072",
@@ -41851,7 +42775,7 @@
    "id": "OC-TOOL-00097",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "the notice in the file",
-   "role": "The engines, fingerprinted file by file: Omni v27, the engine that stands (OMNI_V27.json, docs/OMNI_V27.md), Omni v26 (OMNI_V26.json), Omni …",
+   "role": "The engines, fingerprinted file by file: Omni v28, the engine that stands (OMNI_V28.json, docs/OMNI_V28.md, declared by the founder on 25 De…",
    "engine": ""
   },
   "tools/orchestrator_abc.py": {
@@ -42139,14 +43063,14 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of CityLearn's own controller: an independent, recognized simulator we did not write.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_cpu_power.py": {
    "id": "OC-TOOL-00139",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of the Linux kernel's own CPU frequency governor, energy read by the processor's own meter (docs/CPU_POWER_PREREGISTRATI…",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_gpu_card.py": {
    "id": "OC-TOOL-00140",
@@ -42167,21 +43091,21 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of a Kafka consumer group's operator-set size (docs/KAFKA_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_kil.py": {
    "id": "OC-TOOL-00143",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The whole stacks with the real Kubernetes cluster inside: one organism, one clock, one engine.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_mujoco.py": {
    "id": "OC-TOOL-00144",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of a robot arm's own position servos, in MuJoCo (docs/ROBOTICS_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_orchestra.py": {
    "id": "OC-TOOL-00145",
@@ -42195,14 +43119,14 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of a distribution grid's own voltage control, in pandapower (docs/PANDAPOWER_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_pgbench.py": {
    "id": "OC-TOOL-00147",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of a database's own connection pooler (docs/POSTGRES_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_realms.py": {
    "id": "OC-TOOL-00148",
@@ -42223,7 +43147,7 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of a Redis cache's operator-set memory ceiling (docs/REDIS_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_reports.py": {
    "id": "OC-TOOL-00151",
@@ -42251,21 +43175,21 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of a drone swarm's own autopilots (docs/SWARM_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_sysbench.py": {
    "id": "OC-TOOL-00155",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of a database's operator-set buffer pool: sysbench on MySQL (docs/MYSQL_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/run_ycsb.py": {
    "id": "OC-TOOL-00156",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "Omni-Compass on top of a database's operator-set cache size: YCSB on MongoDB (docs/YCSB_PREREGISTRATION.md).",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/runs_ledger.py": {
    "id": "OC-TOOL-00157",
@@ -42370,7 +43294,7 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
    "role": "The max on a store's memory knob (omni-v22; docs/STORE_ROOT_CAUSES_2026-10-30.md): what the three cache wires share.",
-   "engine": "omni-v27 engine file (fingerprinted)"
+   "engine": "omni-v28 engine file (fingerprinted)"
   },
   "tools/store_causes.py": {
    "id": "OC-TOOL-00172",
@@ -42580,6 +43504,195 @@
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
    "notice": "the notice in the file",
    "role": "Every receipt that exists, each on the engine it ran on (the founder's order of 5 December: \"You don't have to use the most newest benchmark…",
+   "engine": ""
+  },
+  "tools/a10_ceiling_replay.c": {
+   "id": "OC-TOOL-00202",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Trace-driven replay of the omni-v23 capped A10 max-dial clock ceiling (versions/v23/omni_controller/gpu_compass.py, the",
+   "engine": ""
+  },
+  "tools/a10_matched_work.py": {
+   "id": "OC-TOOL-00203",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v23 capped full-load A10 runs read twice more from their own signed raw files: the card's energy for the same amount of work, and t…",
+   "engine": ""
+  },
+  "tools/brain_v28_judge.py": {
+   "id": "OC-TOOL-00204",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "How well the omni-v28 brain judges (class S: a modelled body, not a cluster): of the steps it keeps, how many truly harm, and of the truly g…",
+   "engine": ""
+  },
+  "tools/brain_v28_parity.py": {
+   "id": "OC-TOOL-00205",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 brain's two twins decide the same, tick for tick (omni_v28/brain.py and cpp/v28/brain.hpp).",
+   "engine": ""
+  },
+  "tools/discover_v28.py": {
+   "id": "OC-TOOL-00206",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "Self-wiring, step 1: read what the cluster runs and match it to the omni-v28 organism (docs/ORGANISM_V28.md).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "tools/discover_v28_parity.py": {
+   "id": "OC-TOOL-00207",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Prove the C++ discovery (cpp/v28/discover.cpp) reports exactly what the Python (tools/discover_v28.py) reports.",
+   "engine": ""
+  },
+  "tools/feed_prom_v28.py": {
+   "id": "OC-TOOL-00208",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "The omni-v28 governor's gauges from a Prometheus: the reader a pilot needs on a buyer's own cluster.",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "tools/feed_prom_v28_apitest.py": {
+   "id": "OC-TOOL-00209",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The Prometheus reader against set answers: every reading it writes, exactly; every reading it must refuse, refused.",
+   "engine": ""
+  },
+  "tools/feed_prom_v28_check.py": {
+   "id": "OC-TOOL-00210",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Does the Prometheus reader give the governor the same readings the plant gave? Row for row, by the clock.",
+   "engine": ""
+  },
+  "tools/formal_checks.py": {
+   "id": "OC-TOOL-00211",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Machine-checked properties of the mechanism (class Formal): each rule below is written as the code writes it and handed to the Z3 solver wit…",
+   "engine": ""
+  },
+  "tools/govern_v28.py": {
+   "id": "OC-TOOL-00212",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "The omni-v28 governor: the brain (omni_v28/brain.py) drives the wires (tools/wire_v28.py) on a live cluster.",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "tools/govern_v28_feedtest.py": {
+   "id": "OC-TOOL-00213",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Where the omni-v28 governor starts reading its feed, both twins: never on readings taken before it began.",
+   "engine": ""
+  },
+  "tools/govern_v28_livetest.py": {
+   "id": "OC-TOOL-00214",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 governor on a live cluster, end to end: the brain choosing the direction and the wires writing it.",
+   "engine": ""
+  },
+  "tools/govern_v28_outagetest.py": {
+   "id": "OC-TOOL-00215",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 governor when the Prometheus stops answering: no reading, no tick, everything handed back; then back.",
+   "engine": ""
+  },
+  "tools/govern_v28_switchtest.sh": {
+   "id": "OC-TOOL-00216",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 governor's live switch on a running stack (C++, omni_wire --mode govern-watch --mode-file):",
+   "engine": ""
+  },
+  "tools/install_v28.py": {
+   "id": "OC-TOOL-00217",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "The omni-v28 governor's safe installer: the least it needs to run on a buyer's cluster, and nothing more.",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "tools/install_v28_helmtest.py": {
+   "id": "OC-TOOL-00218",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 Helm chart: the same objects as the safe installer's files, whatever its values; installed and removed.",
+   "engine": ""
+  },
+  "tools/install_v28_test.py": {
+   "id": "OC-TOOL-00219",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v28 safe installer, tested on a live cluster: the API server itself says what the governor may and may not do.",
+   "engine": ""
+  },
+  "tools/organism_v28.py": {
+   "id": "OC-TOOL-00220",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "The omni-v28 organism: one body, first set at 1,358 muscles, growing with every manager added (docs/ORGANISM_V28.md).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "tools/rescore_starts.py": {
+   "id": "OC-TOOL-00221",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Every kept run's pod start wait read both ways, from the same signed raw files (pod_watch.json in each arm's folder).",
+   "engine": ""
+  },
+  "tools/run_organism_v28.py": {
+   "id": "OC-TOOL-00222",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Run the omni-v28 organism (v28/catalog_v28.csv, 1,358 muscles) in the realm harness as one body.",
+   "engine": ""
+  },
+  "tools/snapshot_v28.py": {
+   "id": "OC-TOOL-00223",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "Self-wiring, step 2: read every reachable muscle's present setting and keep it as the restore point (read only).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "tools/text_251_v28.py": {
+   "id": "OC-TOOL-00224",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The founder's 251 (#1,108 to #1,358), as given in the chat of 24 December 2026, set row for row against what is built.",
+   "engine": ""
+  },
+  "tools/wire_v28.py": {
+   "id": "OC-TOOL-00225",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "The v28 wires against a cluster: watch, recommend, or auto, under the master switch (docs/ORGANISM_V28.md).",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "tools/wire_v28_embedtest.py": {
+   "id": "OC-TOOL-00226",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The embedded-document wire, both twins: the same patch, byte for byte, for every document and change.",
+   "engine": ""
+  },
+  "tools/wire_v28_livetest.py": {
+   "id": "OC-TOOL-00227",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The v28 wires on a live cluster, end to end: watch, recommend, auto with the kill switch, auto killed outright.",
+   "engine": ""
+  },
+  "tools/wire_v28_parity.py": {
+   "id": "OC-TOOL-00228",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "Prove the C++ wire planner (cpp/v28/wire.cpp) plans exactly what omni_v28/wires.py plans.",
    "engine": ""
   },
   "tests/__init__.py": {
@@ -44346,6 +45459,41 @@
    "role": "Every receipt on its own engine (tools/receipts_index.py): the page is what the records give, every benchmark the one benchmark names is on …",
    "engine": ""
   },
+  "tests/standin_gpu/fake_nvml.cpp": {
+   "id": "OC-TST-00253",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "A stand-in for NVIDIA's driver library (libnvidia-ml.so.1) for the harness's own tests (no GPU on CI). Every call asks the",
+   "engine": ""
+  },
+  "tests/test_a10_ceiling_replay.py": {
+   "id": "OC-TST-00254",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The omni-v23 A10 clock-ceiling decisions replayed by a second implementation (tools/a10_ceiling_replay.c) against the 2,433 decisions the go…",
+   "engine": ""
+  },
+  "tests/test_cpp_gpu_agent.py": {
+   "id": "OC-TST-00255",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The C++ chip agent (cpp/agent, omni_gpu_agent) against the Python chip governor (omni_controller/gpu_compass.py) on the same stand-in card (…",
+   "engine": ""
+  },
+  "tests/test_cpp_gpu_agent_switch.py": {
+   "id": "OC-TST-00256",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The kill switch on the C++ chip agent (cpp/agent), on the stand-in card (tests/standin_gpu/nvidia-smi), live (the agent running on its own c…",
+   "engine": ""
+  },
+  "tests/test_formal_checks.py": {
+   "id": "OC-TST-00257",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "the notice in the file",
+   "role": "The machine-checked properties (tools/formal_checks.py) read as recorded: every property PROVED but one, the verdict trial's ceiling outside…",
+   "engine": ""
+  },
   "tuning/ABLATION.json": {
    "id": "OC-TUNE-00001",
    "owner": "Dubra Software Inc. / The Omni-Compass LLC",
@@ -45052,6 +46200,76 @@
    "notice": "the notice in the file",
    "role": "Named products vs Omni-Compass on the fleet plant with the response-time gauge (fleet/sim_slo.py), development seeds. Vendor arms emulate do…",
    "engine": ""
+  },
+  "v28/candidates_v28.csv": {
+   "id": "OC-V28-00001",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "v28/catalog_v28.csv": {
+   "id": "OC-V28-00002",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "v28/discovery_v28.csv": {
+   "id": "OC-V28-00003",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "v28/feed_prom_example_kube.json": {
+   "id": "OC-V28-00004",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "REUSE.toml and the LICENSE (a data or binary file)",
+   "role": "data (JSON)",
+   "engine": ""
+  },
+  "v28/managers_v28.csv": {
+   "id": "OC-V28-00005",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "v28/text_251.csv": {
+   "id": "OC-V28-00006",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": ""
+  },
+  "v28/text_251_map.csv": {
+   "id": "OC-V28-00007",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": ""
+  },
+  "v28/wire_objects_v28.csv": {
+   "id": "OC-V28-00008",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "v28/wire_tests_v28.csv": {
+   "id": "OC-V28-00009",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": "omni-v28 engine file (fingerprinted)"
+  },
+  "v28/wires_v28.csv": {
+   "id": "OC-V28-00010",
+   "owner": "Dubra Software Inc. / The Omni-Compass LLC",
+   "notice": "locked by a fingerprint: its notice as it stood when sealed; REUSE.toml and the LICENSE",
+   "role": "data table (CSV)",
+   "engine": "omni-v28 engine file (fingerprinted)"
   }
  },
  "retired": {}

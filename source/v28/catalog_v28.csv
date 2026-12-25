@@ -1365,3 +1365,22 @@ V28-0256,104,"v28 manager: kubernetes-sigs scheduler-plugins (v0.36.8, Capacity 
 V28-0257,104,"v28 manager: kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",scheduler-plugins.elasticquota_min_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0258,105,v28 manager: Argo Workflows (v4.1.8),argo.parallelism,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0259,105,v28 manager: Argo Workflows (v4.1.8),argo.namespace_parallelism,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
+V28-0260,80,v28 manager: Kubernetes scheduler (kube-scheduler),kube-scheduler.fit_memory_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0261,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_up_window,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0262,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_down_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0263,88,v28 manager: Volcano (v1.16.1),volcano.queue_capability_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
+V28-0264,88,v28 manager: Volcano (v1.16.1),volcano.binpack_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0265,90,v28 manager: Koordinator (v1.9.0),koordinator.memory_calculate_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0266,90,v28 manager: Koordinator (v1.9.0),koordinator.mid_cpu_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0267,90,v28 manager: Koordinator (v1.9.0),koordinator.mid_memory_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0268,90,v28 manager: Koordinator (v1.9.0),koordinator.mid_unallocated_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0269,90,v28 manager: Koordinator (v1.9.0),koordinator.metric_aggregate_duration,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0270,90,v28 manager: Koordinator (v1.9.0),koordinator.metric_report_interval,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0271,90,v28 manager: Koordinator (v1.9.0),koordinator.update_time_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0272,90,v28 manager: Koordinator (v1.9.0),koordinator.resource_diff_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0273,90,v28 manager: Koordinator (v1.9.0),koordinator.cpu_suppress_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0274,90,v28 manager: Koordinator (v1.9.0),koordinator.cpu_evict_be_usage_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0275,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.min_scale,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0276,95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",knative.activator_capacity,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0277,105,v28 manager: Argo Workflows (v4.1.8),argo.resource_rate_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
+V28-0278,105,v28 manager: Argo Workflows (v4.1.8),argo.resource_rate_burst,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission

@@ -16,6 +16,9 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-doc-00188"></a>OC-DOC-00188 | [`docs/audits/WEBSITE_AUDIT_2026-11-09_INTAKE.md`](../../docs/audits/WEBSITE_AUDIT_2026-11-09_INTAKE.md) | Website referee audit: November 9, 2026 — external assessment intake and reconciliation |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-doc-00189"></a>OC-DOC-00189 | [`docs/audits/WEBSITE_FIXES_2026-11-21.md`](../../docs/audits/WEBSITE_FIXES_2026-11-21.md) | The Website Against the Record, 21 November 2026: Every Fix, in Order |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-doc-00190"></a>OC-DOC-00190 | [`docs/audits/WEBSITE_LIVE_SOURCE_RECONCILIATION_2026-11-09.md`](../../docs/audits/WEBSITE_LIVE_SOURCE_RECONCILIATION_2026-11-09.md) | LIVE versus FALLBACK website source: numerical reconciliation and acceptance contract |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00840"></a>OC-DOC-00840 | [`docs/audits/OUTSIDE_AUDIT_2026-12-20_V27_CHIP_INTAKE.md`](../../docs/audits/OUTSIDE_AUDIT_2026-12-20_V27_CHIP_INTAKE.md) | Outside reading of 20 December 2026: v27 evidence and the chips, intake and answers |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00841"></a>OC-DOC-00841 | [`docs/audits/STATIC_SCAN_2026-12-20.md`](../../docs/audits/STATIC_SCAN_2026-12-20.md) | Static scan of the workflows and the Python, 20 December 2026 |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00842"></a>OC-DOC-00842 | [`docs/audits/outside/OMNI_COMPASS_V27_AND_CHIP_AUDIT_2026-12-20.pdf`](../../docs/audits/outside/OMNI_COMPASS_V27_AND_CHIP_AUDIT_2026-12-20.pdf) | document (PDF) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 
 ---
 

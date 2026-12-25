@@ -1,11 +1,11 @@
 {
   "organism": "omni-v28",
-  "size": 1366,
+  "size": 1385,
   "tower": 1107,
   "scaled_services": 103,
-  "manager_settings": 156,
-  "candidates": 207,
-  "kept_by_rule": 156,
+  "manager_settings": 175,
+  "candidates": 226,
+  "kept_by_rule": 175,
   "first_size": 1358,
   "out_by_reason": {
     "a: failure handling only": 10,
@@ -16,13 +16,13 @@
     "the workload's own spec": 1
   },
   "by_realm": {
-    "compute_ai_cloud": 703,
+    "compute_ai_cloud": 722,
     "distribution_specialized": 277,
     "energy_facility_industrial": 249,
     "physics_robotics_autonomous": 137
   },
   "by_template": {
-    "compute_pool": 954,
+    "compute_pool": 973,
     "thermal_zone": 47,
     "energy_storage": 54,
     "process_loop": 195,
@@ -33,7 +33,7 @@
       "software": "Kubernetes scheduler (kube-scheduler)",
       "found_by": "component:kube-scheduler",
       "in_stack_today": true,
-      "muscles": 9
+      "muscles": 10
     },
     "hpa-controller": {
       "software": "Kubernetes pod scaler (kube-controller-manager, HPA controller)",
@@ -57,7 +57,7 @@
       "software": "KEDA (v2.21.2)",
       "found_by": "crd:scaledobjects.keda.sh",
       "in_stack_today": true,
-      "muscles": 7
+      "muscles": 9
     },
     "karpenter": {
       "software": "Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds)",
@@ -81,7 +81,7 @@
       "software": "Volcano (v1.16.1)",
       "found_by": "crd:queues.scheduling.volcano.sh",
       "in_stack_today": true,
-      "muscles": 8
+      "muscles": 10
     },
     "kai": {
       "software": "NVIDIA KAI scheduler",
@@ -93,7 +93,7 @@
       "software": "Koordinator (v1.9.0)",
       "found_by": "crd:nodeslos.slo.koordinator.sh",
       "in_stack_today": true,
-      "muscles": 12
+      "muscles": 22
     },
     "crane": {
       "software": "Crane",
@@ -129,7 +129,7 @@
       "software": "Knative Serving autoscaler (KPA, knative-v1.24.2)",
       "found_by": "configmap:knative-serving/config-autoscaler",
       "in_stack_today": true,
-      "muscles": 13
+      "muscles": 15
     },
     "yunikorn": {
       "software": "Apache YuniKorn",
@@ -201,16 +201,17 @@
       "software": "Argo Workflows (v4.1.8)",
       "found_by": "crd:workflows.argoproj.io",
       "in_stack_today": true,
-      "muscles": 2
+      "muscles": 4
     }
   },
   "engine_wire_today": {
     "yes": 101,
-    "no": 158
+    "no": 177
   },
   "checks": {
     "size": true,
     "the first 1,358 keep their numbers": true,
+    "every earlier set keeps its numbers (1,358 and 1,366)": true,
     "tower carried byte for byte": true,
     "ids unique": true,
     "added muscle names unique and new to the tower": true,
@@ -222,10 +223,10 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "6799d7a7a4932275590807743873be8c0ed5b1bec2c096f3e0fd0fd85251178d",
-    "wires_v28.csv": "214137d19ae0bb3a751f3ad18bbf944768b8fb572f0508535c6913b93f0933ff",
-    "candidates_v28.csv": "909ed2ef13bec931a3bdabf4132ec38dba7acc44dc8fa7e1f11862ffebff5b18",
-    "managers_v28.csv": "ad28d0a24785ac6f696a7e3ab587794649485c63bdb54533a2e82bebe5e3e78b",
+    "catalog_v28.csv": "02bd35fd974f374dec3aa80c573f9ceb73b9b9896164cfdbe08d1a212e71c553",
+    "wires_v28.csv": "c6d963828f37f99bcc9a9dcbe0aa6996ef1d2e1e51023ed9581794bf37efbfec",
+    "candidates_v28.csv": "344fd99f6a28e0e502b7003081a553427f80b97f29fa7b6e8dbd6b1b184152ec",
+    "managers_v28.csv": "3e59a82d61ff6bef137a30e5e889ccf6682b4404db4e035199adacbc96822896",
     "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },
   "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"

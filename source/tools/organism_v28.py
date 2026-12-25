@@ -65,6 +65,9 @@ OUT_CANDIDATES = ROOT / "v28" / "candidates_v28.csv"
 OUT_MANAGERS = ROOT / "v28" / "managers_v28.csv"
 OUT_MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
 FIRST_SIZE = 1358                                      # the organism as first set (22 to 24 December 2026)
+# every set the organism stood at, pinned: (size, SHA-256 over "muscle_id,muscle" of its first rows); a later set keeps every one
+PINNED = ((1358, "d396b0c3dce09fbf335bac4361341a90bedbbd059085649f72162000faaa7e83"),     # 24 December
+          (1366, "2802599f5d15bc3df71a933548856f353b6c8e8900bfa666dcde89c2a570cf7b"))     # 25 December, before the 19
 TOWER_SIZE = 1107
 SERVICES_SIZE = 103
 REALM = "compute_ai_cloud"
@@ -151,11 +154,18 @@ FAIL, NOBODY, SWITCH, COPY, START = "a: failure handling only", "b: no body in o
     "d: a second copy", "e: start-up only"
 
 
-def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="", note=""):
+def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="", note="", added=""):
     """One candidate setting. more: '+' a higher value gives more capacity or speed, '-' a lower one does, 'choice' a
-    named choice with no up or down."""
+    named choice with no up or down. added: the date a setting of a manager already in the list was added (empty for the
+    settings set with the first 1,358 and for a manager's first settings); such a setting sits beside its manager's others
+    here and takes the next number after every setting before it, so no muscle's number moves."""
     return dict(manager=mgr, name=name, object=obj, field=field, unit=unit, native_default=str(default), low=str(low),
-                high=str(high), more_capacity=more, knob=knob, kin_in_tower=kin, out=out, note=note)
+                high=str(high), more_capacity=more, knob=knob, kin_in_tower=kin, out=out, note=note, added=added)
+
+
+# 25 December 2026, the founder's order: "You make it 1385 and you go find another 19": 19 documented settings of managers
+# already in the stack, not yet in the organism, each read in the manager's own source (the field and its default)
+DEC25 = "2026-12-25"
 
 
 SETTINGS = [
@@ -169,6 +179,7 @@ SETTINGS = [
     S("kube-scheduler", "fit_cpu_weight", "KubeSchedulerConfiguration", "pluginConfig NodeResourcesFit.scoringStrategy.resources[cpu].weight", "weight", 1, 0, 10, "choice", "setpoint", "scheduler_plugin_weights"),
     S("kube-scheduler", "inter_pod_affinity_weight", "KubeSchedulerConfiguration", "pluginConfig InterPodAffinity.hardPodAffinityWeight", "weight", 1, 0, 100, "choice", "setpoint", "pod_anti_affinity"),
     S("kube-scheduler", "topology_spread_max_skew", "KubeSchedulerConfiguration", "pluginConfig PodTopologySpread.defaultConstraints[].maxSkew", "pods", 3, 1, 10, "choice", "capacity", "topology_spread"),
+    S("kube-scheduler", "fit_memory_weight", "KubeSchedulerConfiguration", "pluginConfig NodeResourcesFit.scoringStrategy.resources[memory].weight", "weight", 1, 0, 10, "choice", "setpoint", "scheduler_plugin_weights", added=DEC25),
     # --- Kubernetes pod scaler controller (kube-controller-manager flags)
     S("hpa-controller", "hpa_sync_period", "kube-controller-manager flag", "--horizontal-pod-autoscaler-sync-period", "s", 15, 5, 60, "-", "capacity", "hpa_sync_period"),
     S("hpa-controller", "hpa_tolerance", "kube-controller-manager flag", "--horizontal-pod-autoscaler-tolerance", "ratio", 0.1, 0.02, 0.3, "-", "capacity", "hpa_tolerance"),
@@ -197,6 +208,8 @@ SETTINGS = [
     S("keda", "fallback_replicas", "ScaledObject", "spec.fallback.replicas", "count", "none", 1, 10, "+", "capacity", out=FAIL, note="acts only when the scaler's source fails"),
     S("keda", "hpa_behavior_scale_down_window", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.stabilizationWindowSeconds", "s", 300, 60, 900, "+", "setpoint", "hpa_scale_down_stabilisation_window"),
     S("keda", "hpa_behavior_scale_up_percent", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[Percent].value", "%", 100, 50, 400, "+", "capacity", "hpa_scaling_rate_policies"),
+    S("keda", "hpa_behavior_scale_up_window", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.stabilizationWindowSeconds", "s", 0, 0, 300, "-", "capacity", "hpa_scale_up_stabilisation_window", added=DEC25),
+    S("keda", "hpa_behavior_scale_down_percent", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[Percent].value", "%", 100, 10, 100, "-", "capacity", "hpa_scaling_rate_policies", added=DEC25),
     # --- Karpenter (NodePool and controller settings)
     S("karpenter", "consolidation_policy", "NodePool", "spec.disruption.consolidationPolicy", "choice", "WhenEmptyOrUnderutilized", "WhenEmpty", "WhenEmptyOrUnderutilized", "choice", "capacity", "consolidation_policy"),
     S("karpenter", "consolidate_after", "NodePool", "spec.disruption.consolidateAfter", "s", 0, 0, 1800, "+", "capacity", "consolidate_after"),
@@ -242,6 +255,7 @@ SETTINGS = [
     # --- Volcano (Queue, scheduler configuration)
     S("volcano", "queue_weight", "Queue", "spec.weight", "weight", 1, 1, 100, "choice", "admission", out=NOBODY, note="shares between queues; the stack has one"),
     S("volcano", "queue_capability_cpu", "Queue", "spec.capability.cpu", "cores", "none", "stack", "stack x 2", "+", "admission", "cluster_quota"),
+    S("volcano", "queue_capability_memory", "Queue", "spec.capability.memory", "GiB", "none", "stack", "stack x 2", "+", "admission", "cluster_quota", added=DEC25),
     S("volcano", "queue_guarantee_cpu", "Queue", "spec.guarantee.resource.cpu", "cores", "none", 0, "stack", "+", "admission", out=NOBODY, note="reserves against other queues; the stack has one"),
     S("volcano", "queue_reclaimable", "Queue", "spec.reclaimable", "on/off", "true", "false", "true", "choice", "admission", out=SWITCH),
     S("volcano", "overcommit_factor", "volcano-scheduler conf (overcommit plugin)", "overcommit-factor", "ratio", 1.2, 1.0, 2.0, "+", "admission", "oversubscription"),
@@ -252,6 +266,7 @@ SETTINGS = [
     S("volcano", "nodeorder_mostrequested_weight", "volcano-scheduler conf (nodeorder plugin)", "mostrequested.weight", "weight", 0, 0, 10, "choice", "capacity", "binpack_pressure"),
     S("volcano", "nodeorder_balancedresource_weight", "volcano-scheduler conf (nodeorder plugin)", "balancedresource.weight", "weight", 1, 0, 10, "choice", "capacity"),
     S("volcano", "binpack_cpu", "volcano-scheduler conf (binpack plugin)", "binpack.cpu", "weight", 1, 0, 10, "choice", "capacity"),
+    S("volcano", "binpack_memory", "volcano-scheduler conf (binpack plugin)", "binpack.memory", "weight", 1, 0, 10, "choice", "capacity", "binpack_pressure", added=DEC25),
     S("volcano", "schedule_period", "volcano-scheduler flag", "--schedule-period", "s", 1, 1, 10, "-", "admission"),
     # --- NVIDIA KAI scheduler (Queue, SchedulingShard)
     S("kai", "cpu_quota", "Queue", "spec.resources.cpu.quota", "cores", "stack", 0, "stack x 2", "+", "admission", "cluster_quota"),
@@ -279,6 +294,16 @@ SETTINGS = [
     S("koordinator", "low_node_load_low_cpu", "koord-descheduler LowNodeLoad", "lowThresholds.cpu", "%", 45, 10, 60, "-", "capacity", "deschedule"),
     S("koordinator", "memory_evict_lower", "slo-controller-config resource-threshold-config", "memoryEvictLowerPercent", "%", 68, 30, 95, "+", "admission", "memory_pressure_gate"),
     S("koordinator", "cpu_calculate_policy", "slo-controller-config colocation-config", "cpuCalculatePolicy", "choice", "usage", "usage", "maxUsageRequest", "choice", "capacity"),
+    S("koordinator", "memory_calculate_policy", "slo-controller-config colocation-config", "memoryCalculatePolicy", "choice", "usage", "usage", "maxUsageRequest", "choice", "capacity", note="usage, request or maxUsageRequest", added=DEC25),
+    S("koordinator", "mid_cpu_threshold", "slo-controller-config colocation-config", "midCPUThresholdPercent", "%", 100, 50, 100, "+", "capacity", "resource_reclaim", note="the Mid tier's CPU cap, a share of the node", added=DEC25),
+    S("koordinator", "mid_memory_threshold", "slo-controller-config colocation-config", "midMemoryThresholdPercent", "%", 100, 50, 100, "+", "capacity", "resource_reclaim", note="the Mid tier's memory cap, a share of the node", added=DEC25),
+    S("koordinator", "mid_unallocated_percent", "slo-controller-config colocation-config", "midUnallocatedPercent", "%", 0, 0, 50, "+", "capacity", note="the share of unallocated resources the Mid tier may take", added=DEC25),
+    S("koordinator", "metric_aggregate_duration", "slo-controller-config colocation-config", "metricAggregateDurationSeconds", "s", 300, 60, 900, "choice", "setpoint", note="the window the node's usage is averaged over", added=DEC25),
+    S("koordinator", "metric_report_interval", "slo-controller-config colocation-config", "metricReportIntervalSeconds", "s", 60, 15, 300, "-", "setpoint", note="how often the node agent reports usage", added=DEC25),
+    S("koordinator", "update_time_threshold", "slo-controller-config colocation-config", "updateTimeThresholdSeconds", "s", 300, 60, 900, "-", "capacity", note="the longest the batch resources go without an update", added=DEC25),
+    S("koordinator", "resource_diff_threshold", "slo-controller-config colocation-config", "resourceDiffThreshold", "ratio", 0.1, 0.02, 0.5, "-", "capacity", note="the change in batch resources that triggers an update", added=DEC25),
+    S("koordinator", "cpu_suppress_policy", "slo-controller-config resource-threshold-config", "cpuSuppressPolicy", "choice", "cpuset", "cpuset", "cfsQuota", "choice", "capacity", note="how best-effort CPU is held back", added=DEC25),
+    S("koordinator", "cpu_evict_be_usage_threshold", "slo-controller-config resource-threshold-config", "cpuEvictBEUsageThresholdPercent", "%", 90, 60, 99, "+", "admission", note="the best-effort CPU use above which eviction is weighed (koordlet's default 90)", added=DEC25),
     # --- Crane
     S("crane", "ehpa_prediction_window", "EffectiveHorizontalPodAutoscaler", "spec.prediction.predictionWindowSeconds", "s", 3600, 600, 7200, "choice", "setpoint", "predictive_scaling"),
     S("crane", "ehpa_scale_strategy", "EffectiveHorizontalPodAutoscaler", "spec.scaleStrategy", "choice", "Auto", "Preview", "Auto", "choice", "capacity", out=SWITCH, note="Crane's own watch-or-act switch"),
@@ -325,6 +350,8 @@ SETTINGS = [
     S("knative", "initial_scale", "config-autoscaler", "initial-scale", "count", 1, 0, 5, "+", "capacity", out=START),
     S("knative", "scale_down_delay", "config-autoscaler", "scale-down-delay", "s", 0, 0, 3600, "+", "capacity", "hpa_scale_down_stabilisation_window"),
     S("knative", "max_scale", "config-autoscaler", "max-scale", "count", "0 (none)", 1, 1000, "+", "capacity", "hpa_max_replicas"),
+    S("knative", "min_scale", "config-autoscaler", "min-scale", "count", 0, 0, 5, "+", "capacity", "hpa_min_replicas", added=DEC25),
+    S("knative", "activator_capacity", "config-autoscaler", "activator-capacity", "requests", 100, 50, 500, "+", "admission", note="the requests one activator takes, read into the burst capacity", added=DEC25),
     # --- Apache YuniKorn (queues.yaml)
     S("yunikorn", "queue_max_cpu", "yunikorn-configs queues.yaml", "queues[].resources.max.vcore", "cores", "none", "stack", "stack x 2", "+", "admission", "cluster_quota"),
     S("yunikorn", "queue_guaranteed_cpu", "yunikorn-configs queues.yaml", "queues[].resources.guaranteed.vcore", "cores", "none", 0, "stack", "+", "admission", out=NOBODY, note="reserves against sibling queues; the stack has one"),
@@ -394,6 +421,8 @@ SETTINGS = [
     # --- Argo Workflows (workflow-controller-configmap, flat keys)
     S("argo", "parallelism", "workflow-controller-configmap", "parallelism", "workflows", "0 (none)", 5, "stack x 2", "+", "admission", note="how many workflows run at once, cluster-wide"),
     S("argo", "namespace_parallelism", "workflow-controller-configmap", "namespaceParallelism", "workflows", "0 (none)", 2, "stack x 2", "+", "admission", note="how many workflows run at once in one namespace"),
+    S("argo", "resource_rate_limit", "workflow-controller-configmap resourceRateLimit", "limit", "pods/s", "none", 2, 50, "+", "admission", "rate_limit_token_bucket", note="how fast the controller makes pods (no limit when unset)", added=DEC25),
+    S("argo", "resource_rate_burst", "workflow-controller-configmap resourceRateLimit", "burst", "pods", "none", 1, 50, "+", "admission", "rate_limit_token_bucket", note="the pods it may make at once above the rate", added=DEC25),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
@@ -417,7 +446,7 @@ def services():
 def order_settings():
     """The settings in the rule's order: managers in the plan's order, each in its maker's documented order."""
     rank = {k: i for i, k in enumerate(MANAGER_KEYS)}
-    return sorted(enumerate(SETTINGS), key=lambda t: (rank[t[1]["manager"]], t[0]))
+    return sorted(enumerate(SETTINGS), key=lambda t: (t[1]["added"], rank[t[1]["manager"]], t[0]))
 
 
 def build():
@@ -503,10 +532,21 @@ def build():
     return tower_text, tower, cat_rows, wire_rows, cand_rows, kept
 
 
+def _flat_configmap_objects():
+    """The objects whose settings are a ConfigMap's own keys (v28/wire_objects_v28.csv: resource configmaps, no embedded
+    document): a ConfigMap's data holds strings only."""
+    with open(ROOT / "v28" / "wire_objects_v28.csv", newline="") as f:
+        return {r["object"] for r in csv.DictReader(f) if r["resource"] == "configmaps" and not r["embed"]}
+
+
 def write_as(obj, field):
-    """How a value is written when the operator never set it: KEDA's trigger metadata holds strings only (its API server
-    refuses a number there); every other field takes the number itself."""
-    return "string" if obj == "ScaledObject" and ".metadata." in field else ""
+    """How a value is written when the operator never set it: KEDA's trigger metadata and a ConfigMap's own keys hold
+    strings only (the API server refuses a number there; found 25 December, when Knative's min-scale and
+    activator-capacity were absent from config-autoscaler and the first write was refused); every other field, and a
+    field inside a JSON document in a ConfigMap key, takes the number itself."""
+    if obj == "ScaledObject" and ".metadata." in field:
+        return "string"
+    return "string" if obj in _flat_configmap_objects() else ""
 
 
 def to_csv(fields, rows):
@@ -535,6 +575,9 @@ def render_all():
     checks = {
         "size": len(rows) == TOWER_SIZE + SERVICES_SIZE + kept,
         "the first 1,358 keep their numbers": len(rows) >= FIRST_SIZE,
+        "every earlier set keeps its numbers (1,358 and 1,366)": all(
+            len(rows) >= n and hashlib.sha256("".join(f"{r['muscle_id']},{r['muscle']}\n" for r in rows[:n]).encode()).hexdigest() == d
+            for n, d in PINNED),
         "tower carried byte for byte": catalog_text.startswith(tower_text.rstrip("\n")),
         "ids unique": len(set(ids)) == len(ids),
         "added muscle names unique and new to the tower": len({r["muscle"] for r in cat_rows}) == len(cat_rows)

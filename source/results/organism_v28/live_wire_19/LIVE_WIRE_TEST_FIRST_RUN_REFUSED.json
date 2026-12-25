@@ -1,0 +1,154 @@
+{
+ "managers": "keda,volcano,koordinator,knative,argo",
+ "1 watch": {
+  "settings read": 82,
+  "objects": 10,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 61,
+  "examples": [
+   "  V28-0100 omb-001/consumers spec.triggers[].metadata.targetValue: 500 -> 480 (range 300..500)",
+   "  V28-0125 functions-001/aes spec.pollingInterval: 15 -> 5 (range 5..120)",
+   "  V28-0125 functions-001/auth spec.pollingInterval: 15 -> 5 (range 5..120)",
+   "  V28-0125 functions-001/fibonacci spec.pollingInterval: 15 -> 5 (range 5..120)",
+   "  V28-0125 omb-001/consumers spec.pollingInterval: 15 -> 5 (range 5..120)",
+   "  V28-0126 functions-001/aes spec.cooldownPeriod: not set -> 387 (range 30..900)"
+  ],
+  "C++ against Python, more": {
+   "lines": 63,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 58,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 82,
+   "objects": 10,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 61,
+  "write steps": [
+   1
+  ],
+  "settings moved while running": 59,
+  "objects changed while running": 8,
+  "writes outside range, the wrong way or refused": [
+   {
+    "write": {
+     "step": 1,
+     "muscle_id": "V28-0275",
+     "object": "knative-serving/config-autoscaler",
+     "from": "not set",
+     "to": 0,
+     "range": [
+      0,
+      5
+     ],
+     "ok": false,
+     "error": "The request is invalid: patch: Invalid value: \"{\\\"apiVersion\\\":\\\"v1\\\",\\\"data\\\":{\\\"container-concurrency-target-default\\\":\\\"81\\\",\\\"container-concurrency-target-percentage\\\":\\\"64\\\",\\\"enable-scale-to-zer"
+    },
+    "why": "refused by the API server"
+   },
+   {
+    "write": {
+     "step": 1,
+     "muscle_id": "V28-0276",
+     "object": "knative-serving/config-autoscaler",
+     "from": "not set",
+     "to": 145,
+     "range": [
+      50,
+      500
+     ],
+     "ok": false,
+     "error": "The request is invalid: patch: Invalid value: \"{\\\"apiVersion\\\":\\\"v1\\\",\\\"data\\\":{\\\"activator-capacity\\\":145,\\\"container-concurrency-target-default\\\":\\\"81\\\",\\\"container-concurrency-target-percentage\\\":\\"
+    },
+    "why": "refused by the API server"
+   }
+  ],
+  "switch off took s": 7.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 82,
+   "written": 61,
+   "hand-back commands": 50,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0
+  },
+  "after": {
+   "settings": 82,
+   "objects": 10,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 51 wires, 82 settings read in 1 copies, 0 left native ([])",
+   "auto step 1: 59 writes",
+   "handback (signal 15): 82 settings, 61 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 56,
+  "settings moved while running": 54,
+  "writes outside range, the wrong way or refused": [
+   {
+    "write": {
+     "step": 1,
+     "muscle_id": "V28-0275",
+     "object": "knative-serving/config-autoscaler",
+     "from": "not set",
+     "to": 0,
+     "range": [
+      0,
+      5
+     ],
+     "ok": false,
+     "error": "The request is invalid: patch: Invalid value: \"{\\\"apiVersion\\\":\\\"v1\\\",\\\"data\\\":{\\\"container-concurrency-target-default\\\":\\\"119\\\",\\\"container-concurrency-target-percentage\\\":\\\"76\\\",\\\"enable-scale-to-ze"
+    },
+    "why": "refused by the API server"
+   },
+   {
+    "write": {
+     "step": 1,
+     "muscle_id": "V28-0276",
+     "object": "knative-serving/config-autoscaler",
+     "from": "not set",
+     "to": 55,
+     "range": [
+      50,
+      500
+     ],
+     "ok": false,
+     "error": "The request is invalid: patch: Invalid value: \"{\\\"apiVersion\\\":\\\"v1\\\",\\\"data\\\":{\\\"activator-capacity\\\":55,\\\"container-concurrency-target-default\\\":\\\"119\\\",\\\"container-concurrency-target-percentage\\\":\\"
+    },
+    "why": "refused by the API server"
+   }
+  ],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 28355, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pollingInterval\\\":15}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pollingInterval\\\":15}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pollingInterval\\\":15}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pollingInterval\\\":15}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cooldownPeriod\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cooldownPeriod\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cooldownPeriod\\\":null}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cooldownPeriod\\\":null}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"minReplicaCount\\\":1}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"maxReplicaCount\\\":20}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"maxReplicaCount\\\":20}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"maxReplicaCount\\\":20}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"maxReplicaCount\\\":10}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/triggers/0/type\\\",\\\"value\\\":\\\"metrics-api\\\"},{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/triggers/0/metadata/activationTargetValue\\\"}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/triggers/0/type\\\",\\\"value\\\":\\\"metrics-api\\\"},{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/triggers/0/metadata/activationTargetValue\\\"}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/triggers/0/type\\\",\\\"value\\\":\\\"metrics-api\\\"},{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/triggers/0/metadata/activationTargetValue\\\"}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/triggers/0/type\\\",\\\"value\\\":\\\"metrics-api\\\"},{\\\"op\\\":\\\"remove\\\",\\\"path\\\":\\\"/spec/triggers/0/metadata/activationTargetValue\\\"}]\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":{\\\"horizontalPodAutoscalerConfig\\\":{\\\"behavior\\\":{\\\"scaleDown\\\":{\\\"stabilizationWindowSeconds\\\":300}}}}}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":{\\\"horizontalPodAutoscalerConfig\\\":{\\\"behavior\\\":{\\\"scaleDown\\\":{\\\"stabilizationWindowSeconds\\\":300}}}}}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":{\\\"horizontalPodAutoscalerConfig\\\":{\\\"behavior\\\":{\\\"scaleDown\\\":{\\\"stabilizationWindowSeconds\\\":300}}}}}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":{\\\"horizontalPodAutoscalerConfig\\\":{\\\"behavior\\\":{\\\"scaleDown\\\":{\\\"stabilizationWindowSeconds\\\":300}}}}}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/advanced/horizontalPodAutoscalerConfig/behavior/scaleUp/policies/0/type\\\",\\\"value\\\":\\\"Percent\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/advanced/horizontalPodAutoscalerConfig/behavior/scaleUp/policies/0/value\\\",\\\"value\\\":100}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/advanced/horizontalPodAutoscalerConfig/behavior/scaleUp/policies/0/type\\\",\\\"value\\\":\\\"Percent\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/advanced/horizontalPodAutoscalerConfig/behavior/scaleUp/policies/0/value\\\",\\\"value\\\":100}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/advanced/horizontalPodAutoscalerConfig/behavior/scaleUp/policies/0/type\\\",\\\"value\\\":\\\"Percent\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/advanced/horizontalPodAutoscalerConfig/behavior/scaleUp/policies/0/value\\\",\\\"value\\\":100}]\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/advanced/horizontalPodAutoscalerConfig/behavior/scaleUp/policies/0/type\\\",\\\"value\\\":\\\"Percent\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/advanced/horizontalPodAutoscalerConfig/behavior/scaleUp/policies/0/value\\\",\\\"value\\\":100}]\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"slo-controller-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"colocation-config\\\":\\\"{\\\\n  \\\\\\\"enable\\\\\\\": true\\\\n}\\\\n\\\"}}\", \"-n\", \"koordinator-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"slo-controller-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"resource-threshold-config\\\":\\\"{\\\\n  \\\\\\\"clusterStrategy\\\\\\\": {\\\\n    \\\\\\\"enable\\\\\\\": true\\\\n  }\\\\n}\\\\n\\\"}}\", \"-n\", \"koordinator-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"container-concurrency-target-default\\\":\\\"100\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"container-concurrency-target-percentage\\\":\\\"70\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"requests-per-second-target-default\\\":\\\"200\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"stable-window\\\":\\\"60s\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"panic-threshold-percentage\\\":\\\"200.0\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"max-scale-up-rate\\\":\\\"1000.0\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"max-scale-down-rate\\\":\\\"2.0\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"scale-to-zero-grace-period\\\":\\\"30s\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"target-burst-capacity\\\":\\\"211\\\"}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"workflow-controller-configmap\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"parallelism\\\":\\\"20\\\"}}\", \"-n\", \"argo\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"workflow-controller-configmap\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"namespaceParallelism\\\":\\\"10\\\"}}\", \"-n\", \"argo\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"aes\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":{\\\"horizontalPodAutoscalerConfig\\\":{\\\"behavior\\\":{\\\"scaleUp\\\":{\\\"stabilizationWindowSeconds\\\":0}}}}}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"auth\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":{\\\"horizontalPodAutoscalerConfig\\\":{\\\"behavior\\\":{\\\"scaleUp\\\":{\\\"stabilizationWindowSeconds\\\":0}}}}}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"fibonacci\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":{\\\"horizontalPodAutoscalerConfig\\\":{\\\"behavior\\\":{\\\"scaleUp\\\":{\\\"stabilizationWindowSeconds\\\":0}}}}}}\", \"-n\", \"functions-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"scaledobjects.keda.sh\", \"consumers\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"advanced\\\":{\\\"horizontalPodAutoscalerConfig\\\":{\\\"behavior\\\":{\\\"scaleUp\\\":{\\\"stabilizationWindowSeconds\\\":0}}}}}}\", \"-n\", \"omb-001\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"min-scale\\\":null}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"config-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"activator-capacity\\\":null}}\", \"-n\", \"knative-serving\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm5_tools/kubectl\", \"patch\", \"configmaps\", \"workflow-controller-configmap\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"resourceRateLimit\\\":\\\"{\\\\\\\"limit\\\\\\\": 10, \\\\\\\"burst\\\\\\\": 25}\\\"}}\", \"-n\", \"argo\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798172579.8715055}"
+  ],
+  "after": {
+   "settings": 82,
+   "objects": 10,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": false
+}

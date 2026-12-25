@@ -185,6 +185,12 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-doc-00303"></a>OC-DOC-00303 | [`docs/build_kit.py`](../../docs/build_kit.py) | Builds docs/CLAIMS_REGISTER.md, docs/DUE_DILIGENCE.md and docs/PILOT_PROTOCOL.md from results/. |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-doc-00304"></a>OC-DOC-00304 | [`docs/build_manual.py`](../../docs/build_manual.py) | Builds docs/history/OMNI_COMPASS_TECHNICAL_MANUAL.pdf. Every result number is read from results/. |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-doc-00733"></a>OC-DOC-00733 | [`docs/wiring_recipes.csv`](../../docs/wiring_recipes.csv) | data table (CSV) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
+| <a id="oc-doc-00834"></a>OC-DOC-00834 | [`docs/MANAGERS_V28.md`](../../docs/MANAGERS_V28.md) | The managers of the omni-v28 organism: what is in, what is to add |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00835"></a>OC-DOC-00835 | [`docs/OMNI_V28.md`](../../docs/OMNI_V28.md) | Omni v28: the multi-stack governor, the 1,385-piece organism and every wired manager, one engine | omni-v28 | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00836"></a>OC-DOC-00836 | [`docs/OMNI_V28_PLAN.md`](../../docs/OMNI_V28_PLAN.md) | omni-v28: the plan, written before it is built | omni-v28 | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00837"></a>OC-DOC-00837 | [`docs/ORGANISM_V28.md`](../../docs/ORGANISM_V28.md) | The omni-v28 organism: one body, 1,385 muscles today, growing with every manager added |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00838"></a>OC-DOC-00838 | [`docs/PILOT_MANUAL_V28.md`](../../docs/PILOT_MANUAL_V28.md) | The omni-v28 governor on a buyer's cluster: the pilot manual |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00839"></a>OC-DOC-00839 | [`docs/STANDARD_ORGANISM_PREREGISTRATION.md`](../../docs/STANDARD_ORGANISM_PREREGISTRATION.md) | The standard organism: preregistration (omni-v28 rehearsal on GitHub's machines) |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 
 ---
 

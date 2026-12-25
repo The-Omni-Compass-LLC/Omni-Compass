@@ -106,6 +106,10 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-doc-00831"></a>OC-DOC-00831 | [`docs/map/TOOLS.md`](../../docs/map/TOOLS.md) | The map: tools |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-doc-00832"></a>OC-DOC-00832 | [`docs/map/TUNING.md`](../../docs/map/TUNING.md) | The map: tuning |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-doc-00833"></a>OC-DOC-00833 | [`docs/map/DOCS_MAP.md`](../../docs/map/DOCS_MAP.md) | The map: docs/map |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00843"></a>OC-DOC-00843 | [`docs/map/OMNI_V28.md`](../../docs/map/OMNI_V28.md) | The map: omni_v28 | omni-v28 | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00844"></a>OC-DOC-00844 | [`docs/map/RESULTS_ORGANISM_V28.md`](../../docs/map/RESULTS_ORGANISM_V28.md) | The map: results/organism_v28 |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00845"></a>OC-DOC-00845 | [`docs/map/STANDARD.md`](../../docs/map/STANDARD.md) | The map: standard |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00846"></a>OC-DOC-00846 | [`docs/map/V28.md`](../../docs/map/V28.md) | The map: v28 |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 
 ---
 

@@ -49,9 +49,13 @@ the founder overrides one in the conversation.
 - Scaling: floor of 2 machines, no ceiling, every machine usable. Traffic tests step by one (1 2 3 2 3 4 …).
 - Nothing is hardwired. Anything that doesn't work is removed, not just switched off.
 
-## The engine: Omni v27 stands (v26, v25, v24, v23, v22, v21, v20, v19, v18, v17, v16, v15, v14, v13, v12, v11, v10, v9, v8, v7, v6, v5, v3, v2 and v1 kept for their results)
+## The engine: Omni v28 stands (v27, v26, v25, v24, v23, v22, v21, v20, v19, v18, v17, v16, v15, v14, v13, v12, v11, v10, v9, v8, v7, v6, v5, v3, v2 and v1 kept for their results)
 
-- **Omni v27** (`OMNI_V27.json`, digest `34548e45437a05bd`, 65 files; `docs/OMNI_V27.md`) stands on main from 15 November, on the founder's
+- **Omni v28** (`OMNI_V28.json`, 90 files; `docs/OMNI_V28.md`) stands from 25 December, on the founder's word: "Everything I built is
+  28. Why are you talking about 27 anymore". It is omni-v27's 65 files byte for byte plus the multi-stack governor (`omni_v28/`, its C++
+  twin `cpp/v28/`, the v28 tools and the `v28/` tables, the 1,385-piece organism). Its stamp is written again with each manager added
+  (`docs/OMNI_V28.md`, section 5). Every result runs again on it.
+- **Omni v27** (`OMNI_V27.json`, digest `34548e45437a05bd`, 65 files; `docs/OMNI_V27.md`) stood on main from 15 November, on the founder's
   orders of 14 and 15 November ("one whole new version of engine with all these new metrics as one shot"; "we don't want to make
   pods scale up when we can't give it to them"; "if it's scaling up, it should be looking forward 3 steps"; "you don't run no chip and
   no cloud until you make sure you got the mechanism right"): omni-v26 with four faults fixed in the Kubernetes governor

@@ -4,7 +4,8 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""The engines, fingerprinted file by file: Omni v27, the engine that stands (OMNI_V27.json, docs/OMNI_V27.md), Omni v26 (OMNI_V26.json), Omni v25 (OMNI_V25.json), Omni v24 (OMNI_V24.json), Omni v23 (OMNI_V23.json), Omni v22 (OMNI_V22.json), Omni v21 (OMNI_V21.json), Omni v20 (OMNI_V20.json), Omni v19 (OMNI_V19.json), Omni v18 (OMNI_V18.json), Omni v17 (OMNI_V17.json), Omni v16 (OMNI_V16.json), Omni v15 (OMNI_V15.json), Omni v14 (OMNI_V14.json), Omni v13 (OMNI_V13.json), Omni v12 (OMNI_V12.json), Omni v11 (OMNI_V11.json), Omni v10 (OMNI_V10.json), Omni v9
+"""The engines, fingerprinted file by file: Omni v28, the engine that stands (OMNI_V28.json, docs/OMNI_V28.md, declared by the
+founder on 25 December), Omni v27 (OMNI_V27.json), Omni v26 (OMNI_V26.json), Omni v25 (OMNI_V25.json), Omni v24 (OMNI_V24.json), Omni v23 (OMNI_V23.json), Omni v22 (OMNI_V22.json), Omni v21 (OMNI_V21.json), Omni v20 (OMNI_V20.json), Omni v19 (OMNI_V19.json), Omni v18 (OMNI_V18.json), Omni v17 (OMNI_V17.json), Omni v16 (OMNI_V16.json), Omni v15 (OMNI_V15.json), Omni v14 (OMNI_V14.json), Omni v13 (OMNI_V13.json), Omni v12 (OMNI_V12.json), Omni v11 (OMNI_V11.json), Omni v10 (OMNI_V10.json), Omni v9
 (OMNI_V9.json), Omni v8 (OMNI_V8.json),
 Omni v7 (OMNI_V7.json),
 Omni v6 (OMNI_V6.json), Omni v5 (OMNI_V5.json,
@@ -13,7 +14,7 @@ docs/OMNI_V5.md), then the frozen v3 (OMNI_V3.json, docs/OMNI_V3.md), v2 (OMNI_V
 v5 is in active development its fingerprint is re-declared on each engine change, and no v5 result is published until the
 v5 freeze. No result is ever read across versions.
 
-  python3 tools/omni_version.py                 check this checkout: prints "omni-v27", "omni-v26", "omni-v25", "omni-v24", "omni-v23", "omni-v22", "omni-v21", "omni-v20", "omni-v19", "omni-v18", "omni-v17", "omni-v16", "omni-v15", "omni-v14", "omni-v13", "omni-v12", "omni-v11", "omni-v10", "omni-v9", "omni-v8", "omni-v7", "omni-v6", "omni-v5", "omni-v3", "omni-v2" or "omni-v1", or what differs from the newest
+  python3 tools/omni_version.py                 check this checkout: prints "omni-v28", "omni-v27", "omni-v26", "omni-v25", "omni-v24", "omni-v23", "omni-v22", "omni-v21", "omni-v20", "omni-v19", "omni-v18", "omni-v17", "omni-v16", "omni-v15", "omni-v14", "omni-v13", "omni-v12", "omni-v11", "omni-v10", "omni-v9", "omni-v8", "omni-v7", "omni-v6", "omni-v5", "omni-v3", "omni-v2" or "omni-v1", or what differs from the newest
   python3 tools/omni_version.py --commit <sha>  the same, for the engine as it stood at a git commit (any result's run)
   python3 tools/omni_version.py --write v5      write OMNI_V5.json from this checkout (only when a new version is declared or re-declared in development)
 
@@ -30,7 +31,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSIONS = {"v27": ROOT / "OMNI_V27.json", "v26": ROOT / "OMNI_V26.json", "v25": ROOT / "OMNI_V25.json", "v24": ROOT / "OMNI_V24.json", "v23": ROOT / "OMNI_V23.json", "v22": ROOT / "OMNI_V22.json", "v21": ROOT / "OMNI_V21.json", "v20": ROOT / "OMNI_V20.json", "v19": ROOT / "OMNI_V19.json", "v18": ROOT / "OMNI_V18.json", "v17": ROOT / "OMNI_V17.json", "v16": ROOT / "OMNI_V16.json", "v15": ROOT / "OMNI_V15.json", "v14": ROOT / "OMNI_V14.json", "v13": ROOT / "OMNI_V13.json", "v12": ROOT / "OMNI_V12.json", "v11": ROOT / "OMNI_V11.json", "v10": ROOT / "OMNI_V10.json", "v9": ROOT / "OMNI_V9.json", "v8": ROOT / "OMNI_V8.json", "v7": ROOT / "OMNI_V7.json", "v6": ROOT / "OMNI_V6.json", "v5": ROOT / "OMNI_V5.json", "v3": ROOT / "OMNI_V3.json", "v2": ROOT / "OMNI_V2.json",
+VERSIONS = {"v28": ROOT / "OMNI_V28.json", "v27": ROOT / "OMNI_V27.json", "v26": ROOT / "OMNI_V26.json", "v25": ROOT / "OMNI_V25.json", "v24": ROOT / "OMNI_V24.json", "v23": ROOT / "OMNI_V23.json", "v22": ROOT / "OMNI_V22.json", "v21": ROOT / "OMNI_V21.json", "v20": ROOT / "OMNI_V20.json", "v19": ROOT / "OMNI_V19.json", "v18": ROOT / "OMNI_V18.json", "v17": ROOT / "OMNI_V17.json", "v16": ROOT / "OMNI_V16.json", "v15": ROOT / "OMNI_V15.json", "v14": ROOT / "OMNI_V14.json", "v13": ROOT / "OMNI_V13.json", "v12": ROOT / "OMNI_V12.json", "v11": ROOT / "OMNI_V11.json", "v10": ROOT / "OMNI_V10.json", "v9": ROOT / "OMNI_V9.json", "v8": ROOT / "OMNI_V8.json", "v7": ROOT / "OMNI_V7.json", "v6": ROOT / "OMNI_V6.json", "v5": ROOT / "OMNI_V5.json", "v3": ROOT / "OMNI_V3.json", "v2": ROOT / "OMNI_V2.json",
             "v1": ROOT / "OMNI_V1.json"}     # newest first
 # omni-v15 (21 October): every wire that holds a governor's rules is in the fingerprint, so no rule can change without the
 # version changing (docs/CHANGE_CONTROL.md, "Gaps this page names"). A version declared before them never covered them
@@ -47,8 +48,23 @@ ORCHESTRATOR_WIRES = ("omni_orchestrator/__init__.py", "omni_orchestrator/agent.
 # floor, the store's own account of a miss's cost, the gate, the host's room) and the knob verdict every store wire's tune-down runs
 # through, so neither changes without the version changing. A version declared before omni-v22 never covered them
 STORE_WIRES = ("tools/store_brain.py", "tools/knob_verdict.py")
+# omni-v28 (25 December, the founder's word: "Everything I built is 28"): the multi-stack governor is part of the engine: its brain
+# (Python omni_v28/ and its C++ twin cpp/v28/, both fingerprinted, the C++ sources too), the organism and wire tables (v28/), and
+# the tools that hold its rules: the governor, the wire layer, the snapshot, discovery, the organism builder, the installer's
+# permission rule and the Prometheus reader. The test stack (standard/) and the tests are the harness and stay outside. A version
+# declared before omni-v28 never covered them
+V28_DIRS = ("omni_v28/", "cpp/v28/", "v28/")
+V28_TOOLS = ("tools/govern_v28.py", "tools/wire_v28.py", "tools/snapshot_v28.py", "tools/discover_v28.py",
+             "tools/organism_v28.py", "tools/install_v28.py", "tools/feed_prom_v28.py")
+V28_OUTSIDE = ("v28/text_251.csv", "v28/text_251_map.csv")   # the founder's text and its map: a record, not a rule
+
+
+def is_v28(n: str) -> bool:
+    return (n.startswith(V28_DIRS) or n in V28_TOOLS) and n not in V28_OUTSIDE
+
+
 SCOPE = ("omnicompass", "omni_controller", "realms", "tools/run_kil.py", "tools/run_citylearn.py", "tools/run_pandapower.py",
-         *LATE_WIRES, *ORCHESTRATOR_WIRES, *STORE_WIRES)
+         *LATE_WIRES, *ORCHESTRATOR_WIRES, *STORE_WIRES, *(d.rstrip("/") for d in V28_DIRS), *V28_TOOLS)
 
 
 def engine_files(commit: str | None = None) -> dict[str, str]:
@@ -69,7 +85,8 @@ def engine_files(commit: str | None = None) -> dict[str, str]:
                             text=True, capture_output=True, check=True).stdout.rstrip("\n")
     out = {}
     for n in sorted(names):
-        if not n.endswith((".py", ".csv")) or "__pycache__" in n:
+        if "__pycache__" in n or n in V28_OUTSIDE or not (n.endswith((".py", ".csv"))
+                                                         or (n.startswith("cpp/v28/") and n.endswith((".cpp", ".hpp")))):
             continue
         data = (subprocess.run(["git", "show", f"{ref}:{prefix}{n}" if commit else f":{prefix}{n}"], cwd=ROOT, capture_output=True,
                                check=True).stdout
@@ -94,6 +111,8 @@ def own_files(files: dict[str, str], want: dict[str, str]) -> dict[str, str]:
         out = {n: h for n, h in out.items() if n not in ORCHESTRATOR_WIRES}
     if not any(n in want for n in STORE_WIRES):          # a version declared before omni-v22 took the store wires' shared rules in
         out = {n: h for n, h in out.items() if n not in STORE_WIRES}
+    if not any(is_v28(n) for n in want):                 # a version declared before omni-v28 took the multi-stack governor in
+        out = {n: h for n, h in out.items() if not is_v28(n)}
     return out
 
 

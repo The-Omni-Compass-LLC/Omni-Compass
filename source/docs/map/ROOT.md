@@ -63,6 +63,7 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-root-00055"></a>OC-ROOT-00055 | [`requirements-lock.txt`](../../requirements-lock.txt) | The exact versions every check of verify.py passed with, on Python 3.12 (the version GitHub's verify runs), and |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-root-00056"></a>OC-ROOT-00056 | [`requirements.txt`](../../requirements.txt) | numpy&gt;=1.24,&lt;3 |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-root-00057"></a>OC-ROOT-00057 | [`verify.py`](../../verify.py) | One-command verification of the Omni-Compass package. |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-root-00058"></a>OC-ROOT-00058 | [`OMNI_V28.json`](../../OMNI_V28.json) | data (JSON) | omni-v28 | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 
 ---
 

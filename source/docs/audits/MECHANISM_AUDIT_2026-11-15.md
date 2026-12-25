@@ -71,7 +71,7 @@ and alert rows read LOSS: omni-v26's reserve, the largest rise ever seen held fr
 load steps; the forward look holds none while the demand is flat, and meets a step as native does. By the rule of 15 October a
 version lands only with no LOSS against the engine that stands; this one lands only on the founder's word.
 
-## 4. The real record on the engine that stands, and what omni-v27 answers
+## 4. The real record on the engine that stood then, and what omni-v27 answers
 
 `docs/LOSS_LEDGER.md`: on omni-v26, 231 rows read LOSS against native, in 43 tables; 168 carry their cause, 63 do not.
 

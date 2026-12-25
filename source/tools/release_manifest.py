@@ -32,6 +32,9 @@ GROUPS = {
                             "tools/omni_switch.py", "scripts/kind_faults.sh", "tests/test_faults_extended.py",
                             "tests/test_switch_trust.py", "verify.py"],
     "engine_v8_citylearn": ["OMNI_V8.json", "tools/run_citylearn.py", "docs/OMNI_V8.md", "docs/CITYLEARN_PREREGISTRATION.md"],
+    "engine_v28": ["OMNI_V28.json", "tools/omni_version.py", "docs/OMNI_V28.md", "omni_v28/brain.py", "omni_v28/wires.py",
+                   "cpp/v28/brain.hpp", "cpp/v28/plan.hpp", "cpp/v28/omni_wire.cpp", "tools/govern_v28.py", "tools/wire_v28.py",
+                   "v28/catalog_v28.csv", "v28/wires_v28.csv", "v28/wire_objects_v28.csv"],
     "engine_v27": ["OMNI_V27.json", "tools/omni_version.py", "docs/OMNI_V27.md"],   # extend with the files omni-v27 changed
     "engine_v26": ["OMNI_V26.json", "tools/omni_version.py", "docs/OMNI_V26.md", "omni_controller/controller.py",
                    "tests/test_neighbour_hold.py", "tools/batch_flip_model.py", "results/model_gate/BATCH_FLIP_INPUTS.json",

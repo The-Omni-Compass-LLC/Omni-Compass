@@ -319,7 +319,10 @@ def start_argo(arm, src):
     _crds(arm, Path(src) / "manifests" / "base" / "crds" / "minimal")
     _wait_crd(arm, "cronworkflows.argoproj.io")
     cm = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "workflow-controller-configmap", "namespace": "argo"},
-          "data": {"parallelism": "20", "namespaceParallelism": "10", "metricsConfig": "enabled: false\n",
+          # resourceRateLimit: the release's documented example (docs/workflow-controller-configmap.yaml: limit 10, burst 25),
+          # written as JSON, which is YAML, so the v28 wire reads and writes it as one document
+          "data": {"parallelism": "20", "namespaceParallelism": "10", "resourceRateLimit": '{"limit": 10, "burst": 25}',
+                   "metricsConfig": "enabled: false\n",
                    "telemetryConfig": "enabled: false\n"}}
     _namespaces(arm, "argo")
     step = {"name": "work", "container": {"image": "work:standard", "command": ["work"],
@@ -335,5 +338,6 @@ def start_argo(arm, src):
     env = dict(arm.env, LEADER_ELECTION_DISABLE="true")
     arm.spawn("argo-workflow-controller", [str(arm.bin / "argo-workflow-controller"), f"--kubeconfig={arm.kubeconfig}",
                                            "--namespace=argo", "--configmap=workflow-controller-configmap"], env=env)
-    arm.ran["argo"] = ("argoproj/argo-workflows v4.1.8 (the workflow controller; parallelism 20, 10 a namespace; a "
+    arm.ran["argo"] = ("argoproj/argo-workflows v4.1.8 (the workflow controller; parallelism 20, 10 a namespace; pods made at "
+                       "10 a second, 25 at once; a "
                        "CronWorkflow a copy fanning out 3 steps every minute)")

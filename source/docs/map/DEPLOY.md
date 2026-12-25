@@ -91,6 +91,8 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-dep-00083"></a>OC-DEP-00083 | [`deploy/wall/targets/omni-control.yml`](../../deploy/wall/targets/omni-control.yml) | configuration (YAML) |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-dep-00084"></a>OC-DEP-00084 | [`deploy/wall/targets/opencost.yml`](../../deploy/wall/targets/opencost.yml) | configuration (YAML) |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-dep-00085"></a>OC-DEP-00085 | [`deploy/wall/targets/service.yml`](../../deploy/wall/targets/service.yml) | configuration (YAML) |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-dep-00086"></a>OC-DEP-00086 | [`deploy/v28/Dockerfile`](../../deploy/v28/Dockerfile) | The omni-v28 governor image: the C++ governor (omni_wire), its Python twin, the Prometheus reader and kubectl. |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-dep-00087"></a>OC-DEP-00087 | [`deploy/v28/entrypoint.sh`](../../deploy/v28/entrypoint.sh) | The omni-v28 governor container's entry (deploy/v28/Dockerfile; written into the pod by tools/install_v28.py). |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 
 ---
 

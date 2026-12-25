@@ -1,9 +1,9 @@
-# The omni-v28 organism: one body, 1,366 muscles today, growing with every manager added
+# The omni-v28 organism: one body, 1,385 muscles today, growing with every manager added
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-**Status: built and tested on live clusters; not run as a benchmark. Nothing on this page is a result.** The engine is still omni-v27 (its 65
-fingerprinted files are untouched). This page describes the organism omni-v28 will be run on, the rule that fixed its
+**Status: built and tested on live clusters; not run as a benchmark. Nothing on this page is a result.** The engine is omni-v28
+(declared by the founder on 25 December; `docs/OMNI_V28.md`), omni-v27's 65 files byte for byte plus these tables and the governor. This page describes the organism omni-v28 will be run on, the rule that fixed its
 muscles, and the self-wiring steps that are built and tested. Built 24 December 2026 on the founder's order: "Put it all
 into one big organism ... 1,358 ... stack it all and wire it all and build it all."
 
@@ -13,11 +13,11 @@ into one big organism ... 1,358 ... stack it all and wire it all and build it al
 |---|---:|---|---|
 | The tower | 1,107 | every muscle of `realms/catalog_v5.csv` once, carried byte for byte | S (modelled bodies) |
 | The standard stack's scaled services | 103 | every service the stack scales with a native scaler: 99 under the Kubernetes pod scaler, 4 under KEDA, from the makers' own files (`standard/render.py`) | real software on KWOK nodes on GitHub; real machines on the clouds |
-| The managers' settings | 156 | documented settings of the public managers in the stack, by the rule in section 2: the first 148 set with the count on 22 to 24 December; 8 more from the managers added since (scheduler-plugins 4, the proportional autoscaler 2, Argo Workflows 2). Every setting the rule keeps is in the organism (the founder's order of 25 December); the first 1,358 keep their numbers | real software |
-| **The organism** | **1,366** | one body, one clock; it grows as each manager on the list (`docs/MANAGERS_V28.md`) goes in | |
+| The managers' settings | 175 | documented settings of the public managers in the stack, by the rule in section 2: the first 148 set with the count on 22 to 24 December; 8 from the managers added since (scheduler-plugins 4, the proportional autoscaler 2, Argo 2); 19 on 25 December on the founder's order ("You make it 1385 and you go find another 19"): settings of managers already in the stack not yet in the organism, each field and default read in the manager's own source | real software on KWOK nodes on GitHub; real machines on the clouds |
+| **The organism** | **1,385** | one body, one clock; it grows as each manager on the list (`docs/MANAGERS_V28.md`) goes in | |
 
 A muscle is one knob on one body that a native controller already moves, which Omni-Compass may move on top of it within a
-safe range and always hand back. The tower holds each kind of knob once, on a modelled body. The 251 added muscles sit on
+safe range and always hand back. The tower holds each kind of knob once, on a modelled body. The 278 added muscles sit on
 the stack's real software: each of the 103 services is its own body, and a manager's setting is a knob on that manager.
 Where a tower muscle is the same kind of knob, the added row names it (`kin_in_tower` in `v28/wires_v28.csv`), so a
 reader sees every pairing.
@@ -26,35 +26,38 @@ The 103 services, by application: Online Boutique 10, TeaStore 5, Sock Shop 8, D
 social network 13, DeathStarBench media 14, Train-Ticket 41, and the KEDA layer 4 (the OpenMessaging consumers and three
 functions).
 
-The 148 settings, by manager:
+The 175 settings, by manager (from `v28/managers_v28.csv`):
 
-| Manager | Settings | In the stack today |
-|---|---:|---|
-| Kubernetes scheduler | 9 | yes |
-| Kubernetes pod scaler controller | 3 | yes |
-| metrics-server | 1 | yes |
-| Vertical Pod Autoscaler (recommend mode) | 8 | yes |
-| KEDA | 7 | yes |
-| Karpenter | 9 | no |
-| cluster autoscaler | 14 | yes |
-| Kueue | 4 | yes |
-| Volcano | 8 | no |
-| NVIDIA KAI scheduler | 7 | no |
-| Koordinator | 12 | no |
-| Crane | 1 | no |
-| KubeRay | 4 | no |
-| the card and the GPU Operator (NVML, time-slicing, MIG) | 5 | no (on the chip machines) |
-| descheduler | 7 | yes |
-| Knative autoscaler | 13 | no |
-| Apache YuniKorn | 5 | no |
-| JobSet and LeaderWorkerSet | 6 | no |
-| vLLM | 6 | no |
-| llm-d inference scheduler | 3 | no |
-| NVIDIA Dynamo planner | 3 | no |
-| HAMi | 4 | no |
-| Intel Kubernetes Power Manager | 7 | no |
-| cluster-proportional-autoscaler | 2 | no |
-| Karmada, kube-green, Linux cpufreq | 0 | out by the rule (section 2) |
+| Manager | Settings | Of them added 25 December | In the stack today |
+|---|---:|---:|---|
+| Kubernetes scheduler (kube-scheduler) | 10 | 1 | yes |
+| Kubernetes pod scaler (kube-controller-manager, HPA controller) | 3 |  | yes |
+| Kubernetes metrics-server | 1 |  | yes |
+| Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1) | 8 |  | yes |
+| KEDA (v2.21.2) | 9 | 2 | yes |
+| Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds) | 9 |  | yes |
+| Kubernetes cluster autoscaler (1.37.0) | 14 |  | yes |
+| Kueue (v0.21.2) | 4 |  | yes |
+| Volcano (v1.16.1) | 10 | 2 | yes |
+| NVIDIA KAI scheduler | 7 |  | no |
+| Koordinator (v1.9.0) | 22 | 10 | yes |
+| Crane | 1 |  | no |
+| KubeRay (v1.8.0) | 4 |  | yes |
+| NVIDIA GPU Operator, device plugin and the card (NVML) | 5 |  | no |
+| Kubernetes descheduler (v0.37.0) | 7 |  | yes |
+| Knative Serving autoscaler (KPA, knative-v1.24.2) | 15 | 2 | yes |
+| Apache YuniKorn | 5 |  | no |
+| JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0) | 6 |  | yes |
+| vLLM | 6 |  | no |
+| llm-d inference scheduler | 3 |  | no |
+| NVIDIA Dynamo planner | 3 |  | no |
+| HAMi (GPU sharing) | 4 |  | no |
+| Intel Kubernetes Power Manager | 7 |  | no |
+| cluster-proportional-autoscaler (v1.11.0) | 4 |  | yes |
+| kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling) | 4 |  | yes |
+| Argo Workflows (v4.1.8) | 4 | 2 | yes |
+| Karmada and Open Cluster Management, kube-green, Linux CPU frequency governor | 0 | | out by the rule (section 2) |
+| **Total** | **175** | **19** | |
 
 ## 2. The rule for the managers' settings (written before the count)
 
@@ -65,11 +68,11 @@ The 148 settings, by manager:
   (Omni-Compass never switches a manager's feature off; it moves settings inside it); (d) a second copy of a limit another
   kept muscle already holds; (e) acts only once at start-up.
 - **Order:** the managers in the plan's section 6 order, each manager's settings in its maker's documented order.
-- **Size:** 1,358 is the founder's number. The first pass listed 176 settings and the rule kept 127; 23 more documented
-  settings were then added to the list, and the rule keeps 150 of the 199. The first 148 in order are in the organism. The
-  other 2 (the cluster-proportional-autoscaler's minimum and maximum) are written out as next in line, and 49 are out with
-  their reason. Every one of the 199 is in `v28/candidates_v28.csv`. The list is not every setting these managers have;
-  it is every setting written down so far.
+- **Size:** every setting the rule keeps is in the organism (the founder's order of 24 December). 226 settings are listed in
+  `v28/candidates_v28.csv`: 175 kept and in, 51 out, each with its reason. The first 1,358 were set on 22 to 24 December;
+  8 more came with the managers added after; 19 more on 25 December. Every earlier set's numbers are pinned by a
+  fingerprint (`tools/organism_v28.py --check`, 1,358 and 1,366), so no muscle's number moves. The list is every setting
+  written down so far, not every setting these managers have.
 
 ## 3. What is built and tested
 
@@ -166,7 +169,7 @@ python3 tools/install_v28.py --managers hpa,keda,kueue,karpenter --image REGISTR
 python3 tools/install_v28_test.py --kubectl PATH --kubeconfig ADMIN --out DIR   # then the switch test with DIR/sa.kubeconfig, then --clean
 ```
 
-The v28 tables live in `v28/`, outside the engine's folders: while omni-v27 stands, a file added under `realms/` would make
+The v28 tables live in `v28/`, outside the engine's folders: while omni-v27 stood, a file added under `realms/` would make
 every checkout read as a different engine (`tools/omni_version.py`). They join the engine's fingerprint when omni-v28 is
 declared.
 

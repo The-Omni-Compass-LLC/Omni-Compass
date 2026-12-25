@@ -784,7 +784,7 @@ installed is a quarter off the bill.
   - Real database cache (MongoDB under YCSB, GitHub): power given 7.1%
   - Real database buffer pool (MySQL under sysbench, GitHub): power given 12.5%
 
-**On the engine that stands (omni-v27): 2 of 26 benchmarks so far.** Every other row is that engine's own result, named in its Engine column, and runs again on the engine that stands (`scripts/reruns.txt`); results are never read across engines.
+**On omni-v27: 2 of 26 benchmarks so far; on omni-v28, the engine that stands since 25 December, 0 so far.** Every other row is that engine's own result, named in its Engine column, and runs again on the engine that stands (`scripts/reruns.txt`); results are never read across engines.
 
 | Benchmark | Engine | Its one number | Its word | Class |
 |---|---|---:|---|---|
@@ -4060,7 +4060,7 @@ tools/results_chapter.py`; the gauges behind each reading, in the table's own wo
 | Buildings and batteries (CityLearn), the districts with batteries | S | omni-v26 | **GAIN** | 1.4% GAIN | `results/live/V26_CITYLEARN.md` |
 <!-- end of results: sheet -->
 
-**Running now and next.** Every benchmark runs again on omni-v27, the engine that stands, released by the conductor
+**Running now and next.** Every benchmark runs again on omni-v28, the engine that stands since 25 December, released by the conductor
 (`scripts/dispatch_grid.py`, `scripts/reruns.txt`: A of every benchmark, then B, then C), the steady and wandering Kubernetes
 tests among them; Azure one run at a time in its region (the steady set, the bursts 1 4 1 6 1 9 and 1 6 1 8 1 6, the real day;
 A, B and C); the grid with the real cluster inside on GitHub's free runners. The runs of earlier engines already started

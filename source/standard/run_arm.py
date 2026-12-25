@@ -221,7 +221,16 @@ class Arm:
                 objs.append(("functions", c, f, "10", 0, 20))
         docs = [{"apiVersion": "keda.sh/v1alpha1", "kind": "ScaledObject",
                  "metadata": {"name": name, "namespace": f"{layer}-{c:03d}"},
+                 # the pod scaler's behaviour written out at the Kubernetes API's own defaults (autoscaling/v2: scale-up no
+                 # wait, 100% or 4 pods a 15 s, the larger; scale-down a 300 s wait, 100% a 15 s), so native's behaviour is
+                 # unchanged and the settings inside its lists are there to read and move
                  "spec": {"scaleTargetRef": {"name": name}, "minReplicaCount": lo, "maxReplicaCount": hi, "pollingInterval": 15,
+                          "advanced": {"horizontalPodAutoscalerConfig": {"behavior": {
+                              "scaleUp": {"stabilizationWindowSeconds": 0, "selectPolicy": "Max",
+                                          "policies": [{"type": "Percent", "value": 100, "periodSeconds": 15},
+                                                       {"type": "Pods", "value": 4, "periodSeconds": 15}]},
+                              "scaleDown": {"stabilizationWindowSeconds": 300,
+                                            "policies": [{"type": "Percent", "value": 100, "periodSeconds": 15}]}}}},
                           "triggers": [{"type": "metrics-api", "metadata": {
                               "url": f"http://127.0.0.1:{self.a.plant_port}/v?svc={layer}-{c:03d}/{name}",
                               "valueLocation": "value", "targetValue": tv}}]}}

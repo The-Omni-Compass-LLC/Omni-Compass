@@ -12,5 +12,6 @@ LeaderWorkerSet,,leaderworkersets.leaderworkerset.x-k8s.io,,,,,
 config-autoscaler,knative,configmaps,knative-serving,config-autoscaler,data.,,
 cluster-proportional-autoscaler ConfigMap,cpa,configmaps,kube-system,dns-autoscaler,data.,json,
 workflow-controller-configmap,argo,configmaps,argo,workflow-controller-configmap,data.,,
+workflow-controller-configmap resourceRateLimit,argo,configmaps,argo,workflow-controller-configmap,data.,json,resourceRateLimit
 slo-controller-config colocation-config,koordinator,configmaps,koordinator-system,slo-controller-config,data.,json,colocation-config
 slo-controller-config resource-threshold-config,koordinator,configmaps,koordinator-system,slo-controller-config,data.,json,resource-threshold-config#clusterStrategy

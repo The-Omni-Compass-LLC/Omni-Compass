@@ -798,6 +798,9 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-res-02765"></a>OC-RES-02765 | [`results/gpu/smoke-20261024T091235Z/snapshot.txt`](../../results/gpu/smoke-20261024T091235Z/snapshot.txt) | 400.00 |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-02766"></a>OC-RES-02766 | [`results/gpu/wirecheck-20261002T082232Z.txt`](../../results/gpu/wirecheck-20261002T082232Z.txt) | PASS 1 read: draw 19.76 W, temp 32.0 C, util 0.00, limit 150.0 W, clock 210.0 MHz, top clock 1695.0 MHz |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 | <a id="oc-res-02767"></a>OC-RES-02767 | [`results/gpu/wirecheck-20261024T091235Z.txt`](../../results/gpu/wirecheck-20261024T091235Z.txt) | PASS 1 read: draw 71.99 W, temp 49.0 C, util 0.00, limit 400.0 W, clock 210.0 MHz, top clock 1410.0 MHz |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
+| <a id="oc-res-04526"></a>OC-RES-04526 | [`results/gpu/a10-v23-replay/MATCHED_WORK.json`](../../results/gpu/a10-v23-replay/MATCHED_WORK.json) | data (JSON) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
+| <a id="oc-res-04527"></a>OC-RES-04527 | [`results/gpu/a10-v23-replay/MATCHED_WORK.md`](../../results/gpu/a10-v23-replay/MATCHED_WORK.md) | The A10's capped full-load runs (omni-v23) read for the same work, and its clock decisions replayed |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-res-04528"></a>OC-RES-04528 | [`results/gpu/a10-v23-replay/trace.csv`](../../results/gpu/a10-v23-replay/trace.csv) | data table (CSV) |  | Dubra Software Inc. / The Omni-Compass LLC | REUSE.toml and the LICENSE (a data or binary file) |
 
 ---
 
