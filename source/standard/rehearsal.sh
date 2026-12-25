@@ -44,7 +44,7 @@ for arm in $order; do
   [ -n "${OMNI_ENGINE:-}" ] && extra+=(--omni-engine "$OMNI_ENGINE")
   # one manager a job, each with work of its own in the organism, never two doing the same job (the founder's orders of
   # 25 December: "only the best"; never stack managers that do the same job: their static would be native's cost and a
-  # saving on it a saving on waste), and nothing a real stack runs left out (26 December: "if it's something that's used
+  # saving on it a saving on waste), and nothing a real stack runs left out (25 December, late night: "if it's something that's used
   # and is in a tower and a stack, then it's still supposed to be there"): the place of a pod, Kubernetes' own scheduler;
   # the count of a web service's pods by its CPU, the HPA (with the metrics server); the count of a queue consumer's or a
   # function's pods by its queue, down to none, KEDA; a pod's memory, VPA (applying: recommender, updater, admission

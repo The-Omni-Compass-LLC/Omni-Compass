@@ -483,7 +483,7 @@ the founder overrides one in the conversation.
   report and export, and `--check` (run by `verify.py`) fails any push where a file lacks it. Engine files locked by a
   fingerprint take the new header only with the next engine version.
 
-## Orders of 26 December (read first, before the orders of 21 to 25 December)
+## Orders of 25 December, late night (read first, before the earlier orders of 21 to 25 December)
 
 - **No cap.** "I don't have no cap": every setting the manager rule keeps goes in the organism, and nothing a real stack
   runs ever leaves it ("if it's something that's used and is in a tower and a stack, then it's still supposed to be
@@ -547,7 +547,7 @@ the work is on 28.
 - **Copies and runs**: 10 copies everywhere, GitHub's machines, the clouds and the chip; no 1, no 100. Three runs, A, B
   and C. GitHub's machines first (no money) to see and tune; then the three clouds (Azure, AWS, Google) and the chip
   (8x Hopper and 8x Blackwell), only on the founder's word with the cost stated first.
-- **One organism** (the cap of 1,385 was lifted on 26 December; see above), once 1,385 muscles (1,107 tower, 103 standard services, 175 manager settings): the founder's own
+- **One organism** (the cap of 1,385 was lifted late on 25 December; see above), once 1,385 muscles (1,107 tower, 103 standard services, 175 manager settings): the founder's own
   tower plus the industry's standard benchmarks (the DeathStarBench apps, TeaStore, Online Boutique and the like) and the
   field simulators with their native controllers (grid, robots, cooling, vehicles, space). Find everything, then cut the
   least valuable to stay within 1,385.

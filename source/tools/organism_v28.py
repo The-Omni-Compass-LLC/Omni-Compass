@@ -65,7 +65,7 @@ OUT_CANDIDATES = ROOT / "v28" / "candidates_v28.csv"
 OUT_MANAGERS = ROOT / "v28" / "managers_v28.csv"
 OUT_MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
 FIRST_SIZE = 1358                                      # the organism as first set (22 to 24 December 2026)
-# the founder's cap of 25 December 2026 ("no more than 1385") lifted on 26 December: "I don't have no cap. If ... it can
+# the founder's cap of 25 December 2026 ("no more than 1385") lifted late on 25 December: "I don't have no cap. If ... it can
 # still go higher because there's more to show and it can be used and can be benchmarked, well then of course you're gonna
 # do it." Every setting the rule keeps is in the organism; nothing a real stack runs leaves it. The value rule
 # (docs/ORGANISM_V28.md, section 2) still decides what a removal would take first, if one is ever ordered.
@@ -177,7 +177,7 @@ def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="
 # already in the stack, not yet in the organism, each read in the manager's own source (the field and its default)
 DEC25 = "2026-12-25"
 DEC25E = "2026-12-25e"   # the evening refill, numbered after the 19 of the afternoon
-DEC26 = "2026-12-26"     # 25 settings read in source, in on the founder's order (no cap)
+DEC25L = "2026-12-25f"   # late night: 25 settings read in source, in on the founder's order (no cap)
 
 
 SETTINGS = [
@@ -524,7 +524,7 @@ SETTINGS = [
     S("vpa", "eviction_rate_limit", "vpa-updater flag", "--eviction-rate-limit", "pods/s", "-1 (off)", 0.1, 10, "choice", "capacity", added=DEC25E),
     S("vpa", "eviction_rate_burst", "vpa-updater flag", "--eviction-rate-burst", "pods", 1, 1, 10, "choice", "capacity", added=DEC25E),
     S("vpa", "eviction_lifetime_threshold", "vpa-updater flag", "--in-recommendation-bounds-eviction-lifetime-threshold", "h", 12, 1, 48, "+", "capacity", added=DEC25E),
-    # --- 26 December 2026: 25 more documented settings of the seven managers that run the organism's cluster, each kept by
+    # --- 25 December 2026, late night: 25 more documented settings of the seven managers that run the organism's cluster, each kept by
     # the rule and acting on the organism's own work, each read in its maker's source at the pinned
     # version (the field and its default): Kubernetes v1.37.4 (staging/src/k8s.io/kube-scheduler/config/v1/
     # types_pluginargs.go; staging/src/k8s.io/api/autoscaling/v2/types.go, the per-direction tolerance GA in 1.37 by
@@ -533,32 +533,32 @@ SETTINGS = [
     # pkg/updater/config/config.go). 25 qualify; Karpenter, Kueue, the proportional autoscaler and metrics-server have no
     # further setting the rule keeps that acts here (MIN_VALUES_POLICY and PREFERENCE_POLICY: the organism sets no
     # minValues and no preferences; idleReplicaCount: only 0, a scale-to-zero switch). The founder's orders of
-    # 26 December: nothing a real stack runs leaves the organism, and no cap: all 1,385 stay and these 25 go in (1,410).
-    S("kube-scheduler", "balanced_allocation_cpu_weight", "KubeSchedulerConfiguration", "profiles[].pluginConfig[NodeResourcesBalancedAllocation].args.resources[cpu].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", added=DEC26),
-    S("kube-scheduler", "balanced_allocation_memory_weight", "KubeSchedulerConfiguration", "profiles[].pluginConfig[NodeResourcesBalancedAllocation].args.resources[memory].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", added=DEC26),
-    S("kube-scheduler", "fit_plugin_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint.enabled[NodeResourcesFit].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", note="the plugin's score weight (fit_cpu_weight and fit_memory_weight weigh its resources)", added=DEC26),
-    S("hpa-controller", "hpa_scale_up_tolerance", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "-", "capacity", "hpa_tolerance", note="GA in Kubernetes 1.37; unset, the controller's one tolerance holds both ways", added=DEC26),
-    S("hpa-controller", "hpa_scale_down_tolerance", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleDown.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "+", "capacity", "hpa_tolerance", added=DEC26),
-    S("hpa-controller", "hpa_scale_up_select_policy", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", note="which of its policies wins: the largest change or the smallest (Disabled, the switch, never)", added=DEC26),
-    S("hpa-controller", "hpa_scale_down_select_policy", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleDown.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC26),
-    S("keda", "hpa_behavior_scale_up_tolerance", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "-", "capacity", "hpa_tolerance", added=DEC26),
-    S("keda", "hpa_behavior_scale_down_tolerance", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "+", "capacity", "hpa_tolerance", added=DEC26),
-    S("keda", "hpa_behavior_scale_up_select_policy", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC26),
-    S("keda", "hpa_behavior_scale_down_select_policy", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC26),
-    S("vpa", "target_memory_percentile", "vpa-recommender flag", "--target-memory-percentile", "ratio", 0.9, 0.5, 0.99, "+", "capacity", "vpa_minmax_allowed_resources", added=DEC26),
-    S("vpa", "lower_bound_cpu_percentile", "vpa-recommender flag", "--recommendation-lower-bound-cpu-percentile", "ratio", 0.5, 0.1, 0.9, "+", "capacity", note="below its lower bound a pod is evicted to grow", added=DEC26),
-    S("vpa", "upper_bound_cpu_percentile", "vpa-recommender flag", "--recommendation-upper-bound-cpu-percentile", "ratio", 0.95, 0.9, 0.99, "+", "capacity", note="above its upper bound a pod is evicted to shrink", added=DEC26),
-    S("vpa", "confidence_interval_cpu", "vpa-recommender flag", "--confidence-interval-cpu", "h", 24, 1, 72, "choice", "setpoint", added=DEC26),
-    S("vpa", "lower_bound_memory_percentile", "vpa-recommender flag", "--recommendation-lower-bound-memory-percentile", "ratio", 0.5, 0.1, 0.9, "+", "capacity", added=DEC26),
-    S("vpa", "upper_bound_memory_percentile", "vpa-recommender flag", "--recommendation-upper-bound-memory-percentile", "ratio", 0.95, 0.9, 0.99, "+", "capacity", added=DEC26),
-    S("vpa", "confidence_interval_memory", "vpa-recommender flag", "--confidence-interval-memory", "h", 24, 1, 72, "choice", "setpoint", added=DEC26),
-    S("vpa", "round_cpu_millicores", "vpa-recommender flag", "--round-cpu-millicores", "m", 1, 1, 100, "+", "capacity", note="every recommendation rounded up to a multiple", added=DEC26),
-    S("vpa", "round_memory_bytes", "vpa-recommender flag", "--round-memory-bytes", "bytes", 1, 1, 67108864, "+", "capacity", added=DEC26),
-    S("vpa", "max_allowed_cpu", "vpa-recommender flag", "--container-recommendation-max-allowed-cpu", "cores", "none (no cap)", 1, 32, "+", "capacity", "vpa_minmax_allowed_resources", note="a VPA object's own maximum takes precedence", added=DEC26),
-    S("vpa", "max_allowed_memory", "vpa-recommender flag", "--container-recommendation-max-allowed-memory", "GiB", "none (no cap)", 2, 128, "+", "capacity", "vpa_minmax_allowed_resources", added=DEC26),
-    S("vpa", "memory_aggregation_interval_count", "vpa-recommender flag", "--memory-aggregation-interval-count", "intervals", 8, 1, 16, "choice", "setpoint", note="the memory peak window is this count of aggregation intervals", added=DEC26),
-    S("vpa", "update_worker_count", "vpa-recommender flag", "--update-worker-count", "workers", 10, 2, 40, "+", "capacity", added=DEC26),
-    S("vpa", "updater_min_replicas", "vpa-updater flag", "--min-replicas", "replicas", 2, 1, 5, "choice", "capacity", note="a workload with fewer replicas is never evicted to apply a recommendation", added=DEC26),
+    # 25 December (late night): nothing a real stack runs leaves the organism, and no cap: all 1,385 stay and these 25 go in (1,410).
+    S("kube-scheduler", "balanced_allocation_cpu_weight", "KubeSchedulerConfiguration", "profiles[].pluginConfig[NodeResourcesBalancedAllocation].args.resources[cpu].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", added=DEC25L),
+    S("kube-scheduler", "balanced_allocation_memory_weight", "KubeSchedulerConfiguration", "profiles[].pluginConfig[NodeResourcesBalancedAllocation].args.resources[memory].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", added=DEC25L),
+    S("kube-scheduler", "fit_plugin_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint.enabled[NodeResourcesFit].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", note="the plugin's score weight (fit_cpu_weight and fit_memory_weight weigh its resources)", added=DEC25L),
+    S("hpa-controller", "hpa_scale_up_tolerance", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "-", "capacity", "hpa_tolerance", note="GA in Kubernetes 1.37; unset, the controller's one tolerance holds both ways", added=DEC25L),
+    S("hpa-controller", "hpa_scale_down_tolerance", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleDown.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "+", "capacity", "hpa_tolerance", added=DEC25L),
+    S("hpa-controller", "hpa_scale_up_select_policy", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", note="which of its policies wins: the largest change or the smallest (Disabled, the switch, never)", added=DEC25L),
+    S("hpa-controller", "hpa_scale_down_select_policy", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleDown.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC25L),
+    S("keda", "hpa_behavior_scale_up_tolerance", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "-", "capacity", "hpa_tolerance", added=DEC25L),
+    S("keda", "hpa_behavior_scale_down_tolerance", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "+", "capacity", "hpa_tolerance", added=DEC25L),
+    S("keda", "hpa_behavior_scale_up_select_policy", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC25L),
+    S("keda", "hpa_behavior_scale_down_select_policy", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC25L),
+    S("vpa", "target_memory_percentile", "vpa-recommender flag", "--target-memory-percentile", "ratio", 0.9, 0.5, 0.99, "+", "capacity", "vpa_minmax_allowed_resources", added=DEC25L),
+    S("vpa", "lower_bound_cpu_percentile", "vpa-recommender flag", "--recommendation-lower-bound-cpu-percentile", "ratio", 0.5, 0.1, 0.9, "+", "capacity", note="below its lower bound a pod is evicted to grow", added=DEC25L),
+    S("vpa", "upper_bound_cpu_percentile", "vpa-recommender flag", "--recommendation-upper-bound-cpu-percentile", "ratio", 0.95, 0.9, 0.99, "+", "capacity", note="above its upper bound a pod is evicted to shrink", added=DEC25L),
+    S("vpa", "confidence_interval_cpu", "vpa-recommender flag", "--confidence-interval-cpu", "h", 24, 1, 72, "choice", "setpoint", added=DEC25L),
+    S("vpa", "lower_bound_memory_percentile", "vpa-recommender flag", "--recommendation-lower-bound-memory-percentile", "ratio", 0.5, 0.1, 0.9, "+", "capacity", added=DEC25L),
+    S("vpa", "upper_bound_memory_percentile", "vpa-recommender flag", "--recommendation-upper-bound-memory-percentile", "ratio", 0.95, 0.9, 0.99, "+", "capacity", added=DEC25L),
+    S("vpa", "confidence_interval_memory", "vpa-recommender flag", "--confidence-interval-memory", "h", 24, 1, 72, "choice", "setpoint", added=DEC25L),
+    S("vpa", "round_cpu_millicores", "vpa-recommender flag", "--round-cpu-millicores", "m", 1, 1, 100, "+", "capacity", note="every recommendation rounded up to a multiple", added=DEC25L),
+    S("vpa", "round_memory_bytes", "vpa-recommender flag", "--round-memory-bytes", "bytes", 1, 1, 67108864, "+", "capacity", added=DEC25L),
+    S("vpa", "max_allowed_cpu", "vpa-recommender flag", "--container-recommendation-max-allowed-cpu", "cores", "none (no cap)", 1, 32, "+", "capacity", "vpa_minmax_allowed_resources", note="a VPA object's own maximum takes precedence", added=DEC25L),
+    S("vpa", "max_allowed_memory", "vpa-recommender flag", "--container-recommendation-max-allowed-memory", "GiB", "none (no cap)", 2, 128, "+", "capacity", "vpa_minmax_allowed_resources", added=DEC25L),
+    S("vpa", "memory_aggregation_interval_count", "vpa-recommender flag", "--memory-aggregation-interval-count", "intervals", 8, 1, 16, "choice", "setpoint", note="the memory peak window is this count of aggregation intervals", added=DEC25L),
+    S("vpa", "update_worker_count", "vpa-recommender flag", "--update-worker-count", "workers", 10, 2, 40, "+", "capacity", added=DEC25L),
+    S("vpa", "updater_min_replicas", "vpa-updater flag", "--min-replicas", "replicas", 2, 1, 5, "choice", "capacity", note="a workload with fewer replicas is never evicted to apply a recommendation", added=DEC25L),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
@@ -735,7 +735,7 @@ def render_all():
     muscles = [r["muscle"] for r in rows]
     checks = {
         "size": len(rows) == TOWER_SIZE + SERVICES_SIZE + kept,
-        "no cap (the founder's order of 26 December)": CAP is None,
+        "no cap (the founder's order of 25 December, late night)": CAP is None,
         "the first 1,358 keep their numbers": len(rows) >= FIRST_SIZE,
         "every earlier set keeps its numbers (1,358, 1,366 and 1,385; retired numbers put back)": all(
             len(full) >= n and hashlib.sha256("".join(f"{r['muscle_id']},{r['muscle']}\n" for r in full[:n]).encode()).hexdigest() == d
@@ -753,7 +753,7 @@ def render_all():
     from collections import Counter
     out_reasons = Counter(c["reason"] for c in cand_rows if c["status"] == "out")
     manifest = {
-        "organism": "omni-v28", "size": len(rows), "cap": "none (the founder, 26 December 2026)", "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
+        "organism": "omni-v28", "size": len(rows), "cap": "none (the founder, 25 December 2026, late night)", "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
         "manager_settings": kept, "candidates": len(cand_rows), "kept_by_rule": kept, "first_size": FIRST_SIZE,
         "retired": [{"muscle_id": m, "muscle": name} for m, name in retired],
         "out_by_reason": dict(sorted(out_reasons.items())),

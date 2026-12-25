@@ -285,12 +285,12 @@ nobody can hijack it. Four changes, the same in both governors (a new stamp of o
   impossible reading refused before the brain sees it. A move toward native never waits on the guard. The benchmark arm
   issues its own key and one token for the day (`standard/run_arm.py`).
 
-## 6j. Amendment of 26 December 2026, written before any run that carries it
+## 6j. Amendment of 25 December 2026 (late night, last), written before any run that carries it
 
-The founder's order of 26 December: "If it's something that's used and is in a tower and a stack, then it's still
+The founder's order of 25 December (late night): "If it's something that's used and is in a tower and a stack, then it's still
 supposed to be there. Especially if it's open source and can be benchmarked." Two changes to 6i, nothing else:
 
-- **The organism keeps every setting the rule keeps, and has no cap** (the founder, 26 December: "I don't have no cap"):
+- **The organism keeps every setting the rule keeps, and has no cap** (the founder, 25 December: "I don't have no cap"):
   the 50 settings 6i took out (the cluster autoscaler's 23, KubeRay's 7, JobSet's and LeaderWorkerSet's 10, Argo
   Workflows' 8, Kueue's 2 for the Ray clusters' queue) stay in it, and 25 more settings of the cluster's managers, each
   kept by the rule (`docs/ORGANISM_V28.md`, section 2) and read in its maker's source at the pinned version (VPA 14, the
