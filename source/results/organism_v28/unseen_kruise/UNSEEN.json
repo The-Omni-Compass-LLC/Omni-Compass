@@ -1,0 +1,1656 @@
+{
+ "acting_now": 8,
+ "advice_only": true,
+ "by_kind": {
+  "admission": 1,
+  "capacity": 38,
+  "pace": 12,
+  "placement": 7
+ },
+ "candidates": [
+  {
+   "acts_now": false,
+   "field": "spec.concurrencyPolicy",
+   "live_objects": 0,
+   "maker_limits": {
+    "enum": [
+     "Allow",
+     "Forbid",
+     "Replace"
+    ]
+   },
+   "maker_says": "Specifies how to treat concurrent executions of a Job.",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "advancedcronjobs.apps.kruise.io",
+   "range": {
+    "choices": [
+     "Allow",
+     "Forbid",
+     "Replace"
+    ]
+   },
+   "range_from": "the maker's own choices",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "string",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.concurrencyPolicy"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.broadcastJobTemplate.spec.parallelism",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Parallelism specifies the maximum desired number of pods the job should",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "advancedcronjobs.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.broadcastJobTemplate.spec.parallelism"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.imageListPullJobTemplate.spec.parallelism",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Parallelism is the requested parallelism, it can be set to any non-negative value. If it is unspecified,",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "advancedcronjobs.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.imageListPullJobTemplate.spec.parallelism"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.parallelism",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Parallelism specifies the maximum desired number of pods the job should",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "broadcastjobs.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "BroadcastJob (broadcastjobs.apps.kruise.io, v1beta1) spec.parallelism"
+  },
+  {
+   "acts_now": true,
+   "field": "spec.minReadySeconds",
+   "live_objects": 2,
+   "maker_limits": {},
+   "maker_says": "Minimum number of seconds for which a newly created pod should be ready",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": "10 (default/web)",
+   "object": "clonesets.apps.kruise.io",
+   "range": {
+    "high": 20,
+    "low": 5
+   },
+   "range_from": "half to twice the value it holds now",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.minReadySeconds"
+  },
+  {
+   "acts_now": true,
+   "field": "spec.replicas",
+   "live_objects": 2,
+   "maker_limits": {},
+   "maker_says": "Replicas is the desired number of replicas of the given Template.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": "8 (default/api); 5 (default/web)",
+   "object": "clonesets.apps.kruise.io",
+   "range": {
+    "high": 16,
+    "low": 4
+   },
+   "range_from": "half to twice the value it holds now",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.replicas"
+  },
+  {
+   "acts_now": true,
+   "field": "spec.scaleStrategy.maxUnavailable",
+   "live_objects": 2,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be unavailable for scaled pods.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": "1 (default/web)",
+   "object": "clonesets.apps.kruise.io",
+   "range": {
+    "high": 2,
+    "low": 0
+   },
+   "range_from": "half to twice the value it holds now",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.scaleStrategy.maxUnavailable"
+  },
+  {
+   "acts_now": true,
+   "field": "spec.updateStrategy.maxSurge",
+   "live_objects": 2,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be scheduled above the desired replicas during update or specified delete.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": "1 (default/web)",
+   "object": "clonesets.apps.kruise.io",
+   "range": {
+    "high": 2,
+    "low": 0
+   },
+   "range_from": "half to twice the value it holds now",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.maxSurge"
+  },
+  {
+   "acts_now": true,
+   "field": "spec.updateStrategy.maxUnavailable",
+   "live_objects": 2,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be unavailable during update or scale.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": "2 (default/api); 20% (default/web)",
+   "object": "clonesets.apps.kruise.io",
+   "range": {
+    "high": "40%",
+    "low": "10%"
+   },
+   "range_from": "half to twice the share it holds now, never past 100%",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.maxUnavailable"
+  },
+  {
+   "acts_now": true,
+   "field": "spec.updateStrategy.partition",
+   "live_objects": 2,
+   "maker_limits": {},
+   "maker_says": "Partition is the desired number of pods in old revisions.",
+   "more_capacity_guess": "choice",
+   "moves": "capacity",
+   "native": "0 (default/api); 1 (default/web)",
+   "object": "clonesets.apps.kruise.io",
+   "range": {
+    "high": 2,
+    "low": 0
+   },
+   "range_from": "half to twice the value it holds now",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.partition"
+  },
+  {
+   "acts_now": true,
+   "field": "spec.updateStrategy.priorityStrategy.weightPriority[].weight",
+   "live_objects": 2,
+   "maker_limits": {},
+   "maker_says": "Weight associated with matching the corresponding matchExpressions, in the range 1-100.",
+   "more_capacity_guess": "+",
+   "moves": "placement",
+   "native": "not set",
+   "object": "clonesets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.priorityStrategy.weightPriority[].weight"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.strategy.minStartedSeconds",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Minimum number of seconds for which a newly created container should be started and ready",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "containerrecreaterequests.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.strategy.minStartedSeconds"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.burstReplicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "BurstReplicas is a rate limiter for booting pods on a lot of pods.",
+   "more_capacity_guess": "+",
+   "moves": "pace",
+   "native": null,
+   "object": "daemonsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.burstReplicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.minReadySeconds",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The minimum number of seconds for which a newly created DaemonSet pod should",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "daemonsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.minReadySeconds"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.rollingUpdate.maxSurge",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of nodes with an existing available DaemonSet pod that",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "daemonsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.maxSurge"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.rollingUpdate.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of DaemonSet pods that can be unavailable during the",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "daemonsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.rollingUpdate.partition",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The number of DaemonSet pods remained to be old version.",
+   "more_capacity_guess": "choice",
+   "moves": "capacity",
+   "native": null,
+   "object": "daemonsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.partition"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.parallelism",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Parallelism specifies the maximum desired number of pods which matches running ephemeral containers.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "ephemeraljobs.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "EphemeralJob (ephemeraljobs.apps.kruise.io, v1alpha1) spec.parallelism"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.replicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Replicas indicates a part of the quantity from matched pods by selector.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "ephemeraljobs.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "EphemeralJob (ephemeraljobs.apps.kruise.io, v1alpha1) spec.replicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.parallelism",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Parallelism is the requested parallelism, it can be set to any non-negative value. If it is unspecified,",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "imagelistpulljobs.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "ImageListPullJob (imagelistpulljobs.apps.kruise.io, v1beta1) spec.parallelism"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.parallelism",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Parallelism is the requested parallelism, it can be set to any non-negative value. If it is unspecified,",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "imagepulljobs.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "ImagePullJob (imagepulljobs.apps.kruise.io, v1beta1) spec.parallelism"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.preferredPersistentTopology[].weight",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "",
+   "more_capacity_guess": "+",
+   "moves": "placement",
+   "native": null,
+   "object": "persistentpodstates.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "PersistentPodState (persistentpodstates.apps.kruise.io, v1alpha1) spec.preferredPersistentTopology[].weight"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Delete pod, evict pod or update pod specification is allowed if at most \"maxUnavailable\" pods selected by",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "podunavailablebudgets.policy.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "PodUnavailableBudget (podunavailablebudgets.policy.kruise.io, v1alpha1) spec.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.minAvailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Delete pod, evict pod or update pod specification is allowed if at least \"minAvailable\" pods selected by",
+   "more_capacity_guess": "choice",
+   "moves": "admission",
+   "native": null,
+   "object": "podunavailablebudgets.policy.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "PodUnavailableBudget (podunavailablebudgets.policy.kruise.io, v1alpha1) spec.minAvailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.containers[].resourcesPolicy.targetContainersMode",
+   "live_objects": 0,
+   "maker_limits": {
+    "enum": [
+     "sum",
+     "max"
+    ]
+   },
+   "maker_says": "TargetContainersMode defines how to aggregate resources from target containers",
+   "more_capacity_guess": "choice",
+   "moves": "capacity",
+   "native": null,
+   "object": "sidecarsets.apps.kruise.io",
+   "range": {
+    "choices": [
+     "sum",
+     "max"
+    ]
+   },
+   "range_from": "the maker's own choices",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "string",
+   "where": "SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.containers[].resourcesPolicy.targetContainersMode"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.initContainers[].resourcesPolicy.targetContainersMode",
+   "live_objects": 0,
+   "maker_limits": {
+    "enum": [
+     "sum",
+     "max"
+    ]
+   },
+   "maker_says": "TargetContainersMode defines how to aggregate resources from target containers",
+   "more_capacity_guess": "choice",
+   "moves": "capacity",
+   "native": null,
+   "object": "sidecarsets.apps.kruise.io",
+   "range": {
+    "choices": [
+     "sum",
+     "max"
+    ]
+   },
+   "range_from": "the maker's own choices",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "string",
+   "where": "SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.initContainers[].resourcesPolicy.targetContainersMode"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of SidecarSet pods that can be unavailable during the",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "sidecarsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.updateStrategy.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.partition",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Partition is the desired number of pods in old revisions. It means when partition",
+   "more_capacity_guess": "choice",
+   "moves": "capacity",
+   "native": null,
+   "object": "sidecarsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.updateStrategy.partition"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.priorityStrategy.weightPriority[].weight",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Weight associated with matching the corresponding matchExpressions, in the range 1-100.",
+   "more_capacity_guess": "+",
+   "moves": "placement",
+   "native": null,
+   "object": "sidecarsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.updateStrategy.priorityStrategy.weightPriority[].weight"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.replicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "replicas is the desired number of replicas of the given Template.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "statefulsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.replicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.scaleStrategy.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be unavailable during scaling.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "statefulsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.scaleStrategy.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.rollingUpdate.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be unavailable during the update.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "statefulsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.rollingUpdate.minReadySeconds",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "MinReadySeconds indicates how long will the pod be considered ready after it's updated.",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "statefulsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.minReadySeconds"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.rollingUpdate.partition",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Partition indicates the number of pods the StatefulSet should be partitioned by default.",
+   "more_capacity_guess": "choice",
+   "moves": "capacity",
+   "native": null,
+   "object": "statefulsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.partition"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.updateStrategy.rollingUpdate.unorderedUpdate.priorityStrategy.weightPriority[].weight",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Weight associated with matching the corresponding matchExpressions, in the range 1-100.",
+   "more_capacity_guess": "+",
+   "moves": "placement",
+   "native": null,
+   "object": "statefulsets.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.unorderedUpdate.priorityStrategy.weightPriority[].weight"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.replicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Replicas is the total desired replicas of all the subsets.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.replicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.advancedStatefulSetTemplate.spec.replicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "replicas is the desired number of replicas of the given Template.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.replicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.advancedStatefulSetTemplate.spec.scaleStrategy.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be unavailable during scaling.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.scaleStrategy.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be unavailable during the update.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.minReadySeconds",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "MinReadySeconds indicates how long will the pod be considered ready after it's updated.",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.minReadySeconds"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.partition",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Partition indicates the number of pods the StatefulSet should be partitioned by default.",
+   "more_capacity_guess": "choice",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.partition"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.unorderedUpdate.priorityStrategy.weightPriority[].weight",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Weight associated with matching the corresponding matchExpressions, in the range 1-100.",
+   "more_capacity_guess": "+",
+   "moves": "placement",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.unorderedUpdate.priorityStrategy.weightPriority[].weight"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.cloneSetTemplate.spec.minReadySeconds",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Minimum number of seconds for which a newly created pod should be ready",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.minReadySeconds"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.cloneSetTemplate.spec.replicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Replicas is the desired number of replicas of the given Template.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.replicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.cloneSetTemplate.spec.scaleStrategy.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be unavailable for scaled pods.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.scaleStrategy.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.cloneSetTemplate.spec.updateStrategy.maxSurge",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be scheduled above the desired replicas during update or specified delete.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.maxSurge"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.cloneSetTemplate.spec.updateStrategy.maxUnavailable",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "The maximum number of pods that can be unavailable during update or scale.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.maxUnavailable"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.cloneSetTemplate.spec.updateStrategy.partition",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Partition is the desired number of pods in old revisions.",
+   "more_capacity_guess": "choice",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.partition"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.template.cloneSetTemplate.spec.updateStrategy.priorityStrategy.weightPriority[].weight",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Weight associated with matching the corresponding matchExpressions, in the range 1-100.",
+   "more_capacity_guess": "+",
+   "moves": "placement",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.priorityStrategy.weightPriority[].weight"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.topology.scheduleStrategy.adaptive.rescheduleCriticalSeconds",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "RescheduleCriticalSeconds indicates how long controller will reschedule a schedule failed Pod to the subset that has",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.scheduleStrategy.adaptive.rescheduleCriticalSeconds"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.topology.scheduleStrategy.adaptive.unschedulableDuration",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "UnschedulableDuration is used to set the number of seconds for a Subset to recover from an unschedulable state,",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.scheduleStrategy.adaptive.unschedulableDuration"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.topology.subsets[].maxReplicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Indicates the upper bounded replicas of the subset.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.subsets[].maxReplicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.topology.subsets[].minReplicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Indicates the lower bounded replicas of the subset.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.subsets[].minReplicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.topology.subsets[].replicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Indicates the number of the pod to be created under this subset. Replicas could also be",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "uniteddeployments.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.subsets[].replicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.scheduleStrategy.adaptive.rescheduleCriticalSeconds",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "RescheduleCriticalSeconds indicates how long controller will reschedule a schedule failed Pod to the subset that has",
+   "more_capacity_guess": "choice",
+   "moves": "pace",
+   "native": null,
+   "object": "workloadspreads.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "WorkloadSpread (workloadspreads.apps.kruise.io, v1alpha1) spec.scheduleStrategy.adaptive.rescheduleCriticalSeconds"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.subsets[].maxReplicas",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "MaxReplicas indicates the desired max replicas of this subset.",
+   "more_capacity_guess": "+",
+   "moves": "capacity",
+   "native": null,
+   "object": "workloadspreads.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "int-or-string",
+   "where": "WorkloadSpread (workloadspreads.apps.kruise.io, v1alpha1) spec.subsets[].maxReplicas"
+  },
+  {
+   "acts_now": false,
+   "field": "spec.subsets[].preferredNodeSelectorTerms[].weight",
+   "live_objects": 0,
+   "maker_limits": {},
+   "maker_says": "Weight associated with matching the corresponding nodeSelectorTerm, in the range 1-100.",
+   "more_capacity_guess": "+",
+   "moves": "placement",
+   "native": null,
+   "object": "workloadspreads.apps.kruise.io",
+   "range": null,
+   "range_from": "no value to start from: the operator names the range",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "integer",
+   "where": "WorkloadSpread (workloadspreads.apps.kruise.io, v1alpha1) spec.subsets[].preferredNodeSelectorTerms[].weight"
+  },
+  {
+   "acts_now": true,
+   "field": "--max-workers-for-pull-image",
+   "known_manager": false,
+   "more_capacity_guess": "+",
+   "moves": "pace",
+   "native": "2",
+   "object": "daemonset kruise-system/kruise-daemon",
+   "range": {
+    "high": "4",
+    "low": "1"
+   },
+   "range_from": "half to twice the value it runs with",
+   "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+   "type": "number",
+   "where": "daemonset kruise-system/kruise-daemon container kruise-daemon flag --max-workers-for-pull-image"
+  }
+ ],
+ "count": 58,
+ "object_types": {
+  "known_to_the_tables": 0,
+  "served": 18,
+  "unseen": 18
+ },
+ "read_only": true,
+ "set_aside": [
+  {
+   "maker_says": "The number of failed finished jobs to retain.",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.failedJobsHistoryLimit",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Paused will pause the cron job.",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "Optional deadline in seconds for starting the job if it misses scheduled",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.startingDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "The number of successful finished jobs to retain.",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.successfulJobsHistoryLimit",
+   "why": "housekeeping: it cleans up finished objects and moves no capacity"
+  },
+  {
+   "maker_says": "ActiveDeadlineSeconds specifies the duration in seconds relative to the startTime that the job may be active",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.broadcastJobTemplate.spec.completionPolicy.activeDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "ttlSecondsAfterFinished limits the lifetime of a Job that has finished",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.broadcastJobTemplate.spec.completionPolicy.ttlSecondsAfterFinished",
+   "why": "housekeeping: it cleans up finished objects and moves no capacity"
+  },
+  {
+   "maker_says": "RestartLimit specifies the number of retries before marking the pod failed.",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.broadcastJobTemplate.spec.failurePolicy.restartLimit",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Paused will pause the job.",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.broadcastJobTemplate.spec.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "ActiveDeadlineSeconds specifies the duration in seconds relative to the startTime that the job may be active",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.imageListPullJobTemplate.spec.completionPolicy.activeDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "ttlSecondsAfterFinished limits the lifetime of a Job that has finished",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.imageListPullJobTemplate.spec.completionPolicy.ttlSecondsAfterFinished",
+   "why": "housekeeping: it cleans up finished objects and moves no capacity"
+  },
+  {
+   "maker_says": "Specifies the number of retries before marking the pulling task failed.",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.imageListPullJobTemplate.spec.pullPolicy.backoffLimit",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Specifies the timeout of the pulling task.",
+   "where": "AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.imageListPullJobTemplate.spec.pullPolicy.timeoutSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "ActiveDeadlineSeconds specifies the duration in seconds relative to the startTime that the job may be active",
+   "where": "BroadcastJob (broadcastjobs.apps.kruise.io, v1beta1) spec.completionPolicy.activeDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "ttlSecondsAfterFinished limits the lifetime of a Job that has finished",
+   "where": "BroadcastJob (broadcastjobs.apps.kruise.io, v1beta1) spec.completionPolicy.ttlSecondsAfterFinished",
+   "why": "housekeeping: it cleans up finished objects and moves no capacity"
+  },
+  {
+   "maker_says": "RestartLimit specifies the number of retries before marking the pod failed.",
+   "where": "BroadcastJob (broadcastjobs.apps.kruise.io, v1beta1) spec.failurePolicy.restartLimit",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Paused will pause the job.",
+   "where": "BroadcastJob (broadcastjobs.apps.kruise.io, v1beta1) spec.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.lifecycle.inPlaceUpdate.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.lifecycle.preDelete.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.lifecycle.preNormal.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "ProgressDeadlineSeconds specifies the maximum time for the CloneSet to reach available",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.progressDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "RevisionHistoryLimit is the maximum number of revisions that will",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.revisionHistoryLimit",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Indicate if cloneSet will reuse already existed pvc to",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.scaleStrategy.disablePVCReuse",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "GracePeriodSeconds is the timespan between set Pod status to not-ready and update images in Pod spec",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.inPlaceUpdateStrategy.gracePeriodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Paused indicates that the CloneSet is paused.",
+   "where": "CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "ActiveDeadlineSeconds is the deadline duration of this ContainerRecreateRequest.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.activeDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Number of port to expose on the pod's IP address.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.containers[].ports[].containerPort",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Number of port to expose on the host.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.containers[].ports[].hostPort",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Name or number of the port to access on the container.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.containers[].preStop.httpGet.port",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Number or name of the port to access on the container.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.containers[].preStop.tcpSocket.port",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "The number of times the container has been restarted, currently based on",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.containers[].statusContext.restartCount",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "ForceRecreate indicates whether to force kill the container even if the previous container is starting.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.strategy.forceRecreate",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "OrderedRecreate indicates whether to recreate the next container only if the previous one has recreated completely.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.strategy.orderedRecreate",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "TerminationGracePeriodSeconds is the optional duration in seconds to wait the container terminating gracefully.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.strategy.terminationGracePeriodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "UnreadyGracePeriodSeconds is the optional duration in seconds to mark Pod as not ready over this duration before",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.strategy.unreadyGracePeriodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "TTLSecondsAfterFinished is the TTL duration after this ContainerRecreateRequest has completed.",
+   "where": "ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.ttlSecondsAfterFinished",
+   "why": "housekeeping: it cleans up finished objects and moves no capacity"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.lifecycle.inPlaceUpdate.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.lifecycle.preDelete.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.lifecycle.preNormal.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "The number of old history to retain to allow rollback.",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.revisionHistoryLimit",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "PartitionedScaling indicates daemon pods created in manage phase will be controlled by partition.",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.scaleStrategy.partitionedScaling",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "Indicates that the daemon set is paused and will not be processed by the",
+   "where": "DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "ActiveDeadlineSeconds specifies the duration in seconds relative to the startTime that the job may be active",
+   "where": "EphemeralJob (ephemeraljobs.apps.kruise.io, v1alpha1) spec.activeDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Paused will pause the ephemeral job.",
+   "where": "EphemeralJob (ephemeraljobs.apps.kruise.io, v1alpha1) spec.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "ttlSecondsAfterFinished limits the lifetime of a Job that has finished",
+   "where": "EphemeralJob (ephemeraljobs.apps.kruise.io, v1alpha1) spec.ttlSecondsAfterFinished",
+   "why": "housekeeping: it cleans up finished objects and moves no capacity"
+  },
+  {
+   "maker_says": "ActiveDeadlineSeconds specifies the duration in seconds relative to the startTime that the job may be active",
+   "where": "ImageListPullJob (imagelistpulljobs.apps.kruise.io, v1beta1) spec.completionPolicy.activeDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "ttlSecondsAfterFinished limits the lifetime of a Job that has finished",
+   "where": "ImageListPullJob (imagelistpulljobs.apps.kruise.io, v1beta1) spec.completionPolicy.ttlSecondsAfterFinished",
+   "why": "housekeeping: it cleans up finished objects and moves no capacity"
+  },
+  {
+   "maker_says": "Specifies the number of retries before marking the pulling task failed.",
+   "where": "ImageListPullJob (imagelistpulljobs.apps.kruise.io, v1beta1) spec.pullPolicy.backoffLimit",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Specifies the timeout of the pulling task.",
+   "where": "ImageListPullJob (imagelistpulljobs.apps.kruise.io, v1beta1) spec.pullPolicy.timeoutSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "ActiveDeadlineSeconds specifies the duration in seconds relative to the startTime that the job may be active",
+   "where": "ImagePullJob (imagepulljobs.apps.kruise.io, v1beta1) spec.completionPolicy.activeDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "ttlSecondsAfterFinished limits the lifetime of a Job that has finished",
+   "where": "ImagePullJob (imagepulljobs.apps.kruise.io, v1beta1) spec.completionPolicy.ttlSecondsAfterFinished",
+   "why": "housekeeping: it cleans up finished objects and moves no capacity"
+  },
+  {
+   "maker_says": "Specifies the number of retries before marking the pulling task failed.",
+   "where": "ImagePullJob (imagepulljobs.apps.kruise.io, v1beta1) spec.pullPolicy.backoffLimit",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Specifies the timeout of the pulling task.",
+   "where": "ImagePullJob (imagepulljobs.apps.kruise.io, v1beta1) spec.pullPolicy.timeoutSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Minimum consecutive failures for the probe to be considered failed after having succeeded.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.failureThreshold",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.grpc.port",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Name or number of the port to access on the container.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.httpGet.port",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Number of seconds after the container has started before liveness probes are initiated.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.initialDelaySeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "How often (in seconds) to perform the probe.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.periodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Minimum consecutive successes for the probe to be considered successful after having failed.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.successThreshold",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Number or name of the port to access on the container.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.tcpSocket.port",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Optional duration in seconds the pod needs to terminate gracefully upon probe failure.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.terminationGracePeriodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Number of seconds after which the probe times out.",
+   "where": "NodePodProbe (nodepodprobes.apps.kruise.io, v1alpha1) spec.podProbes[].probes[].probe.timeoutSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Minimum consecutive failures for the probe to be considered failed after having succeeded.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.failureThreshold",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Port number of the gRPC service. Number must be in the range 1 to 65535.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.grpc.port",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Name or number of the port to access on the container.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.httpGet.port",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Number of seconds after the container has started before liveness probes are initiated.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.initialDelaySeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "How often (in seconds) to perform the probe.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.periodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Minimum consecutive successes for the probe to be considered successful after having failed.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.successThreshold",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Number or name of the port to access on the container.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.tcpSocket.port",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Optional duration in seconds the pod needs to terminate gracefully upon probe failure.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.terminationGracePeriodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Number of seconds after which the probe times out.",
+   "where": "PodProbeMarker (podprobemarkers.apps.kruise.io, v1alpha1) spec.probes[].probe.timeoutSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "If AllNamespaces is true, Resource will be distributed to the all namespaces",
+   "where": "ResourceDistribution (resourcedistributions.apps.kruise.io, v1alpha1) spec.targets.allNamespaces",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "Paused indicates that SidecarSet will suspend injection into Pods",
+   "where": "SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.injectionStrategy.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "RevisionHistoryLimit indicates the maximum quantity of stored revisions about the SidecarSet.",
+   "where": "SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.revisionHistoryLimit",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Paused indicates that the SidecarSet is paused to update the injected pods,",
+   "where": "SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.updateStrategy.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.lifecycle.inPlaceUpdate.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.lifecycle.preDelete.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.lifecycle.preNormal.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "start is the number representing the first replica's index. It may be used",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.ordinals.start",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.reserveOrdinals[]",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "revisionHistoryLimit is the maximum number of revisions that will",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.revisionHistoryLimit",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "GracePeriodSeconds is the timespan between set Pod status to not-ready and update images in Pod spec",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.inPlaceUpdateStrategy.gracePeriodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Paused indicates that the StatefulSet is paused.",
+   "where": "StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "Indicates the number of histories to be conserved.",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.revisionHistoryLimit",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.lifecycle.inPlaceUpdate.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.lifecycle.preDelete.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.lifecycle.preNormal.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "start is the number representing the first replica's index. It may be used",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.ordinals.start",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.reserveOrdinals[]",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "revisionHistoryLimit is the maximum number of revisions that will",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.revisionHistoryLimit",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "GracePeriodSeconds is the timespan between set Pod status to not-ready and update images in Pod spec",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.inPlaceUpdateStrategy.gracePeriodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Paused indicates that the StatefulSet is paused.",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.lifecycle.inPlaceUpdate.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.lifecycle.preDelete.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "MarkPodNotReady = true means:",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.lifecycle.preNormal.markPodNotReady",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "ProgressDeadlineSeconds specifies the maximum time for the CloneSet to reach available",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.progressDeadlineSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "RevisionHistoryLimit is the maximum number of revisions that will",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.revisionHistoryLimit",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "maker_says": "Indicate if cloneSet will reuse already existed pvc to",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.scaleStrategy.disablePVCReuse",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "GracePeriodSeconds is the timespan between set Pod status to not-ready and update images in Pod spec",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.inPlaceUpdateStrategy.gracePeriodSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "Paused indicates that the CloneSet is paused.",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.paused",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "ReserveUnschedulablePods indicates whether to enable reservation rescheduling mode, which is disabled by default.",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.scheduleStrategy.adaptive.reserveUnschedulablePods",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "TolerationSeconds represents the period of time the toleration (which must be",
+   "where": "UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.subsets[].tolerations[].tolerationSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "maker_says": "DisableSimulationSchedule indicates whether to disable the feature of simulation schedule.",
+   "where": "WorkloadSpread (workloadspreads.apps.kruise.io, v1alpha1) spec.scheduleStrategy.adaptive.disableSimulationSchedule",
+   "why": "c: an on/off switch"
+  },
+  {
+   "maker_says": "TolerationSeconds represents the period of time the toleration (which must be",
+   "where": "WorkloadSpread (workloadspreads.apps.kruise.io, v1alpha1) spec.subsets[].tolerations[].tolerationSeconds",
+   "why": "a: failure handling only"
+  },
+  {
+   "now": "5",
+   "where": "deployment kruise-system/kruise-controller-manager container manager flag --v",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  },
+  {
+   "now": "5",
+   "where": "daemonset kruise-system/kruise-daemon container kruise-daemon flag --v",
+   "why": "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+  }
+ ],
+ "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+ "unseen_types": [
+  {
+   "candidates": 3,
+   "kind": "AdvancedCronJob",
+   "live_objects": 0,
+   "set_aside": 12,
+   "type": "advancedcronjobs.apps.kruise.io"
+  },
+  {
+   "candidates": 1,
+   "kind": "BroadcastJob",
+   "live_objects": 0,
+   "set_aside": 4,
+   "type": "broadcastjobs.apps.kruise.io"
+  },
+  {
+   "candidates": 7,
+   "kind": "CloneSet",
+   "live_objects": 2,
+   "set_aside": 8,
+   "type": "clonesets.apps.kruise.io"
+  },
+  {
+   "candidates": 1,
+   "kind": "ContainerRecreateRequest",
+   "live_objects": 0,
+   "set_aside": 11,
+   "type": "containerrecreaterequests.apps.kruise.io"
+  },
+  {
+   "candidates": 5,
+   "kind": "DaemonSet",
+   "live_objects": 0,
+   "set_aside": 6,
+   "type": "daemonsets.apps.kruise.io"
+  },
+  {
+   "candidates": 2,
+   "kind": "EphemeralJob",
+   "live_objects": 0,
+   "set_aside": 3,
+   "type": "ephemeraljobs.apps.kruise.io"
+  },
+  {
+   "candidates": 1,
+   "kind": "ImageListPullJob",
+   "live_objects": 0,
+   "set_aside": 4,
+   "type": "imagelistpulljobs.apps.kruise.io"
+  },
+  {
+   "candidates": 1,
+   "kind": "ImagePullJob",
+   "live_objects": 0,
+   "set_aside": 4,
+   "type": "imagepulljobs.apps.kruise.io"
+  },
+  {
+   "candidates": 0,
+   "kind": "NodeImage",
+   "live_objects": 0,
+   "set_aside": 0,
+   "type": "nodeimages.apps.kruise.io"
+  },
+  {
+   "candidates": 0,
+   "kind": "NodePodProbe",
+   "live_objects": 0,
+   "set_aside": 9,
+   "type": "nodepodprobes.apps.kruise.io"
+  },
+  {
+   "candidates": 1,
+   "kind": "PersistentPodState",
+   "live_objects": 0,
+   "set_aside": 0,
+   "type": "persistentpodstates.apps.kruise.io"
+  },
+  {
+   "candidates": 0,
+   "kind": "PodProbeMarker",
+   "live_objects": 0,
+   "set_aside": 9,
+   "type": "podprobemarkers.apps.kruise.io"
+  },
+  {
+   "candidates": 2,
+   "kind": "PodUnavailableBudget",
+   "live_objects": 0,
+   "set_aside": 0,
+   "type": "podunavailablebudgets.policy.kruise.io"
+  },
+  {
+   "candidates": 0,
+   "kind": "ResourceDistribution",
+   "live_objects": 0,
+   "set_aside": 1,
+   "type": "resourcedistributions.apps.kruise.io"
+  },
+  {
+   "candidates": 5,
+   "kind": "SidecarSet",
+   "live_objects": 0,
+   "set_aside": 3,
+   "type": "sidecarsets.apps.kruise.io"
+  },
+  {
+   "candidates": 6,
+   "kind": "StatefulSet",
+   "live_objects": 0,
+   "set_aside": 8,
+   "type": "statefulsets.apps.kruise.io"
+  },
+  {
+   "candidates": 19,
+   "kind": "UnitedDeployment",
+   "live_objects": 0,
+   "set_aside": 19,
+   "type": "uniteddeployments.apps.kruise.io"
+  },
+  {
+   "candidates": 3,
+   "kind": "WorkloadSpread",
+   "live_objects": 0,
+   "set_aside": 2,
+   "type": "workloadspreads.apps.kruise.io"
+  }
+ ],
+ "waiting_for_an_object": 50,
+ "what": "self-wiring step 3: what can be turned on this stack beyond the organism's tables"
+}

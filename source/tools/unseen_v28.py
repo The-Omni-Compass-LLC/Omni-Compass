@@ -1,0 +1,450 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""Self-wiring step 3: on a stack it has never seen, find what can be turned, with its evidence, and propose it.
+
+  python3 tools/unseen_v28.py                         read the live cluster (kubectl's current context), print the report
+  python3 tools/unseen_v28.py --record facts.json     also keep everything it read
+  python3 tools/unseen_v28.py --facts facts.json      report from what was read earlier (no cluster needed)
+  python3 tools/unseen_v28.py --json unseen.json      write the report as JSON
+
+Discovery (tools/discover_v28.py) knows the managers in the organism's tables and wires them; anything else it leaves
+native and names. This reads that anything else the way a new engineer would on the first day, from what the cluster
+itself publishes and never from a list made for it:
+
+  - every object type the cluster serves that no table covers, with its schema (field names, types, the maker's own
+    limits, defaults and descriptions) and the values every live object of that type holds now;
+  - every controller's flags and environment (its Deployment, DaemonSet or StatefulSet), with the values it runs with;
+  - every flat setting in the ConfigMaps beside those controllers.
+
+From those it lists the candidate knobs: a number, a size, a span of time or a named choice that, by its name and its
+maker's description, moves capacity, pace, placement or admission. Each comes with its evidence (where it was read, the
+maker's words), the maker's limits when the schema gives them, its native value (what the cluster holds now, else the
+maker's default), a proposed safe range inside the maker's limits, and, for a field set aside, the reason: failure
+handling, an on/off switch, an identity (a name, a port, an image), start-up only.
+
+Read only, advice only: it lists and gets, and never writes. Nothing it finds is moved until the operator signs it in (the
+guard's arming token, omni_v28/guard.py) and its commissioning trial passes: the smallest step inside the proposed range,
+measured to the end, handed back (the engine's own trial and verdict). Its guess at a knob's direction is a guess; the
+trial decides it, and every proposal says so. An AI reader may add its own reading of the maker's words beside each
+proposal; it never writes and never decides: the rules here, the trial and the operator's signature do.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+# What a field's name says it moves (its words joined, lower case), tried in this order; then the maker's description.
+KINDS = [
+    ("admission", r"queue|admission|admit|fairshar|preempt|borrow|lend|reclaim|gang|minmember|minavailable"),
+    ("placement", r"weight|priority|spread|skew|topolog|preference|affinity|score|binpack"),
+    ("pace", r"interval|period|window|stabili[sz]ation|cooldown|delay|rate|qps|burst|frequency|batch|resync|"
+             r"duration|seconds|minutes|ttl|concurren|worker"),
+    ("capacity", r"replica|capacity|quota|maxsurge|maxunavailable|partition|parallelism|completions|size|scale|"
+                 r"limit|budget|threshold|utili[sz]ation|target|percent|cpu|memory|maxpods|pods$"),
+]
+# Set aside, with the rule's letter where it has one (docs/ORGANISM_V28.md, section 2).
+FAILURE = re.compile(r"retry|retries|backofflimit|timeout|failure|fail|deadline|restart|liveness|readiness|probe|"
+                     r"grace|health|recover", re.I)
+IDENTITY_WORDS = {"port", "uid", "image", "name", "namespace", "selector", "label", "labels", "annotation", "secret",
+                  "token", "cert", "key", "password", "path", "url", "host", "address", "version", "generation", "hash",
+                  "revision", "id", "ip", "cidr", "dns", "domain", "email", "log", "v", "verbosity", "level", "metrics",
+                  "bind", "profiling", "pprof", "leader", "election", "lease", "webhook", "feature", "gates"}
+# a number is an identity only when it names one (a port, a version, a log level); a word like "image" in a numeric
+# setting's name ("max workers for pull image") is what the setting serves, not what it is
+NUMERIC_IDENTITY = {"port", "uid", "id", "version", "generation", "revision", "v", "verbosity", "level", "log", "metrics",
+                    "bind", "pprof", "profiling", "leader", "election", "lease", "webhook", "cidr", "ip"}
+START = re.compile(r"initial|startup|bootstrap|warmup", re.I)
+MORE_UP = re.compile(r"replica|max|capacity|quota|limit|budget|parallelism|completions|worker|concurren|qps|burst|"
+                     r"surge|size|pods|share|weight", re.I)
+MORE_DOWN = re.compile(r"interval|period|delay|cooldown|window|stabili[sz]ation|threshold|target|utili[sz]ation", re.I)
+DURATION = re.compile(r"^\d+(\.\d+)?(ns|us|ms|s|m|h)$")
+QUANTITY = re.compile(r"^\d+(\.\d+)?(m|k|M|G|T|Ki|Mi|Gi|Ti)$")
+NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
+SYSTEM_NS = re.compile(r"^(kube-system|kube-public|kube-node-lease)$")
+CONTROLLER = re.compile(r"manager|controller|operator|scheduler|autoscaler", re.I)
+ADVICE = "advice: nothing is written until the operator signs it in and its commissioning trial passes"
+MAX_OBJECTS = 200          # live objects read per type for their present values
+
+
+def read_csv(name):
+    with (ROOT / "v28" / name).open() as f:
+        return list(csv.DictReader(f))
+
+
+def known():
+    """The object types and controllers the organism's tables already cover (discovery's signals): discovery wires those;
+    this reports only the rest."""
+    crds, names = set(), set()
+    for r in read_csv("discovery_v28.csv"):
+        if r["signal"] == "crd":
+            crds.add(r["pattern"].lower())
+        elif r["signal"] in ("deploy", "ds", "pod", "lease", "configmap"):
+            names.add(r["pattern"].split("/")[-1].lower().strip("*"))
+    return crds, {n for n in names if n}
+
+
+def kubectl_json(kubectl, *args):
+    r = subprocess.run([kubectl, *args, "-o", "json"], capture_output=True, text=True, timeout=120)
+    if r.returncode != 0 or not r.stdout.strip():
+        return {"items": []}
+    return json.loads(r.stdout)
+
+
+def collect(kubectl="kubectl"):
+    """Everything this reads, with list and get only."""
+    facts = {"crds": [], "objects": {}, "controllers": [], "configmaps": []}
+    for c in kubectl_json(kubectl, "get", "crd").get("items", []):
+        name = c["metadata"]["name"]
+        vers = [{"name": v["name"], "served": v.get("served", False), "storage": v.get("storage", False),
+                 "schema": (v.get("schema") or {}).get("openAPIV3Schema", {})} for v in c["spec"].get("versions", [])]
+        facts["crds"].append({"name": name, "kind": c["spec"]["names"]["kind"], "versions": vers})
+        items = kubectl_json(kubectl, "get", name, "-A").get("items", [])[:MAX_OBJECTS]
+        facts["objects"][name] = [{"namespace": o["metadata"].get("namespace", ""), "name": o["metadata"]["name"],
+                                   "spec": o.get("spec", {})} for o in items]
+    namespaces = set()
+    for kind in ("deployments", "daemonsets", "statefulsets"):
+        for o in kubectl_json(kubectl, "get", kind, "-A").get("items", []):
+            ns, nm = o["metadata"]["namespace"], o["metadata"]["name"]
+            conts = [{"name": c["name"], "image": c.get("image", ""), "command": c.get("command", []),
+                      "args": c.get("args", []),
+                      "env": [{"name": e["name"], "value": e["value"]} for e in c.get("env", []) if "value" in e]}
+                     for c in o["spec"]["template"]["spec"].get("containers", [])]
+            if SYSTEM_NS.match(ns) or ns.endswith("-system") or any(CONTROLLER.search(c["name"] + " " + c["image"])
+                                                                     for c in conts):
+                facts["controllers"].append({"kind": kind[:-1], "namespace": ns, "name": nm, "containers": conts})
+                namespaces.add(ns)
+    for o in kubectl_json(kubectl, "get", "configmaps", "-A").get("items", []):
+        if o["metadata"]["namespace"] in namespaces:
+            facts["configmaps"].append({"namespace": o["metadata"]["namespace"], "name": o["metadata"]["name"],
+                                        "data": o.get("data") or {}})
+    return facts
+
+
+def split_words(name):
+    """A field or flag name in words: camel case, dashes and underscores split, lower case."""
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", name.split(".")[-1].replace("[]", ""))
+    return [w for w in re.split(r"[\s_\-]+", s.lower()) if w]
+
+
+def kind_of(name, desc=""):
+    flat = "".join(split_words(name))
+    for kind, pat in KINDS:
+        if re.search(pat, flat):
+            return kind
+    d = (desc or "").lower()
+    for kind, pat in KINDS:
+        if re.search(r"\b(" + pat + r")", d):
+            return kind
+    return ""
+
+
+def path_words(name):
+    """Every segment of a dotted path in words (a field inside a probe is a probe's field)."""
+    return [w for seg in name.replace("[]", "").split(".") for w in split_words(seg)]
+
+
+def set_aside(name, typ):
+    ws, leaf = path_words(name), split_words(name)
+    flat, path_flat = "".join(leaf), "".join(ws)
+    if typ == "boolean":
+        return "c: an on/off switch"
+    ident = IDENTITY_WORDS if typ in ("string", "unknown") else NUMERIC_IDENTITY   # "max workers for pull image" counts
+    if any(w in ident for w in leaf) or "ordinal" in path_flat:
+        return "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
+    if FAILURE.search(flat) or re.search(r"probe|toleration|liveness|readiness", path_flat):
+        return "a: failure handling only"
+    if re.search(r"history|afterfinished|ttlsecondsafter", path_flat):
+        return "housekeeping: it cleans up finished objects and moves no capacity"
+    if START.search(flat):
+        return "e: start-up only"
+    return ""
+
+
+def direction(name):
+    flat = "".join(split_words(name))
+    if MORE_DOWN.search(flat):
+        return "-"
+    if MORE_UP.search(flat):
+        return "+"
+    return "choice"
+
+
+def leaves(schema, path=""):
+    """Every leaf of an OpenAPI schema: its path, type, the maker's description, limits, default and choices."""
+    t = "int-or-string" if schema.get("x-kubernetes-int-or-string") else schema.get("type", "")
+    props = schema.get("properties") or {}
+    if t == "object" or props:
+        out = []
+        for k in sorted(props):
+            out += leaves(props[k], f"{path}.{k}" if path else k)
+        return out
+    if t == "array":
+        return leaves(schema.get("items") or {}, path + "[]")
+    return [{"path": path, "type": t or "unknown", "description": (schema.get("description") or "").strip(),
+             "minimum": schema.get("minimum"), "maximum": schema.get("maximum"), "default": schema.get("default"),
+             "enum": schema.get("enum"), "format": schema.get("format", "")}]
+
+
+def present_values(objects, path):
+    """The values the live objects hold now at a dotted path under spec (lists walked)."""
+    vals = []
+
+    def walk(o, parts):
+        if not parts:
+            if o is not None and not isinstance(o, (dict, list)):
+                vals.append(o)
+            return
+        p, rest = parts[0], parts[1:]
+        if p.endswith("[]"):
+            for it in (o.get(p[:-2]) if isinstance(o, dict) else None) or []:
+                walk(it, rest)
+        elif isinstance(o, dict) and p in o:
+            walk(o[p], rest)
+    for ob in objects:
+        walk(ob.get("spec", {}), path.split("."))
+    return vals
+
+
+def as_number(v):
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str) and NUMBER.match(v.strip()):
+        return float(v)
+    return None
+
+
+def holding(objects, path):
+    """What each live object holds now at the path, as "value (object)", the distinct ones, at most five."""
+    seen = []
+    for ob in objects:
+        for v in present_values([ob], path):
+            s = f"{v} ({ob['namespace'] + '/' if ob['namespace'] else ''}{ob['name']})"
+            if s not in seen:
+                seen.append(s)
+    return seen[:5]
+
+
+def propose(leaf, live):
+    """The native value and a proposed safe range inside the maker's limits. A named choice keeps the maker's choices; a
+    number goes from half to twice the value it holds now (else its default), clipped to the schema's own minimum and
+    maximum; with no value to start from, the schema's limits if it gives both, else no range (the operator names one)."""
+    native = live[0] if live else leaf["default"]
+    if leaf["enum"]:
+        return native, {"choices": leaf["enum"]}, "the maker's own choices"
+    if leaf["type"] == "int-or-string" and any(isinstance(v, str) and v.strip().endswith("%") for v in live):
+        pcts = sorted(float(v.strip()[:-1]) for v in live if isinstance(v, str) and v.strip().endswith("%"))
+        b = pcts[len(pcts) // 2]
+        return native, {"low": f"{max(int(b * 0.5), 1)}%", "high": f"{min(int(b * 2), 100)}%"}, \
+            "half to twice the share it holds now, never past 100%"
+    nums = sorted(n for n in (as_number(v) for v in live) if n is not None)
+    base = nums[len(nums) // 2] if nums else as_number(leaf["default"])
+    if base is None:
+        if leaf["minimum"] is not None and leaf["maximum"] is not None:
+            return native, {"low": leaf["minimum"], "high": leaf["maximum"]}, "the maker's own limits"
+        return native, None, "no value to start from: the operator names the range"
+    lo, hi = (base * 0.5, base * 2.0) if base > 0 else (0.0, 1.0)
+    if leaf["minimum"] is not None:
+        lo = max(lo, float(leaf["minimum"]))
+    if leaf["maximum"] is not None:
+        hi = min(hi, float(leaf["maximum"]))
+    whole = leaf["type"] in ("integer", "int-or-string") or all(float(n).is_integer() for n in nums or [base])
+    lo, hi = (int(lo), int(max(hi, lo))) if whole else (round(lo, 4), round(max(hi, lo), 4))
+    how = "half to twice the value it holds now" if nums else "half to twice the maker's default"
+    if leaf["minimum"] is not None or leaf["maximum"] is not None:
+        how += ", inside the maker's limits"
+    return native, {"low": lo, "high": hi}, how
+
+
+def type_candidates(crd, objects):
+    vers = [v for v in crd["versions"] if v["served"]]
+    if not vers:
+        return [], []
+    v = next((x for x in vers if x["storage"]), vers[0])
+    spec = (v["schema"].get("properties") or {}).get("spec") or {}
+    found, aside = [], []
+    for lf in leaves(spec):
+        typ = lf["type"]
+        if typ not in ("integer", "number", "int-or-string", "string", "boolean"):
+            continue
+        if typ == "string" and not lf["enum"] and lf["format"] != "duration" \
+                and not re.search(r"\bduration\b", lf["description"].lower()):
+            continue                                    # free text: a name, a command, an address
+        why = set_aside(lf["path"], typ)
+        kind = kind_of(lf["path"], lf["description"])
+        if not why and not kind:
+            continue                                    # nothing says it moves capacity, pace, placement or admission
+        where = f"{crd['kind']} ({crd['name']}, {v['name']}) spec.{lf['path']}"
+        says = lf["description"].split("\n")[0][:240]
+        if why:
+            aside.append({"where": where, "why": why, "maker_says": says})
+            continue
+        live = present_values(objects, lf["path"])
+        native, rng, how = propose(lf, live)
+        if live:
+            native = "; ".join(holding(objects, lf["path"]))
+        elif objects:
+            native = f"not set (the maker's default: {lf['default']})" if lf["default"] is not None else "not set"
+        found.append({"where": where, "object": crd["name"], "field": f"spec.{lf['path']}", "type": typ, "moves": kind,
+                      "more_capacity_guess": "choice" if lf["enum"] else direction(lf["path"]), "maker_says": says,
+                      "maker_limits": {k: lf[k] for k in ("minimum", "maximum", "default", "enum") if lf[k] is not None},
+                      "live_objects": len(objects), "native": native, "range": rng, "range_from": how,
+                      "acts_now": bool(objects), "status": ADVICE})
+    return found, aside
+
+
+def value_kind(v):
+    v = str(v).strip()
+    return "number" if NUMBER.match(v) else "duration" if DURATION.match(v) else "quantity" if QUANTITY.match(v) else ""
+
+
+def scaled_range(val):
+    m = re.match(r"^(-?\d+(?:\.\d+)?)(.*)$", str(val).strip())
+    if not m or float(m.group(1)) <= 0:
+        return None
+    n, unit = float(m.group(1)), m.group(2)
+    if n.is_integer():
+        return {"low": f"{max(int(n * 0.5), 1)}{unit}", "high": f"{int(n * 2)}{unit}"}
+    return {"low": f"{round(n * 0.5, 4)}{unit}", "high": f"{round(n * 2, 4)}{unit}"}
+
+
+def setting(where, obj, field, val, extra=None):
+    """One flag, variable or ConfigMap key: a candidate, a set-aside, or nothing."""
+    vk = value_kind(val)
+    if not vk:
+        return None, None
+    why = set_aside(field, "number")
+    if why:
+        return None, {"where": where, "why": why, "now": val}
+    kind = kind_of(field)
+    if not kind:
+        return None, None
+    c = {"where": where, "object": obj, "field": field, "type": vk, "moves": kind, "more_capacity_guess": direction(field),
+         "native": val, "range": scaled_range(val), "range_from": "half to twice the value it runs with",
+         "acts_now": True, "status": ADVICE}
+    c.update(extra or {})
+    return c, None
+
+
+def controller_candidates(ctrl, known_names):
+    found, aside = [], []
+    nm = ctrl["name"].lower()
+    is_known = any(k in nm for k in known_names)
+    obj = f"{ctrl['kind']} {ctrl['namespace']}/{ctrl['name']}"
+    for c in ctrl["containers"]:
+        argv = [str(a) for a in list(c.get("command") or []) + list(c.get("args") or [])]
+        pairs, i = [], 0
+        while i < len(argv):
+            a = argv[i]
+            if a.startswith("-") and "=" in a:
+                pairs.append(tuple(a.lstrip("-").split("=", 1)))
+            elif a.startswith("-") and i + 1 < len(argv) and not argv[i + 1].startswith("-"):
+                pairs.append((a.lstrip("-"), argv[i + 1]))
+                i += 1
+            i += 1
+        for k, val in pairs:
+            f, a = setting(f"{obj} container {c['name']} flag --{k}", obj, f"--{k}", val, {"known_manager": is_known})
+            found += [f] if f else []
+            aside += [a] if a else []
+        for e in c.get("env") or []:
+            f, a = setting(f"{obj} container {c['name']} env {e['name']}", obj, e["name"], e["value"],
+                           {"known_manager": is_known})
+            found += [f] if f else []
+            aside += [a] if a else []
+    return found, aside
+
+
+def configmap_candidates(cm):
+    found, aside = [], []
+    obj = f"ConfigMap {cm['namespace']}/{cm['name']}"
+    for k in sorted(cm["data"]):
+        if "\n" in cm["data"][k]:
+            continue                                     # a document: read by the embed wires once its manager is known
+        f, a = setting(f"{obj} key {k}", obj, k, cm["data"][k])
+        found += [f] if f else []
+        aside += [a] if a else []
+    return found, aside
+
+
+def report(facts):
+    known_crds, known_names = known()
+    rep = {"what": "self-wiring step 3: what can be turned on this stack beyond the organism's tables",
+           "read_only": True, "advice_only": True, "status": ADVICE,
+           "object_types": {"served": len(facts["crds"]), "known_to_the_tables": 0, "unseen": 0},
+           "unseen_types": [], "candidates": [], "set_aside": []}
+    for crd in sorted(facts["crds"], key=lambda c: c["name"]):
+        if crd["name"].lower() in known_crds:
+            rep["object_types"]["known_to_the_tables"] += 1
+            continue
+        rep["object_types"]["unseen"] += 1
+        objs = facts["objects"].get(crd["name"], [])
+        f, a = type_candidates(crd, objs)
+        rep["unseen_types"].append({"type": crd["name"], "kind": crd["kind"], "live_objects": len(objs),
+                                    "candidates": len(f), "set_aside": len(a)})
+        rep["candidates"] += f
+        rep["set_aside"] += a
+    for ctrl in sorted(facts["controllers"], key=lambda c: (c["namespace"], c["name"])):
+        f, a = controller_candidates(ctrl, known_names)
+        rep["candidates"] += [x for x in f if not x["known_manager"]]
+        rep["set_aside"] += a
+    for cm in sorted(facts["configmaps"], key=lambda c: (c["namespace"], c["name"])):
+        f, a = configmap_candidates(cm)
+        rep["candidates"] += f
+        rep["set_aside"] += a
+    rep["by_kind"] = dict(sorted(Counter(c["moves"] for c in rep["candidates"]).items()))
+    rep["count"] = len(rep["candidates"])
+    rep["acting_now"] = sum(1 for c in rep["candidates"] if c["acts_now"])
+    rep["waiting_for_an_object"] = rep["count"] - rep["acting_now"]
+    return rep
+
+
+def text(rep):
+    lines = [rep["what"], f"read only; {ADVICE}",
+             f"object types served: {rep['object_types']['served']}; known to the tables: "
+             f"{rep['object_types']['known_to_the_tables']}; unseen: {rep['object_types']['unseen']}",
+             f"candidate knobs: {rep['count']} {rep['by_kind']}: {rep['acting_now']} on objects or controllers that run "
+             f"now, {rep['waiting_for_an_object']} on types with no object yet (nothing to move until one exists); set "
+             f"aside, each with its reason: {len(rep['set_aside'])}", "", "On what runs now:"]
+    for c in sorted(rep["candidates"], key=lambda c: not c["acts_now"]):
+        if not c["acts_now"] and lines[-1] != "On types with no object yet:":
+            lines += ["", "On types with no object yet:"]
+        rng = c["range"]
+        r = ("one of " + "/".join(map(str, rng["choices"]))) if rng and "choices" in rng else \
+            (f"{rng['low']} .. {rng['high']}" if rng else "none proposed")
+        lines.append(f"  {c['moves']:9s} {c['where']}: native {c['native']!s}; range {r} ({c['range_from']}); "
+                     f"more capacity {c['more_capacity_guess']} (a guess: the trial decides)")
+    return "\n".join(lines)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--kubectl", default="kubectl")
+    ap.add_argument("--facts", help="report from facts recorded earlier (JSON); no cluster needed")
+    ap.add_argument("--record", help="keep the facts read (JSON)")
+    ap.add_argument("--json", help="write the report as JSON")
+    a = ap.parse_args()
+    facts = json.loads(Path(a.facts).read_text()) if a.facts else collect(a.kubectl)
+    if a.record:
+        Path(a.record).write_text(json.dumps(facts, indent=1, sort_keys=True) + "\n")
+    rep = report(facts)
+    if a.json:
+        Path(a.json).write_text(json.dumps(rep, indent=1, sort_keys=True) + "\n")
+    print(text(rep))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
