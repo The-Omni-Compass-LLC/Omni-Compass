@@ -159,6 +159,7 @@ MANAGERS = [
     ("envoy-gateway", "Envoy Gateway (v1.10.1; the front door, Gateway API)", "crd:backendtrafficpolicies.gateway.envoyproxy.io", False, "server"),
     ("istio", "Istio (1.32.2; traffic between services: its DestinationRules and istiod)", "crd:destinationrules.networking.istio.io", False, "server"),
     ("cloudnative-pg", "CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler)", "crd:clusters.postgresql.cnpg.io", False, "data"),
+    ("strimzi", "Strimzi (1.4.0) with Apache Kafka 4.4.0, its default", "crd:kafkas.kafka.strimzi.io", False, "data"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -707,6 +708,22 @@ SETTINGS = [
     S("cloudnative-pg", "pgbouncer_server_idle_timeout", "Pooler spec.pgbouncer.parameters", "server_idle_timeout", "s", 600.0, 60.0, 3600.0, "+", "capacity", added=DEC25M),
     S("cloudnative-pg", "pgbouncer_server_lifetime", "Pooler spec.pgbouncer.parameters", "server_lifetime", "s", 3600.0, 600.0, 86400.0, "choice", "capacity", added=DEC25M),
     S("cloudnative-pg", "pgbouncer_max_prepared_statements", "Pooler spec.pgbouncer.parameters", "max_prepared_statements", "statements", 200, 0, 1000, "+", "capacity", added=DEC25M),
+    # Strimzi 1.4.0 (kafka-versions.yaml: Kafka 4.4.0 its default) and Apache Kafka 4.4.0 (server-common ServerConfigs.java
+    # and ServerLogConfigs.java, server SocketServerConfigs.java and ReplicationConfigs.java): the message queue of the
+    # OpenMessaging load, its brokers and their threads. Out, with their reasons: the log flush settings (they decide what
+    # survives a crash: never moved); num.partitions (the workload's own topics); the recovery threads (start-up, e);
+    # socket.request.max.bytes (a refusal limit, a). On real machines.
+    S("strimzi", "kafka_num_io_threads", "Kafka spec.kafka.config", "num.io.threads", "threads", 8, 4, 32, "+", "capacity", note="the threads that serve requests from disk", added=DEC25M),
+    S("strimzi", "kafka_num_network_threads", "Kafka spec.kafka.config", "num.network.threads", "threads", 3, 2, 16, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_queued_max_requests", "Kafka spec.kafka.config", "queued.max.requests", "requests", 500, 250, 5000, "+", "admission", added=DEC25M),
+    S("strimzi", "kafka_num_replica_fetchers", "Kafka spec.kafka.config", "num.replica.fetchers", "threads", 1, 1, 8, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_background_threads", "Kafka spec.kafka.config", "background.threads", "threads", 10, 4, 32, "choice", "capacity", added=DEC25M),
+    S("strimzi", "kafka_socket_send_buffer_bytes", "Kafka spec.kafka.config", "socket.send.buffer.bytes", "bytes", 102400, 65536, 1048576, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_socket_receive_buffer_bytes", "Kafka spec.kafka.config", "socket.receive.buffer.bytes", "bytes", 102400, 65536, 1048576, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_replica_fetch_max_bytes", "Kafka spec.kafka.config", "replica.fetch.max.bytes", "bytes", 1048576, 524288, 16777216, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_replica_fetch_wait_max_ms", "Kafka spec.kafka.config", "replica.fetch.wait.max.ms", "ms", 500, 100, 1000, "choice", "setpoint", added=DEC25M),
+    S("strimzi", "kafka_compression_type", "Kafka spec.kafka.config", "compression.type", "choice", "producer", "producer", "zstd", "choice", "capacity", note="producer, lz4 or zstd: disk and network against the cores", added=DEC25M),
+    S("strimzi", "node_pool_replicas", "KafkaNodePool", "spec.replicas", "brokers", "as the operator set it", 3, 9, "+", "capacity", note="the brokers of a node pool; Strimzi moves partitions with Cruise Control when they change", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]

@@ -1,12 +1,12 @@
 {
   "organism": "omni-v28",
-  "size": 1515,
+  "size": 1526,
   "cap": "none (the founder, 25 December 2026, late night)",
   "tower": 1107,
   "scaled_services": 103,
-  "manager_settings": 305,
-  "candidates": 434,
-  "kept_by_rule": 305,
+  "manager_settings": 316,
+  "candidates": 445,
+  "kept_by_rule": 316,
   "first_size": 1358,
   "retired": [
     {
@@ -332,13 +332,13 @@
     "the workload's own spec": 1
   },
   "by_realm": {
-    "compute_ai_cloud": 852,
+    "compute_ai_cloud": 863,
     "distribution_specialized": 277,
     "energy_facility_industrial": 249,
     "physics_robotics_autonomous": 137
   },
   "by_template": {
-    "compute_pool": 1103,
+    "compute_pool": 1114,
     "thermal_zone": 47,
     "energy_storage": 54,
     "process_loop": 195,
@@ -554,11 +554,17 @@
       "found_by": "crd:clusters.postgresql.cnpg.io",
       "in_stack_today": false,
       "muscles": 30
+    },
+    "strimzi": {
+      "software": "Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",
+      "found_by": "crd:kafkas.kafka.strimzi.io",
+      "in_stack_today": false,
+      "muscles": 11
     }
   },
   "engine_wire_today": {
     "yes": 101,
-    "no": 307
+    "no": 318
   },
   "checks": {
     "size": true,
@@ -577,10 +583,10 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "67163654b2926a529a24f1f9926c85151c892b1285c0022fcbdbadd7abd0ed81",
-    "wires_v28.csv": "c39ba6eb3be55b4eed726bb633ea3cbb50c91d15bbda9014c376428757dafec0",
-    "candidates_v28.csv": "ad2d65fc9d391ab7f59a0aea6d0c4db2dea085f5d3d1bedc32f365f82c1a3c18",
-    "managers_v28.csv": "b7e4677b2766c5ff6df232520a303ac4b4653fe21a75c102739bca949515fdf3",
+    "catalog_v28.csv": "068e6a7bbd6eea7c29338c54a0e1ece22e13088390ef48efeebeb27c1cce89d3",
+    "wires_v28.csv": "838923d7f835308a2ffced2c55c3200cb381e2d9a7bca89626fe1dc73ae737b5",
+    "candidates_v28.csv": "cf95a9cb2f0857d9c0a58efd4dfd261cf8494d02a346e27a02079ab5cd28ebba",
+    "managers_v28.csv": "08ea2233d8f0b5eeb7a9ca4bad4921bc552951a3a6ea03fd65228d9bb28d7478",
     "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },
   "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"
