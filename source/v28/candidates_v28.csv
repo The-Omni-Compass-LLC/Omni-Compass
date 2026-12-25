@@ -303,3 +303,28 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 302,argo,cron_workflow_workers,workflow-controller flag,--cron-workflow-workers,in,kept by the rule,V28-0354,
 303,argo,client_qps,workflow-controller flag,--qps,in,kept by the rule,V28-0355,
 304,argo,client_burst,workflow-controller flag,--burst,in,kept by the rule,V28-0356,
+305,kube-scheduler,balanced_allocation_cpu_weight,KubeSchedulerConfiguration,profiles[].pluginConfig[NodeResourcesBalancedAllocation].args.resources[cpu].weight,out,"h: kept by the rule, held for room under the cap of 1,385",,scheduler_plugin_weights
+306,kube-scheduler,balanced_allocation_memory_weight,KubeSchedulerConfiguration,profiles[].pluginConfig[NodeResourcesBalancedAllocation].args.resources[memory].weight,out,"h: kept by the rule, held for room under the cap of 1,385",,scheduler_plugin_weights
+307,kube-scheduler,fit_plugin_weight,KubeSchedulerConfiguration,profiles[].plugins.multiPoint.enabled[NodeResourcesFit].weight,out,"h: kept by the rule, held for room under the cap of 1,385",,scheduler_plugin_weights
+308,hpa-controller,hpa_scale_up_tolerance,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleUp.tolerance,out,"h: kept by the rule, held for room under the cap of 1,385",,hpa_tolerance
+309,hpa-controller,hpa_scale_down_tolerance,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleDown.tolerance,out,"h: kept by the rule, held for room under the cap of 1,385",,hpa_tolerance
+310,hpa-controller,hpa_scale_up_select_policy,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleUp.selectPolicy,out,"h: kept by the rule, held for room under the cap of 1,385",,hpa_scaling_rate_policies
+311,hpa-controller,hpa_scale_down_select_policy,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleDown.selectPolicy,out,"h: kept by the rule, held for room under the cap of 1,385",,hpa_scaling_rate_policies
+312,vpa,target_memory_percentile,vpa-recommender flag,--target-memory-percentile,out,"h: kept by the rule, held for room under the cap of 1,385",,vpa_minmax_allowed_resources
+313,vpa,lower_bound_cpu_percentile,vpa-recommender flag,--recommendation-lower-bound-cpu-percentile,out,"h: kept by the rule, held for room under the cap of 1,385",,
+314,vpa,upper_bound_cpu_percentile,vpa-recommender flag,--recommendation-upper-bound-cpu-percentile,out,"h: kept by the rule, held for room under the cap of 1,385",,
+315,vpa,confidence_interval_cpu,vpa-recommender flag,--confidence-interval-cpu,out,"h: kept by the rule, held for room under the cap of 1,385",,
+316,vpa,lower_bound_memory_percentile,vpa-recommender flag,--recommendation-lower-bound-memory-percentile,out,"h: kept by the rule, held for room under the cap of 1,385",,
+317,vpa,upper_bound_memory_percentile,vpa-recommender flag,--recommendation-upper-bound-memory-percentile,out,"h: kept by the rule, held for room under the cap of 1,385",,
+318,vpa,confidence_interval_memory,vpa-recommender flag,--confidence-interval-memory,out,"h: kept by the rule, held for room under the cap of 1,385",,
+319,vpa,round_cpu_millicores,vpa-recommender flag,--round-cpu-millicores,out,"h: kept by the rule, held for room under the cap of 1,385",,
+320,vpa,round_memory_bytes,vpa-recommender flag,--round-memory-bytes,out,"h: kept by the rule, held for room under the cap of 1,385",,
+321,vpa,max_allowed_cpu,vpa-recommender flag,--container-recommendation-max-allowed-cpu,out,"h: kept by the rule, held for room under the cap of 1,385",,vpa_minmax_allowed_resources
+322,vpa,max_allowed_memory,vpa-recommender flag,--container-recommendation-max-allowed-memory,out,"h: kept by the rule, held for room under the cap of 1,385",,vpa_minmax_allowed_resources
+323,vpa,memory_aggregation_interval_count,vpa-recommender flag,--memory-aggregation-interval-count,out,"h: kept by the rule, held for room under the cap of 1,385",,
+324,vpa,update_worker_count,vpa-recommender flag,--update-worker-count,out,"h: kept by the rule, held for room under the cap of 1,385",,
+325,vpa,updater_min_replicas,vpa-updater flag,--min-replicas,out,"h: kept by the rule, held for room under the cap of 1,385",,
+326,keda,hpa_behavior_scale_up_tolerance,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.tolerance,out,"h: kept by the rule, held for room under the cap of 1,385",,hpa_tolerance
+327,keda,hpa_behavior_scale_down_tolerance,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.tolerance,out,"h: kept by the rule, held for room under the cap of 1,385",,hpa_tolerance
+328,keda,hpa_behavior_scale_up_select_policy,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.selectPolicy,out,"h: kept by the rule, held for room under the cap of 1,385",,hpa_scaling_rate_policies
+329,keda,hpa_behavior_scale_down_select_policy,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.selectPolicy,out,"h: kept by the rule, held for room under the cap of 1,385",,hpa_scaling_rate_policies
