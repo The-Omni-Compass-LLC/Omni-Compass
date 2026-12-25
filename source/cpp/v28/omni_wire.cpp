@@ -1154,6 +1154,7 @@ struct Feed {
       s.o->emplace_back("nodes", int_j(std::stoll(r["nodes"])));
       s.o->emplace_back("power_w", num_j(std::stod(r["power_w"])));
       s.o->emplace_back("pending", int_j(std::stoll(r["pending"])));
+      s.o->emplace_back("pods", int_j(r["pods"].empty() ? 0 : static_cast<long long>(std::stod(r["pods"]))));
       s.o->emplace_back("work", num_j(work));
       J ps = obj_j();
       for (auto& [name, v] : parts) {

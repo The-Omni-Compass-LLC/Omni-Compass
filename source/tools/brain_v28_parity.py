@@ -83,6 +83,9 @@ def senses(rng, parts, muscles, params, eff, ticks):
             p95 = rng.uniform(480.0, 900.0)
             fail = rng.choice([0.0, 0.02])
             pending = rng.choice([0, 0, 3])
+        if rng.random() < 0.3:                          # pods waiting outside a burst: a share of the pods there
+            pending = rng.choice([1, 2, 5, 40, 400, 4000])
+        pods = 0 if rng.random() < 0.1 else int(nodes) * rng.choice([20, 40, 80])
         work = 0.0 if rng.random() < 0.01 else 10000.0 * load * (1.0 + rng.gauss(0, noise))
         if rng.random() < 0.02:
             present ^= {rng.choice(parts)}
@@ -91,7 +94,7 @@ def senses(rng, parts, muscles, params, eff, ticks):
             pp = 0.0 if rng.random() < 0.02 else p95 * rng.uniform(0.7, 1.2)
             ps[name] = {"p95": round(pp, 3), "fail": fail}
         s = {"t": round(t, 4), "p95": round(p95, 3), "fail": fail, "nodes": int(nodes),
-             "power_w": round(nodes * 100.0 + 200.0 * load * nodes, 2), "pending": pending,
+             "power_w": round(nodes * 100.0 + 200.0 * load * nodes, 2), "pending": pending, "pods": pods,
              "work": round(work, 3), "parts": ps}
         line = json.dumps(s, separators=(",", ":"))
         lines.append(line)

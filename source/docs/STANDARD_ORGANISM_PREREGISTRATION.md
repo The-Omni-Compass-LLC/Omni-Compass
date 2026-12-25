@@ -264,6 +264,12 @@ nobody can hijack it. Four changes, the same in both governors (a new stamp of o
 - **The brain's steps are the engine's own move** (`omni_controller/controller.py` COMPASS_UP, COMPASS_DOWN): toward more
   capacity a tenth of the safe range a step, toward less a fiftieth, each way out to the whole safe range (fast up, gently
   down). Planner parity across every step: 276,552 of 276,552 cases identical.
+- **Pods waiting are read as the engine reads them** (`omni_controller/controller.py`, its queue ratio): the brain's
+  wall counts the pods waiting as a share of the pods there, at most 2, where it read one waiting pod anywhere as the
+  whole body at its wall (in a 10-copy stack of thousands of pods that stopped every trial: replayed on the live day of
+  25 December, 203 of 527 readings at the wall under the old rule, 43 under the engine's, those 43 a part past its
+  response line). A part at its response line or its failure line is the wall whatever waits. Brain parity: 1,500 of
+  1,500 cases identical (634,018 readings, 55,988 writes).
 - **One manager per job, each with work of its own in the organism** (`standard/rehearsal.sh`): the scheduler; the HPA
   (web services by CPU); KEDA (queue consumers and functions by their queue, down to none); VPA (memory where the HPA
   scales by CPU); Karpenter (the machines); Kueue (the batch jobs' queue); the cluster-proportional autoscaler (the DNS
