@@ -19,11 +19,11 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from plant import STEP_S, TRACE_NAMES  # noqa: E402
+from plant import STEP_S, TRACE_NAMES, day_table  # noqa: E402
 
 
 def usage(traces: dict, t0: float) -> dict:
-    mult = [traces[n]["multiplier"] if n in traces else [1.0] * 24 for n in TRACE_NAMES]
+    mult = day_table(traces)
     table = "[" + ",".join("[" + ",".join(f"{v:.4f}" for v in row) + "]" for row in mult) + "]"
     k = f"((UnixSecond(Now()) - {t0:.1f}) / {STEP_S:.1f})"
     idx = f"({k} < 0.0 ? 0 : ({k} >= 23.0 ? 23 : int({k})))"
