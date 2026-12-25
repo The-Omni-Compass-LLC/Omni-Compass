@@ -483,6 +483,54 @@ the founder overrides one in the conversation.
   report and export, and `--check` (run by `verify.py`) fails any push where a file lacks it. Engine files locked by a
   fingerprint take the new header only with the next engine version.
 
+## Orders of 21 to 25 December: building v28 (read first; every message of the founder's, read word for word on 25 December)
+
+**The engine is the one already built.** v28 is v1 to v27 carried forward, with new pieces put in and wired into it. It is
+never a new engine and never built from the beginning. Before touching the new repository, study the old one (the archive
+`the-omni-compass-llc/the-omni-compass`, every branch v4 to v27 and gpu-omni-v8 to v27, every receipt). No new version
+number while v28 has no finished native-against-omni table ("version 29" was refused). Do not speak of "version 27" when
+the work is on 28.
+- **The best of every receipt, not the newest.** Each place keeps the mechanism that earned its real receipts: the cloud
+  from v26 (Azure work meter: work per dollar +28.3%, +34.2%, +28.8%, mean +30.4%; work inside the line +64.1%; bill
+  +24.7%), the chip from v21 and v23 (A100 tune-down, A10 cap-full: work per energy GAIN in all three runs), the data
+  stores from v22 to v26, the field wires since v1. Know how each gain was made, but never echo it back to the founder as if
+  teaching him: he knows it.
+- **The tuning mechanism already exists**: each muscle's card, the compass law and the verdict. It tuned the 1,107 and made
+  the receipts. Never replace it with a new rule (the flat "ladder" of 25 December was refused); the new knobs take their
+  kin's card (`kin_in_tower`) and the same law and verdict. The proven governors run unchanged as organs
+  (`omni_v28/organs.py`): the Kubernetes governor on the knobs the wires table gives it, the card governor on the cards.
+- **Every knob that can be turned is wired.** Nothing is called read-only to avoid wiring it.
+- **Self-wiring is required**: the harness reads the system it sits on and wires itself; nobody is taught to wire it, and
+  wrong wiring gives wrong metrics.
+- **Nobody can hijack it**: the guard (seal, signed arming, write limits, trip, signed audit), the kill switch, the
+  deactivation, in both twins.
+- **The product is written in the code data centers run**: the C++ harness, sitting on top of any company's own towers,
+  stacks and clusters; Python is the Monte Carlo workload generator and the reference twin. The benchmark engine carries the
+  Monte Carlo jump generator; the harness a company installs runs without it.
+- **The arms**: native is the organism plus Kubernetes plus every manager, everything without Omni; omni is Omni on top of
+  all of it. Kubernetes is never taken off native (the chip runs of v21/v23 had no Kubernetes on them: never again).
+- **Copies and runs**: 10 copies everywhere, GitHub's machines, the clouds and the chip; no 1, no 100. Three runs, A, B
+  and C. GitHub's machines first (no money) to see and tune; then the three clouds (Azure, AWS, Google) and the chip
+  (8x Hopper and 8x Blackwell), only on the founder's word with the cost stated first.
+- **One organism**, at most 1,385 muscles (1,107 tower, 103 standard services, 175 manager settings): the founder's own
+  tower plus the industry's standard benchmarks (the DeathStarBench apps, TeaStore, Online Boutique and the like) and the
+  field simulators with their native controllers (grid, robots, cooling, vehicles, space). Find everything, then cut the
+  least valuable to stay within 1,385.
+- **One manager per job, the best and newest in its field.** Never stack rivals that do the same job: their fighting is
+  static that burns resources, and a saving shown on top of it is a saving on waste nobody would build. Every other manager
+  is proven one or two at a time, Omni on top of it alone. Measure the managers' own processor use and API calls in both
+  arms.
+- **Closed systems** (Turbonomic, Borg, Twine, Dynatrace): no code to run; say so plainly; the clouds' own managers are
+  inside the native arm of every cloud run.
+- **Evidence classes**: aim for the highest class the means allow; name every class, not only S, L and P. Our own models
+  are "modelled (class S)"; never "fake", "stand-in", "free" or "simulation"; GitHub's machines cost no money.
+- **Omni's beat is 60 s**, native's 15 s, on purpose (the pace receipts read 60 s above the 10 s factory beat).
+
+**Talking to the founder**: answer the question first, in plain words, before any work; stop working when he says stop;
+no echoing his words back as explanation; no alarming statements about problems that are not real; no time estimates;
+yes or no plus a number. He has three to four days from 25 December: work fast, keep building, no questions he has
+already answered.
+
 ## Orders of 15 October
 
 - **The model gate first** (the founder's order of 15 October, night: every fix, knob and rule is tried in a model
