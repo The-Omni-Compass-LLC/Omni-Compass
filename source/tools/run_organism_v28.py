@@ -4,7 +4,7 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""Run the omni-v28 organism (v28/catalog_v28.csv, 1,358 muscles) in the realm harness as one body.
+"""Run the omni-v28 organism (v28/catalog_v28.csv, 1,385 muscles) in the realm harness as one body.
 
   python3 tools/run_organism_v28.py                    development seeds 11 12 13 (a look; never reported)
   python3 tools/run_organism_v28.py --seeds 11 --out DIR
@@ -36,16 +36,17 @@ CATALOG = ROOT / "v28" / "catalog_v28.csv"
 
 
 def groups(rows):
-    """Index lists of the three parts of the organism, in catalog order (the harness keeps plants in row order)."""
-    g = {"tower (1,107)": [], "scaled services (103)": [], "manager settings (148)": []}
+    """Index lists of the three parts of the organism, in catalog order (the harness keeps plants in row order), each
+    named with its own count."""
+    g = {"tower": [], "scaled services": [], "manager settings": []}
     for i, r in enumerate(rows):
         if not r["muscle_id"].startswith("V28-"):
-            g["tower (1,107)"].append(i)
+            g["tower"].append(i)
         elif r["family"].startswith("Standard stack"):
-            g["scaled services (103)"].append(i)
+            g["scaled services"].append(i)
         else:
-            g["manager settings (148)"].append(i)
-    return g
+            g["manager settings"].append(i)
+    return {f"{k} ({len(v):,})": v for k, v in g.items()}
 
 
 def one_seed(seed):
@@ -71,8 +72,10 @@ def main():
     if any(3000 <= s < 3010 for s in a.seeds):
         raise SystemExit("run_organism_v28: the preregistered seeds 3000-3009 are not for a look")
     rows = catalog(str(CATALOG))
-    if len(rows) != 1358:
-        raise SystemExit(f"run_organism_v28: the catalog has {len(rows)} muscles, not 1,358")
+    sys.path.insert(0, str(ROOT / "tools"))
+    from organism_v28 import CAP  # tools/organism_v28.py: the founder's cap, the organism's size
+    if len(rows) != CAP:
+        raise SystemExit(f"run_organism_v28: the catalog has {len(rows)} muscles, not the organism's {CAP:,}")
     with ProcessPoolExecutor(a.workers) as ex:
         per = list(ex.map(one_seed, a.seeds))
     summary = {}
@@ -84,7 +87,7 @@ def main():
         dirty = bool(subprocess.check_output(["git", "-C", str(ROOT), "status", "--porcelain"], text=True).strip())
     except Exception:
         commit, dirty = "unknown", True
-    doc = {"what": "the omni-v28 organism, 1,358 muscles as one body in the realm harness (class S)",
+    doc = {"what": f"the omni-v28 organism, {len(rows):,} muscles as one body in the realm harness (class S)",
            "status": "development seeds: a look that the organism runs and hands back; never reported as a result",
            "seeds": a.seeds, "commit": commit, "dirty": dirty, "muscles": len(rows),
            "every seed: watch equal to native": all(p["watch_equal"] for p in per),

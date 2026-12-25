@@ -21,11 +21,29 @@ if [ -f "$MGR/traces/TRACES.json" ]; then mkdir -p "$RUN/traces"; cp "$MGR/trace
 else python3 standard/traces.py --out "$RUN/traces" --cache "$OUT/trace-cache"; fi
 case "$REP" in B) order="omni native" ;; *) order="native omni" ;; esac
 warm=480; [ "$COPIES" -ge 50 ] && warm=1200
+# the machine's own memory, disk and load into the job's live log every two minutes: GitHub streams the log as it is
+# written, so a machine that shuts down mid-run (25 December, run 51804463939: two 100-copy runners lost, their files with
+# them) still leaves its last readings behind
+( while sleep 120; do
+    echo "[meter] $(date -u +%H:%M:%S) memory $(free -m | awk '/^Mem:/{print $3 " of " $2 " MiB used, " $7 " available"}'),\
+ swap $(free -m | awk '/^Swap:/{print $3 " of " $2 " MiB"}'), disk $(df -h "$OUT" | awk 'NR==2{print $3 " of " $2 " used, " $4 " free"}'),\
+ load $(cut -d' ' -f1-3 /proc/loadavg)"
+  done ) &
+METER=$!
+trap 'kill "$METER" 2>/dev/null || true' EXIT
+# the benchmark's Monte Carlo, built in (standard/montecarlo.py; docs/STANDARD_ORGANISM_PREREGISTRATION.md, 6f and 6g): with
+# STD_MC_BASE a seed, repetition A meets run 0's drawn day, B run 1's, C run 2's, both arms of a repetition the same day;
+# STD_MC_BASE "recorded" or unset, the recorded day
+mc=()
+if [ -n "${STD_MC_BASE:-}" ] && [ "${STD_MC_BASE}" != "recorded" ]; then
+  case "$REP" in A) k=0 ;; B) k=1 ;; C) k=2 ;; *) k=0 ;; esac
+  mc=(--mc-base "$STD_MC_BASE" --mc-run "$k")
+fi
 for arm in $order; do
   extra=()
   [ -n "${OMNI_ENGINE:-}" ] && extra+=(--omni-engine "$OMNI_ENGINE")
   # the 9-best stack (docs/ORGANISM_V28_MAP.md; the founder's order of 25 December: "only the best", one manager a job):
-  # Kubernetes' own scheduler and HPA, the metrics server, VPA (suggest only), KEDA, Karpenter, Kueue (the batch jobs and
+  # Kubernetes' own scheduler and HPA, the metrics server, VPA (applying: recommender, updater, admission controller), KEDA, Karpenter, Kueue (the batch jobs and
   # the Ray clusters), KubeRay, LeaderWorkerSet, JobSet, the cluster-proportional autoscaler, Argo Workflows; out, as rivals:
   # Volcano, the capacity plugin, Koordinator, the descheduler, Knative. Their own files kept by standard/build_managers.sh
   # under MANAGERS_DIR/src; the same in both arms
@@ -34,7 +52,7 @@ for arm in $order; do
          --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
          --argo --argo-src "$S/argo")
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
-       --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" \
+       --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" "${mc[@]}" \
        > "$RUN/$arm.log" 2>&1; then
     echo "arm $arm ended with an error (its log is kept: $arm.log)" | tee -a "$RUN/ERRORS.txt"
   fi

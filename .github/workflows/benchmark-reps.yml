@@ -25,9 +25,10 @@ on:
       batch_queue: {description: "With workload batch: kueue, volcano, kai, koordinator, vanilla or binpack, a queueing system of its own admitting a stream of jobs (docs/BATCH_QUEUE_PREREGISTRATION.md); empty: Kubernetes alone", default: ""}
       omni_interval: {description: "The governor's heartbeat, seconds between its full decisions (omni-v28 tuning test T1: 60 against the factory beat); empty: the factory beat for the cluster's place (scripts/factory_beat.sh)", default: ""}
       suite: {description: "standard-organism: every standard test stacked into one organism on KWOK nodes, native and Omni on top, A/B/C (source/standard, docs/STANDARD_ORGANISM_PREREGISTRATION.md); empty: the paired web test above", default: ""}
-      copies: {description: "With suite standard-organism: the organism's copies, a space list (e.g. 10 100)", default: "10"}
+      copies: {description: "With suite standard-organism: the organism's copies; 10 only (the founder's order of 25 December: one organism, 10 copies everywhere, on GitHub, the clouds and the chips)", default: "10"}
       step_s: {description: "With suite standard-organism: seconds per hour of the recorded day (24 bins); 108 gives a 43-minute day, 300 a 2-hour day", default: "108"}
       omni_engine: {description: "With suite standard-organism: the omni-v28 governor in the Omni arm, cpp (omni_wire) or python (tools/govern_v28.py)", default: "cpp"}
+      mc_base: {description: "With suite standard-organism: the benchmark's Monte Carlo, built in: the jump generator's base seed (standard/montecarlo.py); A, B and C each meet their own drawn day, both arms the same day; 'recorded' for the recorded day", default: "20261225"}
 env:
   OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
 # the token reads the code and nothing else: this workflow pushes nothing, starts nothing and reads no other run
@@ -181,7 +182,8 @@ jobs:
         id: plan
         env:
           COPIES_IN: ${{ github.event.inputs.copies || '10' }}
-        run: python3 -c 'import json,os;print("copies="+json.dumps([int(x) for x in os.environ["COPIES_IN"].split()]))' >> "$GITHUB_OUTPUT"
+        # 10 copies only (the founder's order of 25 December): any other size is refused, never run
+        run: python3 -c 'import json,os,sys;c=[int(x) for x in os.environ["COPIES_IN"].split()];sys.exit("10 copies only (the founder'"'"'s order of 25 December), asked "+str(c)) if c!=[10] else print("copies="+json.dumps(c))' >> "$GITHUB_OUTPUT"
       - name: Build the native managers and the pinned tools
         working-directory: source
         run: bash standard/build_managers.sh ../managers
@@ -251,6 +253,7 @@ jobs:
           REP: ${{ matrix.rep }}
           OMNI_ENGINE: ${{ github.event.inputs.omni_engine || 'cpp' }}
           STD_STEP_S: ${{ github.event.inputs.step_s || '108' }}
+          STD_MC_BASE: ${{ github.event.inputs.mc_base || '20261225' }}
         run: bash standard/rehearsal.sh "$COPIES" "$REP" "../managers" "../standard-out"
       - name: Attach README, licenses and disclosures to this artifact
         id: omni_legal_export_s

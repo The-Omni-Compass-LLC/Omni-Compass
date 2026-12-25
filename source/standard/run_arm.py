@@ -106,6 +106,18 @@ class Arm:
         self.a = a
         self.out = Path(a.out).resolve(); self.out.mkdir(parents=True, exist_ok=True)
         self.work = self.out / "work"; self.work.mkdir(exist_ok=True)
+        self.montecarlo = None
+        if getattr(a, "mc_base", None) is not None:
+            # the benchmark's Monte Carlo (standard/montecarlo.py): run mc_run's day drawn by the jump generator from the
+            # recorded day; the plant and KWOK's usage formula both read the drawn day, the same in both arms
+            import montecarlo  # standard/montecarlo.py
+            day = montecarlo.draw_day(json.loads(Path(a.traces).read_text()), a.mc_base, a.mc_run)
+            p = self.work / "TRACES_MONTECARLO.json"; p.write_text(json.dumps(day, indent=1) + "\n")
+            a.traces = str(p)
+            r = day["montecarlo"]
+            self.montecarlo = {"base": r["base"], "run": r["run"], "seed": r["seed"], "bursts": len(r["bursts"]),
+                               "digest": r["digest"], "file": "work/TRACES_MONTECARLO.json"}
+            print(f"montecarlo: day {r['run']} of base {r['base']}, seed {r['seed']}, digest {r['digest'][:16]}", flush=True)
         self.bin = Path(a.managers).resolve()
         self.kwokctl = shutil.which(a.kwokctl) or a.kwokctl
         self.name = f"std-{a.arm}"
@@ -504,7 +516,7 @@ class Arm:
             "step_s": float(os.environ.get("STD_STEP_S", "108")),
             "kwok": KWOK_TAG, "managers_ran": self.ran, "organism": man, "wall_s": round(time.time() - t_start, 1),
             "omni_interval": self.a.omni_interval or "factory beat", "owners": getattr(self, "owners", None),
-            "scheduler_file": getattr(self, "scheduler_file_check", None)}, indent=1))
+            "scheduler_file": getattr(self, "scheduler_file_check", None), "montecarlo": self.montecarlo}, indent=1))
 
     def stop(self):
         if getattr(self, "manager_host", None) is not None:
@@ -529,6 +541,9 @@ def main(argv=None) -> int:
     ap.add_argument("--copies", type=int, required=True)
     ap.add_argument("--sources", required=True)
     ap.add_argument("--traces", required=True)
+    ap.add_argument("--mc-base", type=int, default=None, help="the benchmark's Monte Carlo: the jump generator's base seed "
+                    "(standard/montecarlo.py); absent: the recorded day")
+    ap.add_argument("--mc-run", type=int, default=0, help="with --mc-base: the run k whose drawn day both arms meet")
     ap.add_argument("--managers", required=True, help="directory with the managers' binaries")
     ap.add_argument("--out", required=True)
     ap.add_argument("--kwokctl", default="kwokctl")

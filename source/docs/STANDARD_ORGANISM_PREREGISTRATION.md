@@ -192,10 +192,41 @@ Every manager's own start-up flags, environment and configuration file can now b
   a change to its group sizes makes Kueue suspend it, delete its pods and admit it again, on the write and on the
   hand-back alike.
 
+## 6f. Amendment of 25 December 2026 (evening), written before any run that carries it
+
+The founder's order of 25 December: the benchmark engine is fed by his Monte Carlo jump generator; the product engine,
+the same governor, carries none of it and reads a company's own gauges. What this adds, the same in both arms:
+
+- **The Monte Carlo day** (`standard/montecarlo.py`). Run k's seed is the live engine's own jump generator, seed_k = base +
+  k x 0x9E3779B9 (mod 2^32) (`tools/engine_runs.py`), feeding a mulberry32 stream in one fixed order. For each recording
+  (Wikipedia, Azure Functions, Alibaba, Google): a scale for the day, uniform 0.85 to 1.15; a shift of the day's shape by
+  -1, 0, 0 or +1 bin; then each bin's wobble, exp(gauss(0, 0.08)); and with probability 0.05 a bin starts a burst of
+  height uniform 1.3 to 2.0 lasting 1, 2 or 3 bins (the highest where two overlap). Each multiplier is rounded to 4
+  decimals and held within 0.0625 and 2.0 (the recorded day runs 0.125 to 1.0). The plant and KWOK's usage formula both
+  read the drawn day; the draw, its seed, every burst and the day's digest are written with the run (RUN.json,
+  "montecarlo"). Class S, as the recorded day is.
+- **Which day a run meets.** With the workflow's `mc_base` set, repetition A meets run 0's day, B run 1's, C run 2's, both
+  arms of a repetition the same day. The three readings of a row then span three different days: a row better in all
+  three is better across workloads, not only across repeats of one day. Without `mc_base`, every repetition meets the
+  recorded day, as before.
+- **The meter.** Every two minutes the job's live log carries the machine's memory, swap, disk and load, so a machine that
+  shuts down mid-run leaves its last readings (25 December: two 100-copy machines of run 51804463939 shut down, their files
+  lost with them).
+
+## 6g. Amendment of 25 December 2026 (evening, later), written before any run that carries it
+
+The founder's order of 25 December: "Everywhere is going to be 10 stacks. No 1, no 100, just a 10 ... Cloud, in the chip,
+it's all one organism", with the Monte Carlo jump generator built into the benchmark. From here:
+
+- **One size: 10 copies**, on GitHub's machines, on the clouds and on the 8-card machines alike. The workflow refuses any
+  other size. The two 100-copy runs of 25 December (51771008591: a socket path too long, fixed; 51804463939: all three
+  machines shut down mid-run) are kept on record as what they were and are not run again.
+- **The Monte Carlo is the default.** The workflow's `mc_base` defaults to 20261225: repetition A meets day 0, B day 1,
+  C day 2 of that base (6f). `mc_base` set to `recorded` runs the recorded day.
+
 ## 7. Sizes
 
-10 and 100 copies on GitHub's machines (4 cores, 16 GB). If a size is beyond what one machine's control plane can
-carry, the run says so and that is the result for that size.
+10 copies only (6g), on GitHub's machines (4 cores, 16 GB), the clouds and the 8-card machines.
 
 ---
 

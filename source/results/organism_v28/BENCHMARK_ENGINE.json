@@ -1,0 +1,107 @@
+{
+ "organism": 1385,
+ "layers": [
+  {
+   "kind": "cluster",
+   "name": "real software on the cluster",
+   "class": "S on KWOK nodes, 10 copies (the founder's order: 10 everywhere); L on a small real cluster",
+   "runner": "standard/rehearsal.sh (both arms, A/B/C, a Monte Carlo day each with mc_base); on GitHub benchmark-reps.yml, suite standard-organism",
+   "status": "built: the 103 services and the managers' settings live-tested in both governors run here; the tower's cluster kinds still run as modelled bodies (the tower layer) until their real software is in the stack",
+   "families": 40,
+   "muscles": 581,
+   "examples": [
+    "Cloud VM & Capacity: the cloud's own machine groups (in the three clouds only)",
+    "Container Resources: requests and limits of the apps' containers on real machines",
+    "Distributed Cluster Managers: admission, quota, preemption and packing through Kueue and the scheduler",
+    "HPC & Distributed Compute: Slurm and MPI jobs on the cluster, with the HPL and HPCG loads"
+   ]
+  },
+  {
+   "kind": "data",
+   "name": "real data software in the cluster",
+   "class": "L on a small real cluster",
+   "runner": null,
+   "status": "not built (stage 2): PostgreSQL, Kafka, Redis, OpenSearch and Qdrant, Spark, the JVM apps, Orthanc, HAPI FHIR, Varnish, Bitcoin Core regtest, Envoy Gateway, Istio, Prometheus and OpenTelemetry",
+   "families": 10,
+   "muscles": 145,
+   "examples": [
+    "Cache & Memory Services: Redis (Valkey)",
+    "Data Analytics & ETL: Apache Spark run by its Kubernetes operator, with a TPC-DS-style load",
+    "Database & Transactions: PostgreSQL run by CloudNativePG",
+    "Messaging & Streaming: Kafka run by Strimzi"
+   ]
+  },
+  {
+   "kind": "gpu",
+   "name": "the 8-GPU machines",
+   "class": "S on GitHub (no GPU); L with the card's meter on 8x H100 / 8x B200",
+   "runner": null,
+   "status": "not built for v28: needs the 8-card machines (paid, on the founder's word, cost first)",
+   "families": 9,
+   "muscles": 130,
+   "examples": [
+    "AI Inference Serving: vLLM serving real models",
+    "AI Training: PyTorch training jobs run by JobSet (data, tensor and pipeline parallel)",
+    "GPU Fabric & RDMA: NVLink placement and collective settings inside one 8-GPU machine (RDMA across machines: modelled)",
+    "Kubernetes Dynamic Device Allocation: Kubernetes dynamic resource allocation with NVIDIA's DRA driver"
+   ]
+  },
+  {
+   "kind": "host",
+   "name": "the machine's own system (power, CPU frequency)",
+   "class": "L, P with a meter",
+   "runner": null,
+   "status": "not built for v28: needs a real host",
+   "families": 3,
+   "muscles": 53,
+   "examples": [
+    "Host CPU & Memory: CPU frequency, energy preference and the RAPL power limit (bare metal only; modelled on VMs)",
+    "Linux Kernel & OS Control: cgroups, the CPU scheduler, huge pages and the I/O scheduler of every Linux machine",
+    "v28 manager: Intel Kubernetes Power Manager: Intel's Kubernetes Power Manager (Intel bare metal only)"
+   ]
+  },
+  {
+   "kind": "sil",
+   "name": "a real native controller on its field's standard simulator",
+   "class": "S (the physics simulated, the controller real: software in the loop)",
+   "runner": "four simulators have runners from earlier engines on the compass law, one knob each: tools/run_citylearn.py (CityLearn), tools/run_mujoco.py (MuJoCo), tools/run_pandapower.py (pandapower), tools/run_swarm.py (gym-pybullet-drones)",
+   "status": "not built on the v28 brain: the 20 families' settings on their simulators (stage 3)",
+   "families": 20,
+   "muscles": 317,
+   "examples": [
+    "Quantum Computing Control Simulation: Qiskit Aer (the standard quantum circuit simulator) and Qiskit's transpiler",
+    "Telecom RAN & Edge Radio: srsRAN (an open 4G/5G radio stack) on a software radio link",
+    "Building & Critical Environment HVAC: EnergyPlus buildings through Sinergym",
+    "Cooling, Chillers & Thermodynamics: EnergyPlus's data-center model through Sinergym"
+   ]
+  },
+  {
+   "kind": "modelled",
+   "name": "stays our own model",
+   "class": "S, said on every row",
+   "runner": "tools/run_organism_v28.py",
+   "status": "built",
+   "families": 12,
+   "muscles": 159,
+   "examples": [
+    "Cross-Cluster, Multi-Region & Edge: several clusters at once (real only in a multi-cluster run with MultiKueue)",
+    "DPU SmartNIC & Programmable IO: DPUs (BlueField): not in the machines we rent",
+    "OpenShift & Machine API: OpenShift's machine API (Red Hat's paid product; its open upstream OKD is a later option)",
+    "Commerce & Payment Systems: payment routing and fraud gates: no open, standard payment system carries these settings"
+   ]
+  }
+ ],
+ "whole": {
+  "layer": "the whole organism as modelled bodies (the tower layer)",
+  "muscles": 1385,
+  "class": "S",
+  "runner": "tools/run_organism_v28.py (realm harness: native, watch, Omni on top with the kill switch)",
+  "status": "built"
+ },
+ "retired": {
+  "families": 10,
+  "muscles": "their 78 numbers kept, never reused"
+ },
+ "live_tested_pairs": 30,
+ "product_engine": "the same governor without the Monte Carlo: tools/feed_prom_v28.py reads the company's Prometheus; tools/discover_v28.py and tools/install_v28.py wire it; cpp/v28/omni_wire.cpp governs"
+}
