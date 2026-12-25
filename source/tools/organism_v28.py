@@ -161,6 +161,7 @@ MANAGERS = [
     ("cloudnative-pg", "CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler)", "crd:clusters.postgresql.cnpg.io", False, "data"),
     ("strimzi", "Strimzi (1.4.0) with Apache Kafka 4.4.0, its default", "crd:kafkas.kafka.strimzi.io", False, "data"),
     ("valkey", "Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)", "deploy:valkey", False, "data"),
+    ("cilium", "Cilium (v1.20.6; the network and the service load balancer, eBPF)", "configmap:kube-system/cilium-config", False, "node"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -736,6 +737,18 @@ SETTINGS = [
     S("valkey", "active_expire_effort", "valkey CONFIG SET (valkey.conf)", "active-expire-effort", "effort", 1, 1, 10, "choice", "capacity", added=DEC25M),
     S("valkey", "maxclients", "valkey CONFIG SET (valkey.conf)", "maxclients", "clients", 10000, 1000, 100000, "+", "admission", added=DEC25M),
     S("valkey", "timeout", "valkey CONFIG SET (valkey.conf)", "timeout", "s", "0 (never)", 60, 3600, "choice", "capacity", note="an idle client's connection closed after it", added=DEC25M),
+    # Cilium v1.20.6 (pkg/option/config.go: the connection-tracking and address-translation tables; pkg/loadbalancer/
+    # config.go: the service load balancer; pkg/defaults/defaults.go: the agent's own API pace): the network. Its agents
+    # read the table sizes when they start: the wire restarts them, rolling, and hands back the same way. Out: the
+    # load-balancer mode (direct return needs the network's own support: a switch, c); the per-pod bandwidth limits (they
+    # act only with the bandwidth manager, which is off: c). On real machines.
+    S("cilium", "ct_global_tcp_max", "ConfigMap kube-system/cilium-config", "bpf-ct-global-tcp-max", "entries", 524288, 262144, 4194304, "+", "capacity", note="the TCP connections every node can track", added=DEC25M),
+    S("cilium", "ct_global_any_max", "ConfigMap kube-system/cilium-config", "bpf-ct-global-any-max", "entries", 262144, 131072, 2097152, "+", "capacity", added=DEC25M),
+    S("cilium", "nat_global_max", "ConfigMap kube-system/cilium-config", "bpf-nat-global-max", "entries", 524288, 262144, 4194304, "+", "capacity", note="two thirds of the two tracking tables, by default", added=DEC25M),
+    S("cilium", "lb_map_max", "ConfigMap kube-system/cilium-config", "bpf-lb-map-max", "entries", 65536, 32768, 1048576, "+", "capacity", added=DEC25M),
+    S("cilium", "lb_algorithm", "ConfigMap kube-system/cilium-config", "bpf-lb-algorithm", "choice", "random", "random", "maglev", "choice", "placement", note="random or maglev (consistent hashing)", added=DEC25M),
+    S("cilium", "k8s_client_qps", "ConfigMap kube-system/cilium-config", "k8s-client-qps", "qps", 10, 5, 100, "+", "capacity", added=DEC25M),
+    S("cilium", "k8s_client_burst", "ConfigMap kube-system/cilium-config", "k8s-client-burst", "requests", 20, 10, 200, "+", "capacity", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
