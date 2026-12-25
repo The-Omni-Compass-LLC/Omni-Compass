@@ -253,6 +253,8 @@ class Plant:
                        "metadata": {"name": name, "namespace": ns, "labels": {"omni.io/app": "batch"}},
                        "spec": {"parallelism": par, "completions": par, "backoffLimit": 0, "ttlSecondsAfterFinished": 600,
                                 "template": tmpl}}
+                if self.a.scheduler:
+                    tmpl["spec"]["schedulerName"] = self.a.scheduler     # the batch layer's own scheduler (scheduler-plugins)
                 if self.a.kueue:
                     job["metadata"]["labels"]["kueue.x-k8s.io/queue-name"] = "batch"
                     job["spec"]["suspend"] = True
@@ -406,6 +408,7 @@ def main(argv=None) -> int:
     ap.add_argument("--tail-s", type=float, default=60.0)
     ap.add_argument("--batch", action="store_true")
     ap.add_argument("--kueue", action="store_true")
+    ap.add_argument("--scheduler", default="", help="the schedulerName of the batch layer's pods (scheduler-plugins)")
     a = ap.parse_args(argv)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # a stopped plant runs its exit handlers
     Plant(a).run()

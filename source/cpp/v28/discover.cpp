@@ -260,6 +260,8 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
   }
   auto managers = read_csv(realms + "/managers_v28.csv");
   auto wires = read_csv(realms + "/wires_v28.csv");
+  std::vector<Row> more;   // the kept settings beyond the count, when the table is there
+  if (std::ifstream(realms + "/wires_more_v28.csv").good()) more = read_csv(realms + "/wires_more_v28.csv");
   auto signals = read_csv(realms + "/discovery_v28.csv");
   auto cat = read_csv(realms + "/catalog_v28.csv");
 
@@ -284,8 +286,13 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
     std::string verdict;
     if (status == "absent")
       verdict = "not on this cluster";
-    else if (mine == 0)
-      verdict = "no muscle in the organism (out by the rule)";
+    else if (mine == 0) {
+      int beyond = 0;
+      for (auto& w : more) if (w["body"] == key) ++beyond;
+      verdict = beyond ? "no muscle in the 1,358; " + std::to_string(beyond) +
+                             " settings wired beyond the count (v28/wires_more_v28.csv)"
+                       : "no muscle in the organism (out by the rule)";
+    }
     else if (today == mine)
       verdict = "wired today";
     else if (today)

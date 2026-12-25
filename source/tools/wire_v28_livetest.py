@@ -101,7 +101,8 @@ def main():
     switch = [PY, str(ROOT / "tools" / "omni_switch.py")]
     subprocess.run(switch + ["on"], env=env, capture_output=True)
     import csv
-    wires_more = {w["muscle_id"]: w["more_capacity"] for w in csv.DictReader((ROOT / "v28/wires_v28.csv").open())}
+    wires_more = {w["muscle_id"]: w["more_capacity"] for t in ("wires_v28.csv", "wires_more_v28.csv")
+                  if (ROOT / "v28" / t).exists() for w in csv.DictReader((ROOT / "v28" / t).open())}
     report = {"managers": a.managers}
 
     s0 = snapshot(out / "s0", a, env)

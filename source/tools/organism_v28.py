@@ -59,6 +59,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TOWER = ROOT / "realms" / "catalog_v5.csv"
 OUT_CATALOG = ROOT / "v28" / "catalog_v28.csv"
 OUT_WIRES = ROOT / "v28" / "wires_v28.csv"
+OUT_WIRES_MORE = ROOT / "v28" / "wires_more_v28.csv"   # the kept settings beyond the 1,358 (next in line), wired too
+MORE_WIRES = []
 OUT_CANDIDATES = ROOT / "v28" / "candidates_v28.csv"
 OUT_MANAGERS = ROOT / "v28" / "managers_v28.csv"
 OUT_MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
@@ -138,6 +140,10 @@ MANAGERS = [
     ("kube-green", "kube-green", "crd:sleepinfos.kube-green.com", False, "server"),
     ("cpa", "cluster-proportional-autoscaler", "deploy:cluster-proportional-autoscaler", False, "server"),
     ("linux-cpu", "Linux CPU frequency governor (cpufreq)", "host:/sys/devices/system/cpu/cpu0/cpufreq", False, "cpu_host"),
+    # added after the count was fixed (24 December 2026, the founder's list of more open-source managers): they come after
+    # every manager above in the order, so the 1,358 stay as they are; their kept settings are next in line, wired in
+    # v28/wires_more_v28.csv
+    ("scheduler-plugins", "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)", "crd:elasticquotas.scheduling.x-k8s.io", True, "batch"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -380,6 +386,12 @@ SETTINGS = [
     S("linux-cpu", "energy_performance_preference", "cpufreq sysfs", "energy_performance_preference", "choice", "the host's", "power", "performance", "choice", "power", "energy_perf_preference", out=COPY, note="the Power Manager's epp holds it"),
     S("linux-cpu", "scaling_max_freq", "cpufreq sysfs", "scaling_max_freq", "kHz", "the host's maximum", "the host's base", "the host's maximum", "+", "power", "cpufreq_max", out=COPY, note="the Power Manager's profile maximum holds it"),
     S("linux-cpu", "scaling_min_freq", "cpufreq sysfs", "scaling_min_freq", "kHz", "the host's minimum", "the host's minimum", "the host's base", "+", "power", "cpufreq_min", out=COPY, note="the Power Manager's profile minimum holds it"),
+    S("scheduler-plugins", "elasticquota_max_cpu", "ElasticQuota", "spec.max.cpu", "cores", "32", "16", "64", "+", "admission", "cluster_quota", note="a batch namespace's ceiling, one per copy"),
+    S("scheduler-plugins", "elasticquota_max_memory", "ElasticQuota", "spec.max.memory", "GiB", "128", "64", "256", "+", "admission", "cluster_quota", note="a batch namespace's ceiling, one per copy"),
+    S("scheduler-plugins", "elasticquota_min_cpu", "ElasticQuota", "spec.min.cpu", "cores", "16", "8", "32", "+", "admission", "cluster_quota", note="a batch namespace's guarantee, one per copy"),
+    S("scheduler-plugins", "elasticquota_min_memory", "ElasticQuota", "spec.min.memory", "GiB", "64", "32", "128", "+", "admission", "cluster_quota", note="a batch namespace's guarantee, one per copy"),
+    S("scheduler-plugins", "podgroup_min_member", "PodGroup", "spec.minMember", "pods", "the job's", 1, "the job's", "+", "admission", out="the workload's own spec", note="a gang's own size"),
+    S("scheduler-plugins", "podgroup_schedule_timeout", "PodGroup", "spec.scheduleTimeoutSeconds", "s", "the job's", 0, 600, "-", "admission", out=FAIL, note="acts only when a gang cannot be placed"),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
@@ -454,6 +466,7 @@ def build():
 
     # 2. the managers' settings, by the rule
     kept = 0
+    MORE_WIRES.clear()
     for order, (_, st) in enumerate(order_settings(), 1):
         if st["kin_in_tower"] and st["kin_in_tower"] not in names:
             raise SystemExit(f"{st['manager']}/{st['name']}: kin_in_tower {st['kin_in_tower']!r} is not a tower muscle")
@@ -482,6 +495,16 @@ def build():
                                   in_stack_today="yes" if mgr[key][3] else "no (to add to the maxed stack)",
                                   engine_wire_today="yes (omni-v27 chip wire)" if v27 else "no (v28 wire)",
                                   kin_in_tower=st["kin_in_tower"], restore=RESTORE, note=st["note"]))
+        elif status == "next in line":                      # kept, beyond the count: wired all the same
+            key = st["manager"]
+            muscle_id = f"V28-N{len(MORE_WIRES) + 1:03d}"
+            MORE_WIRES.append(dict(muscle_id=muscle_id, group="manager setting", software=mgr[key][1], body=key,
+                                   object=st["object"], field=st["field"], unit=st["unit"],
+                                   native_default=st["native_default"], low=st["low"], high=st["high"],
+                                   more_capacity=st["more_capacity"], found_by=mgr[key][2],
+                                   in_stack_today="yes" if mgr[key][3] else "no (to add to the maxed stack)",
+                                   engine_wire_today="no (v28 wire)", kin_in_tower=st["kin_in_tower"], restore=RESTORE,
+                                   note=st["note"]))
         cand_rows.append(dict(order=str(order), manager=st["manager"], setting=st["name"], object=st["object"],
                               field=st["field"], status=status, reason=reason or "", muscle_id=muscle_id,
                               kin_in_tower=st["kin_in_tower"]))
@@ -554,8 +577,15 @@ def render_all():
         "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body "
                  "(class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv",
     }
+    buf = io.StringIO()
+    wr = csv.DictWriter(buf, fieldnames=list(wire_rows[0].keys()), lineterminator="\n")
+    wr.writeheader()
+    wr.writerows(MORE_WIRES)
+    more_text = buf.getvalue()
+    manifest["sha256"]["wires_more_v28.csv"] = hashlib.sha256(more_text.encode()).hexdigest()
+    manifest["wired_beyond_the_count"] = len(MORE_WIRES)
     return {OUT_CATALOG: catalog_text, OUT_WIRES: wires_text, OUT_CANDIDATES: cands_text, OUT_MANAGERS: managers_text,
-            OUT_MANIFEST: json.dumps(manifest, indent=2) + "\n"}, manifest
+            OUT_WIRES_MORE: more_text, OUT_MANIFEST: json.dumps(manifest, indent=2) + "\n"}, manifest
 
 
 def main():

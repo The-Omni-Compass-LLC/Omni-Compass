@@ -191,10 +191,16 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 190,kube-green,suspend_deployments,SleepInfo,spec.suspendDeployments,out,c: a manager's own on/off switch,,
 191,cpa,cores_per_replica,cluster-proportional-autoscaler ConfigMap,linear.coresPerReplica,in,kept by the rule,V28-0250,
 192,cpa,nodes_per_replica,cluster-proportional-autoscaler ConfigMap,linear.nodesPerReplica,in,kept by the rule,V28-0251,
-193,cpa,min_replicas,cluster-proportional-autoscaler ConfigMap,linear.min,next in line,"kept by the rule; beyond the founder's 1,358",,hpa_min_replicas
-194,cpa,max_replicas,cluster-proportional-autoscaler ConfigMap,linear.max,next in line,"kept by the rule; beyond the founder's 1,358",,hpa_max_replicas
+193,cpa,min_replicas,cluster-proportional-autoscaler ConfigMap,linear.min,next in line,"kept by the rule; beyond the founder's 1,358",V28-N001,hpa_min_replicas
+194,cpa,max_replicas,cluster-proportional-autoscaler ConfigMap,linear.max,next in line,"kept by the rule; beyond the founder's 1,358",V28-N002,hpa_max_replicas
 195,cpa,prevent_single_point_failure,cluster-proportional-autoscaler ConfigMap,linear.preventSinglePointFailure,out,c: a manager's own on/off switch,,
 196,linux-cpu,scaling_governor,cpufreq sysfs,scaling_governor,out,d: a second copy,,frequency_governor
 197,linux-cpu,energy_performance_preference,cpufreq sysfs,energy_performance_preference,out,d: a second copy,,energy_perf_preference
 198,linux-cpu,scaling_max_freq,cpufreq sysfs,scaling_max_freq,out,d: a second copy,,cpufreq_max
 199,linux-cpu,scaling_min_freq,cpufreq sysfs,scaling_min_freq,out,d: a second copy,,cpufreq_min
+200,scheduler-plugins,elasticquota_max_cpu,ElasticQuota,spec.max.cpu,next in line,"kept by the rule; beyond the founder's 1,358",V28-N003,cluster_quota
+201,scheduler-plugins,elasticquota_max_memory,ElasticQuota,spec.max.memory,next in line,"kept by the rule; beyond the founder's 1,358",V28-N004,cluster_quota
+202,scheduler-plugins,elasticquota_min_cpu,ElasticQuota,spec.min.cpu,next in line,"kept by the rule; beyond the founder's 1,358",V28-N005,cluster_quota
+203,scheduler-plugins,elasticquota_min_memory,ElasticQuota,spec.min.memory,next in line,"kept by the rule; beyond the founder's 1,358",V28-N006,cluster_quota
+204,scheduler-plugins,podgroup_min_member,PodGroup,spec.minMember,out,the workload's own spec,,
+205,scheduler-plugins,podgroup_schedule_timeout,PodGroup,spec.scheduleTimeoutSeconds,out,a: failure handling only,,

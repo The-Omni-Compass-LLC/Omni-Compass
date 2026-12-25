@@ -256,9 +256,15 @@ class Arm:
         sh([sys.executable, str(HERE / "usage.py"), "usage", "--traces", self.a.traces, "--t0", f"{t0:.1f}",
             "--out", str(self.work / "usage.yaml")])
         self.k("apply", "-f", str(self.work / "usage.yaml"))
+        batch_scheduler = ""
+        if self.a.schedplug and (self.bin / "kube-scheduler-plugins").exists():
+            sys.path.insert(0, str(HERE))
+            import schedplug_local  # standard/schedplug_local.py
+            batch_scheduler = schedplug_local.start(self, self.a.schedplug_src)
         plant_cmd = [sys.executable, str(HERE / "plant.py"), "--traces", self.a.traces, "--out", str(self.out),
                      "--t0", f"{t0:.1f}", "--copies", str(self.a.copies), "--kubectl", self.kubectl,
-                     "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else [])
+                     "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else []) + \
+                    (["--scheduler", batch_scheduler] if batch_scheduler else [])
         plant = self.spawn("plant", plant_cmd)
         omni = None
         if self.a.arm == "omni":
@@ -331,6 +337,9 @@ def main(argv=None) -> int:
     ap.add_argument("--karpenter-src", default="", help="Karpenter's release source tree (for its CRDs)")
     ap.add_argument("--keda", action="store_true")
     ap.add_argument("--kueue", action="store_true")
+    ap.add_argument("--schedplug", action="store_true", help="the batch layer scheduled by scheduler-plugins (Capacity "
+                    "Scheduling, an ElasticQuota per batch namespace)")
+    ap.add_argument("--schedplug-src", default="", help="scheduler-plugins' release source tree (its manifests)")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(HERE))
     arm = Arm(a)

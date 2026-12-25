@@ -107,7 +107,7 @@ std::string run(const std::vector<std::string>& argv, int& rc, std::string* err 
 const std::map<std::string, std::string> RESOURCE = {
     {"HorizontalPodAutoscaler", "horizontalpodautoscalers.autoscaling"}, {"ScaledObject", "scaledobjects.keda.sh"},
     {"ClusterQueue", "clusterqueues.kueue.x-k8s.io"}, {"NodePool", "nodepools.karpenter.sh"},
-    {"RayCluster", "rayclusters.ray.io"}};
+    {"RayCluster", "rayclusters.ray.io"}, {"ElasticQuota", "elasticquotas.scheduling.x-k8s.io"}};
 
 struct Cluster {
   std::string kubectl;
@@ -518,7 +518,12 @@ int main(int argc, char** argv) {
   std::set<std::string> want;
   { std::stringstream ss(managers); std::string m; while (std::getline(ss, m, ',')) want.insert(m); }
   std::vector<Row> wires;
-  for (auto& w : read_csv(wires_path)) {
+  // the 251 added muscles' wires, then the kept settings beyond the count (wires_more_v28.csv beside it, when present)
+  std::string more_path = wires_path.substr(0, wires_path.find_last_of('/') + 1) + "wires_more_v28.csv";
+  if (wires_path.find('/') == std::string::npos) more_path = "wires_more_v28.csv";
+  std::vector<Row> all_rows = read_csv(wires_path);
+  if (std::ifstream(more_path).good()) { auto more = read_csv(more_path); all_rows.insert(all_rows.end(), more.begin(), more.end()); }
+  for (auto& w : all_rows) {
     std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
     if (want.count(key) && RESOURCE.count(w["object"])) wires.push_back(w);
   }
@@ -620,7 +625,18 @@ int main(int argc, char** argv) {
       if (m == "WATCH" || m == "RECOMMEND" || m == "OFF") return false;
       return dflt;
     };
-    const std::string sealed = sha256_file(wires_path);   // any change to the wires table while running stops the governor
+    auto tables_sha = [&]() {   // the wires tables' fingerprint, both tables in order, as the Python twin takes it
+      std::string bytes;
+      for (const std::string& q : {wires_path, more_path}) {
+        std::ifstream in(q, std::ios::binary);
+        if (!in) continue;
+        std::stringstream ss;
+        ss << in.rdbuf();
+        bytes += ss.str();
+      }
+      return sha256_hex(bytes);
+    };
+    const std::string sealed = tables_sha();   // any change to the wires tables while running stops the governor
     std::map<std::string, size_t> rank;
     for (size_t k = 0; k < wires.size(); ++k) rank[wires[k]["muscle_id"]] = k;
     std::vector<std::string> order;
@@ -773,7 +789,7 @@ int main(int argc, char** argv) {
       bool w = live && !stalled;
       if (g_signal) return finish("signal " + std::to_string(g_signal), 0);
       if (w && omniagent::master::is_off()) return finish("master switch OFF", 0);
-      if (sha256_file(wires_path) != sealed) { counts["tamper"] += 1; return finish("the wires table changed while running", 3); }
+      if (tables_sha() != sealed) { counts["tamper"] += 1; return finish("the wires table changed while running", 3); }
       bool want = read_mode(writing);
       if (want != live) {
         if (live && !stalled) gov_handback("switched to watch", true);

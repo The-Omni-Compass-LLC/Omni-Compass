@@ -115,7 +115,8 @@ def main():
     env = dict(os.environ, OMNI_MASTER_OFF=str(out / "switch" / "OFF"), OMNI_REGISTRY=str(out / "switch" / "running"))
     switch = [PY, str(ROOT / "tools" / "omni_switch.py")]
     subprocess.run(switch + ["on"], env=env, capture_output=True)
-    wires = {w["muscle_id"]: w for w in csv.DictReader((ROOT / "v28/wires_v28.csv").open())}
+    wires = {w["muscle_id"]: w for t in ("wires_v28.csv", "wires_more_v28.csv")
+             if (ROOT / "v28" / t).exists() for w in csv.DictReader((ROOT / "v28" / t).open())}
 
     class A:  # the snapshot helper's arguments
         managers, kubectl = a.managers, a.kubectl

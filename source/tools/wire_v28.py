@@ -42,11 +42,12 @@ from omni_v28.wires import NOT_SET, absent_from, field_path, guard_for, locate, 
 
 RESOURCE = {"HorizontalPodAutoscaler": "horizontalpodautoscalers.autoscaling", "ScaledObject": "scaledobjects.keda.sh",
             "ClusterQueue": "clusterqueues.kueue.x-k8s.io", "NodePool": "nodepools.karpenter.sh",
-            "RayCluster": "rayclusters.ray.io"}
+            "RayCluster": "rayclusters.ray.io", "ElasticQuota": "elasticquotas.scheduling.x-k8s.io"}
+TABLES = ("wires_v28.csv", "wires_more_v28.csv")    # the 251 added muscles' wires, then the kept settings beyond the count
 
 
 def wires_for(managers):
-    rows = list(csv.DictReader((ROOT / "v28" / "wires_v28.csv").open()))
+    rows = [w for t in TABLES if (ROOT / "v28" / t).exists() for w in csv.DictReader((ROOT / "v28" / t).open())]
     out = []
     for w in rows:
         key = w["body"] if w["group"] == "manager setting" else ("hpa" if w["object"] == "HorizontalPodAutoscaler" else "keda")

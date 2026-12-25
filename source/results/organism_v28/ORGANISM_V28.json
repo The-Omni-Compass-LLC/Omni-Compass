@@ -4,15 +4,16 @@
   "tower": 1107,
   "scaled_services": 103,
   "manager_settings": 148,
-  "candidates": 199,
-  "kept_by_rule": 150,
-  "next_in_line": 2,
+  "candidates": 205,
+  "kept_by_rule": 154,
+  "next_in_line": 6,
   "out_by_reason": {
-    "a: failure handling only": 9,
+    "a: failure handling only": 10,
     "b: no body in one arm": 16,
     "c: a manager's own on/off switch": 14,
     "d: a second copy": 6,
-    "e: start-up only": 4
+    "e: start-up only": 4,
+    "the workload's own spec": 1
   },
   "by_realm": {
     "compute_ai_cloud": 695,
@@ -189,6 +190,12 @@
       "found_by": "host:/sys/devices/system/cpu/cpu0/cpufreq",
       "in_stack_today": false,
       "muscles": 0
+    },
+    "scheduler-plugins": {
+      "software": "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",
+      "found_by": "crd:elasticquotas.scheduling.x-k8s.io",
+      "in_stack_today": true,
+      "muscles": 0
     }
   },
   "engine_wire_today": {
@@ -210,9 +217,11 @@
   "sha256": {
     "catalog_v28.csv": "7d59d64c965a09b9b40d7e0d9533b7829bbd1bfd1838ce189ad84aa2d95dd9be",
     "wires_v28.csv": "a6d759be438e8c7247e752411242c1367c61d83041a8313522ada2c97a1ce737",
-    "candidates_v28.csv": "924ada8b2d10dea0e515aa1097bb9abd492b640276a0d13ee32bae2ed962bae6",
-    "managers_v28.csv": "bda631bbc6646925fcd933e51e5d43e1d1c7d962c4416ff5978802576edf637e",
-    "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
+    "candidates_v28.csv": "76170aaeb61802dd7e55e689906645e58cdbd6fafb86f1c5e836e0e02f757480",
+    "managers_v28.csv": "97b2c16351d2d638e73d86fea10dacc1dfdb3b601d3fc9ab441d04d243499699",
+    "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f",
+    "wires_more_v28.csv": "91ea30eaab3390e2673f3ab06b90559d3d8f61addebae8fc8404dab32d6105ac"
   },
-  "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"
+  "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv",
+  "wired_beyond_the_count": 6
 }

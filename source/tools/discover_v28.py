@@ -121,6 +121,7 @@ def report(facts):
         by_kind.setdefault(k, []).append(v)
     managers = read_csv("managers_v28.csv")
     wires = read_csv("wires_v28.csv")
+    more = read_csv("wires_more_v28.csv") if (REALMS / "wires_more_v28.csv").exists() else []   # beyond the count
     signals = read_csv("discovery_v28.csv")
     cat = read_csv("catalog_v28.csv")
     out_m = []
@@ -137,7 +138,9 @@ def report(facts):
         if status == "absent":
             verdict = "not on this cluster"
         elif not mine:
-            verdict = "no muscle in the organism (out by the rule)"
+            beyond = sum(1 for w in more if w["body"] == key)
+            verdict = (f"no muscle in the 1,358; {beyond} settings wired beyond the count (v28/wires_more_v28.csv)"
+                       if beyond else "no muscle in the organism (out by the rule)")
         elif today == len(mine):
             verdict = "wired today"
         elif today:
