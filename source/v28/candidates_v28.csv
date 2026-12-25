@@ -72,43 +72,43 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 71,kueue,wait_for_pods_ready_timeout,Kueue Configuration,waitForPodsReady.timeout,out,a: failure handling only,,
 72,kueue,requeue_backoff_base,Kueue Configuration,waitForPodsReady.requeuingStrategy.backoffBaseSeconds,out,a: failure handling only,,
 73,volcano,queue_weight,Queue,spec.weight,out,b: no body in one arm,,
-74,volcano,queue_capability_cpu,Queue,spec.capability.cpu,in,kept by the rule,V28-0159,cluster_quota
+74,volcano,queue_capability_cpu,Queue,spec.capability.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0159,cluster_quota
 75,volcano,queue_guarantee_cpu,Queue,spec.guarantee.resource.cpu,out,b: no body in one arm,,
 76,volcano,queue_reclaimable,Queue,spec.reclaimable,out,c: a manager's own on/off switch,,
-77,volcano,overcommit_factor,volcano-scheduler conf (overcommit plugin),overcommit-factor,in,kept by the rule,V28-0160,oversubscription
-78,volcano,binpack_weight,volcano-scheduler conf (binpack plugin),binpack.weight,in,kept by the rule,V28-0161,binpack_pressure
+77,volcano,overcommit_factor,volcano-scheduler conf (overcommit plugin),overcommit-factor,out,f: a rival of a kept manager (the 9-best stack),V28-0160,oversubscription
+78,volcano,binpack_weight,volcano-scheduler conf (binpack plugin),binpack.weight,out,f: a rival of a kept manager (the 9-best stack),V28-0161,binpack_pressure
 79,volcano,preempt_action,volcano-scheduler conf,actions: preempt,out,c: a manager's own on/off switch,,
 80,volcano,reclaim_action,volcano-scheduler conf,actions: reclaim,out,c: a manager's own on/off switch,,
-81,volcano,nodeorder_leastrequested_weight,volcano-scheduler conf (nodeorder plugin),leastrequested.weight,in,kept by the rule,V28-0162,spread_pressure
-82,volcano,nodeorder_mostrequested_weight,volcano-scheduler conf (nodeorder plugin),mostrequested.weight,in,kept by the rule,V28-0163,binpack_pressure
-83,volcano,nodeorder_balancedresource_weight,volcano-scheduler conf (nodeorder plugin),balancedresource.weight,in,kept by the rule,V28-0164,
-84,volcano,binpack_cpu,volcano-scheduler conf (binpack plugin),binpack.cpu,in,kept by the rule,V28-0165,
-85,volcano,schedule_period,volcano-scheduler flag,--schedule-period,in,kept by the rule,V28-0166,
-86,kai,cpu_quota,Queue,spec.resources.cpu.quota,in,kept by the rule,V28-0167,cluster_quota
-87,kai,cpu_limit,Queue,spec.resources.cpu.limit,in,kept by the rule,V28-0168,
+81,volcano,nodeorder_leastrequested_weight,volcano-scheduler conf (nodeorder plugin),leastrequested.weight,out,f: a rival of a kept manager (the 9-best stack),V28-0162,spread_pressure
+82,volcano,nodeorder_mostrequested_weight,volcano-scheduler conf (nodeorder plugin),mostrequested.weight,out,f: a rival of a kept manager (the 9-best stack),V28-0163,binpack_pressure
+83,volcano,nodeorder_balancedresource_weight,volcano-scheduler conf (nodeorder plugin),balancedresource.weight,out,f: a rival of a kept manager (the 9-best stack),V28-0164,
+84,volcano,binpack_cpu,volcano-scheduler conf (binpack plugin),binpack.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0165,
+85,volcano,schedule_period,volcano-scheduler flag,--schedule-period,out,f: a rival of a kept manager (the 9-best stack),V28-0166,
+86,kai,cpu_quota,Queue,spec.resources.cpu.quota,out,f: a rival of a kept manager (the 9-best stack),V28-0167,cluster_quota
+87,kai,cpu_limit,Queue,spec.resources.cpu.limit,out,f: a rival of a kept manager (the 9-best stack),V28-0168,
 88,kai,cpu_over_quota_weight,Queue,spec.resources.cpu.overQuotaWeight,out,b: no body in one arm,,
-89,kai,gpu_quota,Queue,spec.resources.gpu.quota,in,kept by the rule,V28-0169,accelerator_share
-90,kai,gpu_limit,Queue,spec.resources.gpu.limit,in,kept by the rule,V28-0170,
+89,kai,gpu_quota,Queue,spec.resources.gpu.quota,out,f: a rival of a kept manager (the 9-best stack),V28-0169,accelerator_share
+90,kai,gpu_limit,Queue,spec.resources.gpu.limit,out,f: a rival of a kept manager (the 9-best stack),V28-0170,
 91,kai,gpu_over_quota_weight,Queue,spec.resources.gpu.overQuotaWeight,out,b: no body in one arm,,
 92,kai,queue_priority,Queue,spec.priority,out,b: no body in one arm,,
-93,kai,placement_strategy,SchedulingShard,"spec.placementStrategy (gpu, cpu)",in,kept by the rule,V28-0171,binpack_pressure
-94,kai,memory_quota,Queue,spec.resources.memory.quota,in,kept by the rule,V28-0172,cluster_quota
-95,kai,memory_limit,Queue,spec.resources.memory.limit,in,kept by the rule,V28-0173,
+93,kai,placement_strategy,SchedulingShard,"spec.placementStrategy (gpu, cpu)",out,f: a rival of a kept manager (the 9-best stack),V28-0171,binpack_pressure
+94,kai,memory_quota,Queue,spec.resources.memory.quota,out,f: a rival of a kept manager (the 9-best stack),V28-0172,cluster_quota
+95,kai,memory_limit,Queue,spec.resources.memory.limit,out,f: a rival of a kept manager (the 9-best stack),V28-0173,
 96,koordinator,colocation_enable,slo-controller-config colocation-config,enable,out,c: a manager's own on/off switch,,
-97,koordinator,cpu_reclaim_threshold,slo-controller-config colocation-config,cpuReclaimThresholdPercent,in,kept by the rule,V28-0174,resource_reclaim
-98,koordinator,memory_reclaim_threshold,slo-controller-config colocation-config,memoryReclaimThresholdPercent,in,kept by the rule,V28-0175,resource_reclaim
+97,koordinator,cpu_reclaim_threshold,slo-controller-config colocation-config,cpuReclaimThresholdPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0174,resource_reclaim
+98,koordinator,memory_reclaim_threshold,slo-controller-config colocation-config,memoryReclaimThresholdPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0175,resource_reclaim
 99,koordinator,degrade_time,slo-controller-config colocation-config,degradeTimeMinutes,out,a: failure handling only,,
-100,koordinator,cpu_suppress_threshold,slo-controller-config resource-threshold-config,cpuSuppressThresholdPercent,in,kept by the rule,V28-0176,oversubscription
-101,koordinator,memory_evict_threshold,slo-controller-config resource-threshold-config,memoryEvictThresholdPercent,in,kept by the rule,V28-0177,memory_pressure_gate
-102,koordinator,cpu_evict_be_satisfaction_lower,slo-controller-config resource-threshold-config,cpuEvictBESatisfactionLowerPercent,in,kept by the rule,V28-0178,
-103,koordinator,load_aware_cpu_threshold,koord-scheduler LoadAwareScheduling,usageThresholds.cpu,in,kept by the rule,V28-0179,
-104,koordinator,load_aware_memory_threshold,koord-scheduler LoadAwareScheduling,usageThresholds.memory,in,kept by the rule,V28-0180,
-105,koordinator,load_aware_cpu_scaling_factor,koord-scheduler LoadAwareScheduling,estimatedScalingFactors.cpu,in,kept by the rule,V28-0181,
-106,koordinator,low_node_load_high_cpu,koord-descheduler LowNodeLoad,highThresholds.cpu,in,kept by the rule,V28-0182,deschedule
-107,koordinator,low_node_load_low_cpu,koord-descheduler LowNodeLoad,lowThresholds.cpu,in,kept by the rule,V28-0183,deschedule
-108,koordinator,memory_evict_lower,slo-controller-config resource-threshold-config,memoryEvictLowerPercent,in,kept by the rule,V28-0184,memory_pressure_gate
-109,koordinator,cpu_calculate_policy,slo-controller-config colocation-config,cpuCalculatePolicy,in,kept by the rule,V28-0185,
-110,crane,ehpa_prediction_window,EffectiveHorizontalPodAutoscaler,spec.prediction.predictionWindowSeconds,in,kept by the rule,V28-0186,predictive_scaling
+100,koordinator,cpu_suppress_threshold,slo-controller-config resource-threshold-config,cpuSuppressThresholdPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0176,oversubscription
+101,koordinator,memory_evict_threshold,slo-controller-config resource-threshold-config,memoryEvictThresholdPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0177,memory_pressure_gate
+102,koordinator,cpu_evict_be_satisfaction_lower,slo-controller-config resource-threshold-config,cpuEvictBESatisfactionLowerPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0178,
+103,koordinator,load_aware_cpu_threshold,koord-scheduler LoadAwareScheduling,usageThresholds.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0179,
+104,koordinator,load_aware_memory_threshold,koord-scheduler LoadAwareScheduling,usageThresholds.memory,out,f: a rival of a kept manager (the 9-best stack),V28-0180,
+105,koordinator,load_aware_cpu_scaling_factor,koord-scheduler LoadAwareScheduling,estimatedScalingFactors.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0181,
+106,koordinator,low_node_load_high_cpu,koord-descheduler LowNodeLoad,highThresholds.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0182,deschedule
+107,koordinator,low_node_load_low_cpu,koord-descheduler LowNodeLoad,lowThresholds.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0183,deschedule
+108,koordinator,memory_evict_lower,slo-controller-config resource-threshold-config,memoryEvictLowerPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0184,memory_pressure_gate
+109,koordinator,cpu_calculate_policy,slo-controller-config colocation-config,cpuCalculatePolicy,out,f: a rival of a kept manager (the 9-best stack),V28-0185,
+110,crane,ehpa_prediction_window,EffectiveHorizontalPodAutoscaler,spec.prediction.predictionWindowSeconds,out,f: a rival of a kept manager (the 9-best stack),V28-0186,predictive_scaling
 111,crane,ehpa_scale_strategy,EffectiveHorizontalPodAutoscaler,spec.scaleStrategy,out,c: a manager's own on/off switch,,
 112,kuberay,upscaling_mode,RayCluster,spec.autoscalerOptions.upscalingMode,in,kept by the rule,V28-0187,elastic_worker_count
 113,kuberay,idle_timeout_seconds,RayCluster,spec.autoscalerOptions.idleTimeoutSeconds,in,kept by the rule,V28-0188,
@@ -124,36 +124,36 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 123,gpu,time_slicing_replicas,device plugin config,sharing.timeSlicing.resources[nvidia.com/gpu].replicas,in,kept by the rule,V28-0193,gpu_timeslice
 124,gpu,mig_profile,MIG manager (mig-parted config),nvidia.com/mig.config,in,kept by the rule,V28-0194,mig_geometry
 125,gpu,card_memory_clock,the card (NVML),nvmlDeviceSetMemoryLockedClocks (upper),in,kept by the rule,V28-0195,gpu_memory_clock
-126,descheduler,descheduling_interval,descheduler flag,--descheduling-interval,in,kept by the rule,V28-0196,deschedule
-127,descheduler,low_util_threshold_cpu,DeschedulerPolicy LowNodeUtilization,args.thresholds.cpu,in,kept by the rule,V28-0197,deschedule
-128,descheduler,low_util_target_cpu,DeschedulerPolicy LowNodeUtilization,args.targetThresholds.cpu,in,kept by the rule,V28-0198,
+126,descheduler,descheduling_interval,descheduler flag,--descheduling-interval,out,f: a rival of a kept manager (the 9-best stack),V28-0196,deschedule
+127,descheduler,low_util_threshold_cpu,DeschedulerPolicy LowNodeUtilization,args.thresholds.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0197,deschedule
+128,descheduler,low_util_target_cpu,DeschedulerPolicy LowNodeUtilization,args.targetThresholds.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0198,
 129,descheduler,high_util_threshold_cpu,DeschedulerPolicy HighNodeUtilization,args.thresholds.cpu,out,d: a second copy,,
 130,descheduler,remove_duplicates,DeschedulerPolicy,RemoveDuplicates,out,c: a manager's own on/off switch,,
 131,descheduler,topology_spread_violation,DeschedulerPolicy,RemovePodsViolatingTopologySpreadConstraint,out,c: a manager's own on/off switch,,
-132,descheduler,max_evict_per_node,DeschedulerPolicy,maxNoOfPodsToEvictPerNode,in,kept by the rule,V28-0199,
-133,descheduler,low_util_threshold_memory,DeschedulerPolicy LowNodeUtilization,args.thresholds.memory,in,kept by the rule,V28-0200,
-134,descheduler,low_util_target_memory,DeschedulerPolicy LowNodeUtilization,args.targetThresholds.memory,in,kept by the rule,V28-0201,
-135,descheduler,max_evict_per_namespace,DeschedulerPolicy,maxNoOfPodsToEvictPerNamespace,in,kept by the rule,V28-0202,
-136,knative,container_concurrency_target_default,config-autoscaler,container-concurrency-target-default,in,kept by the rule,V28-0203,fn_concurrency_limit
-137,knative,container_concurrency_target_percentage,config-autoscaler,container-concurrency-target-percentage,in,kept by the rule,V28-0204,autoscaling_target_concurrency_qps
-138,knative,requests_per_second_target_default,config-autoscaler,requests-per-second-target-default,in,kept by the rule,V28-0205,
-139,knative,stable_window,config-autoscaler,stable-window,in,kept by the rule,V28-0206,
-140,knative,panic_window_percentage,config-autoscaler,panic-window-percentage,in,kept by the rule,V28-0207,scale_to_zero_panic_window
-141,knative,panic_threshold_percentage,config-autoscaler,panic-threshold-percentage,in,kept by the rule,V28-0208,
-142,knative,max_scale_up_rate,config-autoscaler,max-scale-up-rate,in,kept by the rule,V28-0209,
-143,knative,max_scale_down_rate,config-autoscaler,max-scale-down-rate,in,kept by the rule,V28-0210,
-144,knative,scale_to_zero_grace_period,config-autoscaler,scale-to-zero-grace-period,in,kept by the rule,V28-0211,fn_scale_to_zero_idle
-145,knative,scale_to_zero_pod_retention_period,config-autoscaler,scale-to-zero-pod-retention-period,in,kept by the rule,V28-0212,
-146,knative,target_burst_capacity,config-autoscaler,target-burst-capacity,in,kept by the rule,V28-0213,fn_burst_admission
+132,descheduler,max_evict_per_node,DeschedulerPolicy,maxNoOfPodsToEvictPerNode,out,f: a rival of a kept manager (the 9-best stack),V28-0199,
+133,descheduler,low_util_threshold_memory,DeschedulerPolicy LowNodeUtilization,args.thresholds.memory,out,f: a rival of a kept manager (the 9-best stack),V28-0200,
+134,descheduler,low_util_target_memory,DeschedulerPolicy LowNodeUtilization,args.targetThresholds.memory,out,f: a rival of a kept manager (the 9-best stack),V28-0201,
+135,descheduler,max_evict_per_namespace,DeschedulerPolicy,maxNoOfPodsToEvictPerNamespace,out,f: a rival of a kept manager (the 9-best stack),V28-0202,
+136,knative,container_concurrency_target_default,config-autoscaler,container-concurrency-target-default,out,f: a rival of a kept manager (the 9-best stack),V28-0203,fn_concurrency_limit
+137,knative,container_concurrency_target_percentage,config-autoscaler,container-concurrency-target-percentage,out,f: a rival of a kept manager (the 9-best stack),V28-0204,autoscaling_target_concurrency_qps
+138,knative,requests_per_second_target_default,config-autoscaler,requests-per-second-target-default,out,f: a rival of a kept manager (the 9-best stack),V28-0205,
+139,knative,stable_window,config-autoscaler,stable-window,out,f: a rival of a kept manager (the 9-best stack),V28-0206,
+140,knative,panic_window_percentage,config-autoscaler,panic-window-percentage,out,f: a rival of a kept manager (the 9-best stack),V28-0207,scale_to_zero_panic_window
+141,knative,panic_threshold_percentage,config-autoscaler,panic-threshold-percentage,out,f: a rival of a kept manager (the 9-best stack),V28-0208,
+142,knative,max_scale_up_rate,config-autoscaler,max-scale-up-rate,out,f: a rival of a kept manager (the 9-best stack),V28-0209,
+143,knative,max_scale_down_rate,config-autoscaler,max-scale-down-rate,out,f: a rival of a kept manager (the 9-best stack),V28-0210,
+144,knative,scale_to_zero_grace_period,config-autoscaler,scale-to-zero-grace-period,out,f: a rival of a kept manager (the 9-best stack),V28-0211,fn_scale_to_zero_idle
+145,knative,scale_to_zero_pod_retention_period,config-autoscaler,scale-to-zero-pod-retention-period,out,f: a rival of a kept manager (the 9-best stack),V28-0212,
+146,knative,target_burst_capacity,config-autoscaler,target-burst-capacity,out,f: a rival of a kept manager (the 9-best stack),V28-0213,fn_burst_admission
 147,knative,initial_scale,config-autoscaler,initial-scale,out,e: start-up only,,
-148,knative,scale_down_delay,config-autoscaler,scale-down-delay,in,kept by the rule,V28-0214,hpa_scale_down_stabilisation_window
-149,knative,max_scale,config-autoscaler,max-scale,in,kept by the rule,V28-0215,hpa_max_replicas
-150,yunikorn,queue_max_cpu,yunikorn-configs queues.yaml,queues[].resources.max.vcore,in,kept by the rule,V28-0216,cluster_quota
+148,knative,scale_down_delay,config-autoscaler,scale-down-delay,out,f: a rival of a kept manager (the 9-best stack),V28-0214,hpa_scale_down_stabilisation_window
+149,knative,max_scale,config-autoscaler,max-scale,out,f: a rival of a kept manager (the 9-best stack),V28-0215,hpa_max_replicas
+150,yunikorn,queue_max_cpu,yunikorn-configs queues.yaml,queues[].resources.max.vcore,out,f: a rival of a kept manager (the 9-best stack),V28-0216,cluster_quota
 151,yunikorn,queue_guaranteed_cpu,yunikorn-configs queues.yaml,queues[].resources.guaranteed.vcore,out,b: no body in one arm,,
-152,yunikorn,application_sort_policy,yunikorn-configs queues.yaml,queues[].properties.application.sort.policy,in,kept by the rule,V28-0217,queue_fairness
-153,yunikorn,node_sort_policy,yunikorn-configs queues.yaml,partitions[].nodesortpolicy.type,in,kept by the rule,V28-0218,binpack_pressure
-154,yunikorn,queue_max_applications,yunikorn-configs queues.yaml,queues[].maxapplications,in,kept by the rule,V28-0219,
-155,yunikorn,preemption_delay,yunikorn-configs queues.yaml,partitions[].preemption.delay,in,kept by the rule,V28-0220,task_preemption
+152,yunikorn,application_sort_policy,yunikorn-configs queues.yaml,queues[].properties.application.sort.policy,out,f: a rival of a kept manager (the 9-best stack),V28-0217,queue_fairness
+153,yunikorn,node_sort_policy,yunikorn-configs queues.yaml,partitions[].nodesortpolicy.type,out,f: a rival of a kept manager (the 9-best stack),V28-0218,binpack_pressure
+154,yunikorn,queue_max_applications,yunikorn-configs queues.yaml,queues[].maxapplications,out,f: a rival of a kept manager (the 9-best stack),V28-0219,
+155,yunikorn,preemption_delay,yunikorn-configs queues.yaml,partitions[].preemption.delay,out,f: a rival of a kept manager (the 9-best stack),V28-0220,task_preemption
 156,jobset,jobset_max_restarts,JobSet,spec.failurePolicy.maxRestarts,out,a: failure handling only,,
 157,jobset,jobset_startup_policy,JobSet,spec.startupPolicy.startupPolicyOrder,in,kept by the rule,V28-0221,gang_schedule
 158,jobset,lws_replicas,LeaderWorkerSet,spec.replicas,in,kept by the rule,V28-0222,model_replicas
@@ -172,13 +172,13 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 171,llm-d,prefix_cache_scorer_weight,inference scheduler plugins config,prefix-cache-scorer weight,in,kept by the rule,V28-0233,model_route_weight
 172,llm-d,kv_cache_utilization_scorer_weight,inference scheduler plugins config,kv-cache-utilization-scorer weight,in,kept by the rule,V28-0234,
 173,llm-d,queue_scorer_weight,inference scheduler plugins config,queue-scorer weight,in,kept by the rule,V28-0235,
-174,dynamo,adjustment_interval,Dynamo planner argument,--adjustment-interval,in,kept by the rule,V28-0236,
-175,dynamo,ttft_target,Dynamo planner argument,--ttft,in,kept by the rule,V28-0237,inference_slo_gate
-176,dynamo,itl_target,Dynamo planner argument,--itl,in,kept by the rule,V28-0238,inference_slo_gate
-177,hami,device_split_count,HAMi device plugin,devicePlugin.deviceSplitCount,in,kept by the rule,V28-0239,gpu_timeslice
-178,hami,node_scheduler_policy,HAMi scheduler,scheduler.defaultSchedulerPolicy.nodeSchedulerPolicy,in,kept by the rule,V28-0240,binpack_pressure
-179,hami,gpu_scheduler_policy,HAMi scheduler,scheduler.defaultSchedulerPolicy.gpuSchedulerPolicy,in,kept by the rule,V28-0241,
-180,hami,device_memory_scaling,HAMi device plugin,devicePlugin.deviceMemoryScaling,in,kept by the rule,V28-0242,
+174,dynamo,adjustment_interval,Dynamo planner argument,--adjustment-interval,out,f: a rival of a kept manager (the 9-best stack),V28-0236,
+175,dynamo,ttft_target,Dynamo planner argument,--ttft,out,f: a rival of a kept manager (the 9-best stack),V28-0237,inference_slo_gate
+176,dynamo,itl_target,Dynamo planner argument,--itl,out,f: a rival of a kept manager (the 9-best stack),V28-0238,inference_slo_gate
+177,hami,device_split_count,HAMi device plugin,devicePlugin.deviceSplitCount,out,f: a rival of a kept manager (the 9-best stack),V28-0239,gpu_timeslice
+178,hami,node_scheduler_policy,HAMi scheduler,scheduler.defaultSchedulerPolicy.nodeSchedulerPolicy,out,f: a rival of a kept manager (the 9-best stack),V28-0240,binpack_pressure
+179,hami,gpu_scheduler_policy,HAMi scheduler,scheduler.defaultSchedulerPolicy.gpuSchedulerPolicy,out,f: a rival of a kept manager (the 9-best stack),V28-0241,
+180,hami,device_memory_scaling,HAMi device plugin,devicePlugin.deviceMemoryScaling,out,f: a rival of a kept manager (the 9-best stack),V28-0242,
 181,power-manager,profile_max_frequency,PowerProfile,spec.max,in,kept by the rule,V28-0243,cpufreq_max
 182,power-manager,profile_min_frequency,PowerProfile,spec.min,in,kept by the rule,V28-0244,cpufreq_min
 183,power-manager,profile_epp,PowerProfile,spec.epp,in,kept by the rule,V28-0245,energy_perf_preference
@@ -198,10 +198,10 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 197,linux-cpu,energy_performance_preference,cpufreq sysfs,energy_performance_preference,out,d: a second copy,,energy_perf_preference
 198,linux-cpu,scaling_max_freq,cpufreq sysfs,scaling_max_freq,out,d: a second copy,,cpufreq_max
 199,linux-cpu,scaling_min_freq,cpufreq sysfs,scaling_min_freq,out,d: a second copy,,cpufreq_min
-200,scheduler-plugins,elasticquota_max_cpu,ElasticQuota,spec.max.cpu,in,kept by the rule,V28-0254,cluster_quota
-201,scheduler-plugins,elasticquota_max_memory,ElasticQuota,spec.max.memory,in,kept by the rule,V28-0255,cluster_quota
-202,scheduler-plugins,elasticquota_min_cpu,ElasticQuota,spec.min.cpu,in,kept by the rule,V28-0256,cluster_quota
-203,scheduler-plugins,elasticquota_min_memory,ElasticQuota,spec.min.memory,in,kept by the rule,V28-0257,cluster_quota
+200,scheduler-plugins,elasticquota_max_cpu,ElasticQuota,spec.max.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0254,cluster_quota
+201,scheduler-plugins,elasticquota_max_memory,ElasticQuota,spec.max.memory,out,f: a rival of a kept manager (the 9-best stack),V28-0255,cluster_quota
+202,scheduler-plugins,elasticquota_min_cpu,ElasticQuota,spec.min.cpu,out,f: a rival of a kept manager (the 9-best stack),V28-0256,cluster_quota
+203,scheduler-plugins,elasticquota_min_memory,ElasticQuota,spec.min.memory,out,f: a rival of a kept manager (the 9-best stack),V28-0257,cluster_quota
 204,scheduler-plugins,podgroup_min_member,PodGroup,spec.minMember,out,the workload's own spec,,
 205,scheduler-plugins,podgroup_schedule_timeout,PodGroup,spec.scheduleTimeoutSeconds,out,a: failure handling only,,
 206,argo,parallelism,workflow-controller-configmap,parallelism,in,kept by the rule,V28-0258,
@@ -209,19 +209,97 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 208,kube-scheduler,fit_memory_weight,KubeSchedulerConfiguration,pluginConfig NodeResourcesFit.scoringStrategy.resources[memory].weight,in,kept by the rule,V28-0260,scheduler_plugin_weights
 209,keda,hpa_behavior_scale_up_window,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.stabilizationWindowSeconds,in,kept by the rule,V28-0261,hpa_scale_up_stabilisation_window
 210,keda,hpa_behavior_scale_down_percent,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[Percent].value,in,kept by the rule,V28-0262,hpa_scaling_rate_policies
-211,volcano,queue_capability_memory,Queue,spec.capability.memory,in,kept by the rule,V28-0263,cluster_quota
-212,volcano,binpack_memory,volcano-scheduler conf (binpack plugin),binpack.memory,in,kept by the rule,V28-0264,binpack_pressure
-213,koordinator,memory_calculate_policy,slo-controller-config colocation-config,memoryCalculatePolicy,in,kept by the rule,V28-0265,
-214,koordinator,mid_cpu_threshold,slo-controller-config colocation-config,midCPUThresholdPercent,in,kept by the rule,V28-0266,resource_reclaim
-215,koordinator,mid_memory_threshold,slo-controller-config colocation-config,midMemoryThresholdPercent,in,kept by the rule,V28-0267,resource_reclaim
-216,koordinator,mid_unallocated_percent,slo-controller-config colocation-config,midUnallocatedPercent,in,kept by the rule,V28-0268,
-217,koordinator,metric_aggregate_duration,slo-controller-config colocation-config,metricAggregateDurationSeconds,in,kept by the rule,V28-0269,
-218,koordinator,metric_report_interval,slo-controller-config colocation-config,metricReportIntervalSeconds,in,kept by the rule,V28-0270,
-219,koordinator,update_time_threshold,slo-controller-config colocation-config,updateTimeThresholdSeconds,in,kept by the rule,V28-0271,
-220,koordinator,resource_diff_threshold,slo-controller-config colocation-config,resourceDiffThreshold,in,kept by the rule,V28-0272,
-221,koordinator,cpu_suppress_policy,slo-controller-config resource-threshold-config,cpuSuppressPolicy,in,kept by the rule,V28-0273,
-222,koordinator,cpu_evict_be_usage_threshold,slo-controller-config resource-threshold-config,cpuEvictBEUsageThresholdPercent,in,kept by the rule,V28-0274,
-223,knative,min_scale,config-autoscaler,min-scale,in,kept by the rule,V28-0275,hpa_min_replicas
-224,knative,activator_capacity,config-autoscaler,activator-capacity,in,kept by the rule,V28-0276,
+211,volcano,queue_capability_memory,Queue,spec.capability.memory,out,f: a rival of a kept manager (the 9-best stack),V28-0263,cluster_quota
+212,volcano,binpack_memory,volcano-scheduler conf (binpack plugin),binpack.memory,out,f: a rival of a kept manager (the 9-best stack),V28-0264,binpack_pressure
+213,koordinator,memory_calculate_policy,slo-controller-config colocation-config,memoryCalculatePolicy,out,f: a rival of a kept manager (the 9-best stack),V28-0265,
+214,koordinator,mid_cpu_threshold,slo-controller-config colocation-config,midCPUThresholdPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0266,resource_reclaim
+215,koordinator,mid_memory_threshold,slo-controller-config colocation-config,midMemoryThresholdPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0267,resource_reclaim
+216,koordinator,mid_unallocated_percent,slo-controller-config colocation-config,midUnallocatedPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0268,
+217,koordinator,metric_aggregate_duration,slo-controller-config colocation-config,metricAggregateDurationSeconds,out,f: a rival of a kept manager (the 9-best stack),V28-0269,
+218,koordinator,metric_report_interval,slo-controller-config colocation-config,metricReportIntervalSeconds,out,f: a rival of a kept manager (the 9-best stack),V28-0270,
+219,koordinator,update_time_threshold,slo-controller-config colocation-config,updateTimeThresholdSeconds,out,f: a rival of a kept manager (the 9-best stack),V28-0271,
+220,koordinator,resource_diff_threshold,slo-controller-config colocation-config,resourceDiffThreshold,out,f: a rival of a kept manager (the 9-best stack),V28-0272,
+221,koordinator,cpu_suppress_policy,slo-controller-config resource-threshold-config,cpuSuppressPolicy,out,f: a rival of a kept manager (the 9-best stack),V28-0273,
+222,koordinator,cpu_evict_be_usage_threshold,slo-controller-config resource-threshold-config,cpuEvictBEUsageThresholdPercent,out,f: a rival of a kept manager (the 9-best stack),V28-0274,
+223,knative,min_scale,config-autoscaler,min-scale,out,f: a rival of a kept manager (the 9-best stack),V28-0275,hpa_min_replicas
+224,knative,activator_capacity,config-autoscaler,activator-capacity,out,f: a rival of a kept manager (the 9-best stack),V28-0276,
 225,argo,resource_rate_limit,workflow-controller-configmap resourceRateLimit,limit,in,kept by the rule,V28-0277,rate_limit_token_bucket
 226,argo,resource_rate_burst,workflow-controller-configmap resourceRateLimit,burst,in,kept by the rule,V28-0278,rate_limit_token_bucket
+227,kube-scheduler,client_qps,KubeSchedulerConfiguration,clientConnection.qps,in,kept by the rule,V28-0279,
+228,kube-scheduler,client_burst,KubeSchedulerConfiguration,clientConnection.burst,in,kept by the rule,V28-0280,
+229,kube-scheduler,taint_toleration_weight,KubeSchedulerConfiguration,profiles[].plugins.multiPoint TaintToleration.weight,in,kept by the rule,V28-0281,
+230,kube-scheduler,node_affinity_weight,KubeSchedulerConfiguration,profiles[].plugins.multiPoint NodeAffinity.weight,in,kept by the rule,V28-0282,
+231,kube-scheduler,topology_spread_weight,KubeSchedulerConfiguration,profiles[].plugins.multiPoint PodTopologySpread.weight,in,kept by the rule,V28-0283,
+232,kube-scheduler,inter_pod_affinity_score_weight,KubeSchedulerConfiguration,profiles[].plugins.multiPoint InterPodAffinity.weight,in,kept by the rule,V28-0284,
+233,kube-scheduler,image_locality_weight,KubeSchedulerConfiguration,profiles[].plugins.multiPoint ImageLocality.weight,in,kept by the rule,V28-0285,
+234,kube-scheduler,dynamic_resources_weight,KubeSchedulerConfiguration,profiles[].plugins.multiPoint DynamicResources.weight,in,kept by the rule,V28-0286,
+235,hpa-controller,hpa_scale_up_window,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleUp.stabilizationWindowSeconds,in,kept by the rule,V28-0287,
+236,hpa-controller,hpa_scale_up_pods,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleUp.policies[type=Pods].value,in,kept by the rule,V28-0288,
+237,hpa-controller,hpa_scale_up_percent,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleUp.policies[type=Percent].value,in,kept by the rule,V28-0289,
+238,hpa-controller,hpa_scale_up_period,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleUp.policies[].periodSeconds,in,kept by the rule,V28-0290,
+239,hpa-controller,hpa_scale_down_percent,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleDown.policies[type=Percent].value,in,kept by the rule,V28-0291,
+240,hpa-controller,hpa_scale_down_period,HorizontalPodAutoscaler (every scaled service's),spec.behavior.scaleDown.policies[].periodSeconds,in,kept by the rule,V28-0292,
+241,hpa-controller,concurrent_hpa_syncs,kube-controller-manager flag,--concurrent-horizontal-pod-autoscaler-syncs,in,kept by the rule,V28-0293,
+242,hpa-controller,kube_api_qps,kube-controller-manager flag,--kube-api-qps,in,kept by the rule,V28-0294,
+243,hpa-controller,kube_api_burst,kube-controller-manager flag,--kube-api-burst,in,kept by the rule,V28-0295,
+244,hpa-controller,concurrent_job_syncs,kube-controller-manager flag,--concurrent-job-syncs,in,kept by the rule,V28-0296,
+245,hpa-controller,concurrent_replicaset_syncs,kube-controller-manager flag,--concurrent-replicaset-syncs,in,kept by the rule,V28-0297,
+246,hpa-controller,concurrent_deployment_syncs,kube-controller-manager flag,--concurrent-deployment-syncs,in,kept by the rule,V28-0298,
+247,hpa-controller,concurrent_statefulset_syncs,kube-controller-manager flag,--concurrent-statefulset-syncs,in,kept by the rule,V28-0299,
+248,hpa-controller,concurrent_endpointslice_syncs,kube-controller-manager flag,--concurrent-service-endpoint-syncs,in,kept by the rule,V28-0300,
+249,vpa,updater_interval,vpa-updater flag,--updater-interval,in,kept by the rule,V28-0301,
+250,vpa,pod_update_threshold,vpa-updater flag,--pod-update-threshold,in,kept by the rule,V28-0302,
+251,vpa,eviction_tolerance,vpa-updater flag,--eviction-tolerance,in,kept by the rule,V28-0303,
+252,vpa,eviction_rate_limit,vpa-updater flag,--eviction-rate-limit,in,kept by the rule,V28-0304,
+253,vpa,eviction_rate_burst,vpa-updater flag,--eviction-rate-burst,in,kept by the rule,V28-0305,
+254,vpa,eviction_lifetime_threshold,vpa-updater flag,--in-recommendation-bounds-eviction-lifetime-threshold,in,kept by the rule,V28-0306,
+255,keda,kube_api_qps,keda-operator flag,--kube-api-qps,in,kept by the rule,V28-0307,
+256,keda,kube_api_burst,keda-operator flag,--kube-api-burst,in,kept by the rule,V28-0308,
+257,keda,scaledobject_max_reconciles,keda-operator env,KEDA_SCALEDOBJECT_CTRL_MAX_RECONCILES,in,kept by the rule,V28-0309,
+258,keda,hpa_behavior_scale_up_period,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[].periodSeconds,in,kept by the rule,V28-0310,
+259,keda,hpa_behavior_scale_down_period,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[].periodSeconds,in,kept by the rule,V28-0311,
+260,keda,hpa_behavior_scale_up_pods,ScaledObject,spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[type=Pods].value,in,kept by the rule,V28-0312,
+261,karpenter,kube_client_qps,karpenter env,KUBE_CLIENT_QPS,in,kept by the rule,V28-0313,
+262,karpenter,kube_client_burst,karpenter env,KUBE_CLIENT_BURST,in,kept by the rule,V28-0314,
+263,karpenter,budget_underutilized_nodes,NodePool,spec.disruption.budgets[reasons=Underutilized].nodes,in,kept by the rule,V28-0315,
+264,karpenter,budget_empty_nodes,NodePool,spec.disruption.budgets[reasons=Empty].nodes,in,kept by the rule,V28-0316,
+265,karpenter,instance_cpu_min,NodePool,spec.template.spec.requirements[instance-cpu Gt],in,kept by the rule,V28-0317,
+266,karpenter,instance_cpu_max,NodePool,spec.template.spec.requirements[instance-cpu Lt],in,kept by the rule,V28-0318,
+267,cluster-autoscaler,cores_total,cluster-autoscaler flag,--cores-total (max),in,kept by the rule,V28-0319,
+268,cluster-autoscaler,memory_total,cluster-autoscaler flag,--memory-total (max),in,kept by the rule,V28-0320,
+269,cluster-autoscaler,kube_client_qps,cluster-autoscaler flag,--kube-client-qps,in,kept by the rule,V28-0321,
+270,cluster-autoscaler,kube_client_burst,cluster-autoscaler flag,--kube-client-burst,in,kept by the rule,V28-0322,
+271,cluster-autoscaler,max_bulk_soft_taint_count,cluster-autoscaler flag,--max-bulk-soft-taint-count,in,kept by the rule,V28-0323,
+272,cluster-autoscaler,max_drain_parallelism,cluster-autoscaler flag,--max-drain-parallelism,in,kept by the rule,V28-0324,
+273,cluster-autoscaler,scale_down_non_empty_candidates_count,cluster-autoscaler flag,--scale-down-non-empty-candidates-count,in,kept by the rule,V28-0325,
+274,cluster-autoscaler,expendable_pods_priority_cutoff,cluster-autoscaler flag,--expendable-pods-priority-cutoff,in,kept by the rule,V28-0326,
+275,cluster-autoscaler,scale_down_gpu_utilization_threshold,cluster-autoscaler flag,--scale-down-gpu-utilization-threshold,in,kept by the rule,V28-0327,
+276,kueue,client_qps,Kueue Configuration,clientConnection.qps,in,kept by the rule,V28-0328,
+277,kueue,client_burst,Kueue Configuration,clientConnection.burst,in,kept by the rule,V28-0329,
+278,kueue,job_concurrency,Kueue Configuration,controller.groupKindConcurrency[Job.batch],in,kept by the rule,V28-0330,
+279,kueue,workload_concurrency,Kueue Configuration,controller.groupKindConcurrency[Workload.kueue.x-k8s.io],in,kept by the rule,V28-0331,
+280,kueue,clusterqueue_concurrency,Kueue Configuration,controller.groupKindConcurrency[ClusterQueue.kueue.x-k8s.io],in,kept by the rule,V28-0332,
+281,kueue,localqueue_concurrency,Kueue Configuration,controller.groupKindConcurrency[LocalQueue.kueue.x-k8s.io],in,kept by the rule,V28-0333,
+282,kueue,ray_nominal_quota_cpu,ClusterQueue ray,spec.resourceGroups[].flavors[].resources[cpu].nominalQuota,in,kept by the rule,V28-0334,
+283,kueue,ray_nominal_quota_memory,ClusterQueue ray,spec.resourceGroups[].flavors[].resources[memory].nominalQuota,in,kept by the rule,V28-0335,
+284,kuberay,reconcile_concurrency,kuberay-operator flag,--reconcile-concurrency,in,kept by the rule,V28-0336,
+285,kuberay,client_qps,kuberay-operator flag,--qps,in,kept by the rule,V28-0337,
+286,kuberay,client_burst,kuberay-operator flag,--burst,in,kept by the rule,V28-0338,
+287,jobset,jobset_client_qps,JobSet Configuration,clientConnection.qps,in,kept by the rule,V28-0339,
+288,jobset,jobset_client_burst,JobSet Configuration,clientConnection.burst,in,kept by the rule,V28-0340,
+289,jobset,lws_client_qps,LeaderWorkerSet Configuration,clientConnection.qps,in,kept by the rule,V28-0341,
+290,jobset,lws_client_burst,LeaderWorkerSet Configuration,clientConnection.burst,in,kept by the rule,V28-0342,
+291,vllm,long_prefill_token_threshold,vllm flag,--long-prefill-token-threshold,in,kept by the rule,V28-0343,
+292,vllm,max_num_queued_reqs,vllm flag,--max-num-queued-reqs,in,kept by the rule,V28-0344,
+293,vllm,watermark,vllm flag,--watermark,in,kept by the rule,V28-0345,
+294,vllm,prefill_schedule_interval,vllm flag,--prefill-schedule-interval,in,kept by the rule,V28-0346,
+295,vllm,cache_aware_admission_window,vllm flag,--cache-aware-admission-window,in,kept by the rule,V28-0347,
+296,vllm,stream_interval,vllm flag,--stream-interval,in,kept by the rule,V28-0348,
+297,llm-d,prefix_affinity_threshold,EndpointPickerConfig prefix-cache affinity filter,affinityThreshold,in,kept by the rule,V28-0349,
+298,llm-d,prefix_max_ttft_penalty_ms,EndpointPickerConfig prefix-cache affinity filter,maxTTFTPenaltyMs,in,kept by the rule,V28-0350,
+299,cpa,poll_period_seconds,cluster-proportional-autoscaler flag,--poll-period-seconds,in,kept by the rule,V28-0351,
+300,cpa,include_unschedulable_nodes,ConfigMap dns-autoscaler,linear.includeUnschedulableNodes,in,kept by the rule,V28-0352,
+301,argo,workflow_workers,workflow-controller flag,--workflow-workers,in,kept by the rule,V28-0353,
+302,argo,cron_workflow_workers,workflow-controller flag,--cron-workflow-workers,in,kept by the rule,V28-0354,
+303,argo,client_qps,workflow-controller flag,--qps,in,kept by the rule,V28-0355,
+304,argo,client_burst,workflow-controller flag,--burst,in,kept by the rule,V28-0356,

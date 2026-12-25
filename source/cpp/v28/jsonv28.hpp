@@ -161,4 +161,83 @@ inline bool equal(const J& x, const J& y) {     // object keys in any order, as 
   }
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// a setting in a manager's own start-up: a flag in its container's arguments ("--name=value") or a variable in its
+// environment ({"name", "value"}); the twin of omni_v28/wires.py list_value, list_set, list_patch, list_handback. The
+// manager reads it at its start: the container's whole list is written back with the one item set, on condition the
+// list is still the one read; the hand-back writes the list as snapshotted, or removes it if the container had none.
+enum class ListKind { ARGS, ENV };
+
+inline J jstring(const std::string& s) { J v; v.t = J::STR; v.s = s; return v; }
+
+// 0: not set; 1: found (its value in out); 2: there, but not a value this wire moves (a variable read from a secret)
+inline int list_value(ListKind k, const J* items, const std::string& name, std::string& out) {
+  if (!items || items->t != J::ARR) return 0;
+  for (const J& it : *items->a) {
+    if (k == ListKind::ARGS && it.t == J::STR && it.s.rfind(name + "=", 0) == 0) { out = it.s.substr(name.size() + 1); return 1; }
+    if (k == ListKind::ENV && it.t == J::OBJ) {
+      const J* n = it.get("name");
+      if (n && n->t == J::STR && n->s == name) {
+        const J* v = it.get("value");
+        if (v && v->t == J::STR && !it.get("valueFrom")) { out = v->s; return 1; }
+        return 2;
+      }
+    }
+  }
+  return 0;
+}
+
+inline J list_set(ListKind k, const J* items, const std::string& name, const std::string& nv) {
+  J out; out.t = J::ARR; out.a = std::make_shared<JArr>();
+  if (items && items->t == J::ARR)
+    for (const J& it : *items->a) {
+      J c = it;
+      if (it.t == J::OBJ) { c.o = std::make_shared<JObj>(*it.o); }   // a copy: the snapshot's own list is never changed
+      out.a->push_back(c);
+    }
+  for (J& it : *out.a) {
+    if (k == ListKind::ARGS && it.t == J::STR && it.s.rfind(name + "=", 0) == 0) { it.s = name + "=" + nv; return out; }
+    if (k == ListKind::ENV && it.t == J::OBJ) {
+      const J* n = it.get("name");
+      if (n && n->t == J::STR && n->s == name) {
+        for (auto& kv : *it.o) if (kv.first == "value") { kv.second = jstring(nv); return out; }
+        it.o->push_back({"value", jstring(nv)});
+        return out;
+      }
+    }
+  }
+  if (k == ListKind::ARGS) {
+    out.a->push_back(jstring(name + "=" + nv));
+  } else {
+    J o; o.t = J::OBJ; o.o = std::make_shared<JObj>();
+    o.o->push_back({"name", jstring(name)});
+    o.o->push_back({"value", jstring(nv)});
+    out.a->push_back(o);
+  }
+  return out;
+}
+
+// a new value as a start-up list holds it: text; a bare number of a duration setting (unit "s" or "h") gets its unit
+// (omni_v28/wires.py list_text)
+inline std::string list_text(const Val& v, const std::string& unit) {
+  std::string t = v.t == Val::INT ? std::to_string(v.i) : v.t == Val::FLOAT ? fmt_number(v.f) : v.s;
+  if (unit == "s" || unit == "h") {
+    double num; std::string suf; bool dot;
+    if (parse_qty(t, num, suf, dot) && suf.empty()) t += unit;
+  }
+  return t;
+}
+
+inline std::string list_patch(const std::string& pointer, const J* old_items, const J& new_items) {
+  std::string ops = "[";
+  if (old_items) ops += "{\"op\":\"test\",\"path\":" + jstr(pointer) + ",\"value\":" + dump(*old_items) + "},";
+  return ops + "{\"op\":\"add\",\"path\":" + jstr(pointer) + ",\"value\":" + dump(new_items) + "}]";
+}
+
+inline std::string list_handback(const std::string& pointer, const J* original) {
+  if (!original) return "[{\"op\":\"remove\",\"path\":" + jstr(pointer) + "}]";
+  return "[{\"op\":\"add\",\"path\":" + jstr(pointer) + ",\"value\":" + dump(*original) + "}]";
+}
+
 }  // namespace omniv28

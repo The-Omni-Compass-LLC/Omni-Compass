@@ -165,6 +165,23 @@ class Arm:
                                         "--leader-elect=true", "--leader-elect-resource-namespace=kube-system",
                                         f"--address=127.0.0.1:{18942 + self.port_off}"])
         self.ran["vpa-recommender"] = f"{VPA_TAG} (recommend only, updateMode Off)"
+        upd, adm = self.bin / "vpa-updater", self.bin / "vpa-admission-controller"
+        if self.a.vpa_apply and upd.exists() and adm.exists():
+            # the admission controller: the webhook that sets a recreated pod's requests, served here beside the API server
+            import webhook_local  # standard/webhook_local.py
+            cd = self.work / "vpa-certs"; webhook_local.certs(cd)
+            port = 19543 + self.port_off
+            self.spawn("vpa-admission-controller", [str(adm), f"--kubeconfig={self.kubeconfig}", "--v=1",
+                                                    f"--port={port}", "--register-webhook=true", "--register-by-url=true",
+                                                    "--webhook-address=https://127.0.0.1", f"--webhook-port={port}",
+                                                    f"--client-ca-file={cd / 'ca.crt'}", f"--tls-cert-file={cd / 'tls.crt'}",
+                                                    f"--tls-private-key={cd / 'tls.key'}",
+                                                    f"--address=127.0.0.1:{18944 + self.port_off}"])
+            self.spawn("vpa-updater", [str(upd), f"--kubeconfig={self.kubeconfig}", "--v=1",
+                                       "--leader-elect=true", "--leader-elect-resource-namespace=kube-system",
+                                       f"--address=127.0.0.1:{18943 + self.port_off}"])
+            self.ran["vpa-recommender"] = (f"{VPA_TAG} (recommender, updater and admission controller: applies in place or "
+                                           "by recreation; memory only where the HPA scales by CPU, CPU and memory elsewhere)")
 
     def descheduler(self):
         exe = self.bin / "descheduler"
@@ -205,11 +222,31 @@ class Arm:
                 if r.returncode == 0:
                     break
                 print(f"apply part {i // part}: {r.stderr[-400:]}", file=sys.stderr); time.sleep(5)
-        vpas = [{"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
-                 "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
-                 "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": "Deployment", "name": d["metadata"]["name"]},
-                          "updatePolicy": {"updateMode": "Off"}}}
-                for d in rest if d["kind"] == "HorizontalPodAutoscaler"]
+        if not self.a.vpa_apply:
+            vpas = [{"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
+                     "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
+                     "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": "Deployment", "name": d["metadata"]["name"]},
+                              "updatePolicy": {"updateMode": "Off"}}}
+                    for d in rest if d["kind"] == "HorizontalPodAutoscaler"]
+        else:
+            # VPA applies (the founder's order of 25 December: every manager applies what it decides), one owner a
+            # resource: where the HPA scales a service by its CPU, VPA sets memory only (the documented way to run the two
+            # together); every other workload, VPA sets CPU and memory. InPlaceOrRecreate: resized in place where the
+            # node allows it, else the pod is recreated with the new requests by VPA's admission controller
+            hpa_on = {(d["metadata"]["namespace"], d["spec"]["scaleTargetRef"]["name"]) for d in rest
+                      if d["kind"] == "HorizontalPodAutoscaler"}
+            vpas = []
+            for d in rest:
+                if d["kind"] not in ("Deployment", "StatefulSet"):
+                    continue
+                key = (d["metadata"]["namespace"], d["metadata"]["name"])
+                res = ["memory"] if key in hpa_on else ["cpu", "memory"]
+                vpas.append({"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
+                             "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
+                             "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": d["kind"], "name": d["metadata"]["name"]},
+                                      "updatePolicy": {"updateMode": "InPlaceOrRecreate"},
+                                      "resourcePolicy": {"containerPolicies": [{"containerName": "*",
+                                                                                 "controlledResources": res}]}}})
         vp = self.work / "vpa-objects.yaml"; vp.write_text("---\n".join(yaml.safe_dump(d) for d in vpas))
         return man, vp
 
@@ -408,6 +445,8 @@ def main(argv=None) -> int:
     ap.add_argument("--kueue", action="store_true")
     ap.add_argument("--kueue-ray", action="store_true", help="Kueue queues the Ray clusters too (the 9-best stack: Volcano out)")
     ap.add_argument("--no-descheduler", action="store_true", help="leave the descheduler out (the 9-best stack: Karpenter packs)")
+    ap.add_argument("--vpa-apply", action="store_true", help="VPA applies its recommendations (updater and admission "
+                    "controller; memory only where the HPA scales by CPU)")
     ap.add_argument("--schedplug", action="store_true", help="the batch layer scheduled by scheduler-plugins (Capacity "
                     "Scheduling, an ElasticQuota per batch namespace)")
     ap.add_argument("--schedplug-src", default="", help="scheduler-plugins' release source tree (its manifests)")

@@ -51,6 +51,11 @@ def start(arm):
            "webhook": {"port": 19443 + off, "host": "127.0.0.1", "certDir": str(cd)},
            "leaderElection": {"leaderElect": True, "resourceNamespace": "kueue-system"}, "internalCertManagement": {"enable": False},
            "clientConnection": {"qps": 300, "burst": 500},
+           # its release's shipped controller concurrency (config/components/manager/controller_manager_config.yaml, as in
+           # the release's manifests.yaml): native as Kueue ships it, never at controller-runtime's 1 a kind
+           "controller": {"groupKindConcurrency": {"Job.batch": 5, "Pod": 5, "Workload.kueue.x-k8s.io": 10,
+                                                   "LocalQueue.kueue.x-k8s.io": 5, "Cohort.kueue.x-k8s.io": 1,
+                                                   "ClusterQueue.kueue.x-k8s.io": 5, "ResourceFlavor.kueue.x-k8s.io": 1}},
            "integrations": {"frameworks": ["batch/job"] + (["ray.io/raycluster"] if getattr(arm.a, "kueue_ray", False) else [])}}
     cp = w / "kueue-config.yaml"; cp.write_text(yaml.safe_dump(cfg))
     n = arm.a.copies

@@ -9,9 +9,11 @@ are the real programs; the machines are KWOK nodes and the work is modelled (sta
 Per arm, over the measured day (bins 0..23, the warm-up excluded):
   useful work      requests served without failing, summed over the day (each application's modelled demand x
                    (1 - its failed share)), in demand-millicore-seconds;
-  bill             node-hours (every KWOK node in service, 8 cores each);
-  work per dollar  useful work / node-hours; the headline G = (1 + d_work) / (1 + d_bill) - 1;
-  energy           modelled kWh (100 W idle, 300 W busy per node);
+  bill             dollars: every ready machine's price an hour from the machine menu (standard/prices.py; on-demand
+                   0.048 dollars a core-hour, spot 30% of it), over the day; node-hours beside it (a run before the menu
+                   bills by node-hours, its 8-core machines at 0.384 dollars an hour, the same reading);
+  work per dollar  useful work / dollars; the headline G = (1 + d_work) / (1 + d_bill) - 1;
+  energy           modelled kWh (100 W idle, 300 W busy for every 8 cores of a machine);
   response time    the organism's p95 (traffic-weighted), mean over the day and the share of time over the 500 ms line;
   failed requests  share of the day's demand that failed;
   scaling scorecard (SPEC Research Group's elasticity metrics, Herbst et al.): on the web services' CPU, demand d(t) is
@@ -36,7 +38,8 @@ from pathlib import Path
 
 STEP_S_DEFAULT = 108.0
 FLOOR = 0.005
-HIGHER_BETTER = {"useful_work": True, "work_per_node_hour": True, "G": True, "node_hours": False, "energy_kwh": False,
+HIGHER_BETTER = {"useful_work": True, "work_per_node_hour": True, "G": True, "node_hours": False, "dollars": False,
+                 "work_per_dollar": True, "energy_kwh": False,
                  "p95_mean_ms": False, "slo_time_share": False, "failed_share": False, "under_accuracy": False,
                  "over_accuracy": False, "under_time_share": False, "over_time_share": False, "jitter_per_h": False,
                  "pending_pod_min": False}
@@ -50,11 +53,13 @@ def arm_score(d: Path) -> dict:
     tk = [r for r in ticks if 0.0 <= float(r["t"]) < day_end]
     if len(tk) < 2:
         return {"error": "no measured ticks"}
-    node_s = energy_j = p95_sum = slo_t = pend_s = span = 0.0
+    node_s = energy_j = p95_sum = slo_t = pend_s = span = dollar_s = 0.0
+    priced = "price_h" in (tk[0] or {})
     for a, b in zip(tk, tk[1:]):
         dt = float(b["t"]) - float(a["t"])
         span += dt
         node_s += int(a["nodes"]) * dt
+        dollar_s += (float(a["price_h"]) if priced else int(a["nodes"]) * 0.384) * dt
         energy_j += float(a["power_w"]) * dt
         p95_sum += float(a["p95_ms"]) * dt
         slo_t += dt if float(a["p95_ms"]) > 500.0 else 0.0
@@ -85,11 +90,13 @@ def arm_score(d: Path) -> dict:
     aspan = (ts[-1] - ts[0]) if len(ts) > 1 else 1.0
     # every total is put on the same day length (both arms' ticks land a little differently)
     nh = node_s / span * day_end / 3600.0
+    dollars = dollar_s / span * day_end / 3600.0
     work = work / aspan * day_end
     demand_tot = demand_tot / aspan * day_end
     failed = failed / aspan * day_end
     return {"useful_work": work, "demand": demand_tot, "failed_share": failed / demand_tot if demand_tot else 0.0,
-            "node_hours": nh, "work_per_node_hour": work / nh if nh else 0.0, "energy_kwh": energy_j / span * day_end / 3.6e6,
+            "node_hours": nh, "work_per_node_hour": work / nh if nh else 0.0,
+            "dollars": dollars, "work_per_dollar": work / dollars if dollars else 0.0, "priced_by_menu": priced, "energy_kwh": energy_j / span * day_end / 3.6e6,
             "p95_mean_ms": p95_sum / span, "slo_time_share": slo_t / span, "pending_pod_min": pend_s / span * day_end / 60.0,
             "under_accuracy": under / aspan, "over_accuracy": over / aspan, "under_time_share": under_t / aspan,
             "over_time_share": over_t / aspan, "jitter_per_h": changes / (aspan / 3600.0), "measured_s": span,
@@ -115,7 +122,7 @@ def reading(key, deltas):
     if abs(mean) < FLOOR:
         word = "STEADY"
     else:
-        word = "GAIN" if mean > 0 else ("power given" if key in ("node_hours", "energy_kwh") else "LOSS")
+        word = "GAIN" if mean > 0 else ("power given" if key in ("node_hours", "dollars", "energy_kwh") else "LOSS")
     signs = {1 if g > FLOOR else (-1 if g < -FLOOR else 0) for g in good}
     if len(good) >= 2 and mean - half > 0:
         conf = "better in every run, interval clear of zero"
@@ -144,9 +151,11 @@ def main(argv=None) -> int:
         # both arms serve the same recorded demand; useful work moves only with the share that failed (the ticks of
         # the two arms land a little differently, which must not read as work)
         ch["useful_work"] = (1 - omni["failed_share"]) / (1 - nat["failed_share"]) - 1 if nat["failed_share"] < 1 else 0.0
-        g = (1 + ch["useful_work"]) / (1 + ch["node_hours"]) - 1 if ch["node_hours"] > -1 else math.inf
+        bill = "dollars" if "dollars" in ch else "node_hours"
+        g = (1 + ch["useful_work"]) / (1 + ch[bill]) - 1 if ch[bill] > -1 else math.inf
         ch["G"] = g
-        ch["work_per_node_hour"] = g
+        ch["work_per_dollar"] = g
+        ch["work_per_node_hour"] = ((1 + ch["useful_work"]) / (1 + ch["node_hours"]) - 1) if ch["node_hours"] > -1 else math.inf
         pairs.append({"run": r.name, "native": nat, "omni": omni, "change": ch})
     good = [p for p in pairs if "change" in p]
     summary = {k: reading(k, [p["change"][k] for p in good]) for k in HIGHER_BETTER if good}

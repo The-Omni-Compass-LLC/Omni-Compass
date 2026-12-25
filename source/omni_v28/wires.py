@@ -234,6 +234,8 @@ def plan_handback(entry):
     as snapshotted."""
     if entry.get("embed_key"):
         return "merge", embed_handback(entry["embed_key"], entry["embed_text"])
+    if entry.get("list_kind"):                 # a manager's start-up list, as snapshotted (or removed if it had none)
+        return list_handback(entry["list_pointer"], entry.get("list_original"))
     if entry["original"] == NOT_SET and not entry["in_list"]:
         return patch_for(entry.get("absent_from") or entry["pointer"], False, "present", NOT_SET)
     return patch_for(entry["pointer"], entry["in_list"], NOT_SET if entry["original"] == NOT_SET else "present",
@@ -344,3 +346,65 @@ def embed_patch(key, text, pointer, new, resource_version=""):
 def embed_handback(key, original_text):
     """The document put back whole, as snapshotted (the key removed if it was not there)."""
     return '{"data":{' + jstr(key) + ":" + ("null" if original_text == NOT_SET else jstr(original_text)) + "}}"
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting in a manager's own start-up (the founder's order of 25 December: every manager applies, every setting wired):
+# a flag in its container's arguments ("--name=value") or a variable in its environment ({"name": ..., "value": ...}).
+# The manager reads it at its start, so the wire writes the container's whole list back with the one item set, on
+# condition the list is still the one read (a JSON test, then the list); the Deployment then restarts the manager with it.
+# The hand-back writes the list as snapshotted (or removes it if the container had none) and the manager restarts with its
+# own settings again. The C++ twin (cpp/v28/plan.hpp, list_*) writes the same lists and the same patches.
+ARGS, ENV = "args", "env"
+
+
+def list_value(kind, items, name):
+    """The setting's value in the list: the text after "name=" in the arguments, the variable's value in the environment;
+    NOT_SET when absent; None when it is there but not a value this wire moves (a variable read from a secret or a field)."""
+    for it in items or []:
+        if kind == ARGS and isinstance(it, str) and it.startswith(name + "="):
+            return it[len(name) + 1:]
+        if kind == ENV and isinstance(it, dict) and it.get("name") == name:
+            return it["value"] if isinstance(it.get("value"), str) and "valueFrom" not in it else None
+    return NOT_SET
+
+
+def list_set(kind, items, name, new):
+    """The list with the one setting at new (a string): the matching item rewritten in place, else appended; every other
+    item as it was."""
+    out = [dict(it) if isinstance(it, dict) else it for it in (items or [])]
+    for i, it in enumerate(out):
+        if kind == ARGS and isinstance(it, str) and it.startswith(name + "="):
+            out[i] = f"{name}={new}"
+            return out
+        if kind == ENV and isinstance(it, dict) and it.get("name") == name:
+            it["value"] = new
+            return out
+    out.append(f"{name}={new}" if kind == ARGS else {"name": name, "value": new})
+    return out
+
+
+def list_text(new, unit=""):
+    """A new value as a start-up list holds it: text; a bare number of a duration setting (unit "s" or "h") gets its
+    unit, as Go's flag parser asks ("70s", never "70", which the manager would refuse at its start)."""
+    text = new if isinstance(new, str) else (str(new) if isinstance(new, int) else fmt_number(new))
+    if unit in ("s", "h") and re.fullmatch(r"-?\d+(?:\.\d+)?", text):
+        text += unit
+    return text
+
+
+def list_patch(pointer, old_items, new_items):
+    """(type, body): a JSON patch that tests the list is still the one read (when the container had one), then writes
+    the new list."""
+    ops = []
+    if old_items is not None:
+        ops.append({"op": "test", "path": pointer, "value": old_items})
+    ops.append({"op": "add", "path": pointer, "value": new_items})
+    return "json", _dump(ops)
+
+
+def list_handback(pointer, original_items):
+    """(type, body): the list as snapshotted, or removed when the container had none."""
+    if original_items is None:
+        return "json", _dump([{"op": "remove", "path": pointer}])
+    return "json", _dump([{"op": "add", "path": pointer, "value": original_items}])

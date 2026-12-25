@@ -27,7 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from omni_v28.wires import NOT_SET, patch_for, plan_handback, plan_move  # noqa: E402
+from omni_v28.wires import (NOT_SET, _dump, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
+                             patch_for, plan_handback, plan_move)
 
 VALUES = [50, 30, 0, 15, 300, 1000, 0.5, 0.15, 1.2, 0.9, "16", "500", "64Gi", "8Gi", "2.5", "10m", "LeastAllocated",
           "binpack", NOT_SET, -3, 7, 1.0, "10%", "0s", "720h", "2.5%"]
@@ -45,6 +46,37 @@ def python_line(w, value, copies, direction, step):
     hj = list(plan_handback({"original": value, "in_list": True, "pointer": "/spec/l/0/v",
                              "guard": ["/spec/l/0/name", "cpu"]}))
     return json.dumps([move, pm, pj, hm, hj], separators=(",", ":"), ensure_ascii=True)
+
+
+def list_line(kind, items, name, value, unit):
+    v = list_value(kind, items, name)
+    nl = list_set(kind, items, name, list_text(value, unit))
+    return "[" + ",".join([_dump(v), _dump(nl), list_patch(f"/spec/template/spec/containers/0/{kind}", items, nl)[1],
+                           list_handback("/x", items)[1], list_handback("/x", None)[1]]) + "]"
+
+
+def list_cases(rng):
+    """Argument lists and environments of every shape a manager's Deployment holds: none, empty, the flag present,
+    absent, at the start, the end, twice; variables plain and read from a secret; values of every kind and both units."""
+    flags = ["--kube-api-qps", "--qps", "--burst", "--workflow-workers", "--recommender-interval", "--v"]
+    names = ["KUBE_CLIENT_QPS", "BATCH_IDLE_DURATION", "KEDA_SCALEDOBJECT_CTRL_MAX_RECONCILES", "POD_NAMESPACE"]
+    values = [20, 0, 300, 0.5, 0.15, 1.2, "30", "64Gi", "1m", "12h", "0.9", -1, "true"]
+    out = []
+    for _ in range(4000):
+        unit = rng.choice(["", "", "s", "h", "qps"])
+        val = rng.choice(values)
+        if rng.random() < 0.5:
+            name = rng.choice(flags)
+            items = rng.choice([None, [], [f"--leader-elect", f"{name}=7"], [f"{name}=1", "--zap-log-level=info"],
+                                ["--a=1", "--b"], [f"{name}=2", f"{name}=3"], ["server", f"--x={rng.randint(1, 9)}"]])
+            out.append(("args", items, name, val, unit))
+        else:
+            name = rng.choice(names)
+            items = rng.choice([None, [], [{"name": name, "value": "5"}], [{"name": "A", "value": "1"}, {"name": name, "value": "2s"}],
+                                [{"name": name, "valueFrom": {"secretKeyRef": {"name": "s", "key": "k"}}}],
+                                [{"name": "X", "value": "é\"q"}], [{"name": name}]])
+            out.append(("env", items, name, val, unit))
+    return out
 
 
 def main():
@@ -83,6 +115,20 @@ def main():
            "first_differences": [{"case": [cases[i][0]["muscle_id"], cases[i][1], cases[i][2], cases[i][3], cases[i][4]],
                                   "python": want[i], "cpp": got[i] if i < len(got) else None} for i in diff[:5]],
            "sha256_of_python_lines": hashlib.sha256("\n".join(want).encode()).hexdigest()}
+    # the start-up list wire (a flag in a manager's arguments, a variable in its environment)
+    lcases = list_cases(rng)
+    llines = "".join(f"{k}\t{json.dumps(it, separators=(',', ':'), ensure_ascii=False)}\t{n}\t{json.dumps(v)}\t{u}\n"
+                     for k, it, n, v, u in lcases)
+    lr = subprocess.run([binary, "--lists"], input=llines, capture_output=True, text=True, check=True)
+    lgot = lr.stdout.splitlines()
+    lwant = [list_line(*c) for c in lcases]
+    ldiff = [i for i, (x, y) in enumerate(zip(lwant, lgot)) if x != y] + list(range(len(lgot), len(lwant)))
+    doc["lists"] = {"cases": len(lcases), "identical": len(lcases) - len(ldiff),
+                    "first_differences": [{"case": list(lcases[i]), "python": lwant[i], "cpp": lgot[i] if i < len(lgot) else None}
+                                          for i in ldiff[:5]],
+                    "sha256_of_python_lines": hashlib.sha256("\n".join(lwant).encode()).hexdigest()}
+    print(f"list parity: {doc['lists']['identical']} of {len(lcases)} start-up list cases identical")
+    diff = diff + [f"list {i}" for i in ldiff]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, indent=2) + "\n")
     print(f"wire parity: {doc['identical']} of {doc['cases']} cases identical ({moves} moves, {doc['refused']} refused)")

@@ -275,7 +275,33 @@ struct Entry {
   bool in_list = false;
   Val original;
   std::optional<std::pair<std::string, std::string>> guard;
+  // a setting in a manager's own start-up (tools/wire_v28.py list_entry): its container's arguments or environment
+  std::string list_kind, list_pointer, list_container;   // list_kind "args" | "env" | "" (any other setting)
+  std::string list_unit;                                 // "s" or "h": a duration, written with its unit
+  J list_original;                                       // the list as snapshotted
+  bool list_absent = false;                              // the container had no such list
 };
+
+// a wire object's name in the table against an object's: the same, or "~part": the part is in the name (installs name a
+// manager's Deployment differently)
+bool name_matches(const std::string& want, const std::string& got) {
+  return got == want || (want.size() > 1 && want[0] == '~' && got.find(want.substr(1)) != std::string::npos);
+}
+
+// the manager's own container in its Deployment: the one named key, else the first; {-1, nullptr} when there is none
+std::pair<int, const J*> container_of(const J& o, const std::string& key) {
+  const J* sp = o.get("spec"); const J* tp = sp ? sp->get("template") : nullptr;
+  const J* ps = tp ? tp->get("spec") : nullptr; const J* cs = ps ? ps->get("containers") : nullptr;
+  if (!cs || cs->t != J::ARR) return {-1, nullptr};
+  for (size_t i = 0; i < cs->a->size(); ++i) {
+    const J& c = (*cs->a)[i];
+    const J* n = c.get("name");
+    if (key.empty() || (n && n->t == J::STR && n->s == key)) return {static_cast<int>(i), &c};
+  }
+  return {-1, nullptr};
+}
+
+ListKind list_kind_of(const std::string& k) { return k == "env" ? ListKind::ENV : ListKind::ARGS; }
 
 struct Snapshot {
   long long copies = 1;
@@ -386,9 +412,13 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
     const auto& wh = *where(w);
     const std::string res = wh.at("resource");
     std::vector<const J*> objs;
-    for (auto& o : cl.items(res, wh.at("namespace"), wh.at("name"))) {
-      if (!wh.at("name").empty() && (meta(o, "name") != wh.at("name") || meta(o, "namespace") != wh.at("namespace")))
+    const bool anywhere = wh.at("namespace") == "*";
+    for (auto& o : cl.items(res, anywhere ? "" : wh.at("namespace"), anywhere ? "" : wh.at("name"))) {
+      if (anywhere) {             // a manager's own Deployment, in whatever namespace its install put it
+        if (!name_matches(wh.at("name"), meta(o, "name"))) continue;
+      } else if (!wh.at("name").empty() && (meta(o, "name") != wh.at("name") || meta(o, "namespace") != wh.at("namespace"))) {
         continue;
+      }
       if (w.at("group") == "scaled service") {
         const std::string body = w.at("body");
         auto cut = body.find("-NNN/");
@@ -402,6 +432,36 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
       objs.push_back(&o);
     }
     if (objs.empty()) { sn.refused.emplace_back(w.at("muscle_id"), "object absent"); continue; }
+    const std::string emb = wh.count("embed") ? wh.at("embed") : "";
+    if (emb == "args" || emb == "env") {
+      for (auto* o : objs) {
+        auto [ci, c] = container_of(*o, wh.count("key") ? wh.at("key") : "");
+        if (!c) { sn.refused.emplace_back(w.at("muscle_id"), "the manager's container is not in its Deployment; stays native"); continue; }
+        std::string part = "args";
+        if (emb == "env") part = "env";
+        else if (!c->get("args")) {
+          const J* cmd = c->get("command");
+          if (cmd && cmd->t == J::ARR)
+            for (auto& x : *cmd->a) if (x.t == J::STR && x.s.rfind("--", 0) == 0) { part = "command"; break; }
+        }
+        const J* items = c->get(part);
+        std::string v;
+        int found = list_value(list_kind_of(emb), items, w.at("field"), v);
+        if (found == 2) { sn.refused.emplace_back(w.at("muscle_id"), "read from a secret or a field, not a value; stays native"); continue; }
+        Entry e;
+        e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
+        e.field = w.at("field"); e.path = part + ":" + w.at("field");
+        e.list_kind = emb; e.list_pointer = "/spec/template/spec/containers/" + std::to_string(ci) + "/" + part;
+        const J* cn = c->get("name"); e.list_container = cn && cn->t == J::STR ? cn->s : "";
+        e.list_unit = (w.at("unit") == "s" || w.at("unit") == "h") ? w.at("unit") : "";
+        if (items) e.list_original = *items; else e.list_absent = true;
+        e.original.t = Val::STR; e.original.s = found == 1 ? v : NOT_SET;
+        const J* spec = o->get("spec");
+        sn.objects[res + "/" + e.ns + "/" + e.name] = spec ? *spec : J{};
+        sn.entries.push_back(e);
+      }
+      continue;
+    }
     for (auto* o : objs) {
       auto [ekey, einner] = embed_of(wh, w.at("field"));
       std::string path = wh.at("prefix") + (ekey.empty() ? field_path(w.at("object"), w.at("field")) : ekey + "." + einner);
@@ -441,7 +501,10 @@ void write_snapshot(const Snapshot& sn, const std::string& path) {
          ",\"original\":" + val_json(e.original) + ",\"absent_from\":" + (e.absent.empty() ? "null" : jstr(e.absent)) +
          ",\"guard\":" + (e.guard ? "[" + jstr(e.guard->first) + "," + jstr(e.guard->second) + "]" : "null") +
          (e.embed_key.empty() ? std::string() : ",\"embed_key\":" + jstr(e.embed_key) + ",\"embed_pointer\":" +
-          jstr(e.embed_pointer) + ",\"embed_text\":" + (e.embed_absent ? std::string("null") : jstr(e.embed_text))) + "}";
+          jstr(e.embed_pointer) + ",\"embed_text\":" + (e.embed_absent ? std::string("null") : jstr(e.embed_text))) +
+         (e.list_kind.empty() ? std::string() : ",\"list_kind\":" + jstr(e.list_kind) + ",\"list_pointer\":" +
+          jstr(e.list_pointer) + ",\"list_original\":" + (e.list_absent ? std::string("null") : dump(e.list_original)) +
+          ",\"list_container\":" + jstr(e.list_container) + ",\"list_unit\":" + jstr(e.list_unit)) + "}";
   }
   o += "],\"refused\":[";
   for (size_t k = 0; k < sn.refused.size(); ++k)
@@ -466,6 +529,12 @@ Snapshot read_snapshot(const std::string& path) {
     e.embed_key = S("embed_key"); e.embed_pointer = S("embed_pointer"); e.embed_text = S("embed_text");
     e.embed_absent = !e.embed_key.empty() && (!x.get("embed_text") || x.get("embed_text")->t != J::STR);
     e.in_list = x.get("in_list") && x.get("in_list")->b;
+    e.list_kind = S("list_kind"); e.list_pointer = S("list_pointer"); e.list_container = S("list_container");
+    e.list_unit = S("list_unit");
+    if (!e.list_kind.empty()) {
+      const J* lo = x.get("list_original");
+      if (lo && lo->t == J::ARR) e.list_original = *lo; else e.list_absent = true;
+    }
     e.original = to_val(x.get("original"));
     const J* g = x.get("guard");
     if (g && g->t == J::ARR && g->a->size() == 2) e.guard = std::make_pair((*g->a)[0].s, (*g->a)[1].s);
@@ -476,7 +545,25 @@ Snapshot read_snapshot(const std::string& path) {
   return sn;
 }
 
+// a list entry's list as it stands now in the cluster ({nullptr, false} when the object or its container is gone)
+std::pair<const J*, bool> list_now(Cluster& cl, const Entry& e) {
+  for (auto& o : cl.items(e.resource))
+    if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) {
+      auto [ci, c] = container_of(o, e.list_container);
+      if (!c) return {nullptr, false};
+      return {c->get(e.list_pointer.substr(e.list_pointer.rfind('/') + 1)), true};
+    }
+  return {nullptr, false};
+}
+
 std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set, const Val& nv) {
+  if (!e.list_kind.empty()) {          // the manager's list read fresh, the one item set, written on condition it is unchanged
+    cl.cache.erase(e.resource);
+    auto [items, ok] = list_now(cl, e);
+    (void)ok;
+    J nl = list_set(list_kind_of(e.list_kind), items, e.field, list_text(nv, e.list_unit));
+    return cl.patch_cmd(e.resource, e.ns, e.name, "json", list_patch(e.list_pointer, items, nl));
+  }
   if (e.embed_key.empty()) {
     J arr = parse(patch_for(e.pointer, e.in_list, cur_not_set, nv, e.guard ? &e.guard->first : nullptr,
                             e.guard ? &e.guard->second : nullptr));
@@ -495,6 +582,8 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
 }
 
 std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
+  if (!e.list_kind.empty())             // the manager's start-up list as snapshotted, or removed if it had none
+    return cl.patch_cmd(e.resource, e.ns, e.name, "json", list_handback(e.list_pointer, e.list_absent ? nullptr : &e.list_original));
   if (!e.embed_key.empty())   // a setting inside a document: the document whole, as snapshotted
     return cl.patch_cmd(e.resource, e.ns, e.name, "merge", embed_handback(e.embed_key, e.embed_text, e.embed_absent));
   bool not_set = e.original.t == Val::STR && e.original.s == NOT_SET;
@@ -519,6 +608,13 @@ std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
     for (auto& o : cl.items(e.resource, e.ns, e.name))
       if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) obj = &o;
     Val now; now.t = Val::STR; now.s = NOT_SET;
+    if (!e.list_kind.empty()) {
+      auto [items, ok] = list_now(cl, e);
+      std::string v;
+      if (ok && list_value(list_kind_of(e.list_kind), items, e.field, v) == 1) now.s = v;
+      if (!same_val(now, e.original)) ++settings;
+      continue;
+    }
     if (obj) {
       J ov = e.embed_key.empty() ? *obj : view_of(*obj, e.embed_key);
       auto locs = locate(ov, e.path);

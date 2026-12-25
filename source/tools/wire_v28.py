@@ -38,8 +38,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from omnicompass import master  # noqa: E402
-from omni_v28.wires import (NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, locate,
-                             plan_handback, plan_move, patch_for)  # noqa: E402
+from omni_v28.wires import (ARGS, ENV, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
+                             list_set, list_text, list_value, locate, plan_handback, plan_move, patch_for)  # noqa: E402
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
 _ROWS = []
@@ -81,7 +81,12 @@ def view(o, key):
 
 def entry_patch(cluster, e, old, new):
     """(type, body) for one write: a setting inside a document is read fresh, the field set, and the document written
-    back on condition the ConfigMap has not changed since (its resourceVersion); any other setting: patch_for."""
+    back on condition the ConfigMap has not changed since (its resourceVersion); a setting in a manager's start-up: its
+    list read fresh, the one item set, written back on condition the list is unchanged; any other setting: patch_for."""
+    if e.get("list_kind"):
+        items, _ = list_now(cluster, e)
+        return list_patch(e["list_pointer"], items,
+                          list_set(e["list_kind"], items, e["field"], list_text(new, e.get("list_unit", ""))))
     if not e.get("embed_key"):
         return patch_for(e["pointer"], e["in_list"], old, new, tuple(e["guard"]) if e.get("guard") else None)
     objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
@@ -137,8 +142,13 @@ class Cluster:
 def objects_for(cluster, w):
     wh = where(w)
     out = []
-    for o in cluster.items(wh["resource"], wh["namespace"], wh["name"]):
-        if wh["name"] and (o["metadata"]["name"] != wh["name"] or o["metadata"].get("namespace", "") != wh["namespace"]):
+    anywhere = wh["namespace"] == "*"
+    for o in cluster.items(wh["resource"], "" if anywhere else wh["namespace"], "" if anywhere else wh["name"]):
+        if anywhere:     # a manager's own Deployment, in whatever namespace its install put it
+            nm = o["metadata"]["name"]
+            if not (nm == wh["name"] or (wh["name"].startswith("~") and wh["name"][1:] in nm)):
+                continue
+        elif wh["name"] and (o["metadata"]["name"] != wh["name"] or o["metadata"].get("namespace", "") != wh["namespace"]):
             continue
         md = o["metadata"]
         ns = md.get("namespace", "")
@@ -162,6 +172,16 @@ def snapshot(cluster, wires):
             refused.append({"muscle_id": w["muscle_id"], "why": "object absent"})
             continue
         wh = where(w)
+        if wh.get("embed") in (ARGS, ENV):
+            for o in objs:
+                e = list_entry(w, wh, o)
+                if "why" in e:
+                    refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"], "why": e["why"]})
+                    continue
+                key = f"{wh['resource']}/{o['metadata'].get('namespace', '')}/{o['metadata']['name']}"
+                objects[key] = o.get("spec", {})
+                entries.append(e)
+            continue
         emb = embed_of(wh, w["field"])
         path = wh["prefix"] + (f"{emb[0]}.{emb[1]}" if emb else field_path(w["object"], w["field"]))
         for o in objs:
@@ -185,6 +205,49 @@ def snapshot(cluster, wires):
                                     "embed_text": (o.get("data") or {}).get(emb[0], NOT_SET),
                                     "absent_from": None, "guard": None})
     return {"copies": copies, "entries": entries, "refused": refused, "objects": objects}
+
+
+def _container(o, key):
+    """(index, container) of the manager's own container in a Deployment: the one named key, else the first."""
+    cs = ((o.get("spec") or {}).get("template") or {}).get("spec", {}).get("containers") or []
+    for i, c in enumerate(cs):
+        if not key or c.get("name") == key:
+            return i, c
+    return None, None
+
+
+def list_entry(w, wh, o):
+    """A setting in a manager's start-up, read: the container's argument list (its command when the flags sit there) or
+    its environment, the value, the list kept whole for the hand-back."""
+    i, c = _container(o, wh.get("key", ""))
+    if c is None:
+        return {"why": "the manager's container is not in its Deployment; stays native"}
+    kind = wh["embed"]
+    part = "env" if kind == ENV else ("command" if "args" not in c and any(
+        isinstance(x, str) and x.startswith("--") for x in c.get("command") or []) else "args")
+    items = c.get(part)
+    val = list_value(kind, items, w["field"])
+    if val is None:
+        return {"why": "read from a secret or a field, not a value; stays native"}
+    md = o["metadata"]
+    return {"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
+            "name": md["name"], "field": w["field"], "path": f"{part}:{w['field']}", "list_kind": kind,
+            "list_pointer": f"/spec/template/spec/containers/{i}/{part}", "list_original": items,
+            "list_container": c.get("name", ""), "list_unit": w["unit"] if w["unit"] in ("s", "h") else "",
+            "original": val, "in_list": False, "pointer": "", "guard": None}
+
+
+def list_now(cluster, e, fresh=True):
+    """The list as it stands now in the cluster (None when the container has none), read by the container's name."""
+    objs = [o for o in cluster.items(e["resource"], "", "", fresh=fresh) if o["metadata"]["name"] == e["name"]
+            and o["metadata"].get("namespace", "") == e["namespace"]]
+    if not objs:
+        return None, None
+    i, c = _container(objs[0], e.get("list_container", ""))
+    if c is None:
+        return None, None
+    part = e["list_pointer"].rsplit("/", 1)[-1]
+    return c.get(part), objs[0]
 
 
 def restore_commands(cluster, snap):
@@ -213,6 +276,11 @@ def reread(cluster, snap):
     cluster.cache.clear()
     out = []
     for e in snap["entries"]:
+        if e.get("list_kind"):
+            items, o = list_now(cluster, e, fresh=False)
+            now = list_value(e["list_kind"], items, e["field"]) if o is not None else NOT_SET
+            out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], now))
+            continue
         objs = [o for o in cluster.items(e["resource"], e["namespace"], e["name"]) if o["metadata"]["name"] == e["name"]
                 and o["metadata"].get("namespace", "") == e["namespace"]]
         o = objs[0] if objs else None

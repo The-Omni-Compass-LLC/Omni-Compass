@@ -123,20 +123,20 @@ MANAGERS = [
     ("kube-scheduler", "Kubernetes scheduler (kube-scheduler)", "component:kube-scheduler", True, "server"),
     ("hpa-controller", "Kubernetes pod scaler (kube-controller-manager, HPA controller)", "component:kube-controller-manager", True, "server"),
     ("metrics-server", "Kubernetes metrics-server", "deploy:metrics-server", True, "server"),
-    ("vpa", "Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1)", "crd:verticalpodautoscalers.autoscaling.k8s.io", True, "server"),
+    ("vpa", "Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)", "crd:verticalpodautoscalers.autoscaling.k8s.io", True, "server"),
     ("keda", "KEDA (v2.21.2)", "crd:scaledobjects.keda.sh", True, "server"),
     ("karpenter", "Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds)", "crd:nodepools.karpenter.sh", True, "node"),
     ("cluster-autoscaler", "Kubernetes cluster autoscaler (1.37.0)", "deploy:cluster-autoscaler", True, "node"),
     ("kueue", "Kueue (v0.21.2)", "crd:clusterqueues.kueue.x-k8s.io", True, "batch"),
-    ("volcano", "Volcano (v1.16.1)", "crd:queues.scheduling.volcano.sh", True, "batch"),
+    ("volcano", "Volcano (v1.16.1)", "crd:queues.scheduling.volcano.sh", False, "batch"),
     ("kai", "NVIDIA KAI scheduler", "crd:queues.scheduling.run.ai", False, "batch"),
-    ("koordinator", "Koordinator (v1.9.0)", "crd:nodeslos.slo.koordinator.sh", True, "server"),
+    ("koordinator", "Koordinator (v1.9.0)", "crd:nodeslos.slo.koordinator.sh", False, "server"),
     ("crane", "Crane", "crd:effectivehorizontalpodautoscalers.autoscaling.crane.io", False, "server"),
     ("kuberay", "KubeRay (v1.8.0)", "crd:rayclusters.ray.io", True, "batch"),
     ("karmada", "Karmada and Open Cluster Management", "crd:propagationpolicies.policy.karmada.io", False, "server"),
     ("gpu", "NVIDIA GPU Operator, device plugin and the card (NVML)", "nvml", False, "gpu"),
-    ("descheduler", "Kubernetes descheduler (v0.37.0)", "deploy:descheduler", True, "node"),
-    ("knative", "Knative Serving autoscaler (KPA, knative-v1.24.2)", "configmap:knative-serving/config-autoscaler", True, "server"),
+    ("descheduler", "Kubernetes descheduler (v0.37.0)", "deploy:descheduler", False, "node"),
+    ("knative", "Knative Serving autoscaler (KPA, knative-v1.24.2)", "configmap:knative-serving/config-autoscaler", False, "server"),
     ("yunikorn", "Apache YuniKorn", "configmap:yunikorn/yunikorn-configs", False, "batch"),
     ("jobset", "JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0)", "crd:jobsets.jobset.x-k8s.io", True, "batch"),
     ("vllm", "vLLM", "deploy:vllm", False, "gpu"),
@@ -149,7 +149,7 @@ MANAGERS = [
     ("linux-cpu", "Linux CPU frequency governor (cpufreq)", "host:/sys/devices/system/cpu/cpu0/cpufreq", False, "cpu_host"),
     # added after the first 1,358 were set (24 December 2026 on, the founder's list of more open-source managers): they come
     # after every manager above in the order, so the first 1,358 keep their numbers; their kept settings take the next numbers
-    ("scheduler-plugins", "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)", "crd:elasticquotas.scheduling.x-k8s.io", True, "batch"),
+    ("scheduler-plugins", "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)", "crd:elasticquotas.scheduling.x-k8s.io", False, "batch"),
     ("argo", "Argo Workflows (v4.1.8)", "crd:workflows.argoproj.io", True, "batch"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
@@ -157,6 +157,10 @@ MANAGER_KEYS = [m[0] for m in MANAGERS]
 # Out reasons (the rule's letters)
 FAIL, NOBODY, SWITCH, COPY, START = "a: failure handling only", "b: no body in one arm", "c: a manager's own on/off switch", \
     "d: a second copy", "e: start-up only"
+# f: the 9-best stack (25 December 2026, evening: the founder's "only the best", one manager a job): a setting of a manager
+# out as a rival of a kept one. It was a muscle; its number is retired, kept and never reused, so no other muscle's moves
+RIVAL = "f: a rival of a kept manager (the 9-best stack)"
+RIVALS = ("volcano", "kai", "koordinator", "crane", "descheduler", "knative", "yunikorn", "scheduler-plugins", "hami", "dynamo")
 
 
 def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="", note="", added=""):
@@ -171,6 +175,7 @@ def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="
 # 25 December 2026, the founder's order: "You make it 1385 and you go find another 19": 19 documented settings of managers
 # already in the stack, not yet in the organism, each read in the manager's own source (the field and its default)
 DEC25 = "2026-12-25"
+DEC25E = "2026-12-25e"   # the evening refill, numbered after the 19 of the afternoon
 
 
 SETTINGS = [
@@ -428,6 +433,95 @@ SETTINGS = [
     S("argo", "namespace_parallelism", "workflow-controller-configmap", "namespaceParallelism", "workflows", "0 (none)", 2, "stack x 2", "+", "admission", note="how many workflows run at once in one namespace"),
     S("argo", "resource_rate_limit", "workflow-controller-configmap resourceRateLimit", "limit", "pods/s", "none", 2, 50, "+", "admission", "rate_limit_token_bucket", note="how fast the controller makes pods (no limit when unset)", added=DEC25),
     S("argo", "resource_rate_burst", "workflow-controller-configmap resourceRateLimit", "burst", "pods", "none", 1, 50, "+", "admission", "rate_limit_token_bucket", note="the pods it may make at once above the rate", added=DEC25),
+    # --- 25 December 2026, evening: the founder's order "only the best", one manager a job (docs/ORGANISM_V28_MAP.md).
+    # The 78 settings of the managers now out as rivals are retired (their numbers kept, never reused); these 78 settings of
+    # the kept managers take their place, each read in its maker's source at the version the stack pins (the field, its
+    # default): Kueue v0.21.2 (apis/config/v1beta2, its release's shipped configuration), KEDA v2.21.2 (cmd/operator),
+    # Kubernetes v1.37.4 (pkg/apis/autoscaling/v2/defaults.go, pkg/controller/*/config/v1alpha1/defaults.go,
+    # pkg/scheduler/apis/config/v1), Karpenter v1.16.0 (pkg/operator/options, pkg/apis/v1/nodepool.go), KubeRay v1.8.0,
+    # JobSet v0.13.1 and LeaderWorkerSet v1.1.0 (api/config/v1alpha1/defaults.go), Argo Workflows v4.1.8, the
+    # cluster-proportional autoscaler v1.11.0, the cluster autoscaler 1.37.0 (its FAQ's flag table), vLLM v0.36.0
+    # (vllm/config/scheduler.py), llm-d inference scheduler v1.1.0 (its prefix-cache affinity filter), VPA 1.8.1
+    # (pkg/updater/config/config.go; VPA now applies its recommendations). A setting read only at a manager's start is
+    # moved by a restart wire: the manager restarted with the new value, the old one handed back the same way.
+    S("kueue", "client_qps", "Kueue Configuration", "clientConnection.qps", "qps", 300, 100, 1000, "+", "capacity", note="its release's shipped configuration (the code's own default is 1000)", added=DEC25E),
+    S("kueue", "client_burst", "Kueue Configuration", "clientConnection.burst", "requests", 500, 200, 1000, "+", "capacity", note="its release's shipped configuration", added=DEC25E),
+    S("kueue", "job_concurrency", "Kueue Configuration", "controller.groupKindConcurrency[Job.batch]", "workers", 5, 1, 20, "+", "admission", note="its release's shipped configuration", added=DEC25E),
+    S("kueue", "workload_concurrency", "Kueue Configuration", "controller.groupKindConcurrency[Workload.kueue.x-k8s.io]", "workers", 10, 2, 40, "+", "admission", note="its release's shipped configuration", added=DEC25E),
+    S("kueue", "clusterqueue_concurrency", "Kueue Configuration", "controller.groupKindConcurrency[ClusterQueue.kueue.x-k8s.io]", "workers", 5, 1, 20, "+", "admission", note="its release's shipped configuration", added=DEC25E),
+    S("kueue", "localqueue_concurrency", "Kueue Configuration", "controller.groupKindConcurrency[LocalQueue.kueue.x-k8s.io]", "workers", 5, 1, 20, "+", "admission", note="its release's shipped configuration", added=DEC25E),
+    S("kueue", "ray_nominal_quota_cpu", "ClusterQueue ray", "spec.resourceGroups[].flavors[].resources[cpu].nominalQuota", "cores a copy", 17, 9, 17, "+", "capacity", note="the Ray clusters' own queue (Volcano out): a Ray cluster at its largest", added=DEC25E),
+    S("kueue", "ray_nominal_quota_memory", "ClusterQueue ray", "spec.resourceGroups[].flavors[].resources[memory].nominalQuota", "GiB a copy", 68, 36, 68, "+", "capacity", note="the Ray clusters' own queue", added=DEC25E),
+    S("keda", "kube_api_qps", "keda-operator flag", "--kube-api-qps", "qps", 20, 10, 100, "+", "capacity", added=DEC25E),
+    S("keda", "kube_api_burst", "keda-operator flag", "--kube-api-burst", "requests", 30, 15, 150, "+", "capacity", added=DEC25E),
+    S("keda", "scaledobject_max_reconciles", "keda-operator env", "KEDA_SCALEDOBJECT_CTRL_MAX_RECONCILES", "workers", 5, 1, 20, "+", "admission", added=DEC25E),
+    S("keda", "hpa_behavior_scale_up_period", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[].periodSeconds", "s", 15, 5, 60, "-", "capacity", note="the Kubernetes default the HPA it builds inherits", added=DEC25E),
+    S("keda", "hpa_behavior_scale_down_period", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.policies[].periodSeconds", "s", 15, 15, 120, "+", "capacity", added=DEC25E),
+    S("keda", "hpa_behavior_scale_up_pods", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.policies[type=Pods].value", "pods", 4, 1, 16, "+", "capacity", added=DEC25E),
+    S("hpa-controller", "hpa_scale_up_window", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.stabilizationWindowSeconds", "s", 0, 0, 120, "-", "capacity", note="open on the managed clouds too (an object field, not a flag)", added=DEC25E),
+    S("hpa-controller", "hpa_scale_up_pods", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.policies[type=Pods].value", "pods", 4, 1, 16, "+", "capacity", added=DEC25E),
+    S("hpa-controller", "hpa_scale_up_percent", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.policies[type=Percent].value", "%", 100, 25, 400, "+", "capacity", added=DEC25E),
+    S("hpa-controller", "hpa_scale_up_period", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.policies[].periodSeconds", "s", 15, 5, 60, "-", "capacity", added=DEC25E),
+    S("hpa-controller", "hpa_scale_down_percent", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleDown.policies[type=Percent].value", "%", 100, 10, 100, "-", "capacity", added=DEC25E),
+    S("hpa-controller", "hpa_scale_down_period", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleDown.policies[].periodSeconds", "s", 15, 15, 120, "+", "capacity", added=DEC25E),
+    S("hpa-controller", "concurrent_hpa_syncs", "kube-controller-manager flag", "--concurrent-horizontal-pod-autoscaler-syncs", "workers", 20, 5, 50, "+", "capacity", note="the stack runs 20 (the upstream default is 5)", added=DEC25E),
+    S("hpa-controller", "kube_api_qps", "kube-controller-manager flag", "--kube-api-qps", "qps", 100, 20, 300, "+", "capacity", note="the stack runs 100", added=DEC25E),
+    S("hpa-controller", "kube_api_burst", "kube-controller-manager flag", "--kube-api-burst", "requests", 200, 30, 600, "+", "capacity", note="the stack runs 200", added=DEC25E),
+    S("hpa-controller", "concurrent_job_syncs", "kube-controller-manager flag", "--concurrent-job-syncs", "workers", 5, 1, 20, "+", "admission", added=DEC25E),
+    S("hpa-controller", "concurrent_replicaset_syncs", "kube-controller-manager flag", "--concurrent-replicaset-syncs", "workers", 5, 2, 30, "+", "capacity", added=DEC25E),
+    S("hpa-controller", "concurrent_deployment_syncs", "kube-controller-manager flag", "--concurrent-deployment-syncs", "workers", 5, 2, 30, "+", "capacity", added=DEC25E),
+    S("hpa-controller", "concurrent_statefulset_syncs", "kube-controller-manager flag", "--concurrent-statefulset-syncs", "workers", 5, 1, 20, "+", "capacity", added=DEC25E),
+    S("hpa-controller", "concurrent_endpointslice_syncs", "kube-controller-manager flag", "--concurrent-service-endpoint-syncs", "workers", 5, 2, 30, "+", "capacity", note="how fast a new copy joins its service's traffic", added=DEC25E),
+    S("kube-scheduler", "client_qps", "KubeSchedulerConfiguration", "clientConnection.qps", "qps", 50, 20, 300, "+", "capacity", added=DEC25E),
+    S("kube-scheduler", "client_burst", "KubeSchedulerConfiguration", "clientConnection.burst", "requests", 100, 40, 600, "+", "capacity", added=DEC25E),
+    S("kube-scheduler", "taint_toleration_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint TaintToleration.weight", "weight", 3, 0, 10, "choice", "setpoint", added=DEC25E),
+    S("kube-scheduler", "node_affinity_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint NodeAffinity.weight", "weight", 2, 0, 10, "choice", "setpoint", added=DEC25E),
+    S("kube-scheduler", "topology_spread_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint PodTopologySpread.weight", "weight", 2, 0, 10, "choice", "setpoint", added=DEC25E),
+    S("kube-scheduler", "inter_pod_affinity_score_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint InterPodAffinity.weight", "weight", 2, 0, 10, "choice", "setpoint", note="the plugin's score weight (inter_pod_affinity_weight is its hard-affinity weight)", added=DEC25E),
+    S("kube-scheduler", "image_locality_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint ImageLocality.weight", "weight", 1, 0, 10, "choice", "setpoint", added=DEC25E),
+    S("kube-scheduler", "dynamic_resources_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint DynamicResources.weight", "weight", 2, 0, 10, "choice", "setpoint", note="the GPU machines (dynamic resource allocation)", added=DEC25E),
+    S("karpenter", "kube_client_qps", "karpenter env", "KUBE_CLIENT_QPS", "qps", 200, 50, 1000, "+", "capacity", added=DEC25E),
+    S("karpenter", "kube_client_burst", "karpenter env", "KUBE_CLIENT_BURST", "requests", 300, 100, 1500, "+", "capacity", added=DEC25E),
+    S("karpenter", "budget_underutilized_nodes", "NodePool", "spec.disruption.budgets[reasons=Underutilized].nodes", "% of nodes", "none (the 10% budget holds)", 0, 20, "-", "capacity", added=DEC25E),
+    S("karpenter", "budget_empty_nodes", "NodePool", "spec.disruption.budgets[reasons=Empty].nodes", "% of nodes", "none (the 10% budget holds)", 0, 30, "-", "capacity", added=DEC25E),
+    S("karpenter", "instance_cpu_min", "NodePool", "spec.template.spec.requirements[instance-cpu Gt]", "cores", "none", 2, 16, "choice", "capacity", note="a choice among the stack's machine types and their prices", added=DEC25E),
+    S("karpenter", "instance_cpu_max", "NodePool", "spec.template.spec.requirements[instance-cpu Lt]", "cores", "none", 8, 64, "choice", "capacity", note="a choice among the stack's machine types and their prices", added=DEC25E),
+    S("cluster-autoscaler", "cores_total", "cluster-autoscaler flag", "--cores-total (max)", "cores", 320000, 64, 320000, "+", "capacity", note="on clusters we run ourselves (Google's managed autoscaler keeps its flags closed)", added=DEC25E),
+    S("cluster-autoscaler", "memory_total", "cluster-autoscaler flag", "--memory-total (max)", "GiB", 6400000, 256, 6400000, "+", "capacity", added=DEC25E),
+    S("cluster-autoscaler", "kube_client_qps", "cluster-autoscaler flag", "--kube-client-qps", "qps", 5, 5, 100, "+", "capacity", added=DEC25E),
+    S("cluster-autoscaler", "kube_client_burst", "cluster-autoscaler flag", "--kube-client-burst", "requests", 10, 10, 200, "+", "capacity", added=DEC25E),
+    S("cluster-autoscaler", "max_bulk_soft_taint_count", "cluster-autoscaler flag", "--max-bulk-soft-taint-count", "nodes", 10, 0, 50, "choice", "setpoint", added=DEC25E),
+    S("cluster-autoscaler", "max_drain_parallelism", "cluster-autoscaler flag", "--max-drain-parallelism", "nodes", 1, 1, 10, "-", "capacity", added=DEC25E),
+    S("cluster-autoscaler", "scale_down_non_empty_candidates_count", "cluster-autoscaler flag", "--scale-down-non-empty-candidates-count", "nodes", 30, 5, 100, "-", "capacity", added=DEC25E),
+    S("cluster-autoscaler", "expendable_pods_priority_cutoff", "cluster-autoscaler flag", "--expendable-pods-priority-cutoff", "priority", -10, -100, 0, "choice", "admission", added=DEC25E),
+    S("cluster-autoscaler", "scale_down_gpu_utilization_threshold", "cluster-autoscaler flag", "--scale-down-gpu-utilization-threshold", "ratio", 0.5, 0.2, 0.8, "-", "capacity", added=DEC25E),
+    S("kuberay", "reconcile_concurrency", "kuberay-operator flag", "--reconcile-concurrency", "workers", 1, 1, 10, "+", "capacity", added=DEC25E),
+    S("kuberay", "client_qps", "kuberay-operator flag", "--qps", "qps", 100, 20, 500, "+", "capacity", added=DEC25E),
+    S("kuberay", "client_burst", "kuberay-operator flag", "--burst", "requests", 200, 50, 1000, "+", "capacity", added=DEC25E),
+    S("jobset", "jobset_client_qps", "JobSet Configuration", "clientConnection.qps", "qps", 500, 100, 1000, "+", "capacity", added=DEC25E),
+    S("jobset", "jobset_client_burst", "JobSet Configuration", "clientConnection.burst", "requests", 500, 100, 1000, "+", "capacity", added=DEC25E),
+    S("jobset", "lws_client_qps", "LeaderWorkerSet Configuration", "clientConnection.qps", "qps", 500, 100, 1000, "+", "capacity", added=DEC25E),
+    S("jobset", "lws_client_burst", "LeaderWorkerSet Configuration", "clientConnection.burst", "requests", 500, 100, 1000, "+", "capacity", added=DEC25E),
+    S("argo", "workflow_workers", "workflow-controller flag", "--workflow-workers", "workers", 32, 8, 128, "+", "capacity", added=DEC25E),
+    S("argo", "cron_workflow_workers", "workflow-controller flag", "--cron-workflow-workers", "workers", 8, 2, 32, "+", "admission", added=DEC25E),
+    S("argo", "client_qps", "workflow-controller flag", "--qps", "qps", 20, 10, 200, "+", "capacity", added=DEC25E),
+    S("argo", "client_burst", "workflow-controller flag", "--burst", "requests", 30, 15, 300, "+", "capacity", added=DEC25E),
+    S("cpa", "poll_period_seconds", "cluster-proportional-autoscaler flag", "--poll-period-seconds", "s", 10, 5, 60, "-", "capacity", added=DEC25E),
+    S("cpa", "include_unschedulable_nodes", "ConfigMap dns-autoscaler", "linear.includeUnschedulableNodes", "choice", "false", "false", "true", "choice", "capacity", added=DEC25E),
+    S("vllm", "long_prefill_token_threshold", "vllm flag", "--long-prefill-token-threshold", "tokens", 0, 0, 8192, "choice", "admission", note="v0.36.0 SchedulerConfig, set at launch", added=DEC25E),
+    S("vllm", "max_num_queued_reqs", "vllm flag", "--max-num-queued-reqs", "requests", "none (unlimited)", 64, 4096, "+", "admission", added=DEC25E),
+    S("vllm", "watermark", "vllm flag", "--watermark", "ratio", 0.0, 0.0, 0.1, "-", "admission", added=DEC25E),
+    S("vllm", "prefill_schedule_interval", "vllm flag", "--prefill-schedule-interval", "steps", 1, 1, 8, "choice", "admission", added=DEC25E),
+    S("vllm", "cache_aware_admission_window", "vllm flag", "--cache-aware-admission-window", "requests", 0, 0, 256, "choice", "admission", added=DEC25E),
+    S("vllm", "stream_interval", "vllm flag", "--stream-interval", "tokens", 1, 1, 16, "choice", "capacity", added=DEC25E),
+    S("llm-d", "prefix_affinity_threshold", "EndpointPickerConfig prefix-cache affinity filter", "affinityThreshold", "score", 0.80, 0.5, 0.95, "choice", "setpoint", note="v1.1.0", added=DEC25E),
+    S("llm-d", "prefix_max_ttft_penalty_ms", "EndpointPickerConfig prefix-cache affinity filter", "maxTTFTPenaltyMs", "ms", 18000, 2000, 30000, "choice", "setpoint", added=DEC25E),
+    S("vpa", "updater_interval", "vpa-updater flag", "--updater-interval", "s", 60, 30, 600, "choice", "setpoint", note="VPA applies its recommendations (updater and admission controller)", added=DEC25E),
+    S("vpa", "pod_update_threshold", "vpa-updater flag", "--pod-update-threshold", "ratio", 0.1, 0.05, 0.5, "choice", "setpoint", added=DEC25E),
+    S("vpa", "eviction_tolerance", "vpa-updater flag", "--eviction-tolerance", "ratio", 0.5, 0.1, 0.5, "-", "capacity", added=DEC25E),
+    S("vpa", "eviction_rate_limit", "vpa-updater flag", "--eviction-rate-limit", "pods/s", "-1 (off)", 0.1, 10, "choice", "capacity", added=DEC25E),
+    S("vpa", "eviction_rate_burst", "vpa-updater flag", "--eviction-rate-burst", "pods", 1, 1, 10, "choice", "capacity", added=DEC25E),
+    S("vpa", "eviction_lifetime_threshold", "vpa-updater flag", "--in-recommendation-bounds-eviction-lifetime-threshold", "h", 12, 1, 48, "+", "capacity", added=DEC25E),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
@@ -502,11 +596,22 @@ def build():
 
     # 2. the managers' settings, by the rule
     kept = 0
+    retired = []
     for order, (_, st) in enumerate(order_settings(), 1):
         if st["kin_in_tower"] and st["kin_in_tower"] not in names:
             raise SystemExit(f"{st['manager']}/{st['name']}: kin_in_tower {st['kin_in_tower']!r} is not a tower muscle")
         status, reason, muscle_id = "out", st["out"], ""
-        if not st["out"]:
+        if not st["out"] and st["manager"] in RIVALS:
+            # retired (the 9-best stack): the number and the family stay reserved, never reused, so no other muscle moves
+            key = st["manager"]
+            if key not in fam_of:
+                fam_of[key] = (fam, f"v28 manager: {mgr[key][1]}")
+                fam += 1
+            n += 1
+            muscle_id = mid()
+            retired.append((muscle_id, f"{key}.{st['name']}"))
+            reason = RIVAL
+        elif not st["out"]:
             kept += 1
             status, reason = "in", "kept by the rule"
         if status == "in":
@@ -534,7 +639,19 @@ def build():
     added = len(cat_rows)
     if added != SERVICES_SIZE + kept:
         raise SystemExit(f"{added} added muscles, not {SERVICES_SIZE} services + {kept} kept settings")
-    return tower_text, tower, cat_rows, wire_rows, cand_rows, kept
+    return tower_text, tower, cat_rows, wire_rows, cand_rows, kept, retired
+
+
+def _pinned_rows(rows, retired):
+    """The organism's rows with every retired muscle put back at its number: each earlier set, rebuilt, so its pin proves
+    that no muscle still in the organism changed its number."""
+    def key(r):
+        mid = r["muscle_id"]
+        return (1, int(mid.split("-")[1])) if mid.startswith("V28-") else (0, 0)
+    head = [r for r in rows if not r["muscle_id"].startswith("V28-")]
+    tail = sorted([r for r in rows if r["muscle_id"].startswith("V28-")] +
+                  [dict(muscle_id=m, muscle=name) for m, name in retired], key=key)
+    return head + tail
 
 
 def _flat_configmap_objects():
@@ -551,6 +668,8 @@ def write_as(obj, field):
     field inside a JSON document in a ConfigMap key, takes the number itself."""
     if obj == "ScaledObject" and ".metadata." in field:
         return "string"
+    if obj.endswith(" flag") or obj.endswith(" env"):   # a manager's start-up flag or variable: text, always
+        return "string"
     return "string" if obj in _flat_configmap_objects() else ""
 
 
@@ -564,7 +683,7 @@ def to_csv(fields, rows):
 
 
 def render_all():
-    tower_text, tower, cat_rows, wire_rows, cand_rows, kept = build()
+    tower_text, tower, cat_rows, wire_rows, cand_rows, kept, retired = build()
     added_csv = to_csv(CATALOG_FIELDS, cat_rows)
     catalog_text = tower_text.rstrip("\n") + "\n" + added_csv.split("\n", 1)[1]
     for w in wire_rows:
@@ -581,9 +700,11 @@ def render_all():
         "size": len(rows) == TOWER_SIZE + SERVICES_SIZE + kept,
         "within the founder's cap of 1,385 (25 December)": len(rows) <= CAP,
         "the first 1,358 keep their numbers": len(rows) >= FIRST_SIZE,
-        "every earlier set keeps its numbers (1,358, 1,366 and 1,385)": all(
-            len(rows) >= n and hashlib.sha256("".join(f"{r['muscle_id']},{r['muscle']}\n" for r in rows[:n]).encode()).hexdigest() == d
-            for n, d in PINNED),
+        "every earlier set keeps its numbers (1,358, 1,366 and 1,385; retired numbers put back)": all(
+            len(full) >= n and hashlib.sha256("".join(f"{r['muscle_id']},{r['muscle']}\n" for r in full[:n]).encode()).hexdigest() == d
+            for full in [_pinned_rows(rows, retired)] for n, d in PINNED),
+        "the retired are the rivals' settings, none reused": len({m for m, _ in retired}) == len(retired)
+        and not ({m for m, _ in retired} & set(ids)),
         "tower carried byte for byte": catalog_text.startswith(tower_text.rstrip("\n")),
         "ids unique": len(set(ids)) == len(ids),
         "added muscle names unique and new to the tower": len({r["muscle"] for r in cat_rows}) == len(cat_rows)
@@ -597,6 +718,7 @@ def render_all():
     manifest = {
         "organism": "omni-v28", "size": len(rows), "cap": CAP, "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
         "manager_settings": kept, "candidates": len(cand_rows), "kept_by_rule": kept, "first_size": FIRST_SIZE,
+        "retired": [{"muscle_id": m, "muscle": name} for m, name in retired],
         "out_by_reason": dict(sorted(out_reasons.items())),
         "by_realm": dict(Counter(r["realm"] for r in rows)),
         "by_template": dict(Counter(r["template"] for r in rows)),

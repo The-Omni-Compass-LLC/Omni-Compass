@@ -30,7 +30,7 @@ for arm in $order; do
   # Volcano, the capacity plugin, Koordinator, the descheduler, Knative. Their own files kept by standard/build_managers.sh
   # under MANAGERS_DIR/src; the same in both arms
   S="$MGR/src"
-  stack=(--keda --kueue --kueue-ray --no-descheduler --node-manager karpenter --karpenter-src "$S/karpenter"
+  stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
          --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
          --argo --argo-src "$S/argo")
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \

@@ -15,3 +15,15 @@ workflow-controller-configmap,argo,configmaps,argo,workflow-controller-configmap
 workflow-controller-configmap resourceRateLimit,argo,configmaps,argo,workflow-controller-configmap,data.,json,resourceRateLimit
 slo-controller-config colocation-config,koordinator,configmaps,koordinator-system,slo-controller-config,data.,json,colocation-config
 slo-controller-config resource-threshold-config,koordinator,configmaps,koordinator-system,slo-controller-config,data.,json,resource-threshold-config#clusterStrategy
+keda-operator flag,keda,deployments.apps,*,keda-operator,,args,keda-operator
+keda-operator env,keda,deployments.apps,*,keda-operator,,env,keda-operator
+karpenter env,karpenter,deployments.apps,*,~karpenter,,env,controller
+kuberay-operator flag,kuberay,deployments.apps,*,~kuberay-operator,,args,
+workflow-controller flag,argo,deployments.apps,*,~workflow-controller,,args,
+cluster-autoscaler flag,cluster-autoscaler,deployments.apps,*,~cluster-autoscaler,,args,
+vpa-recommender flag,vpa,deployments.apps,*,vpa-recommender,,args,
+vpa-updater flag,vpa,deployments.apps,*,vpa-updater,,args,
+metrics-server flag,metrics-server,deployments.apps,*,metrics-server,,args,
+cluster-proportional-autoscaler flag,cpa,deployments.apps,*,~dns-autoscaler,,args,
+vllm flag,vllm,deployments.apps,*,~vllm,,args,
+karpenter controller env,karpenter,deployments.apps,*,~karpenter,,env,controller

@@ -5,15 +5,330 @@
   "tower": 1107,
   "scaled_services": 103,
   "manager_settings": 175,
-  "candidates": 226,
+  "candidates": 304,
   "kept_by_rule": 175,
   "first_size": 1358,
+  "retired": [
+    {
+      "muscle_id": "V28-0159",
+      "muscle": "volcano.queue_capability_cpu"
+    },
+    {
+      "muscle_id": "V28-0160",
+      "muscle": "volcano.overcommit_factor"
+    },
+    {
+      "muscle_id": "V28-0161",
+      "muscle": "volcano.binpack_weight"
+    },
+    {
+      "muscle_id": "V28-0162",
+      "muscle": "volcano.nodeorder_leastrequested_weight"
+    },
+    {
+      "muscle_id": "V28-0163",
+      "muscle": "volcano.nodeorder_mostrequested_weight"
+    },
+    {
+      "muscle_id": "V28-0164",
+      "muscle": "volcano.nodeorder_balancedresource_weight"
+    },
+    {
+      "muscle_id": "V28-0165",
+      "muscle": "volcano.binpack_cpu"
+    },
+    {
+      "muscle_id": "V28-0166",
+      "muscle": "volcano.schedule_period"
+    },
+    {
+      "muscle_id": "V28-0167",
+      "muscle": "kai.cpu_quota"
+    },
+    {
+      "muscle_id": "V28-0168",
+      "muscle": "kai.cpu_limit"
+    },
+    {
+      "muscle_id": "V28-0169",
+      "muscle": "kai.gpu_quota"
+    },
+    {
+      "muscle_id": "V28-0170",
+      "muscle": "kai.gpu_limit"
+    },
+    {
+      "muscle_id": "V28-0171",
+      "muscle": "kai.placement_strategy"
+    },
+    {
+      "muscle_id": "V28-0172",
+      "muscle": "kai.memory_quota"
+    },
+    {
+      "muscle_id": "V28-0173",
+      "muscle": "kai.memory_limit"
+    },
+    {
+      "muscle_id": "V28-0174",
+      "muscle": "koordinator.cpu_reclaim_threshold"
+    },
+    {
+      "muscle_id": "V28-0175",
+      "muscle": "koordinator.memory_reclaim_threshold"
+    },
+    {
+      "muscle_id": "V28-0176",
+      "muscle": "koordinator.cpu_suppress_threshold"
+    },
+    {
+      "muscle_id": "V28-0177",
+      "muscle": "koordinator.memory_evict_threshold"
+    },
+    {
+      "muscle_id": "V28-0178",
+      "muscle": "koordinator.cpu_evict_be_satisfaction_lower"
+    },
+    {
+      "muscle_id": "V28-0179",
+      "muscle": "koordinator.load_aware_cpu_threshold"
+    },
+    {
+      "muscle_id": "V28-0180",
+      "muscle": "koordinator.load_aware_memory_threshold"
+    },
+    {
+      "muscle_id": "V28-0181",
+      "muscle": "koordinator.load_aware_cpu_scaling_factor"
+    },
+    {
+      "muscle_id": "V28-0182",
+      "muscle": "koordinator.low_node_load_high_cpu"
+    },
+    {
+      "muscle_id": "V28-0183",
+      "muscle": "koordinator.low_node_load_low_cpu"
+    },
+    {
+      "muscle_id": "V28-0184",
+      "muscle": "koordinator.memory_evict_lower"
+    },
+    {
+      "muscle_id": "V28-0185",
+      "muscle": "koordinator.cpu_calculate_policy"
+    },
+    {
+      "muscle_id": "V28-0186",
+      "muscle": "crane.ehpa_prediction_window"
+    },
+    {
+      "muscle_id": "V28-0196",
+      "muscle": "descheduler.descheduling_interval"
+    },
+    {
+      "muscle_id": "V28-0197",
+      "muscle": "descheduler.low_util_threshold_cpu"
+    },
+    {
+      "muscle_id": "V28-0198",
+      "muscle": "descheduler.low_util_target_cpu"
+    },
+    {
+      "muscle_id": "V28-0199",
+      "muscle": "descheduler.max_evict_per_node"
+    },
+    {
+      "muscle_id": "V28-0200",
+      "muscle": "descheduler.low_util_threshold_memory"
+    },
+    {
+      "muscle_id": "V28-0201",
+      "muscle": "descheduler.low_util_target_memory"
+    },
+    {
+      "muscle_id": "V28-0202",
+      "muscle": "descheduler.max_evict_per_namespace"
+    },
+    {
+      "muscle_id": "V28-0203",
+      "muscle": "knative.container_concurrency_target_default"
+    },
+    {
+      "muscle_id": "V28-0204",
+      "muscle": "knative.container_concurrency_target_percentage"
+    },
+    {
+      "muscle_id": "V28-0205",
+      "muscle": "knative.requests_per_second_target_default"
+    },
+    {
+      "muscle_id": "V28-0206",
+      "muscle": "knative.stable_window"
+    },
+    {
+      "muscle_id": "V28-0207",
+      "muscle": "knative.panic_window_percentage"
+    },
+    {
+      "muscle_id": "V28-0208",
+      "muscle": "knative.panic_threshold_percentage"
+    },
+    {
+      "muscle_id": "V28-0209",
+      "muscle": "knative.max_scale_up_rate"
+    },
+    {
+      "muscle_id": "V28-0210",
+      "muscle": "knative.max_scale_down_rate"
+    },
+    {
+      "muscle_id": "V28-0211",
+      "muscle": "knative.scale_to_zero_grace_period"
+    },
+    {
+      "muscle_id": "V28-0212",
+      "muscle": "knative.scale_to_zero_pod_retention_period"
+    },
+    {
+      "muscle_id": "V28-0213",
+      "muscle": "knative.target_burst_capacity"
+    },
+    {
+      "muscle_id": "V28-0214",
+      "muscle": "knative.scale_down_delay"
+    },
+    {
+      "muscle_id": "V28-0215",
+      "muscle": "knative.max_scale"
+    },
+    {
+      "muscle_id": "V28-0216",
+      "muscle": "yunikorn.queue_max_cpu"
+    },
+    {
+      "muscle_id": "V28-0217",
+      "muscle": "yunikorn.application_sort_policy"
+    },
+    {
+      "muscle_id": "V28-0218",
+      "muscle": "yunikorn.node_sort_policy"
+    },
+    {
+      "muscle_id": "V28-0219",
+      "muscle": "yunikorn.queue_max_applications"
+    },
+    {
+      "muscle_id": "V28-0220",
+      "muscle": "yunikorn.preemption_delay"
+    },
+    {
+      "muscle_id": "V28-0236",
+      "muscle": "dynamo.adjustment_interval"
+    },
+    {
+      "muscle_id": "V28-0237",
+      "muscle": "dynamo.ttft_target"
+    },
+    {
+      "muscle_id": "V28-0238",
+      "muscle": "dynamo.itl_target"
+    },
+    {
+      "muscle_id": "V28-0239",
+      "muscle": "hami.device_split_count"
+    },
+    {
+      "muscle_id": "V28-0240",
+      "muscle": "hami.node_scheduler_policy"
+    },
+    {
+      "muscle_id": "V28-0241",
+      "muscle": "hami.gpu_scheduler_policy"
+    },
+    {
+      "muscle_id": "V28-0242",
+      "muscle": "hami.device_memory_scaling"
+    },
+    {
+      "muscle_id": "V28-0254",
+      "muscle": "scheduler-plugins.elasticquota_max_cpu"
+    },
+    {
+      "muscle_id": "V28-0255",
+      "muscle": "scheduler-plugins.elasticquota_max_memory"
+    },
+    {
+      "muscle_id": "V28-0256",
+      "muscle": "scheduler-plugins.elasticquota_min_cpu"
+    },
+    {
+      "muscle_id": "V28-0257",
+      "muscle": "scheduler-plugins.elasticquota_min_memory"
+    },
+    {
+      "muscle_id": "V28-0263",
+      "muscle": "volcano.queue_capability_memory"
+    },
+    {
+      "muscle_id": "V28-0264",
+      "muscle": "volcano.binpack_memory"
+    },
+    {
+      "muscle_id": "V28-0265",
+      "muscle": "koordinator.memory_calculate_policy"
+    },
+    {
+      "muscle_id": "V28-0266",
+      "muscle": "koordinator.mid_cpu_threshold"
+    },
+    {
+      "muscle_id": "V28-0267",
+      "muscle": "koordinator.mid_memory_threshold"
+    },
+    {
+      "muscle_id": "V28-0268",
+      "muscle": "koordinator.mid_unallocated_percent"
+    },
+    {
+      "muscle_id": "V28-0269",
+      "muscle": "koordinator.metric_aggregate_duration"
+    },
+    {
+      "muscle_id": "V28-0270",
+      "muscle": "koordinator.metric_report_interval"
+    },
+    {
+      "muscle_id": "V28-0271",
+      "muscle": "koordinator.update_time_threshold"
+    },
+    {
+      "muscle_id": "V28-0272",
+      "muscle": "koordinator.resource_diff_threshold"
+    },
+    {
+      "muscle_id": "V28-0273",
+      "muscle": "koordinator.cpu_suppress_policy"
+    },
+    {
+      "muscle_id": "V28-0274",
+      "muscle": "koordinator.cpu_evict_be_usage_threshold"
+    },
+    {
+      "muscle_id": "V28-0275",
+      "muscle": "knative.min_scale"
+    },
+    {
+      "muscle_id": "V28-0276",
+      "muscle": "knative.activator_capacity"
+    }
+  ],
   "out_by_reason": {
     "a: failure handling only": 10,
     "b: no body in one arm": 16,
     "c: a manager's own on/off switch": 14,
     "d: a second copy": 6,
     "e: start-up only": 4,
+    "f: a rival of a kept manager (the 9-best stack)": 78,
     "the workload's own spec": 1
   },
   "by_realm": {
@@ -34,13 +349,13 @@
       "software": "Kubernetes scheduler (kube-scheduler)",
       "found_by": "component:kube-scheduler",
       "in_stack_today": true,
-      "muscles": 10
+      "muscles": 18
     },
     "hpa-controller": {
       "software": "Kubernetes pod scaler (kube-controller-manager, HPA controller)",
       "found_by": "component:kube-controller-manager",
       "in_stack_today": true,
-      "muscles": 3
+      "muscles": 17
     },
     "metrics-server": {
       "software": "Kubernetes metrics-server",
@@ -49,64 +364,64 @@
       "muscles": 1
     },
     "vpa": {
-      "software": "Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1)",
+      "software": "Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",
       "found_by": "crd:verticalpodautoscalers.autoscaling.k8s.io",
       "in_stack_today": true,
-      "muscles": 8
+      "muscles": 14
     },
     "keda": {
       "software": "KEDA (v2.21.2)",
       "found_by": "crd:scaledobjects.keda.sh",
       "in_stack_today": true,
-      "muscles": 9
+      "muscles": 15
     },
     "karpenter": {
       "software": "Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds)",
       "found_by": "crd:nodepools.karpenter.sh",
       "in_stack_today": true,
-      "muscles": 9
+      "muscles": 15
     },
     "cluster-autoscaler": {
       "software": "Kubernetes cluster autoscaler (1.37.0)",
       "found_by": "deploy:cluster-autoscaler",
       "in_stack_today": true,
-      "muscles": 14
+      "muscles": 23
     },
     "kueue": {
       "software": "Kueue (v0.21.2)",
       "found_by": "crd:clusterqueues.kueue.x-k8s.io",
       "in_stack_today": true,
-      "muscles": 4
+      "muscles": 12
     },
     "volcano": {
       "software": "Volcano (v1.16.1)",
       "found_by": "crd:queues.scheduling.volcano.sh",
-      "in_stack_today": true,
-      "muscles": 10
+      "in_stack_today": false,
+      "muscles": 0
     },
     "kai": {
       "software": "NVIDIA KAI scheduler",
       "found_by": "crd:queues.scheduling.run.ai",
       "in_stack_today": false,
-      "muscles": 7
+      "muscles": 0
     },
     "koordinator": {
       "software": "Koordinator (v1.9.0)",
       "found_by": "crd:nodeslos.slo.koordinator.sh",
-      "in_stack_today": true,
-      "muscles": 22
+      "in_stack_today": false,
+      "muscles": 0
     },
     "crane": {
       "software": "Crane",
       "found_by": "crd:effectivehorizontalpodautoscalers.autoscaling.crane.io",
       "in_stack_today": false,
-      "muscles": 1
+      "muscles": 0
     },
     "kuberay": {
       "software": "KubeRay (v1.8.0)",
       "found_by": "crd:rayclusters.ray.io",
       "in_stack_today": true,
-      "muscles": 4
+      "muscles": 7
     },
     "karmada": {
       "software": "Karmada and Open Cluster Management",
@@ -123,50 +438,50 @@
     "descheduler": {
       "software": "Kubernetes descheduler (v0.37.0)",
       "found_by": "deploy:descheduler",
-      "in_stack_today": true,
-      "muscles": 7
+      "in_stack_today": false,
+      "muscles": 0
     },
     "knative": {
       "software": "Knative Serving autoscaler (KPA, knative-v1.24.2)",
       "found_by": "configmap:knative-serving/config-autoscaler",
-      "in_stack_today": true,
-      "muscles": 15
+      "in_stack_today": false,
+      "muscles": 0
     },
     "yunikorn": {
       "software": "Apache YuniKorn",
       "found_by": "configmap:yunikorn/yunikorn-configs",
       "in_stack_today": false,
-      "muscles": 5
+      "muscles": 0
     },
     "jobset": {
       "software": "JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0)",
       "found_by": "crd:jobsets.jobset.x-k8s.io",
       "in_stack_today": true,
-      "muscles": 6
+      "muscles": 10
     },
     "vllm": {
       "software": "vLLM",
       "found_by": "deploy:vllm",
       "in_stack_today": false,
-      "muscles": 6
+      "muscles": 12
     },
     "llm-d": {
       "software": "llm-d inference scheduler",
       "found_by": "deploy:llm-d",
       "in_stack_today": false,
-      "muscles": 3
+      "muscles": 5
     },
     "dynamo": {
       "software": "NVIDIA Dynamo planner",
       "found_by": "deploy:dynamo",
       "in_stack_today": false,
-      "muscles": 3
+      "muscles": 0
     },
     "hami": {
       "software": "HAMi (GPU sharing)",
       "found_by": "deploy:hami",
       "in_stack_today": false,
-      "muscles": 4
+      "muscles": 0
     },
     "power-manager": {
       "software": "Intel Kubernetes Power Manager",
@@ -184,7 +499,7 @@
       "software": "cluster-proportional-autoscaler (v1.11.0)",
       "found_by": "deploy:cluster-proportional-autoscaler",
       "in_stack_today": true,
-      "muscles": 4
+      "muscles": 6
     },
     "linux-cpu": {
       "software": "Linux CPU frequency governor (cpufreq)",
@@ -195,14 +510,14 @@
     "scheduler-plugins": {
       "software": "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",
       "found_by": "crd:elasticquotas.scheduling.x-k8s.io",
-      "in_stack_today": true,
-      "muscles": 4
+      "in_stack_today": false,
+      "muscles": 0
     },
     "argo": {
       "software": "Argo Workflows (v4.1.8)",
       "found_by": "crd:workflows.argoproj.io",
       "in_stack_today": true,
-      "muscles": 4
+      "muscles": 8
     }
   },
   "engine_wire_today": {
@@ -213,7 +528,8 @@
     "size": true,
     "within the founder's cap of 1,385 (25 December)": true,
     "the first 1,358 keep their numbers": true,
-    "every earlier set keeps its numbers (1,358, 1,366 and 1,385)": true,
+    "every earlier set keeps its numbers (1,358, 1,366 and 1,385; retired numbers put back)": true,
+    "the retired are the rivals' settings, none reused": true,
     "tower carried byte for byte": true,
     "ids unique": true,
     "added muscle names unique and new to the tower": true,
@@ -225,10 +541,10 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "02bd35fd974f374dec3aa80c573f9ceb73b9b9896164cfdbe08d1a212e71c553",
-    "wires_v28.csv": "c6d963828f37f99bcc9a9dcbe0aa6996ef1d2e1e51023ed9581794bf37efbfec",
-    "candidates_v28.csv": "344fd99f6a28e0e502b7003081a553427f80b97f29fa7b6e8dbd6b1b184152ec",
-    "managers_v28.csv": "3e59a82d61ff6bef137a30e5e889ccf6682b4404db4e035199adacbc96822896",
+    "catalog_v28.csv": "776fada67fb6486fc03af78947ed1cdffd3660380148e8894940051fd1b77706",
+    "wires_v28.csv": "c44e3cba075e3b63e853ed9be994832463c5b74b52531bf52b60f4bd0425db8e",
+    "candidates_v28.csv": "b1196ac76c045304dad88e3d59c90fbe9bed19dd755c065719841c7b9c1804e5",
+    "managers_v28.csv": "4fb3041875e15c2d11da3b6b15ea9ea535b44d8a9bdd6f84fe73829b0c565349",
     "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },
   "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"

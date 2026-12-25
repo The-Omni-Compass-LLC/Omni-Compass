@@ -143,6 +143,27 @@ from 6b, and nothing else:
 - Everything else as 6b: omni-v28's C++ governor self-wiring on top, 100 copies, A, B and C, a 200-second hour (an
   80-minute day) after the 20-minute warm-up; the tuning case, every row shown and never counted.
 
+## 6d. Amendment of 25 December 2026 (night), written before the run that carries it
+
+The founder's orders of 25 December, night: every manager applies what it decides; the organism refilled from the kept
+managers; the stack as the industry runs it. What changes from 6c, the same in both arms, and nothing else:
+
+- **The organism refilled.** The 78 settings of the rivals are retired (their numbers kept, never reused) and 78 settings
+  of the kept managers take their places, each read in its maker's source (`tools/organism_v28.py`; `docs/ORGANISM_V28_MAP.md`):
+  still 1,385 = 1,107 + 103 + 175. A setting with no live-tested wire stays native, as in 6c.
+- **VPA applies** (its updater and its admission controller beside the recommender, `InPlaceOrRecreate`): memory only on
+  the services whose copies the HPA sets by CPU, CPU and memory on every other workload; who owns what (`standard/owners.py`)
+  counts a VPA setting CPU where the HPA scales by CPU as two setters and stops the arm.
+- **Kueue runs with its release's shipped controller concurrency** (Job 5, Workload 10, ClusterQueue 5, LocalQueue 5), not
+  controller-runtime's 1 a kind.
+- **A machine menu** (`standard/prices.py`): Karpenter chooses among 2, 4, 8, 16 and 32-core machines (4 GiB a core) by
+  price, on-demand at 0.048 dollars a core-hour (the 8-core type at 0.384, the one machine of every earlier run) and spot at
+  30% of it; the NodePool asks for on-demand, as before.
+- **The scorecard follows the menu** (`standard/score.py`): a machine's modelled power is 100 W idle and 300 W busy for every
+  8 cores; the bill is dollars (each ready machine's price an hour, over the day), node-hours reported beside it; the headline
+  G = (1 + change in useful work) / (1 + change in dollars) - 1. A run before the menu reads the same as before (its
+  8-core machines at 0.384 dollars an hour).
+
 ## 7. Sizes
 
 10 and 100 copies on GitHub's machines (4 cores, 16 GB). If a size is beyond what one machine's control plane can

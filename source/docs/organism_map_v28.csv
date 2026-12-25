@@ -77,29 +77,29 @@ family_id,family,realm,muscles,kind,partly,plugs_into,native_controller,github,p
 77,Standard stack: DeathStarBench media microservices,compute_ai_cloud,14,cluster,,DeathStarBench media,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
 78,"Standard stack: Train-Ticket (FudanSELab, v1.0.0)",compute_ai_cloud,41,cluster,,Train-Ticket,Kubernetes HPA,L small / S at 100 copies,"L, with the cloud's bill"
 79,"Standard stack: the KEDA-scaled layer (messaging consumers, functions)",compute_ai_cloud,4,cluster,,the queue consumers and functions,KEDA,L small / S at 100 copies,"L, with the cloud's bill"
-80,v28 manager: Kubernetes scheduler (kube-scheduler),compute_ai_cloud,10,cluster,,"kube-scheduler (its configuration file: real on clusters we run ourselves, the GPU machines and GitHub; the three clouds' managed clusters let no one change it)",itself,L small / S at 100 copies,"L, with the cloud's bill"
-81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",compute_ai_cloud,3,cluster,,"the HPA controller's flags (as kube-scheduler: real on clusters we run ourselves, closed on the managed clouds)",itself,L small / S at 100 copies,"L, with the cloud's bill"
+80,v28 manager: Kubernetes scheduler (kube-scheduler),compute_ai_cloud,18,cluster,,"kube-scheduler (its configuration file: real on clusters we run ourselves, the GPU machines and GitHub; the three clouds' managed clusters let no one change it)",itself,L small / S at 100 copies,"L, with the cloud's bill"
+81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",compute_ai_cloud,17,cluster,,"the HPA controller's flags (as kube-scheduler: real on clusters we run ourselves, closed on the managed clouds)",itself,L small / S at 100 copies,"L, with the cloud's bill"
 82,v28 manager: Kubernetes metrics-server,compute_ai_cloud,1,cluster,,metrics-server (its start-up flags: a flag wire restarts it with the new value and hands the old back),itself,L small / S at 100 copies,"L, with the cloud's bill"
-83,"v28 manager: Vertical Pod Autoscaler, recommend mode (kubernetes/autoscaler 1.8.1)",compute_ai_cloud,8,cluster,,"VPA, suggest only (its recommender's start-up flags, the same flag wire)",itself,L small / S at 100 copies,"L, with the cloud's bill"
-84,v28 manager: KEDA (v2.21.2),compute_ai_cloud,9,cluster,,KEDA,itself,L small / S at 100 copies,"L, with the cloud's bill"
-85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),compute_ai_cloud,9,cluster,,"Karpenter (AWS, Azure)",itself,L small / S at 100 copies,"L, with the cloud's bill"
-86,v28 manager: Kubernetes cluster autoscaler (1.37.0),compute_ai_cloud,14,cluster,,"the Cluster Autoscaler (Google's cloud, where Karpenter has no official provider)",itself,L small / S at 100 copies,"L, with the cloud's bill"
-87,v28 manager: Kueue (v0.21.2),compute_ai_cloud,4,cluster,,Kueue,itself,L small / S at 100 copies,"L, with the cloud's bill"
-88,v28 manager: Volcano (v1.16.1),compute_ai_cloud,10,out,,Volcano: Kueue keeps the batch line,—,—,—
-89,v28 manager: NVIDIA KAI scheduler,compute_ai_cloud,7,out,,NVIDIA KAI: Kueue keeps the batch line,—,—,—
-90,v28 manager: Koordinator (v1.9.0),compute_ai_cloud,22,out,,Koordinator,—,—,—
-91,v28 manager: Crane,compute_ai_cloud,1,out,,Crane,—,—,—
-92,v28 manager: KubeRay (v1.8.0),compute_ai_cloud,4,cluster,,KubeRay,itself,L small / S at 100 copies,"L, with the cloud's bill"
+83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",compute_ai_cloud,14,cluster,,"VPA, suggest only (its recommender's start-up flags, the same flag wire)",itself,L small / S at 100 copies,"L, with the cloud's bill"
+84,v28 manager: KEDA (v2.21.2),compute_ai_cloud,15,cluster,,KEDA,itself,L small / S at 100 copies,"L, with the cloud's bill"
+85,v28 manager: Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),compute_ai_cloud,15,cluster,,"Karpenter (AWS, Azure)",itself,L small / S at 100 copies,"L, with the cloud's bill"
+86,v28 manager: Kubernetes cluster autoscaler (1.37.0),compute_ai_cloud,23,cluster,,"the Cluster Autoscaler (Google's cloud, where Karpenter has no official provider)",itself,L small / S at 100 copies,"L, with the cloud's bill"
+87,v28 manager: Kueue (v0.21.2),compute_ai_cloud,12,cluster,,Kueue,itself,L small / S at 100 copies,"L, with the cloud's bill"
+92,v28 manager: KubeRay (v1.8.0),compute_ai_cloud,7,cluster,,KubeRay,itself,L small / S at 100 copies,"L, with the cloud's bill"
 93,"v28 manager: NVIDIA GPU Operator, device plugin and the card (NVML)",compute_ai_cloud,5,gpu,,NVIDIA GPU Operator,itself,S (no GPU on GitHub),"L, the card's meter"
-94,v28 manager: Kubernetes descheduler (v0.37.0),compute_ai_cloud,7,out,,the descheduler: Karpenter packs the machines,—,—,—
-95,"v28 manager: Knative Serving autoscaler (KPA, knative-v1.24.2)",compute_ai_cloud,15,out,,Knative: KEDA scales the functions,—,—,—
-96,v28 manager: Apache YuniKorn,compute_ai_cloud,5,out,,YuniKorn: Kueue keeps the batch line,—,—,—
-97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),compute_ai_cloud,6,cluster,,JobSet and LeaderWorkerSet,itself,L small / S at 100 copies,"L, with the cloud's bill"
-98,v28 manager: vLLM,compute_ai_cloud,6,gpu,,vLLM,itself,S (no GPU on GitHub),"L, the card's meter"
-99,v28 manager: llm-d inference scheduler,compute_ai_cloud,3,gpu,,"llm-d (Kubernetes' own distributed serving, on LeaderWorkerSet)",itself,S (no GPU on GitHub),"L, the card's meter"
-100,v28 manager: NVIDIA Dynamo planner,compute_ai_cloud,3,out,,NVIDIA Dynamo: a rival of llm-d for distributed serving,—,—,—
-101,v28 manager: HAMi (GPU sharing),compute_ai_cloud,4,out,,HAMi: the GPU Operator shares the cards,—,—,—
+97,v28 manager: JobSet (v0.13.1) and LeaderWorkerSet (v1.1.0),compute_ai_cloud,10,cluster,,JobSet and LeaderWorkerSet,itself,L small / S at 100 copies,"L, with the cloud's bill"
+98,v28 manager: vLLM,compute_ai_cloud,12,gpu,,vLLM,itself,S (no GPU on GitHub),"L, the card's meter"
+99,v28 manager: llm-d inference scheduler,compute_ai_cloud,5,gpu,,"llm-d (Kubernetes' own distributed serving, on LeaderWorkerSet)",itself,S (no GPU on GitHub),"L, the card's meter"
 102,v28 manager: Intel Kubernetes Power Manager,compute_ai_cloud,7,host,,Intel's Kubernetes Power Manager (Intel bare metal only),itself,"L (cgroups); S (frequency, RAPL)",L on bare metal
-103,v28 manager: cluster-proportional-autoscaler (v1.11.0),compute_ai_cloud,4,cluster,,"the cluster-proportional autoscaler (its ConfigMap, read live; found by its Deployment on a real cluster)",itself,L small / S at 100 copies,"L, with the cloud's bill"
-104,"v28 manager: kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",compute_ai_cloud,4,out,,scheduler-plugins' capacity scheduling: Kueue keeps the quotas,—,—,—
-105,v28 manager: Argo Workflows (v4.1.8),compute_ai_cloud,4,cluster,,Argo Workflows,itself,L small / S at 100 copies,"L, with the cloud's bill"
+103,v28 manager: cluster-proportional-autoscaler (v1.11.0),compute_ai_cloud,6,cluster,,"the cluster-proportional autoscaler (its ConfigMap, read live; found by its Deployment on a real cluster)",itself,L small / S at 100 copies,"L, with the cloud's bill"
+105,v28 manager: Argo Workflows (v4.1.8),compute_ai_cloud,8,cluster,,Argo Workflows,itself,L small / S at 100 copies,"L, with the cloud's bill"
+88,retired: volcano,compute_ai_cloud,0,out,,Volcano: Kueue keeps the batch line,—,—,—
+89,retired: kai,compute_ai_cloud,0,out,,NVIDIA KAI: Kueue keeps the batch line,—,—,—
+90,retired: koordinator,compute_ai_cloud,0,out,,Koordinator,—,—,—
+91,retired: crane,compute_ai_cloud,0,out,,Crane,—,—,—
+94,retired: descheduler,compute_ai_cloud,0,out,,the descheduler: Karpenter packs the machines,—,—,—
+95,retired: knative,compute_ai_cloud,0,out,,Knative: KEDA scales the functions,—,—,—
+96,retired: yunikorn,compute_ai_cloud,0,out,,YuniKorn: Kueue keeps the batch line,—,—,—
+100,retired: dynamo,compute_ai_cloud,0,out,,NVIDIA Dynamo: a rival of llm-d for distributed serving,—,—,—
+101,retired: hami,compute_ai_cloud,0,out,,HAMi: the GPU Operator shares the cards,—,—,—
+104,retired: scheduler-plugins,compute_ai_cloud,0,out,,scheduler-plugins' capacity scheduling: Kueue keeps the quotas,—,—,—

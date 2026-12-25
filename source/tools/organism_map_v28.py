@@ -161,13 +161,25 @@ REALM_WORDS = {"compute_ai_cloud": "Compute, AI and cloud", "distribution_specia
                "energy_facility_industrial": "Energy, facility and industrial", "physics_robotics_autonomous": "Physics, robotics and autonomous"}
 
 
+# the rivals' families: retired from the organism on 25 December (evening), their numbers kept (tools/organism_v28.py, RIVAL)
+OUT_MGR = {88: "volcano", 89: "kai", 90: "koordinator", 91: "crane", 94: "descheduler", 95: "knative", 96: "yunikorn",
+           100: "dynamo", 101: "hami", 104: "scheduler-plugins"}
+MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
+
+
+def retired_by_manager():
+    import json
+    rec = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return collections.Counter(r["muscle"].split(".")[0] for r in rec.get("retired", []))
+
+
 def families():
     rows = list(csv.DictReader(open(CATALOG, encoding="utf-8")))
     fam = collections.OrderedDict()
     for r in rows:
         fam.setdefault(int(r["family_id"]), {"family": r["family"], "realm": r["realm"], "n": 0})["n"] += 1
     missing = sorted(set(fam) - set(MAP))
-    extra = sorted(set(MAP) - set(fam))
+    extra = sorted(set(MAP) - set(fam) - set(OUT_MGR))
     if missing or extra:
         raise SystemExit(f"the map and the catalog differ: families not mapped {missing}, mapped but not in the catalog {extra}")
     return len(rows), fam
@@ -181,6 +193,10 @@ def render():
     for fid, f in fam.items():
         k, part, what, native = MAP[fid]
         w.writerow([fid, f["family"], f["realm"], f["n"], k, "partly" if part else "", what, native, GITHUB[k], PAID[k]])
+    retired = retired_by_manager()
+    for fid, key in OUT_MGR.items():
+        if fid not in fam:
+            w.writerow([fid, f"retired: {key}", "compute_ai_cloud", 0, "out", "", MAP[fid][2], MAP[fid][3], "—", "—"])
     by_kind = collections.Counter()
     fams_kind = collections.Counter()
     partly_n = 0
@@ -188,6 +204,7 @@ def render():
         by_kind[MAP[fid][0]] += f["n"]
         fams_kind[MAP[fid][0]] += 1
         partly_n += f["n"] if MAP[fid][1] else 0
+    n_retired = sum(retired.values())
     real = sum(by_kind[k] for k in ("cluster", "data", "gpu", "host"))
     L = ["# The omni-v28 organism, family by family", "",
          f"The organism is the {total:,} muscles of `v28/catalog_v28.csv`, one body, nothing added and nothing removed here. "
@@ -198,20 +215,26 @@ def render():
          "it and run it on GitHub's machines before any money.", "",
          "## The count", "",
          "| Where the settings go | Families | Muscles |", "|---|---|---|"]
-    for k in ("cluster", "data", "gpu", "host", "sil", "modelled", "out"):
+    for k in ("cluster", "data", "gpu", "host", "sil", "modelled"):
         L.append(f"| {KIND_WORDS[k]} | {fams_kind[k]} | {by_kind[k]:,} |")
     L += [f"| **all** | **{len(fam)}** | **{total:,}** |", "",
+          f"Retired as rivals of a kept manager (the 9-best stack, 25 December): {len(OUT_MGR)} families, {n_retired} settings, "
+          "their numbers kept and never reused; their places taken by settings of the kept managers, each read in its maker's "
+          "source (`tools/organism_v28.py`).", "",
           f"- **Real software or hardware:** {real:,} muscles (cluster, data, GPU machines, the machine's own system).",
           f"- **A real native controller on its field's standard simulator:** {by_kind['sil']:,} muscles (the physics simulated, "
           "the controller code real: software in the loop).",
           f"- **Stays our own model:** {by_kind['modelled']:,} muscles, every report saying so on its rows.",
-          f"- **Out, rivals of a kept manager:** {by_kind['out']:,} muscles; the count of 1,385 is kept by refilling them from "
-          "the kept managers' own documented settings, by the organism's written rule, where enough settings pass it.",
+
           f"- **Partly:** {partly_n:,} of the muscles above sit in families whose main settings are real while a few have nothing "
           "real behind them; those few stay modelled inside the family.", "",
           "On GitHub's machines there is no GPU: the GPU families run on the modelled card there (class S) and become real on "
           "the 8-GPU machines. The 100-copy cluster runs on KWOK nodes (class S); a small real cluster on one GitHub machine "
           "gives class L. The simulators are the same everywhere.", ""]
+    L += ["## Retired as rivals", "", "| # | Manager | Settings retired | Why |", "|---|---|---|---|"]
+    for fid, key in OUT_MGR.items():
+        L.append(f"| {fid} | {key} | {retired.get(key, 0)} | {MAP[fid][2]} |")
+    L.append("")
     for realm in REALM_WORDS:
         L += [f"## {REALM_WORDS[realm]}", "",
               "| # | Family | Muscles | Where | Plugs into | Native controller | GitHub | Paid machines |",

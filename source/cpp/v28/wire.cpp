@@ -15,7 +15,7 @@
 #include <iostream>
 #include <sstream>
 
-#include "plan.hpp"
+#include "jsonv28.hpp"
 
 using namespace omniv28;
 
@@ -39,7 +39,28 @@ Val parse_value(const std::string& j) {
 
 }  // namespace
 
+// --lists: the start-up list wire (jsonv28.hpp list_*) against omni_v28/wires.py, one case a line:
+// kind \t items (JSON, or null) \t name \t new value (JSON) \t unit; out: [value, new list, patch, hand-back, hand-back if none]
+int lists_mode() {
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    std::vector<std::string> f; size_t a = 0, b;
+    while ((b = line.find('\t', a)) != std::string::npos) { f.push_back(line.substr(a, b - a)); a = b + 1; }
+    f.push_back(line.substr(a));
+    ListKind k = f[0] == "env" ? ListKind::ENV : ListKind::ARGS;
+    J items = parse(f[1]);
+    const J* ip = items.t == J::NUL ? nullptr : &items;
+    std::string v; int found = list_value(k, ip, f[2], v);
+    std::string val = found == 1 ? jstr(v) : found == 2 ? "null" : jstr(NOT_SET);
+    J nl = list_set(k, ip, f[2], list_text(parse_value(f[3]), f[4]));
+    std::cout << "[" << val << "," << dump(nl) << "," << list_patch("/spec/template/spec/containers/0/" + f[0], ip, nl) << ","
+              << list_handback("/x", ip) << "," << list_handback("/x", nullptr) << "]\n";
+  }
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--lists") return lists_mode();
   std::string wires_path = "v28/wires_v28.csv";
   for (int i = 1; i + 1 < argc; ++i)
     if (std::string(argv[i]) == "--wires") wires_path = argv[++i];

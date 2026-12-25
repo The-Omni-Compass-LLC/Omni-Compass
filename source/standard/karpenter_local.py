@@ -21,11 +21,23 @@ TYPE = "std8-amd64-linux"
 
 
 def instance_types(cpu, mem_gi):
-    return [{"name": TYPE, "architecture": "amd64", "operatingSystems": ["linux"],
-             "resources": {"cpu": str(cpu), "memory": f"{mem_gi}Gi", "pods": "110", "ephemeral-storage": "100Gi"},
-             "offerings": [{"Price": 0.384, "Available": True, "Compatible": True, "Requirements": [
-                 {"key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"]},
-                 {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["test-zone-a"]}]}]}]
+    """The machine menu (standard/prices.py): every size on-demand and spot, priced; cpu and mem_gi are kept for the
+    node limit's arithmetic (the 8-core type is the one every earlier run used)."""
+    import prices  # standard/prices.py
+    out = []
+    for name, m in prices.MENU.items():
+        out.append({"name": name, "architecture": "amd64", "operatingSystems": ["linux"],
+                    "resources": {"cpu": str(m["cores"]), "memory": f"{m['mem_gi']}Gi", "pods": "110", "ephemeral-storage": "100Gi"},
+                    "offerings": [{"Price": m[cap], "Available": True, "Compatible": True, "Requirements": [
+                        {"key": "karpenter.sh/capacity-type", "operator": "In", "values": [cap]},
+                        {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["test-zone-a"]}]}
+                        for cap in ("on-demand", "spot")]})
+    return out
+
+
+def _menu_names():
+    import prices  # standard/prices.py
+    return list(prices.MENU)
 
 
 def objects(max_nodes, cpu):
@@ -34,7 +46,7 @@ def objects(max_nodes, cpu):
         {"apiVersion": "karpenter.sh/v1", "kind": "NodePool", "metadata": {"name": "std8"}, "spec": {
             "template": {"metadata": {"labels": {"type": "kwok"}},
                          "spec": {"nodeClassRef": {"group": "karpenter.kwok.sh", "kind": "KWOKNodeClass", "name": "default"},
-                                  "requirements": [{"key": "node.kubernetes.io/instance-type", "operator": "In", "values": [TYPE]},
+                                  "requirements": [{"key": "node.kubernetes.io/instance-type", "operator": "In", "values": _menu_names()},
                                                    {"key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"]}],
                                   "expireAfter": "720h"}},
             "disruption": {"consolidationPolicy": "WhenEmptyOrUnderutilized", "consolidateAfter": "0s",
