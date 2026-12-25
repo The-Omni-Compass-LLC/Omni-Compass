@@ -1,12 +1,12 @@
 {
   "organism": "omni-v28",
-  "size": 1553,
+  "size": 1556,
   "cap": "none (the founder, 25 December 2026, late night)",
   "tower": 1107,
   "scaled_services": 103,
-  "manager_settings": 343,
-  "candidates": 472,
-  "kept_by_rule": 343,
+  "manager_settings": 346,
+  "candidates": 490,
+  "kept_by_rule": 346,
   "first_size": 1358,
   "retired": [
     {
@@ -323,22 +323,23 @@
     }
   ],
   "out_by_reason": {
-    "a: failure handling only": 10,
+    "a: failure handling only": 12,
     "b: no body in one arm": 16,
-    "c: a manager's own on/off switch": 14,
+    "c: a manager's own on/off switch": 15,
     "d: a second copy": 6,
     "e: start-up only": 4,
-    "f: a rival of a kept manager (the 9-best stack)": 78,
+    "f: a rival of a kept manager (the 9-best stack)": 84,
+    "i: it decides what the data or the application may rely on: never moved": 6,
     "the workload's own spec": 1
   },
   "by_realm": {
-    "compute_ai_cloud": 890,
+    "compute_ai_cloud": 893,
     "distribution_specialized": 277,
     "energy_facility_industrial": 249,
     "physics_robotics_autonomous": 137
   },
   "by_template": {
-    "compute_pool": 1141,
+    "compute_pool": 1144,
     "thermal_zone": 47,
     "energy_storage": 54,
     "process_loop": 195,
@@ -584,11 +585,17 @@
       "found_by": "host:/proc/sys",
       "in_stack_today": false,
       "muscles": 9
+    },
+    "openkruise": {
+      "software": "OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader)",
+      "found_by": "crd:imagepulljobs.apps.kruise.io",
+      "in_stack_today": false,
+      "muscles": 3
     }
   },
   "engine_wire_today": {
     "yes": 101,
-    "no": 345
+    "no": 348
   },
   "checks": {
     "size": true,
@@ -607,10 +614,10 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "11f2e9e7ca67b0be11ea78198aad265d7af52550a460736fee942ec569be9845",
-    "wires_v28.csv": "d75950ef201887ffe45e0b297f739700461a586628a4dd46cfcd87a994af4e1d",
-    "candidates_v28.csv": "a735ecf98d7c7d90c331950b5d44b971eade787f97270a6c7b37294cf5fa57c1",
-    "managers_v28.csv": "2267f07d36a9fd276a63b0725a910524b424a7b9b64453ec49f2f431d536e197",
+    "catalog_v28.csv": "f7d7cc04494c7288afd7856fd1e00f3e3489224e941f2f3f874b1290cbf6e342",
+    "wires_v28.csv": "469f6cb4268230d782c30bf0b484d495d78f71717c6746bcecc741ed90816aa4",
+    "candidates_v28.csv": "96aad2051bcf9250cdd079bbf438ec9607e0b81afbba7945203e47dd48d7967c",
+    "managers_v28.csv": "8ccea75df09680ac5d445b1ead477b1fb0b1c41f1f9e86d7c899ce3ce3e101ac",
     "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },
   "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"

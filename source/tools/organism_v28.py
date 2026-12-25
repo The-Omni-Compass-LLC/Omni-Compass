@@ -164,6 +164,7 @@ MANAGERS = [
     ("cilium", "Cilium (v1.20.6; the network and the service load balancer, eBPF)", "configmap:kube-system/cilium-config", False, "node"),
     ("rook-ceph", "Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)", "crd:cephclusters.ceph.rook.io", False, "data"),
     ("linux-host", "Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)", "host:/proc/sys", False, "cpu_host"),
+    ("openkruise", "OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader)", "crd:imagepulljobs.apps.kruise.io", False, "server"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -174,6 +175,9 @@ FAIL, NOBODY, SWITCH, COPY, START = "a: failure handling only", "b: no body in o
 # out as a rival of a kept one. It was a muscle; its number is retired, kept and never reused, so no other muscle's moves
 RIVAL = "f: a rival of a kept manager (the 9-best stack)"
 RIVALS = ("volcano", "kai", "koordinator", "crane", "descheduler", "knative", "yunikorn", "scheduler-plugins", "hami", "dynamo")
+# i: it decides what the data survives or what the application may rely on (durability, eviction of stored data, the
+# pool's session mode, a pool's replica count): set down with its reason, never moved by Omni-Compass
+SEMANTIC = "i: it decides what the data or the application may rely on: never moved"
 
 
 def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="", note="", added=""):
@@ -775,6 +779,30 @@ SETTINGS = [
     S("linux-host", "sched_base_slice", "debugfs sched", "base_slice_ns", "us", 700, 100, 3000, "choice", "setpoint", note="the scheduler's time slice: shorter answers sooner, longer wastes less on switching", added=DEC25M),
     S("linux-host", "sched_migration_cost", "debugfs sched", "migration_cost_ns", "us", 500, 50, 5000, "choice", "placement", note="how readily a task moves to another core", added=DEC25M),
     S("linux-host", "transparent_hugepage", "sysfs", "/sys/kernel/mm/transparent_hugepage/enabled", "choice", "the host's", "madvise", "always", "choice", "capacity", note="always, madvise or never", added=DEC25M),
+    # OpenKruise v1.9.3 (cmd/daemon/main.go; config/manager/manager.yaml; apis/apps/v1beta1/imagepulljob_types.go;
+    # apis/apps/v1alpha1/workloadspread_types.go), found by the unseen-stack reader (results/organism_v28/unseen_kruise):
+    # the jobs no kept manager does, pulling images onto machines before pods need them and spreading a workload over
+    # groups of machines. Its CloneSet, Advanced StatefulSet and Advanced DaemonSet do the Kubernetes workload controllers'
+    # job (one manager a job): set down as rivals. On real machines (KWOK's machines pull no images).
+    S("openkruise", "daemon_pull_workers", "kruise-daemon flag", "--max-workers-for-pull-image", "workers", "2 (its release's manifest; the code's -1)", 1, 8, "+", "capacity", note="images pulled at once on every machine", added=DEC25M),
+    S("openkruise", "image_pull_parallelism", "ImagePullJob", "spec.parallelism", "machines", 1, 1, 16, "+", "capacity", note="machines pulling a job's images at once", added=DEC25M),
+    S("openkruise", "workload_spread_max_replicas", "WorkloadSpread", "spec.subsets[].maxReplicas", "pods", "as the operator set it", 1, 100, "choice", "placement", note="a group of machines' share of a workload (the on-demand group first, then spot, for one)", added=DEC25M),
+    S("openkruise", "workload_spread_reschedule", "WorkloadSpread", "spec.scheduleStrategy.adaptive.rescheduleCriticalSeconds", "s", "not set", 10, 300, "-", "placement", out=FAIL, note="acts on a pod that failed to schedule", added=DEC25M),
+    S("openkruise", "cloneset_replicas", "CloneSet", "spec.replicas", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_maxunavailable", "CloneSet", "spec.updateStrategy.maxUnavailable", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_maxsurge", "CloneSet", "spec.updateStrategy.maxSurge", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_partition", "CloneSet", "spec.updateStrategy.partition", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_scale_max_unavailable", "CloneSet", "spec.scaleStrategy.maxUnavailable", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_minreadyseconds", "CloneSet", "spec.minReadySeconds", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    # set down with their reason (i): what the data survives or the application relies on
+    S("cloudnative-pg", "pg_synchronous_commit", "Cluster spec.postgresql.parameters", "synchronous_commit", "choice", "on", "off", "on", "choice", "capacity", out=SEMANTIC, note="off loses the last commits in a crash", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_pool_mode", "Pooler", "spec.pgbouncer.poolMode", "choice", "session", "session", "transaction", "choice", "capacity", out=SEMANTIC, note="transaction mode breaks what a session relies on", added=DEC25M),
+    S("cloudnative-pg", "pg_huge_pages", "Cluster spec.postgresql.parameters", "huge_pages", "choice", "try", "off", "on", "choice", "capacity", out=SWITCH, added=DEC25M),
+    S("strimzi", "kafka_log_flush_interval_messages", "Kafka spec.kafka.config", "log.flush.interval.messages", "messages", "Long.MAX (the OS decides)", 1000, 100000, "choice", "capacity", out=SEMANTIC, note="decides what survives a crash", added=DEC25M),
+    S("valkey", "maxmemory_policy", "valkey CONFIG SET (valkey.conf)", "maxmemory-policy", "choice", "noeviction", "noeviction", "allkeys-lru", "choice", "capacity", out=SEMANTIC, note="decides which stored data is dropped", added=DEC25M),
+    S("valkey", "maxmemory", "valkey CONFIG SET (valkey.conf)", "maxmemory", "bytes", "0 (no limit)", "1GB", "64GB", "+", "capacity", out=SEMANTIC, note="with noeviction, a write past it fails", added=DEC25M),
+    S("rook-ceph", "pool_replicated_size", "CephBlockPool", "spec.replicated.size", "copies", 3, 2, 3, "-", "capacity", out=SEMANTIC, note="decides what survives a lost disk", added=DEC25M),
+    S("rook-ceph", "mon_count", "CephCluster", "spec.mon.count", "monitors", 3, 3, 5, "+", "capacity", out=FAIL, note="quorum", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
