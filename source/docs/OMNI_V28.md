@@ -100,6 +100,19 @@ both, its written setting handed back first; started again, it was wired again b
 autoscaler runs outside the test cluster with no lease of its own, so it is not seen there (in a cluster its Deployment
 is its sign).
 
+## 3b. The engine already built, carried in (25 December, late night)
+
+The founder's orders of that night: v28 is v1 to v27 carried forward with new pieces wired into it, never a new engine; the
+mechanism of every real receipt kept; one manager per job; nobody can hijack it (`docs/STANDARD_ORGANISM_PREREGISTRATION.md`,
+section 6i). Four changes, the same in both governors:
+
+| Change | What it is |
+|---|---|
+| The organs (`omni_v28/organs.py`) | A knob the wires table gives to one of the engine's proven governors (column `engine_wire_today`) is that governor's, run unchanged: the Kubernetes governor of the Azure receipts (`omni_controller/controller.py`, the compass law at the max dial with the closure law, nodepool mode with the machine lever, a decision every 60 s) on the 99 scaled services' HPA targets; the card governor of the A10 and A100 receipts (`omni_controller/gpu_compass.py`) on the cards. One master switch, one hand-back: the organs stop and are proved back at every hand-back. The C++ governor reaches them through one supervisor child (`python3 -m omni_v28.organs run`), so the two twins run the same organ code |
+| The brain's steps | The engine's own move, the same on every muscle (`COMPASS_UP, COMPASS_DOWN = 0.10, 0.02`): toward more capacity a tenth of the safe range a step, toward less a fiftieth, each way out to the whole range. Planner parity over every step: 276,552 of 276,552 identical |
+| One manager per job | The organism's stack: the scheduler, the HPA, KEDA, VPA, Karpenter, Kueue and the cluster-proportional autoscaler, each with work of its own. Out of the organism, each to be proven on its own work with Omni on top of it alone: the cluster autoscaler, JobSet, LeaderWorkerSet, Argo Workflows and KubeRay |
+| The guard (`omni_v28/guard.py`, `cpp/v28/guard.hpp`) | The tables' seal and the operator's signed, one-use, expiring arming token, both needed to write; every move away from native checked again apart from the brain (inside the safe range, commissioned, not barred, at most 30 writes a minute, at most half the muscles away from native; three refusals hand everything back and stop it); every write, refusal, hand-back and stop on a hash-chained, signed audit line; impossible readings refused. A move toward native never waits on it |
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |
