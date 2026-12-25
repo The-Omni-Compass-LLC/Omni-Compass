@@ -1765,12 +1765,26 @@ int main(int argc, char** argv) {
       std::vector<J> ticks = feed.poll();
       if (gd) {
         std::vector<J> kept;
-        for (const J& s : ticks) {
+        // the guard's check of one reading: its own numbers, then each part's, in the parts' order (tools/govern_v28.py
+        // guard_view); the brain names the response time p95, the guard p95_ms
+        auto view = [](const J& o, bool top) {
           std::vector<std::pair<std::string, std::string>> kv;
-          if (s.t == J::OBJ)
-            for (auto& [k, x] : *s.o) kv.emplace_back(k, x.t == J::DBL ? brain::fnum(x.d) : x.t == J::INT ? std::to_string(x.i)
-                                                   : x.t == J::STR ? x.s : std::string("?"));
-          std::string why = guard::sane_tick(kv);
+          if (o.t == J::OBJ)
+            for (auto& [k, x] : *o.o) {
+              if (top && k == "parts") continue;
+              kv.emplace_back(k == "p95" ? std::string("p95_ms") : k,
+                              x.t == J::DBL ? brain::fnum(x.d) : x.t == J::INT ? std::to_string(x.i) : x.t == J::STR ? x.s : std::string("?"));
+            }
+          return kv;
+        };
+        for (const J& s : ticks) {
+          std::string why = guard::sane_tick(view(s, true));
+          if (why.empty())
+            if (const J* parts = s.get("parts"); parts && parts->t == J::OBJ)
+              for (auto& [name, part] : *parts->o) {
+                std::string w = guard::sane_tick(view(part, false));
+                if (!w.empty()) { why = "part " + name + ": " + w; break; }
+              }
           if (why.empty()) {
             kept.push_back(s);
           } else {

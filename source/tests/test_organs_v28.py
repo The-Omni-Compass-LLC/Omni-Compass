@@ -108,5 +108,21 @@ class Organs(unittest.TestCase):
         self.assertNotIn("k8s", plan("keda,kueue"))
 
 
+class GuardView(unittest.TestCase):
+    """The governor's reading check (tools/govern_v28.py guard_view): a real reading passes whole, parts and all; an
+    impossible number anywhere in it, at the top or in one part, is refused."""
+
+    def test_real_reading_passes_and_impossible_ones_do_not(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import govern_v28 as g  # noqa: E402
+        s = {"t": 12.0, "p95": 233.1, "fail": 0.0, "nodes": 63, "power_w": 15000.0, "pending": 2, "work": 218917.0,
+             "parts": {"boutique": {"p95": 180.0, "fail": 0.0}, "hotel": {"p95": 3000.0, "fail": 0.01}}}
+        self.assertEqual(g.guard_view(s), "")
+        self.assertIn("p95_ms is negative", g.guard_view({**s, "parts": {**s["parts"], "hotel": {"p95": -1.0, "fail": 0.0}}}))
+        self.assertIn("outside 0..1", g.guard_view({**s, "fail": 1.5}))
+        self.assertIn("ten minutes", g.guard_view({**s, "p95": 700000.0}))
+        self.assertIn("not finite", g.guard_view({**s, "nodes": float("nan")}))
+
+
 if __name__ == "__main__":
     unittest.main()

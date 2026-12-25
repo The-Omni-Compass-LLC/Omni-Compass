@@ -364,6 +364,19 @@ class Governor:
             "depths": {m["id"]: d for m, d in zip(self.muscles, self.brain.depth) if d}}, indent=1) + "\n")
 
 
+def guard_view(s):
+    """The guard's check of one reading (omni_v28/guard.py sane_tick): its own numbers, then each part's, in the parts'
+    order; the brain names the response time p95, the guard p95_ms. "" when the body can show it; else why not."""
+    why = G.sane_tick({("p95_ms" if k == "p95" else k): v for k, v in s.items() if k != "parts"})
+    if why:
+        return why
+    for name, part in sorted((s.get("parts") or {}).items()):
+        why = G.sane_tick({("p95_ms" if k == "p95" else k): v for k, v in part.items()})
+        if why:
+            return f"part {name}: {why}"
+    return ""
+
+
 def selfwire(kubectl, state):
     """Self-wiring: read the cluster (discovery, read only) and return the managers to wire and the report."""
     rep = D.report(D.collect(kubectl))
@@ -520,7 +533,7 @@ def main():
             if g.guard is not None:
                 kept = []
                 for s in ticks:
-                    why = G.sane_tick(s)
+                    why = guard_view(s)
                     if why:
                         g.counts["readings refused"] += 1
                         g.guard.chain.append({"t": s.get("t"), "reading refused": why})

@@ -22,7 +22,7 @@ the page carries the commit, the time and GitHub's own list of the runs running 
 `tools/omni_version.py` reads on the page and rebuilds every record on it; `--check` fails a page whose engine differs.
 
 <!-- counts: written by docs/engine/build_live_engine.py at every build; never edited by hand -->
-**The counts of the records on the page** (omni-v28, digest `98cb0404b1c64648`), written by the build from the records it made, so a check rebuilds them exactly:
+**The counts of the records on the page** (omni-v28, digest `bae9f99c259a8700`), written by the build from the records it made, so a check rebuilds them exactly:
 
 | What | Count |
 |---|---|
