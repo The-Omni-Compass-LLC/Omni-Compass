@@ -538,6 +538,51 @@ struct Feed {
   }
 };
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// a setting inside a JSON document held in a ConfigMap key: the twin of omni_v28/wires.py embed_set, embed_patch and
+// embed_handback. The document is written back byte for byte but the one field (a number keeps its own text); a new
+// value is written as the patches write it; missing parents made, as a merge makes them.
+std::string embed_set(const std::string& text, const std::string& pointer, const Val& nv) {
+  auto obj = []() { J v; v.t = J::OBJ; v.o = std::make_shared<JObj>(); return v; };
+  J doc = strip(text).empty() ? obj() : parse(text);
+  std::vector<std::string> keys;
+  { std::string k; for (char ch : pointer + "/") { if (ch == '/') { if (!k.empty()) keys.push_back(k); k.clear(); } else k += ch; } }
+  J* cur = &doc;
+  for (size_t n = 0; n + 1 < keys.size(); ++n) {
+    if (cur->t == J::ARR) { cur = &(*cur->a)[std::stoul(keys[n])]; continue; }
+    J* next = nullptr;
+    for (auto& [kk, vv] : *cur->o) if (kk == keys[n]) next = &vv;
+    if (!next) { cur->o->emplace_back(keys[n], obj()); next = &cur->o->back().second; }
+    else if (next->t != J::OBJ && next->t != J::ARR) *next = obj();
+    cur = next;
+  }
+  const std::string& last = keys.back();
+  bool not_set = nv.t == Val::STR && nv.s == NOT_SET;
+  if (not_set) {
+    if (cur->t == J::OBJ)
+      for (auto it = cur->o->begin(); it != cur->o->end(); ++it) if (it->first == last) { cur->o->erase(it); break; }
+  } else {
+    J val = parse(json(nv));
+    if (cur->t == J::ARR) (*cur->a)[std::stoul(last)] = val;
+    else {
+      bool done = false;
+      for (auto& [kk, vv] : *cur->o) if (kk == last) { vv = val; done = true; }
+      if (!done) cur->o->emplace_back(last, val);
+    }
+  }
+  return dump(doc);
+}
+
+std::string embed_patch(const std::string& key, const std::string& text, const std::string& pointer, const Val& nv,
+                        const std::string& rv) {
+  std::string meta = rv.empty() ? "" : "\"metadata\":{\"resourceVersion\":" + jstr(rv) + "},";
+  return "{" + meta + "\"data\":{" + jstr(key) + ":" + jstr(embed_set(text, pointer, nv)) + "}}";
+}
+
+std::string embed_handback(const std::string& key, const std::string& original, bool absent) {
+  return "{\"data\":{" + jstr(key) + ":" + (absent ? std::string("null") : jstr(original)) + "}}";
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -546,6 +591,7 @@ int main(int argc, char** argv) {
               kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
   double until_s = INFINITY, stale_s = 60.0;
   bool from_start = false;
+  std::string embed_test;
   int steps = 1;
   double step = 0.1, hold = 10.0;
   for (int k = 1; k < argc; ++k) {
@@ -560,11 +606,21 @@ int main(int argc, char** argv) {
     else if (a == "--params") params_json = next();
     else if (a == "--mode-file") mode_file = next(); else if (a == "--stale-s") stale_s = std::stod(next());
     else if (a == "--from-start") from_start = true;
+    else if (a == "--embed-test") embed_test = next();
     else { std::cerr << "omni_wire: unknown argument " << a << "\n"; return 2; }
   }
   if (from_start && mode == "govern") {
     std::cerr << "omni_wire: --from-start replays readings already taken: govern-watch only\n";
     return 2;
+  }
+  if (!embed_test.empty()) {   // the twins' test of the embedded-document patches (tools/wire_v28_embedtest.py)
+    std::ifstream in(embed_test); std::stringstream ss; ss << in.rdbuf();
+    J cases = parse(ss.str());
+    for (auto& cs : *cases.a) {
+      auto S = [&](const char* k) { const J* v = cs.get(k); return v && v->t == J::STR ? v->s : std::string(); };
+      std::cout << embed_patch(S("key"), S("text"), S("pointer"), to_val(cs.get("new")), S("rv")) << "\n";
+    }
+    return 0;
   }
   Cluster cl{kubectl, {}};
   if (!handback_path.empty()) {

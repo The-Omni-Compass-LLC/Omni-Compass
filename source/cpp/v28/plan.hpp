@@ -76,7 +76,9 @@ std::string jstr(const std::string& s) {
       case '\r': o += "\\r"; break;
       case '\t': o += "\\t"; break;
       default:
-        if (c < 0x20 || c >= 0x7f) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", c); o += b; }
+        // a control character escaped; every other byte as it is (UTF-8 letters stay letters: escaping each byte of
+        // a multi-byte letter on its own would turn "é" into two other letters when read back)
+        if (c < 0x20) { char b[8]; std::snprintf(b, sizeof b, "\\u%04x", c); o += b; }
         else o += static_cast<char>(c);
     }
   }

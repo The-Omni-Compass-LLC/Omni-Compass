@@ -182,7 +182,8 @@ def patch_for(pointer, in_list, old, new, guard=None):
     field), a JSON patch on a list item (with a test on the item's identity first, so a reordered list is never written
     to the wrong item)."""
     if not in_list:
-        return "merge", json.dumps(_merge_doc(pointer, None if new == NOT_SET else new), separators=(",", ":"))
+        return "merge", json.dumps(_merge_doc(pointer, None if new == NOT_SET else new), separators=(",", ":"),
+                                   ensure_ascii=False)
     ops = []
     if guard:
         ops.append({"op": "test", "path": guard[0], "value": guard[1]})
@@ -190,7 +191,7 @@ def patch_for(pointer, in_list, old, new, guard=None):
         ops.append({"op": "remove", "path": pointer})
     else:
         ops.append({"op": "replace" if old != NOT_SET else "add", "path": pointer, "value": new})
-    return "json", json.dumps(ops, separators=(",", ":"))
+    return "json", json.dumps(ops, separators=(",", ":"), ensure_ascii=False)
 
 
 def guard_for(obj, pointer):
@@ -234,3 +235,109 @@ def plan_handback(entry):
         return patch_for(entry.get("absent_from") or entry["pointer"], False, "present", NOT_SET)
     return patch_for(entry["pointer"], entry["in_list"], NOT_SET if entry["original"] == NOT_SET else "present",
                      entry["original"], entry.get("guard"))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting inside a JSON document held in a ConfigMap key (the cluster-proportional-autoscaler's "linear", Koordinator's
+# slo-controller-config): read fresh, the one field set, written back whole on condition the ConfigMap has not changed
+# since it was read (its resourceVersion); every other byte of the document as it was. Handed back whole, as snapshotted.
+class _Num(float):
+    """A number read from a document, kept with its own text, so the document is written back byte for byte."""
+    def __new__(cls, text):
+        o = super().__new__(cls, float(text))
+        o.text = text
+        return o
+
+
+class _Raw(str):
+    """A value already written as JSON text (a new value, written as the patches write it)."""
+
+
+def jstr(s):
+    """A string as the C++ twin writes it (cpp/v28/plan.hpp jstr): the same escapes, a control character as \\u00XX,
+    every other character as it is (UTF-8)."""
+    out = ['"']
+    for ch in s:
+        if ch == '"':
+            out.append('\\"')
+        elif ch == "\\":
+            out.append("\\\\")
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ord(ch) < 0x20:
+            out.append(f"\\u{ord(ch):04x}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def _dump(v):
+    if isinstance(v, _Raw):
+        return str(v)
+    if v is None:
+        return "null"
+    if v is True:
+        return "true"
+    if v is False:
+        return "false"
+    if isinstance(v, _Num):
+        return v.text
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return json.dumps(v)
+    if isinstance(v, str):
+        return jstr(v)
+    if isinstance(v, list):
+        return "[" + ",".join(_dump(x) for x in v) + "]"
+    return "{" + ",".join(jstr(k) + ":" + _dump(x) for k, x in v.items()) + "}"
+
+
+def embed_doc(text):
+    """The document in a ConfigMap key ({} when the key is empty or absent)."""
+    return json.loads(text, parse_float=_Num) if text and text.strip() else {}
+
+
+def _value_text(v):
+    """A new value's JSON text, exactly as the C++ twin writes a value (cpp/v28/plan.hpp json)."""
+    return jstr(v) if isinstance(v, str) else json.dumps(v)
+
+
+def embed_set(text, pointer, new):
+    """The document's text with one field set (new) or removed (NOT_SET); missing parents made, as a merge makes them."""
+    doc = embed_doc(text)
+    keys = [k for k in pointer.split("/") if k]
+    cur = doc
+    for k in keys[:-1]:
+        if isinstance(cur, list):
+            cur = cur[int(k)]
+            continue
+        if not isinstance(cur.get(k), (dict, list)):
+            cur[k] = {}
+        cur = cur[k]
+    last = keys[-1]
+    if new == NOT_SET:
+        if isinstance(cur, dict):
+            cur.pop(last, None)
+    elif isinstance(cur, list):
+        cur[int(last)] = _Raw(_value_text(new))
+    else:
+        cur[last] = _Raw(_value_text(new))
+    return _dump(doc)
+
+
+def embed_patch(key, text, pointer, new, resource_version=""):
+    """The merge patch for one setting in a document: the whole document written back with the field changed, on
+    condition (the resourceVersion read with it) that nothing changed the ConfigMap in between."""
+    meta = '"metadata":{"resourceVersion":' + jstr(resource_version) + "}," if resource_version else ""
+    return "{" + meta + '"data":{' + jstr(key) + ":" + jstr(embed_set(text, pointer, new)) + "}}"
+
+
+def embed_handback(key, original_text):
+    """The document put back whole, as snapshotted (the key removed if it was not there)."""
+    return '{"data":{' + jstr(key) + ":" + ("null" if original_text == NOT_SET else jstr(original_text)) + "}}"
