@@ -162,6 +162,7 @@ MANAGERS = [
     ("strimzi", "Strimzi (1.4.0) with Apache Kafka 4.4.0, its default", "crd:kafkas.kafka.strimzi.io", False, "data"),
     ("valkey", "Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)", "deploy:valkey", False, "data"),
     ("cilium", "Cilium (v1.20.6; the network and the service load balancer, eBPF)", "configmap:kube-system/cilium-config", False, "node"),
+    ("rook-ceph", "Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)", "crd:cephclusters.ceph.rook.io", False, "data"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -749,6 +750,16 @@ SETTINGS = [
     S("cilium", "lb_algorithm", "ConfigMap kube-system/cilium-config", "bpf-lb-algorithm", "choice", "random", "random", "maglev", "choice", "placement", note="random or maglev (consistent hashing)", added=DEC25M),
     S("cilium", "k8s_client_qps", "ConfigMap kube-system/cilium-config", "k8s-client-qps", "qps", 10, 5, 100, "+", "capacity", added=DEC25M),
     S("cilium", "k8s_client_burst", "ConfigMap kube-system/cilium-config", "k8s-client-burst", "requests", 20, 10, 200, "+", "capacity", added=DEC25M),
+    # Rook v1.21.5 (pkg/apis/ceph.rook.io/v1/types.go; deploy/examples/cluster.yaml: its Ceph image v20.2.4) and Ceph
+    # v20.2.4 (src/common/options/osd.yaml.in): storage. The Ceph settings are written through the CephCluster's
+    # cephConfig and handed back the same way. Out: the monitor and manager counts (quorum and standby: failure, a); the
+    # pools' replica counts (they decide what survives a lost disk: never moved); backfill and recovery (a); the cache
+    # autotune switch (c). On real machines.
+    S("rook-ceph", "osd_memory_target", "CephCluster spec.cephConfig.osd", "osd_memory_target", "GiB", 4, 2, 16, "+", "capacity", note="the memory each storage daemon aims to use for its caches", added=DEC25M),
+    S("rook-ceph", "osd_op_num_shards_ssd", "CephCluster spec.cephConfig.osd", "osd_op_num_shards_ssd", "shards", 8, 4, 32, "+", "capacity", note="read when a daemon starts: the wire restarts them, rolling", added=DEC25M),
+    S("rook-ceph", "osd_op_num_threads_per_shard_ssd", "CephCluster spec.cephConfig.osd", "osd_op_num_threads_per_shard_ssd", "threads", 2, 1, 8, "+", "capacity", added=DEC25M),
+    S("rook-ceph", "osd_mclock_profile", "CephCluster spec.cephConfig.osd", "osd_mclock_profile", "choice", "balanced", "high_client_ops", "high_recovery_ops", "choice", "admission", note="the share of each disk the clients get against background work", added=DEC25M),
+    S("rook-ceph", "mds_active_count", "CephFilesystem", "spec.metadataServer.activeCount", "servers", "as the operator set it", 1, 4, "+", "capacity", note="the active metadata servers of a shared file system", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
