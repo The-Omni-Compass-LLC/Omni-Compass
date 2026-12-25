@@ -32,6 +32,15 @@ TAGS = {"kuberay": "v1.8.0", "volcano": "v1.16.1", "lws": "v1.1.0", "jobset": "v
 RAY_QUEUE_CPU, RAY_QUEUE_MEM = "16", "64Gi"
 
 
+def api_port(arm):
+    """The stack's API server port, from its kubeconfig."""
+    import re
+    import subprocess
+    r = subprocess.run([arm.kubectl, "config", "view", "--minify", "-o", "jsonpath={.clusters[0].cluster.server}"],
+                       env=arm.env, capture_output=True, text=True, check=True)
+    return int(re.search(r":(\d+)$", r.stdout.strip()).group(1))
+
+
 def free_port():
     """A port no process holds now (the system's choice): the managers' metrics, health and webhook servers never
     collide with the cluster's own components, which take theirs at random."""
@@ -78,8 +87,20 @@ def _namespaces(arm, prefix):
                                       for c in range(1, arm.a.copies + 1)])
 
 
+def _wait_crd(arm, name, tries=40):
+    """Until the CRD is served (kubectl wait fails at once, instead of waiting, while a new CRD has no status yet)."""
+    import time
+    for _ in range(tries):
+        if arm.k_quiet("wait", "--for=condition=Established", f"crd/{name}", "--timeout=10s") == 0:
+            return
+        time.sleep(2)
+    arm.k("wait", "--for=condition=Established", f"crd/{name}", "--timeout=30s")
+
+
 def _crds(arm, d, names=None):
     for f in sorted(Path(d).glob("*.yaml")):
+        if f.name.startswith("kustomization"):         # a build file beside the CRDs, not a CRD
+            continue
         if names is None or any(n in f.name for n in names):
             arm.k("apply", "--server-side", "--force-conflicts", "-f", str(f))
 
@@ -87,7 +108,7 @@ def _crds(arm, d, names=None):
 def start_volcano(arm, src):
     _crds(arm, Path(src) / "config" / "crd" / "volcano" / "bases")
     _crds(arm, Path(src) / "config" / "crd" / "jobflow" / "bases")
-    arm.k("wait", "--for=condition=Established", "crd/queues.scheduling.volcano.sh", "--timeout=120s")
+    _wait_crd(arm, "queues.scheduling.volcano.sh")
     queues = [{"apiVersion": "scheduling.volcano.sh/v1beta1", "kind": "Queue", "metadata": {"name": "default"},
                "spec": {"weight": 1, "reclaimable": True}}]
     queues += [{"apiVersion": "scheduling.volcano.sh/v1beta1", "kind": "Queue", "metadata": {"name": f"ray-{c:03d}"},
@@ -110,7 +131,7 @@ def start_volcano(arm, src):
 def start_kuberay(arm, src, volcano=False):
     _crds(arm, Path(src) / "ray-operator" / "config" / "crd" / "bases")
     for crd in ("rayclusters", "rayjobs", "rayservices", "raycronjobs"):
-        arm.k("wait", "--for=condition=Established", f"crd/{crd}.ray.io", "--timeout=120s")
+        _wait_crd(arm, f"{crd}.ray.io")
     cmd = [str(arm.bin / "kuberay-operator"), f"--metrics-addr=127.0.0.1:{free_port()}",
            f"--health-probe-bind-address=127.0.0.1:{free_port()}", "--enable-leader-election=false"]
     if volcano:
@@ -149,7 +170,7 @@ def _config(arm, name, group, port, metrics, health, cert_dir):
 def start_lws(arm, src):
     import webhook_local  # standard/webhook_local.py
     _crds(arm, Path(src) / "config" / "crd" / "bases")
-    arm.k("wait", "--for=condition=Established", "crd/leaderworkersets.leaderworkerset.x-k8s.io", "--timeout=120s")
+    _wait_crd(arm, "leaderworkersets.leaderworkerset.x-k8s.io")
     certs = webhook_local.certs(arm.work / "webhook-certs")
     port = free_port()
     cfg = _config(arm, "lws", "config.lws.x-k8s.io", port, free_port(), free_port(), certs)
@@ -176,7 +197,7 @@ def start_lws(arm, src):
 def start_jobset(arm, src):
     import webhook_local  # standard/webhook_local.py
     _crds(arm, Path(src) / "config" / "components" / "crd" / "bases")
-    arm.k("wait", "--for=condition=Established", "crd/jobsets.jobset.x-k8s.io", "--timeout=120s")
+    _wait_crd(arm, "jobsets.jobset.x-k8s.io")
     certs = webhook_local.certs(arm.work / "webhook-certs")
     port = free_port()
     cfg = _config(arm, "jobset", "config.jobset.x-k8s.io", port, free_port(), free_port(), certs)
@@ -219,7 +240,7 @@ def start_knative(arm, src):
     _crds(arm, core / "300-resources")
     for f in sorted((core / "configmaps").glob("*.yaml")):
         arm.k("apply", "-f", str(f))
-    arm.k("wait", "--for=condition=Established", "crd/podautoscalers.autoscaling.internal.knative.dev", "--timeout=120s")
+    _wait_crd(arm, "podautoscalers.autoscaling.internal.knative.dev")
     cm = {"apiVersion": "v1", "kind": "ConfigMap",
           "metadata": {"name": "config-autoscaler", "namespace": "knative-serving"}, "data": KNATIVE_AUTOSCALER}
     p = arm.work / "knative-config-autoscaler.json"
@@ -237,3 +258,82 @@ def start_knative(arm, src):
     arm.spawn("knative-autoscaler", [str(arm.bin / "knative-autoscaler"), f"--kubeconfig={arm.kubeconfig}"], env=env)
     arm.ran["knative"] = ("knative/serving knative-v1.24.2 (the autoscaler, reading config-autoscaler with its documented "
                           "defaults set; no Knative Service: its data path needs real pods)")
+
+
+CPA_LINEAR = '{"coresPerReplica":256,"nodesPerReplica":16,"min":1,"max":20,"preventSinglePointFailure":true}'
+
+
+def start_cpa(arm):
+    """The Kubernetes project's cluster-proportional-autoscaler (kubernetes-sigs v1.11.0), as clusters run it for their DNS:
+    it sizes a Deployment (kube-system/dns-backend, a DNS-like service of small pods) by the cluster's cores and machines,
+    by its "linear" parameters, a JSON document in the ConfigMap kube-system/dns-autoscaler (the v28 wires write inside
+    it: v28/wire_objects_v28.csv, embed json)."""
+    dep = {"apiVersion": "apps/v1", "kind": "Deployment",
+           "metadata": {"name": "dns-backend", "namespace": "kube-system", "labels": {"omni.io/part": "dns"}},
+           "spec": {"replicas": 1, "selector": {"matchLabels": {"app": "dns-backend"}},
+                    "template": {"metadata": {"labels": {"app": "dns-backend"}},
+                                 "spec": dict(KWOK, containers=[{"name": "dns", "image": "coredns:standard",
+                                                                 "resources": {"requests": {"cpu": "100m",
+                                                                                            "memory": "128Mi"}}}])}}}
+    cm = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "dns-autoscaler", "namespace": "kube-system"},
+          "data": {"linear": CPA_LINEAR}}
+    _apply_list(arm, "cpa-objects", [dep, cm])
+    # its health server takes :8080, written in its code, as Knative's stats server does: in a cluster each is its own
+    # pod; here it runs in a network of its own that reaches only the API server (standard/podnet_local.py)
+    import podnet_local  # standard/podnet_local.py
+    podnet_local.spawn(arm, "cluster-proportional-autoscaler",
+                       [str(arm.bin / "cluster-proportional-autoscaler"), f"--kubeconfig={arm.kubeconfig}",
+                        "--namespace=kube-system", "--configmap=dns-autoscaler", "--target=deployment/dns-backend",
+                        "--poll-period-seconds=10", "--logtostderr=true", "--v=1"], api_port(arm))
+    arm.ran["cpa"] = ("kubernetes-sigs/cluster-proportional-autoscaler v1.11.0 (sizing kube-system/dns-backend by the "
+                      "cluster's cores and machines; its linear parameters a JSON document in kube-system/dns-autoscaler)")
+
+
+def start_koordinator(arm, src):
+    """Koordinator (koordinator-sh/koordinator v1.9.0): its manager (the SLO controller, reading slo-controller-config,
+    whose colocation-config and resource-threshold-config keys hold JSON documents the v28 wires write inside), its
+    admission webhooks off by its own feature gate. Its node agent (koordlet) and its scheduler's plugin settings need a
+    real node and the scheduler's flags (step 8); the config is read and written for real."""
+    _apply_list(arm, "ns-koordinator", [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": "koordinator-system"}}])
+    _crds(arm, Path(src) / "config" / "crd" / "bases")
+    _wait_crd(arm, "nodeslos.slo.koordinator.sh")
+    cm = {"apiVersion": "v1", "kind": "ConfigMap",
+          "metadata": {"name": "slo-controller-config", "namespace": "koordinator-system"},
+          "data": {"colocation-config": '{\n  "enable": true\n}\n',
+                   "resource-threshold-config": '{\n  "clusterStrategy": {\n    "enable": true\n  }\n}\n'}}
+    _apply_list(arm, "koordinator-config", [cm])
+    arm.spawn("koord-manager", [str(arm.bin / "koord-manager"), "--enable-leader-election=false",
+                                f"--metrics-addr=127.0.0.1:{free_port()}", f"--health-probe-addr=127.0.0.1:{free_port()}",
+                                "--enable-pprof=false", "--feature-gates=WebhookFramework=false",
+                                "--config-namespace=koordinator-system", "--v=1"])
+    arm.ran["koordinator"] = ("koordinator-sh/koordinator v1.9.0 (the manager's SLO controller reading "
+                              "slo-controller-config, the release's own config; webhooks off by its feature gate)")
+
+
+def start_argo(arm, src):
+    """Argo Workflows (argoproj/argo-workflows v4.1.8): its workflow controller, its settings flat keys of the ConfigMap
+    argo/workflow-controller-configmap (parallelism: how many workflows run at once, cluster-wide and per namespace),
+    and a CronWorkflow a copy (argo-NNN) starting a fan-out of 3 steps every minute. The steps' pods run on the KWOK
+    nodes and do not finish (no Job owns them), so the parallelism settings decide how many run at once."""
+    _apply_list(arm, "ns-argo", [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": "argo"}}])
+    _crds(arm, Path(src) / "manifests" / "base" / "crds" / "minimal")
+    _wait_crd(arm, "cronworkflows.argoproj.io")
+    cm = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "workflow-controller-configmap", "namespace": "argo"},
+          "data": {"parallelism": "20", "namespaceParallelism": "10", "metricsConfig": "enabled: false\n",
+                   "telemetryConfig": "enabled: false\n"}}
+    _namespaces(arm, "argo")
+    step = {"name": "work", "container": {"image": "work:standard", "command": ["work"],
+                                          "resources": {"requests": {"cpu": "500m", "memory": "512Mi"}}}}
+    crons = [{"apiVersion": "argoproj.io/v1alpha1", "kind": "CronWorkflow",
+              "metadata": {"name": "fanout", "namespace": f"argo-{c:03d}", "labels": {"omni.io/part": "argo"}},
+              "spec": {"schedules": ["* * * * *"], "concurrencyPolicy": "Allow",
+                       "workflowSpec": {"entrypoint": "fan", "podSpecPatch": json.dumps(KWOK),
+                                        "templates": [{"name": "fan", "steps": [[{"name": f"s{i}", "template": "work"}
+                                                                                 for i in range(3)]]}, step]}}}
+             for c in range(1, arm.a.copies + 1)]
+    _apply_list(arm, "argo-objects", [cm] + crons)
+    env = dict(arm.env, LEADER_ELECTION_DISABLE="true")
+    arm.spawn("argo-workflow-controller", [str(arm.bin / "argo-workflow-controller"), f"--kubeconfig={arm.kubeconfig}",
+                                           "--namespace=argo", "--configmap=workflow-controller-configmap"], env=env)
+    arm.ran["argo"] = ("argoproj/argo-workflows v4.1.8 (the workflow controller; parallelism 20, 10 a namespace; a "
+                       "CronWorkflow a copy fanning out 3 steps every minute)")

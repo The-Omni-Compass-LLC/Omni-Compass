@@ -1,0 +1,90 @@
+{
+ "managers": "koordinator,argo",
+ "1 watch": {
+  "settings read": 9,
+  "objects": 2,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 7,
+  "examples": [
+   "  V28-0174 koordinator-system/slo-controller-config cpuReclaimThresholdPercent: not set -> 66 (range 30..90)",
+   "  V28-0175 koordinator-system/slo-controller-config memoryReclaimThresholdPercent: not set -> 71 (range 30..90)",
+   "  V28-0176 koordinator-system/slo-controller-config cpuSuppressThresholdPercent: not set -> 71 (range 30..90)",
+   "  V28-0177 koordinator-system/slo-controller-config memoryEvictThresholdPercent: not set -> 76 (range 40..95)",
+   "  V28-0184 koordinator-system/slo-controller-config memoryEvictLowerPercent: not set -> 74 (range 30..95)",
+   "  V28-N007 argo/workflow-controller-configmap parallelism: 20 -> 24 (range 5..40)"
+  ],
+  "C++ against Python, more": {
+   "lines": 9,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 9,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 9,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 14,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 7,
+  "objects changed while running": 2,
+  "writes outside range, the wrong way or refused": [],
+  "switch off took s": 0.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 9,
+   "written": 7,
+   "hand-back commands": 4,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0
+  },
+  "after": {
+   "settings": 9,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 9 wires, 9 settings read in 1 copies, 0 left native ([])",
+   "auto step 1: 7 writes",
+   "auto step 2: 7 writes",
+   "handback (signal 15): 9 settings, 7 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 14,
+  "settings moved while running": 7,
+  "writes outside range, the wrong way or refused": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 20502, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/mm4/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"slo-controller-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"colocation-config\\\":\\\"{\\\\n  \\\\\\\"enable\\\\\\\": true\\\\n}\\\\n\\\"}}\", \"-n\", \"koordinator-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm4/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"slo-controller-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"resource-threshold-config\\\":\\\"{\\\\n  \\\\\\\"clusterStrategy\\\\\\\": {\\\\n    \\\\\\\"enable\\\\\\\": true\\\\n  }\\\\n}\\\\n\\\"}}\", \"-n\", \"koordinator-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm4/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"workflow-controller-configmap\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"parallelism\\\":\\\"20\\\"}}\", \"-n\", \"argo\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/mm4/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"configmaps\", \"workflow-controller-configmap\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"namespaceParallelism\\\":\\\"10\\\"}}\", \"-n\", \"argo\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798170753.8198216}"
+  ],
+  "after": {
+   "settings": 9,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

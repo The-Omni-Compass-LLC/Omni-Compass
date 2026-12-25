@@ -263,7 +263,10 @@ class Arm:
             batch_scheduler = schedplug_local.start(self, self.a.schedplug_src)
         more = {"volcano": ("vc-scheduler", self.a.volcano_src), "kuberay": ("kuberay-operator", self.a.kuberay_src),
                 "lws": ("lws-manager", self.a.lws_src), "jobset": ("jobset-manager", self.a.jobset_src),
-                "knative": ("knative-autoscaler", self.a.knative_src)}
+                "knative": ("knative-autoscaler", self.a.knative_src),
+                "cpa": ("cluster-proportional-autoscaler", "no source needed"),
+                "koordinator": ("koord-manager", self.a.koordinator_src),
+                "argo": ("argo-workflow-controller", self.a.argo_src)}
         want = {k: v for k, v in more.items() if getattr(self.a, k) and (self.bin / v[0]).exists() and v[1]}
         if want:
             sys.path.insert(0, str(HERE))
@@ -278,6 +281,12 @@ class Arm:
                 mm.start_jobset(self, want["jobset"][1])
             if "knative" in want:
                 mm.start_knative(self, want["knative"][1])
+            if "cpa" in want:
+                mm.start_cpa(self)
+            if "koordinator" in want:
+                mm.start_koordinator(self, want["koordinator"][1])
+            if "argo" in want:
+                mm.start_argo(self, want["argo"][1])
         plant_cmd = [sys.executable, str(HERE / "plant.py"), "--traces", self.a.traces, "--out", str(self.out),
                      "--t0", f"{t0:.1f}", "--copies", str(self.a.copies), "--kubectl", self.kubectl,
                      "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else []) + \
@@ -359,7 +368,10 @@ def main(argv=None) -> int:
     ap.add_argument("--schedplug-src", default="", help="scheduler-plugins' release source tree (its manifests)")
     for m, what in (("volcano", "Volcano (the Ray clusters gang-scheduled, a Queue a copy)"),
                     ("kuberay", "KubeRay (a RayCluster a copy)"), ("lws", "LeaderWorkerSet (one a copy)"),
-                    ("jobset", "JobSet (one a copy)"), ("knative", "Knative Serving's autoscaler (its config-autoscaler)")):
+                    ("jobset", "JobSet (one a copy)"), ("knative", "Knative Serving's autoscaler (its config-autoscaler)"),
+                    ("cpa", "the cluster-proportional-autoscaler (sizing a DNS-like Deployment)"),
+                    ("koordinator", "Koordinator's manager (its SLO controller and slo-controller-config)"),
+                    ("argo", "Argo Workflows (its controller; a CronWorkflow a copy)")):
         ap.add_argument(f"--{m}", action="store_true", help=what)
         ap.add_argument(f"--{m}-src", default="", help=f"{m}'s release source tree (its CRDs)")
     a = ap.parse_args(argv)

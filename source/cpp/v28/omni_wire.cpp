@@ -268,6 +268,8 @@ std::string absent_from(const J& obj, const std::string& ptr) {
 // ---------------------------------------------------------------------------------------------------------------
 struct Entry {
   std::string muscle_id, resource, ns, name, field, path, pointer, absent;
+  std::string embed_key, embed_pointer, embed_text;    // a setting inside a JSON document in a ConfigMap key
+  bool embed_absent = false;
   bool in_list = false;
   Val original;
   std::optional<std::pair<std::string, std::string>> guard;
@@ -285,6 +287,87 @@ std::string py_list_repr(const std::set<std::string>& xs) {
   bool first = true;
   for (auto& x : xs) { o += (first ? "'" : ", '") + x + "'"; first = false; }
   return o + "]";
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// a setting inside a JSON document held in a ConfigMap key: the twin of omni_v28/wires.py embed_set, embed_patch and
+// embed_handback. The document is written back byte for byte but the one field (a number keeps its own text); a new
+// value is written as the patches write it; missing parents made, as a merge makes them.
+std::string embed_set(const std::string& text, const std::string& pointer, const Val& nv) {
+  auto obj = []() { J v; v.t = J::OBJ; v.o = std::make_shared<JObj>(); return v; };
+  J doc = strip(text).empty() ? obj() : parse(text);
+  std::vector<std::string> keys;
+  { std::string k; for (char ch : pointer + "/") { if (ch == '/') { if (!k.empty()) keys.push_back(k); k.clear(); } else k += ch; } }
+  J* cur = &doc;
+  for (size_t n = 0; n + 1 < keys.size(); ++n) {
+    if (cur->t == J::ARR) { cur = &(*cur->a)[std::stoul(keys[n])]; continue; }
+    J* next = nullptr;
+    for (auto& [kk, vv] : *cur->o) if (kk == keys[n]) next = &vv;
+    if (!next) { cur->o->emplace_back(keys[n], obj()); next = &cur->o->back().second; }
+    else if (next->t != J::OBJ && next->t != J::ARR) *next = obj();
+    cur = next;
+  }
+  const std::string& last = keys.back();
+  bool not_set = nv.t == Val::STR && nv.s == NOT_SET;
+  if (not_set) {
+    if (cur->t == J::OBJ)
+      for (auto it = cur->o->begin(); it != cur->o->end(); ++it) if (it->first == last) { cur->o->erase(it); break; }
+  } else {
+    J val = parse(json(nv));
+    if (cur->t == J::ARR) (*cur->a)[std::stoul(last)] = val;
+    else {
+      bool done = false;
+      for (auto& [kk, vv] : *cur->o) if (kk == last) { vv = val; done = true; }
+      if (!done) cur->o->emplace_back(last, val);
+    }
+  }
+  return dump(doc);
+}
+
+std::string embed_patch(const std::string& key, const std::string& text, const std::string& pointer, const Val& nv,
+                        const std::string& rv) {
+  std::string meta = rv.empty() ? "" : "\"metadata\":{\"resourceVersion\":" + jstr(rv) + "},";
+  return "{" + meta + "\"data\":{" + jstr(key) + ":" + jstr(embed_set(text, pointer, nv)) + "}}";
+}
+
+std::string embed_handback(const std::string& key, const std::string& original, bool absent) {
+  return "{\"data\":{" + jstr(key) + ":" + (absent ? std::string("null") : jstr(original)) + "}}";
+}
+
+// one write: a setting inside a document is read fresh, the field set, the document written back on condition the
+// ConfigMap has not changed since (its resourceVersion); any other setting: patch_for
+std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set, const Val& nv);
+
+// the object with the document in data[key] read as JSON (the cached object itself untouched)
+J view_of(const J& o, const std::string& key) {
+  J v = o;
+  v.o = std::make_shared<JObj>(*o.o);
+  J* data = nullptr;
+  for (auto& [k, x] : *v.o) if (k == "data") data = &x;
+  if (!data) { J d; d.t = J::OBJ; d.o = std::make_shared<JObj>(); v.o->emplace_back("data", d); data = &v.o->back().second; }
+  else { J d = *data; d.o = std::make_shared<JObj>(data->t == J::OBJ ? *data->o : JObj{}); d.t = J::OBJ; *data = d; }
+  std::string text;
+  for (auto& [k, x] : *data->o) if (k == key && x.t == J::STR) text = x.s;
+  J doc;
+  if (strip(text).empty()) { doc.t = J::OBJ; doc.o = std::make_shared<JObj>(); } else doc = parse(text);
+  bool set = false;
+  for (auto& [k, x] : *data->o) if (k == key) { x = doc; set = true; }
+  if (!set) data->o->emplace_back(key, doc);
+  return v;
+}
+
+// (key, field inside the document) when the wire's object row says its setting sits in a JSON document; else empty key
+std::pair<std::string, std::string> embed_of(const std::map<std::string, std::string>& wh, const std::string& field) {
+  auto get = [&](const char* k) { auto it = wh.find(k); return it == wh.end() ? std::string() : it->second; };
+  if (get("embed") != "json") return {"", ""};
+  if (!get("key").empty()) {   // "key#path": the setting sits under that path inside the document
+    const std::string k = get("key");
+    auto h = k.find('#');
+    if (h == std::string::npos) return {k, field};
+    return {k.substr(0, h), k.substr(h + 1) + "." + field};
+  }
+  auto d = field.find('.');
+  return {field.substr(0, d), d == std::string::npos ? "" : field.substr(d + 1)};
 }
 
 Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
@@ -318,15 +401,24 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
     }
     if (objs.empty()) { sn.refused.emplace_back(w.at("muscle_id"), "object absent"); continue; }
     for (auto* o : objs) {
-      std::string path = wh.at("prefix") + field_path(w.at("object"), w.at("field"));
-      auto locs = locate(*o, path);
+      auto [ekey, einner] = embed_of(wh, w.at("field"));
+      std::string path = wh.at("prefix") + (ekey.empty() ? field_path(w.at("object"), w.at("field")) : ekey + "." + einner);
+      J ov = ekey.empty() ? *o : view_of(*o, ekey);   // the document read as JSON; the referee keeps the raw text
+      auto locs = locate(ov, path);
       if (locs.empty()) { sn.refused.emplace_back(w.at("muscle_id"), "not set inside a list: no item to move it in; stays native"); continue; }
       Entry e;
       e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
       e.field = w.at("field"); e.path = path; e.pointer = locs[0].ptr; e.in_list = locs[0].in_list;
       e.original = to_val(locs[0].v);
-      if (!locs[0].v) e.absent = absent_from(*o, e.pointer);
-      if (e.in_list) e.guard = guard_for(*o, e.pointer);
+      if (!locs[0].v && ekey.empty()) e.absent = absent_from(ov, e.pointer);
+      if (e.in_list && ekey.empty()) e.guard = guard_for(ov, e.pointer);
+      if (!ekey.empty()) {
+        e.embed_key = ekey;
+        e.embed_pointer = e.pointer.substr(std::string("/data/" + ekey).size());
+        const J* d = o->get("data");
+        const J* tx = d ? d->get(ekey) : nullptr;
+        if (tx && tx->t == J::STR) e.embed_text = tx->s; else e.embed_absent = true;
+      }
       const J* spec = o->get(content_of(res));
       sn.objects[res + "/" + e.ns + "/" + e.name] = spec ? *spec : J{};
       sn.entries.push_back(e);
@@ -345,7 +437,9 @@ void write_snapshot(const Snapshot& sn, const std::string& path) {
          ",\"namespace\":" + jstr(e.ns) + ",\"name\":" + jstr(e.name) + ",\"field\":" + jstr(e.field) +
          ",\"path\":" + jstr(e.path) + ",\"pointer\":" + jstr(e.pointer) + ",\"in_list\":" + (e.in_list ? "true" : "false") +
          ",\"original\":" + val_json(e.original) + ",\"absent_from\":" + (e.absent.empty() ? "null" : jstr(e.absent)) +
-         ",\"guard\":" + (e.guard ? "[" + jstr(e.guard->first) + "," + jstr(e.guard->second) + "]" : "null") + "}";
+         ",\"guard\":" + (e.guard ? "[" + jstr(e.guard->first) + "," + jstr(e.guard->second) + "]" : "null") +
+         (e.embed_key.empty() ? std::string() : ",\"embed_key\":" + jstr(e.embed_key) + ",\"embed_pointer\":" +
+          jstr(e.embed_pointer) + ",\"embed_text\":" + (e.embed_absent ? std::string("null") : jstr(e.embed_text))) + "}";
   }
   o += "],\"refused\":[";
   for (size_t k = 0; k < sn.refused.size(); ++k)
@@ -367,6 +461,8 @@ Snapshot read_snapshot(const std::string& path) {
     auto S = [&](const char* k) { const J* v = x.get(k); return v && v->t == J::STR ? v->s : std::string(); };
     e.muscle_id = S("muscle_id"); e.resource = S("resource"); e.ns = S("namespace"); e.name = S("name");
     e.field = S("field"); e.path = S("path"); e.pointer = S("pointer"); e.absent = S("absent_from");
+    e.embed_key = S("embed_key"); e.embed_pointer = S("embed_pointer"); e.embed_text = S("embed_text");
+    e.embed_absent = !e.embed_key.empty() && (!x.get("embed_text") || x.get("embed_text")->t != J::STR);
     e.in_list = x.get("in_list") && x.get("in_list")->b;
     e.original = to_val(x.get("original"));
     const J* g = x.get("guard");
@@ -378,7 +474,27 @@ Snapshot read_snapshot(const std::string& path) {
   return sn;
 }
 
+std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set, const Val& nv) {
+  if (e.embed_key.empty()) {
+    J arr = parse(patch_for(e.pointer, e.in_list, cur_not_set, nv, e.guard ? &e.guard->first : nullptr,
+                            e.guard ? &e.guard->second : nullptr));
+    return cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, (*arr.a)[1].s);
+  }
+  cl.cache.erase(e.resource + "/" + e.ns + "/" + e.name);
+  const auto& items = cl.items(e.resource, e.ns, e.name);
+  std::string text, rv;
+  if (!items.empty()) {
+    const J* d = items[0].get("data");
+    const J* tx = d ? d->get(e.embed_key) : nullptr;
+    if (tx && tx->t == J::STR) text = tx->s;
+    rv = meta(items[0], "resourceVersion");
+  }
+  return cl.patch_cmd(e.resource, e.ns, e.name, "merge", embed_patch(e.embed_key, text, e.embed_pointer, nv, rv));
+}
+
 std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
+  if (!e.embed_key.empty())   // a setting inside a document: the document whole, as snapshotted
+    return cl.patch_cmd(e.resource, e.ns, e.name, "merge", embed_handback(e.embed_key, e.embed_text, e.embed_absent));
   bool not_set = e.original.t == Val::STR && e.original.s == NOT_SET;
   std::string pr;
   if (not_set && !e.in_list) {
@@ -401,7 +517,11 @@ std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
     for (auto& o : cl.items(e.resource, e.ns, e.name))
       if (meta(o, "name") == e.name && meta(o, "namespace") == e.ns) obj = &o;
     Val now; now.t = Val::STR; now.s = NOT_SET;
-    if (obj) { auto locs = locate(*obj, e.path); if (!locs.empty()) now = to_val(locs[0].v); }
+    if (obj) {
+      J ov = e.embed_key.empty() ? *obj : view_of(*obj, e.embed_key);
+      auto locs = locate(ov, e.path);
+      if (!locs.empty()) now = to_val(locs[0].v);
+    }
     if (!same_val(now, e.original)) ++settings;
   }
   for (auto& [key, spec] : sn.objects) {
@@ -539,50 +659,6 @@ struct Feed {
 };
 
 
-// ---------------------------------------------------------------------------------------------------------------
-// a setting inside a JSON document held in a ConfigMap key: the twin of omni_v28/wires.py embed_set, embed_patch and
-// embed_handback. The document is written back byte for byte but the one field (a number keeps its own text); a new
-// value is written as the patches write it; missing parents made, as a merge makes them.
-std::string embed_set(const std::string& text, const std::string& pointer, const Val& nv) {
-  auto obj = []() { J v; v.t = J::OBJ; v.o = std::make_shared<JObj>(); return v; };
-  J doc = strip(text).empty() ? obj() : parse(text);
-  std::vector<std::string> keys;
-  { std::string k; for (char ch : pointer + "/") { if (ch == '/') { if (!k.empty()) keys.push_back(k); k.clear(); } else k += ch; } }
-  J* cur = &doc;
-  for (size_t n = 0; n + 1 < keys.size(); ++n) {
-    if (cur->t == J::ARR) { cur = &(*cur->a)[std::stoul(keys[n])]; continue; }
-    J* next = nullptr;
-    for (auto& [kk, vv] : *cur->o) if (kk == keys[n]) next = &vv;
-    if (!next) { cur->o->emplace_back(keys[n], obj()); next = &cur->o->back().second; }
-    else if (next->t != J::OBJ && next->t != J::ARR) *next = obj();
-    cur = next;
-  }
-  const std::string& last = keys.back();
-  bool not_set = nv.t == Val::STR && nv.s == NOT_SET;
-  if (not_set) {
-    if (cur->t == J::OBJ)
-      for (auto it = cur->o->begin(); it != cur->o->end(); ++it) if (it->first == last) { cur->o->erase(it); break; }
-  } else {
-    J val = parse(json(nv));
-    if (cur->t == J::ARR) (*cur->a)[std::stoul(last)] = val;
-    else {
-      bool done = false;
-      for (auto& [kk, vv] : *cur->o) if (kk == last) { vv = val; done = true; }
-      if (!done) cur->o->emplace_back(last, val);
-    }
-  }
-  return dump(doc);
-}
-
-std::string embed_patch(const std::string& key, const std::string& text, const std::string& pointer, const Val& nv,
-                        const std::string& rv) {
-  std::string meta = rv.empty() ? "" : "\"metadata\":{\"resourceVersion\":" + jstr(rv) + "},";
-  return "{" + meta + "\"data\":{" + jstr(key) + ":" + jstr(embed_set(text, pointer, nv)) + "}}";
-}
-
-std::string embed_handback(const std::string& key, const std::string& original, bool absent) {
-  return "{\"data\":{" + jstr(key) + ":" + (absent ? std::string("null") : jstr(original)) + "}}";
-}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -862,9 +938,7 @@ int main(int argc, char** argv) {
             cmd = handback_cmd(cl, e);
           } else {
             bool cur_not_set = current[k].t == Val::STR && current[k].s == NOT_SET;
-            J arr = parse(patch_for(e.pointer, e.in_list, cur_not_set, nv, e.guard ? &e.guard->first : nullptr,
-                                    e.guard ? &e.guard->second : nullptr));
-            cmd = cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, (*arr.a)[1].s);
+            cmd = write_cmd(cl, e, cur_not_set, nv);
           }
           int rc = 0;
           err.clear();
@@ -985,10 +1059,8 @@ int main(int argc, char** argv) {
       bool ok = false; std::string err = "hand-back not recorded on disk; not written";
       if (record(i)) {
         bool cur_not_set = current[i].t == Val::STR && current[i].s == NOT_SET;
-        J arr = parse(patch_for(e.pointer, e.in_list, cur_not_set, nv, e.guard ? &e.guard->first : nullptr,
-                                e.guard ? &e.guard->second : nullptr));
         int rc = 0; err.clear();
-        run(cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, (*arr.a)[1].s), rc, &err);
+        run(write_cmd(cl, e, cur_not_set, nv), rc, &err);
         ok = rc == 0;
         if (ok) { current[i] = nv; ++writes; }
       }

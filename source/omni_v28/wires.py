@@ -230,7 +230,10 @@ def absent_from(obj, pointer):
 
 def plan_handback(entry):
     """The patch that puts one snapshot entry back: its original value, or, if it was not set, everything the move
-    created removed again (from the shallowest part that was missing)."""
+    created removed again (from the shallowest part that was missing); a setting inside a document: the document whole,
+    as snapshotted."""
+    if entry.get("embed_key"):
+        return "merge", embed_handback(entry["embed_key"], entry["embed_text"])
     if entry["original"] == NOT_SET and not entry["in_list"]:
         return patch_for(entry.get("absent_from") or entry["pointer"], False, "present", NOT_SET)
     return patch_for(entry["pointer"], entry["in_list"], NOT_SET if entry["original"] == NOT_SET else "present",

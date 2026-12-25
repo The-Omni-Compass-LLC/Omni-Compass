@@ -1279,18 +1279,18 @@ V28-0170,89,v28 manager: NVIDIA KAI scheduler,kai.gpu_limit,compute_ai_cloud,com
 V28-0171,89,v28 manager: NVIDIA KAI scheduler,kai.placement_strategy,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
 V28-0172,89,v28 manager: NVIDIA KAI scheduler,kai.memory_quota,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0173,89,v28 manager: NVIDIA KAI scheduler,kai.memory_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
-V28-0174,90,v28 manager: Koordinator,koordinator.cpu_reclaim_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0175,90,v28 manager: Koordinator,koordinator.memory_reclaim_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0176,90,v28 manager: Koordinator,koordinator.cpu_suppress_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0177,90,v28 manager: Koordinator,koordinator.memory_evict_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
-V28-0178,90,v28 manager: Koordinator,koordinator.cpu_evict_be_satisfaction_lower,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
-V28-0179,90,v28 manager: Koordinator,koordinator.load_aware_cpu_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
-V28-0180,90,v28 manager: Koordinator,koordinator.load_aware_memory_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
-V28-0181,90,v28 manager: Koordinator,koordinator.load_aware_cpu_scaling_factor,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
-V28-0182,90,v28 manager: Koordinator,koordinator.low_node_load_high_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0183,90,v28 manager: Koordinator,koordinator.low_node_load_low_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0184,90,v28 manager: Koordinator,koordinator.memory_evict_lower,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
-V28-0185,90,v28 manager: Koordinator,koordinator.cpu_calculate_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0174,90,v28 manager: Koordinator (v1.9.0),koordinator.cpu_reclaim_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0175,90,v28 manager: Koordinator (v1.9.0),koordinator.memory_reclaim_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0176,90,v28 manager: Koordinator (v1.9.0),koordinator.cpu_suppress_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0177,90,v28 manager: Koordinator (v1.9.0),koordinator.memory_evict_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0178,90,v28 manager: Koordinator (v1.9.0),koordinator.cpu_evict_be_satisfaction_lower,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0179,90,v28 manager: Koordinator (v1.9.0),koordinator.load_aware_cpu_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0180,90,v28 manager: Koordinator (v1.9.0),koordinator.load_aware_memory_threshold,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0181,90,v28 manager: Koordinator (v1.9.0),koordinator.load_aware_cpu_scaling_factor,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0182,90,v28 manager: Koordinator (v1.9.0),koordinator.low_node_load_high_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0183,90,v28 manager: Koordinator (v1.9.0),koordinator.low_node_load_low_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0184,90,v28 manager: Koordinator (v1.9.0),koordinator.memory_evict_lower,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0185,90,v28 manager: Koordinator (v1.9.0),koordinator.cpu_calculate_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
 V28-0186,91,v28 manager: Crane,crane.ehpa_prediction_window,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
 V28-0187,92,v28 manager: KubeRay (v1.8.0),kuberay.upscaling_mode,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
 V28-0188,92,v28 manager: KubeRay (v1.8.0),kuberay.idle_timeout_seconds,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
@@ -1355,5 +1355,5 @@ V28-0246,102,v28 manager: Intel Kubernetes Power Manager,power-manager.shared_po
 V28-0247,102,v28 manager: Intel Kubernetes Power Manager,power-manager.uncore_max_frequency,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,power
 V28-0248,102,v28 manager: Intel Kubernetes Power Manager,power-manager.shared_pool_cstates,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,power
 V28-0249,102,v28 manager: Intel Kubernetes Power Manager,power-manager.uncore_min_frequency,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,power
-V28-0250,103,v28 manager: cluster-proportional-autoscaler,cpa.cores_per_replica,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
-V28-0251,103,v28 manager: cluster-proportional-autoscaler,cpa.nodes_per_replica,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0250,103,v28 manager: cluster-proportional-autoscaler (v1.11.0),cpa.cores_per_replica,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0251,103,v28 manager: cluster-proportional-autoscaler (v1.11.0),cpa.nodes_per_replica,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity

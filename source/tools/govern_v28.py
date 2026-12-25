@@ -250,8 +250,7 @@ class Governor:
                 if depth == 0:
                     ptype, body = plan_handback(e)
                 else:
-                    ptype, body = patch_for(e["pointer"], e["in_list"], self.current[k], new,
-                                            tuple(e["guard"]) if e["guard"] else None)
+                    ptype, body = W.entry_patch(self.cluster, e, self.current[k], new)
                 r = subprocess.run(self.cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body),
                                    capture_output=True, text=True, timeout=60)
                 rec["ok"] = r.returncode == 0

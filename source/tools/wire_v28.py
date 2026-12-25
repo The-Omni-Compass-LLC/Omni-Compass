@@ -38,7 +38,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from omnicompass import master  # noqa: E402
-from omni_v28.wires import NOT_SET, absent_from, field_path, guard_for, locate, plan_handback, plan_move, patch_for  # noqa: E402
+from omni_v28.wires import (NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, locate,
+                             plan_handback, plan_move, patch_for)  # noqa: E402
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
 _ROWS = []
@@ -56,6 +57,37 @@ def where(w):
             if best is None or (r["body"] and not best["body"]):
                 best = r
     return best
+
+
+def embed_of(wh, field):
+    """For a setting inside a JSON document in a ConfigMap key: (the key, the field inside the document); else None.
+    The key is the table's own, or the field's first part."""
+    if (wh or {}).get("embed") != "json":
+        return None
+    if wh.get("key"):                      # "key#path": the setting sits under that path inside the document
+        key, _, under = wh["key"].partition("#")
+        return key, f"{under}.{field}" if under else field
+    key, _, inner = field.partition(".")
+    return key, inner
+
+
+def view(o, key):
+    """The object with the document in data[key] read as JSON, so locate() reaches inside it."""
+    v = dict(o)
+    v["data"] = dict(o.get("data") or {})
+    v["data"][key] = embed_doc(v["data"].get(key, ""))
+    return v
+
+
+def entry_patch(cluster, e, old, new):
+    """(type, body) for one write: a setting inside a document is read fresh, the field set, and the document written
+    back on condition the ConfigMap has not changed since (its resourceVersion); any other setting: patch_for."""
+    if not e.get("embed_key"):
+        return patch_for(e["pointer"], e["in_list"], old, new, tuple(e["guard"]) if e.get("guard") else None)
+    objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
+    o = objs[0] if objs else {"metadata": {}, "data": {}}
+    text = (o.get("data") or {}).get(e["embed_key"], "")
+    return "merge", embed_patch(e["embed_key"], text, e["embed_pointer"], new, o["metadata"].get("resourceVersion", ""))
 
 
 def content_of(resource):
@@ -130,9 +162,11 @@ def snapshot(cluster, wires):
             refused.append({"muscle_id": w["muscle_id"], "why": "object absent"})
             continue
         wh = where(w)
-        path = wh["prefix"] + field_path(w["object"], w["field"])
+        emb = embed_of(wh, w["field"])
+        path = wh["prefix"] + (f"{emb[0]}.{emb[1]}" if emb else field_path(w["object"], w["field"]))
         for o in objs:
-            locs = locate(o, path)
+            ov = view(o, emb[0]) if emb else o            # the document read as JSON; the referee keeps the raw text
+            locs = locate(ov, path)
             if not locs:
                 refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"],
                                 "why": "not set inside a list: no item to move it in; stays native"})
@@ -144,8 +178,12 @@ def snapshot(cluster, wires):
                             "namespace": o["metadata"].get("namespace", ""), "name": o["metadata"]["name"],
                             "field": w["field"], "path": path, "pointer": ptr,
                             "in_list": inl, "original": val,
-                            "absent_from": absent_from(o, ptr) if val == NOT_SET else None,
-                            "guard": list(guard_for(o, ptr)) if inl and guard_for(o, ptr) else None})
+                            "absent_from": absent_from(ov, ptr) if val == NOT_SET else None,
+                            "guard": list(guard_for(ov, ptr)) if inl and guard_for(ov, ptr) else None})
+            if emb:
+                entries[-1].update({"embed_key": emb[0], "embed_pointer": ptr[len(f"/data/{emb[0]}"):],
+                                    "embed_text": (o.get("data") or {}).get(emb[0], NOT_SET),
+                                    "absent_from": None, "guard": None})
     return {"copies": copies, "entries": entries, "refused": refused, "objects": objects}
 
 
@@ -177,7 +215,10 @@ def reread(cluster, snap):
     for e in snap["entries"]:
         objs = [o for o in cluster.items(e["resource"], e["namespace"], e["name"]) if o["metadata"]["name"] == e["name"]
                 and o["metadata"].get("namespace", "") == e["namespace"]]
-        locs = locate(objs[0], e["path"]) if objs else []
+        o = objs[0] if objs else None
+        if o is not None and e.get("embed_key"):
+            o = view(o, e["embed_key"])
+        locs = locate(o, e["path"]) if o is not None else []
         out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], locs[0][1] if locs else NOT_SET))
     for key, spec in snap.get("objects", {}).items():
         res, ns, name = key.split("/", 2)
@@ -298,8 +339,7 @@ def main():
                                 "from": current[i], "to": p["value"], "range": [p["low"], p["high"]], "ok": False,
                                 "error": "hand-back not recorded on disk; not written"})
                     continue
-                ptype, body = patch_for(e["pointer"], e["in_list"], current[i], p["value"],
-                                        tuple(e["guard"]) if e["guard"] else None)
+                ptype, body = entry_patch(cluster, e, current[i], p["value"])
                 r = subprocess.run(cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body),
                                    capture_output=True, text=True, timeout=60)
                 ok = r.returncode == 0

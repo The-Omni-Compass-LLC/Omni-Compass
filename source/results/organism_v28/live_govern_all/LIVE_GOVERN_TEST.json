@@ -1,0 +1,131 @@
+{
+ "managers": "hpa,keda,kueue,karpenter,scheduler-plugins,kuberay,volcano,jobset,knative,cpa",
+ "test settings": {
+  "settle_s": 20,
+  "batch_ticks": 2,
+  "batches": 3,
+  "recheck_s": 240
+ },
+ "1 watch, both twins": {
+  "ticks decided": 112,
+  "identical": true,
+  "first difference": null,
+  "lengths": [
+   112,
+   112
+  ],
+  "muscles": 151,
+  "muscles the same": true,
+  "events": {
+   "trial": 6,
+   "wall": 5
+  },
+  "python said": [
+   "govern watch: 153 wires, 171 settings in 1 copies, 151 muscles for the brain (140 can move), wires table sha256 dacd7f920cef20ad"
+  ],
+  "c++ said": [
+   "govern-watch: 153 wires, 171 settings read in 1 copies, 5 left native (['not set inside a list: no item to move it in; stays native'])"
+  ],
+  "cluster unchanged": {
+   "settings": 171,
+   "objects": 114,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "2 C++ auto, then the kill switch": {
+  "ticks decided": 47,
+  "events": {
+   "trial": 2,
+   "refuse": 1
+  },
+  "writes": 4,
+  "settings moved at the end of the run": 0,
+  "bad writes": [],
+  "switch off took s": 1.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 171,
+   "written": 2,
+   "hand-back commands": 2,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0
+  },
+  "summary": {
+   "mode": "auto",
+   "muscles": 151,
+   "settings": 171,
+   "events": {
+    "handbacks": 1,
+    "refuse": 1,
+    "trial": 2,
+    "writes_ok": 4
+   }
+  },
+  "after": {
+   "settings": 171,
+   "objects": 114,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "log": [
+   "govern: 153 wires, 171 settings read in 1 copies, 5 left native (['not set inside a list: no item to move it in; stays native'])",
+   "govern auto (C++): 153 wires, 171 settings in 1 copies, 151 muscles for the brain (140 can move), wires table sha256 dacd7f920cef20ad",
+   "handback (signal 15): 171 settings, 2 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "3 C++ auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 1,
+  "settings moved when killed": 1,
+  "bad writes": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 governor (C++)\", \"pid\": 19189, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/mm4/kwok/clusters/std-native/bin/kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"adservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-001\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798170348.1023977}"
+  ],
+  "after": {
+   "settings": 171,
+   "objects": 114,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "4 Python auto, to the end": {
+  "ticks decided": 48,
+  "events": {
+   "trial": 2,
+   "refuse": 1
+  },
+  "writes": 4,
+  "bad writes": [],
+  "hand-back": {
+   "why": "end of run",
+   "settings": 171,
+   "written": 2,
+   "hand-back commands": 2,
+   "failed_writes": 0,
+   "not_back": []
+  },
+  "after": {
+   "settings": 171,
+   "objects": 114,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "log": [
+   "govern auto: 153 wires, 171 settings in 1 copies, 151 muscles for the brain (140 can move), wires table sha256 dacd7f920cef20ad",
+   "handback (end of run): 171 settings, 2 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "all held": true,
+ "the brain wrote": {
+  "C++ switch run": 4,
+  "C++ killed run": 1,
+  "Python run": 4
+ }
+}

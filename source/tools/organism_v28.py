@@ -123,7 +123,7 @@ MANAGERS = [
     ("kueue", "Kueue (v0.21.2)", "crd:clusterqueues.kueue.x-k8s.io", True, "batch"),
     ("volcano", "Volcano (v1.16.1)", "crd:queues.scheduling.volcano.sh", True, "batch"),
     ("kai", "NVIDIA KAI scheduler", "crd:queues.scheduling.run.ai", False, "batch"),
-    ("koordinator", "Koordinator", "crd:nodeslos.slo.koordinator.sh", False, "server"),
+    ("koordinator", "Koordinator (v1.9.0)", "crd:nodeslos.slo.koordinator.sh", True, "server"),
     ("crane", "Crane", "crd:effectivehorizontalpodautoscalers.autoscaling.crane.io", False, "server"),
     ("kuberay", "KubeRay (v1.8.0)", "crd:rayclusters.ray.io", True, "batch"),
     ("karmada", "Karmada and Open Cluster Management", "crd:propagationpolicies.policy.karmada.io", False, "server"),
@@ -138,12 +138,13 @@ MANAGERS = [
     ("hami", "HAMi (GPU sharing)", "deploy:hami", False, "gpu"),
     ("power-manager", "Intel Kubernetes Power Manager", "crd:powerprofiles.power.intel.com", False, "cpu_host"),
     ("kube-green", "kube-green", "crd:sleepinfos.kube-green.com", False, "server"),
-    ("cpa", "cluster-proportional-autoscaler", "deploy:cluster-proportional-autoscaler", False, "server"),
+    ("cpa", "cluster-proportional-autoscaler (v1.11.0)", "deploy:cluster-proportional-autoscaler", True, "server"),
     ("linux-cpu", "Linux CPU frequency governor (cpufreq)", "host:/sys/devices/system/cpu/cpu0/cpufreq", False, "cpu_host"),
     # added after the count was fixed (24 December 2026, the founder's list of more open-source managers): they come after
     # every manager above in the order, so the 1,358 stay as they are; their kept settings are next in line, wired in
     # v28/wires_more_v28.csv
     ("scheduler-plugins", "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)", "crd:elasticquotas.scheduling.x-k8s.io", True, "batch"),
+    ("argo", "Argo Workflows (v4.1.8)", "crd:workflows.argoproj.io", True, "batch"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -392,6 +393,9 @@ SETTINGS = [
     S("scheduler-plugins", "elasticquota_min_memory", "ElasticQuota", "spec.min.memory", "GiB", "64", "32", "128", "+", "admission", "cluster_quota", note="a batch namespace's guarantee, one per copy"),
     S("scheduler-plugins", "podgroup_min_member", "PodGroup", "spec.minMember", "pods", "the job's", 1, "the job's", "+", "admission", out="the workload's own spec", note="a gang's own size"),
     S("scheduler-plugins", "podgroup_schedule_timeout", "PodGroup", "spec.scheduleTimeoutSeconds", "s", "the job's", 0, 600, "-", "admission", out=FAIL, note="acts only when a gang cannot be placed"),
+    # --- Argo Workflows (workflow-controller-configmap, flat keys)
+    S("argo", "parallelism", "workflow-controller-configmap", "parallelism", "workflows", "0 (none)", 5, "stack x 2", "+", "admission", note="how many workflows run at once, cluster-wide"),
+    S("argo", "namespace_parallelism", "workflow-controller-configmap", "namespaceParallelism", "workflows", "0 (none)", 2, "stack x 2", "+", "admission", note="how many workflows run at once in one namespace"),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
