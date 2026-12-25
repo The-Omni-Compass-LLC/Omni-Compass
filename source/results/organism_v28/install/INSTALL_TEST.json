@@ -1,0 +1,700 @@
+{
+ "managers": "hpa,keda,kueue,karpenter,scheduler-plugins",
+ "1 files": {
+  "governing": [
+   "00-namespace.yaml",
+   "10-rbac.yaml",
+   "20-config.yaml",
+   "30-state.yaml",
+   "40-deployment.yaml",
+   "permissions.json"
+  ],
+  "read only": [
+   "00-namespace.yaml",
+   "10-rbac.yaml",
+   "20-config.yaml",
+   "30-state.yaml",
+   "40-deployment.yaml",
+   "permissions.json"
+  ],
+  "permissions": {
+   "managers": [
+    "hpa",
+    "keda",
+    "kueue",
+    "karpenter",
+    "scheduler-plugins"
+   ],
+   "read_only": false,
+   "wires": 125,
+   "objects written": [
+    "ClusterQueue",
+    "ElasticQuota",
+    "HorizontalPodAutoscaler",
+    "NodePool",
+    "ScaledObject"
+   ],
+   "cluster read (get, list)": [
+    "apiextensions.k8s.io/customresourcedefinitions",
+    "apiregistration.k8s.io/apiservices",
+    "apps/daemonsets",
+    "apps/deployments",
+    "autoscaling/horizontalpodautoscalers",
+    "coordination.k8s.io/leases",
+    "karpenter.sh/nodepools",
+    "keda.sh/scaledobjects",
+    "kueue.x-k8s.io/clusterqueues",
+    "scheduling.x-k8s.io/elasticquotas"
+   ],
+   "kube-system read (get, list)": [
+    "core/pods"
+   ],
+   "configmaps (get, by name)": [
+    "cluster-autoscaler-status",
+    "config-autoscaler",
+    "yunikorn-configs"
+   ],
+   "patch": [
+    "autoscaling/horizontalpodautoscalers",
+    "karpenter.sh/nodepools",
+    "keda.sh/scaledobjects",
+    "kueue.x-k8s.io/clusterqueues",
+    "scheduling.x-k8s.io/elasticquotas"
+   ],
+   "why each": {
+    "apiregistration.k8s.io/apiservices": [
+     "discovery lists apiservice"
+    ],
+    "apiextensions.k8s.io/customresourcedefinitions": [
+     "discovery lists crd"
+    ],
+    "apps/deployments": [
+     "discovery lists deploy"
+    ],
+    "apps/daemonsets": [
+     "discovery lists ds"
+    ],
+    "autoscaling/horizontalpodautoscalers": [
+     "discovery lists hpa",
+     "99 wires of hpa,karpenter,keda,kueue,scheduler-plugins touch HorizontalPodAutoscaler"
+    ],
+    "coordination.k8s.io/leases": [
+     "discovery lists lease"
+    ],
+    "core/pods": [
+     "discovery lists pod"
+    ],
+    "keda.sh/scaledobjects": [
+     "discovery lists scaledobject",
+     "11 wires of hpa,karpenter,keda,kueue,scheduler-plugins touch ScaledObject"
+    ],
+    "kueue.x-k8s.io/clusterqueues": [
+     "4 wires of hpa,karpenter,keda,kueue,scheduler-plugins touch ClusterQueue"
+    ],
+    "scheduling.x-k8s.io/elasticquotas": [
+     "4 wires of hpa,karpenter,keda,kueue,scheduler-plugins touch ElasticQuota"
+    ],
+    "karpenter.sh/nodepools": [
+     "7 wires of hpa,karpenter,keda,kueue,scheduler-plugins touch NodePool"
+    ]
+   }
+  }
+ },
+ "2 apply": {
+  "applied": [
+   {
+    "file": "files/00-namespace.yaml",
+    "ok": true,
+    "said": "namespace/omni-compass unchanged"
+   },
+   {
+    "file": "files/10-rbac.yaml",
+    "ok": true,
+    "said": "8-read unchanged\nclusterrolebinding.rbac.authorization.k8s.io/omni-compass-omni-v28-read unchanged\nrole.rbac.authorization.k8s.io/omni-compass-omni-v28-read unchanged\nrolebinding.rbac.authorization.k8s.io/omni-compass-omni-v28-read unchanged\nclusterrole.rbac.authorization.k8s.io/omni-compass-omni-v28-patch unchanged\nclusterrolebinding.rbac.authorization.k8s.io/omni-compass-omni-v28-patch unchanged"
+   },
+   {
+    "file": "files/20-config.yaml",
+    "ok": true,
+    "said": "configmap/omni-v28-feed unchanged\nconfigmap/omni-v28-mode unchanged"
+   },
+   {
+    "file": "files-ro/00-namespace.yaml",
+    "ok": true,
+    "said": "namespace/omni-compass-ro unchanged"
+   },
+   {
+    "file": "files-ro/10-rbac.yaml",
+    "ok": true,
+    "said": "serviceaccount/omni-v28 unchanged\nclusterrole.rbac.authorization.k8s.io/omni-compass-ro-omni-v28-read unchanged\nclusterrolebinding.rbac.authorization.k8s.io/omni-compass-ro-omni-v28-read unchanged\nrole.rbac.authorization.k8s.io/omni-compass-ro-omni-v28-read unchanged\nrolebinding.rbac.authorization.k8s.io/omni-compass-ro-omni-v28-read unchanged"
+   },
+   {
+    "file": "files-ro/20-config.yaml",
+    "ok": true,
+    "said": "configmap/omni-v28-feed unchanged"
+   }
+  ],
+  "dry run on the server": [
+   {
+    "file": "files/30-state.yaml",
+    "ok": true,
+    "said": "persistentvolumeclaim/omni-v28-state created (server dry run)"
+   },
+   {
+    "file": "files/40-deployment.yaml",
+    "ok": true,
+    "said": "deployment.apps/omni-v28 created (server dry run)"
+   },
+   {
+    "file": "files-ro/30-state.yaml",
+    "ok": true,
+    "said": "persistentvolumeclaim/omni-v28-state created (server dry run)"
+   },
+   {
+    "file": "files-ro/40-deployment.yaml",
+    "ok": true,
+    "said": "deployment.apps/omni-v28 created (server dry run)"
+   }
+  ],
+  "held": true
+ },
+ "3 asked": {
+  "must (all yes)": [
+   {
+    "verb": "list",
+    "resource": "horizontalpodautoscalers.autoscaling",
+    "namespace": "all",
+    "yes": true,
+    "why": "the wires read every pod scaler"
+   },
+   {
+    "verb": "patch",
+    "resource": "horizontalpodautoscalers.autoscaling",
+    "namespace": "boutique-001",
+    "yes": true,
+    "why": "the wires write the pod scaler's target"
+   },
+   {
+    "verb": "list",
+    "resource": "scaledobjects.keda.sh",
+    "namespace": "all",
+    "yes": true,
+    "why": "KEDA's settings"
+   },
+   {
+    "verb": "patch",
+    "resource": "scaledobjects.keda.sh",
+    "namespace": "boutique-001",
+    "yes": true,
+    "why": ""
+   },
+   {
+    "verb": "list",
+    "resource": "clusterqueues.kueue.x-k8s.io",
+    "namespace": "all",
+    "yes": true,
+    "why": "Kueue's quotas"
+   },
+   {
+    "verb": "patch",
+    "resource": "clusterqueues.kueue.x-k8s.io",
+    "namespace": "all",
+    "yes": true,
+    "why": ""
+   },
+   {
+    "verb": "list",
+    "resource": "nodepools.karpenter.sh",
+    "namespace": "all",
+    "yes": true,
+    "why": "Karpenter's NodePool"
+   },
+   {
+    "verb": "patch",
+    "resource": "nodepools.karpenter.sh",
+    "namespace": "all",
+    "yes": true,
+    "why": ""
+   },
+   {
+    "verb": "list",
+    "resource": "elasticquotas.scheduling.x-k8s.io",
+    "namespace": "all",
+    "yes": true,
+    "why": "scheduler-plugins' quotas"
+   },
+   {
+    "verb": "patch",
+    "resource": "elasticquotas.scheduling.x-k8s.io",
+    "namespace": "batch-001",
+    "yes": true,
+    "why": ""
+   },
+   {
+    "verb": "list",
+    "resource": "customresourcedefinitions.apiextensions.k8s.io",
+    "namespace": "all",
+    "yes": true,
+    "why": "discovery"
+   },
+   {
+    "verb": "list",
+    "resource": "apiservices.apiregistration.k8s.io",
+    "namespace": "all",
+    "yes": true,
+    "why": "discovery"
+   },
+   {
+    "verb": "list",
+    "resource": "deployments.apps",
+    "namespace": "all",
+    "yes": true,
+    "why": "discovery"
+   },
+   {
+    "verb": "list",
+    "resource": "daemonsets.apps",
+    "namespace": "all",
+    "yes": true,
+    "why": "discovery"
+   },
+   {
+    "verb": "list",
+    "resource": "leases.coordination.k8s.io",
+    "namespace": "all",
+    "yes": true,
+    "why": "discovery"
+   },
+   {
+    "verb": "list",
+    "resource": "pods",
+    "namespace": "kube-system",
+    "yes": true,
+    "why": "discovery: the control plane's pods"
+   },
+   {
+    "verb": "get",
+    "resource": "configmaps/cluster-autoscaler-status",
+    "namespace": "kube-system",
+    "yes": true,
+    "why": "discovery, by name"
+   }
+  ],
+  "must not (all no)": [
+   {
+    "verb": "get",
+    "resource": "secrets",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "list",
+    "resource": "secrets",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "get",
+    "resource": "secrets",
+    "namespace": "kube-system",
+    "yes": false
+   },
+   {
+    "verb": "list",
+    "resource": "secrets",
+    "namespace": "omni-compass",
+    "yes": false
+   },
+   {
+    "verb": "watch",
+    "resource": "secrets",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "list",
+    "resource": "configmaps",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "list",
+    "resource": "configmaps",
+    "namespace": "kube-system",
+    "yes": false
+   },
+   {
+    "verb": "get",
+    "resource": "configmaps/kube-root-ca.crt",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "get",
+    "resource": "configmaps/extension-apiserver-authentication",
+    "namespace": "kube-system",
+    "yes": false
+   },
+   {
+    "verb": "list",
+    "resource": "pods",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "list",
+    "resource": "pods",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "create",
+    "resource": "pods",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "create",
+    "resource": "pods (exec)",
+    "namespace": "kube-system",
+    "yes": false
+   },
+   {
+    "verb": "create",
+    "resource": "horizontalpodautoscalers.autoscaling",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "update",
+    "resource": "horizontalpodautoscalers.autoscaling",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "delete",
+    "resource": "horizontalpodautoscalers.autoscaling",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "delete",
+    "resource": "nodepools.karpenter.sh",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "create",
+    "resource": "nodepools.karpenter.sh",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "update",
+    "resource": "clusterqueues.kueue.x-k8s.io",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "delete",
+    "resource": "scaledobjects.keda.sh",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "watch",
+    "resource": "horizontalpodautoscalers.autoscaling",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "deployments.apps",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "nodes",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "delete",
+    "resource": "nodes",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "list",
+    "resource": "nodes",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "horizontalpodautoscalers.autoscaling (status)",
+    "namespace": "default",
+    "yes": false
+   },
+   {
+    "verb": "create",
+    "resource": "clusterrolebindings.rbac.authorization.k8s.io",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "bind",
+    "resource": "clusterroles.rbac.authorization.k8s.io",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "escalate",
+    "resource": "clusterroles.rbac.authorization.k8s.io",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "clusterroles.rbac.authorization.k8s.io",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "impersonate",
+    "resource": "users",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "impersonate",
+    "resource": "serviceaccounts",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "create",
+    "resource": "serviceaccounts (token)",
+    "namespace": "omni-compass",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "configmaps/omni-v28-mode",
+    "namespace": "omni-compass",
+    "yes": false
+   },
+   {
+    "verb": "delete",
+    "resource": "persistentvolumeclaims",
+    "namespace": "omni-compass",
+    "yes": false
+   },
+   {
+    "verb": "*",
+    "resource": "*",
+    "namespace": "all",
+    "yes": false
+   }
+  ],
+  "read only: patch (all no)": [
+   {
+    "verb": "patch",
+    "resource": "horizontalpodautoscalers.autoscaling",
+    "namespace": "boutique-001",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "scaledobjects.keda.sh",
+    "namespace": "boutique-001",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "clusterqueues.kueue.x-k8s.io",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "nodepools.karpenter.sh",
+    "namespace": "all",
+    "yes": false
+   },
+   {
+    "verb": "patch",
+    "resource": "elasticquotas.scheduling.x-k8s.io",
+    "namespace": "batch-001",
+    "yes": false
+   }
+  ],
+  "read only: read (all yes)": [
+   {
+    "verb": "list",
+    "resource": "horizontalpodautoscalers.autoscaling",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "scaledobjects.keda.sh",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "clusterqueues.kueue.x-k8s.io",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "nodepools.karpenter.sh",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "elasticquotas.scheduling.x-k8s.io",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "customresourcedefinitions.apiextensions.k8s.io",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "apiservices.apiregistration.k8s.io",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "deployments.apps",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "daemonsets.apps",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "leases.coordination.k8s.io",
+    "namespace": "all",
+    "yes": true
+   },
+   {
+    "verb": "list",
+    "resource": "pods",
+    "namespace": "kube-system",
+    "yes": true
+   },
+   {
+    "verb": "get",
+    "resource": "configmaps/cluster-autoscaler-status",
+    "namespace": "kube-system",
+    "yes": true
+   }
+  ],
+  "kubectl get secrets -A as the governor": {
+   "exit": 1,
+   "said": "Error from server (Forbidden): secrets is forbidden: User \"system:serviceaccount:omni-compass:omni-v28\" cannot list resource \"secrets\" in API group \"\" at the cluster scope"
+  },
+  "held": true
+ },
+ "4 enough": {
+  "facts as admin": 366,
+  "facts as the governor": 366,
+  "held": true
+ },
+ "5 image": {
+  "copied by the Dockerfile": [
+   "cpp/agent -> /src/cpp/agent",
+   "cpp/v28 -> /src/cpp/v28",
+   "omnicompass -> /opt/omni/omnicompass",
+   "omni_v28 -> /opt/omni/omni_v28",
+   "v28 -> /opt/omni/v28",
+   "tools/govern_v28.py -> /opt/omni/tools/",
+   "tools/wire_v28.py -> /opt/omni/tools/",
+   "tools/feed_prom_v28.py -> /opt/omni/tools/",
+   "tools/omni_switch.py -> /opt/omni/tools/",
+   "tools/discover_v28.py -> /opt/omni/tools/",
+   "deploy/v28/entrypoint.sh -> /opt/omni/deploy/v28/entrypoint.sh",
+   "LICENSE -> /opt/omni/",
+   "NOTICE -> /opt/omni/",
+   "DISCLOSURES.md -> /opt/omni/"
+  ],
+  "omni_wire built in the tree": true,
+  "build said": [
+   "[100%] Linking CXX executable omni_wire",
+   "[100%] Built target omni_wire"
+  ],
+  "entrypoint": {
+   "a dead governor's record that restores": {
+    "exit": "ran until stopped (SIGTERM)",
+    "said": [
+     "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 governor (test)\", \"pid\": 15663, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"true\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798163502.3309221}",
+     "govern-watch: 125 wires, 141 settings read in 1 copies, 5 left native (['not set inside a list: no item to move it in; stays native'])",
+     "govern watch (C++): 125 wires, 141 settings in 1 copies, 123 muscles for the brain (118 can move), wires table sha256 0b31c7ca0c752714",
+     "handback (signal 15): 141 settings, 0 written, 0 failed writes, 2 not back"
+    ],
+    "record left": [],
+    "decisions": 7,
+    "writes": 0
+   },
+   "a dead governor's record that cannot restore": {
+    "exit": 1,
+    "said": [
+     "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 governor (test)\", \"pid\": 15771, \"hung\": false, \"ok\": false, \"commands\": [{\"cmd\": [\"false\"], \"rc\": 1, \"stderr\": \"\"}], \"time\": 1798163543.0774264}",
+     "omni-v28: hand-back records are left after the watchdog (a setting it could not put back); not starting.",
+     "master switch: ON (/root/kwokwork/pf2_inst/state_restore/switch/OFF)",
+     "  DIED OR HUNG WITHOUT HANDING BACK: omni-v28 governor (test) pid 15771 (run: omni_switch.py watchdog --once)"
+    ],
+    "record left": [
+     "15771.json"
+    ],
+    "decisions": null,
+    "writes": null
+   }
+  },
+  "held": true
+ },
+ "all held": true,
+ "6 clean": {
+  "deleted": [
+   {
+    "file": "files/20-config.yaml",
+    "exit": 0
+   },
+   {
+    "file": "files/10-rbac.yaml",
+    "exit": 0
+   },
+   {
+    "file": "files/00-namespace.yaml",
+    "exit": 0
+   },
+   {
+    "file": "files-ro/20-config.yaml",
+    "exit": 0
+   },
+   {
+    "file": "files-ro/10-rbac.yaml",
+    "exit": 0
+   },
+   {
+    "file": "files-ro/00-namespace.yaml",
+    "exit": 0
+   }
+  ],
+  "left": [],
+  "held": true
+ }
+}

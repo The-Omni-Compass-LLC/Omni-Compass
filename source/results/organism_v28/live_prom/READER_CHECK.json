@@ -1,0 +1,39 @@
+{
+ "reader ticks": 284,
+ "reader ticks with no plant row in the 15 s before": 0,
+ "reader ticks where every body reading agrees": 284,
+ "agree, each body reading": {
+  "p95_ms": 284,
+  "fail": 284,
+  "nodes": 284,
+  "pending": 284,
+  "power_w": 284
+ },
+ "application rows": 3692,
+ "agree, each application reading": {
+  "served_m": 3692,
+  "p95_ms": 3692,
+  "fail": 3692
+ },
+ "ticks behind the plant (0 = its newest row)": {
+  "1": 33,
+  "0": 251
+ },
+ "first misses (at most 20)": [],
+ "tolerance": {
+  "body": {
+   "p95_ms": 0.051,
+   "fail": 1.1e-05,
+   "nodes": 0.0,
+   "pending": 0.0,
+   "power_w": 1.01
+  },
+  "application": {
+   "served_m": 1.01,
+   "p95_ms": 0.051,
+   "fail": 1.1e-05
+  },
+  "window_s": 15.0
+ },
+ "all agree": true
+}

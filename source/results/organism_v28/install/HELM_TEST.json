@@ -1,0 +1,131 @@
+{
+ "helm": "v3.19",
+ "managers": "hpa,keda,kueue,karpenter,scheduler-plugins",
+ "1 lint": {
+  "exit": 0,
+  "said": [
+   "[INFO] Chart.yaml: icon is recommended",
+   "",
+   "1 chart(s) linted, 0 chart(s) failed"
+  ],
+  "held": true
+ },
+ "2 same": {
+  "governing, volume claim": {
+   "objects": 11,
+   "only on one side": [],
+   "differ": [],
+   "held": true
+  },
+  "read only": {
+   "objects": 8,
+   "only on one side": [],
+   "differ": [],
+   "held": true
+  },
+  "records in the pod": {
+   "objects": 10,
+   "only on one side": [],
+   "differ": [],
+   "held": true
+  },
+  "python engine": {
+   "objects": 11,
+   "only on one side": [],
+   "differ": [],
+   "held": true
+  },
+  "held": true
+ },
+ "3 required": {
+  "exit": 1,
+  "said": "Error: execution error at (omni-v28/templates/40-deployment.yaml:43:20): set image: the image built from deploy/v28/Dockerfile, pinned by digest\n\nUse --debug flag to render out invalid YAML",
+  "held": true
+ },
+ "4 live": {
+  "install exit": 0,
+  "install said": "en setting handed back): the same with WATCH.\nStop at once (everything handed back): kubectl -n omni-helm scale deploy/omni-v28 --replicas=0\nIts decisions: kubectl -n omni-helm exec deploy/omni-v28 -c governor -- tail /state/gov/decisions.jsonl\nRead docs/PILOT_MANUAL_V28.md before switching to AUTO.",
+  "objects made": [
+   [
+    "ServiceAccount",
+    "omni-helm",
+    "omni-v28"
+   ],
+   [
+    "ConfigMap",
+    "omni-helm",
+    "omni-v28-feed"
+   ],
+   [
+    "ConfigMap",
+    "omni-helm",
+    "omni-v28-mode"
+   ],
+   [
+    "ClusterRole",
+    "",
+    "omni-helm-omni-v28-read"
+   ],
+   [
+    "ClusterRole",
+    "",
+    "omni-helm-omni-v28-patch"
+   ],
+   [
+    "ClusterRoleBinding",
+    "",
+    "omni-helm-omni-v28-read"
+   ],
+   [
+    "ClusterRoleBinding",
+    "",
+    "omni-helm-omni-v28-patch"
+   ],
+   [
+    "Role",
+    "kube-system",
+    "omni-helm-omni-v28-read"
+   ],
+   [
+    "RoleBinding",
+    "kube-system",
+    "omni-helm-omni-v28-read"
+   ],
+   [
+    "Deployment",
+    "omni-helm",
+    "omni-v28"
+   ]
+  ],
+  "asked": {
+   "patch horizontalpodautoscalers.autoscaling in boutique-001": {
+    "answer": "yes",
+    "want": "yes"
+   },
+   "patch nodepools.karpenter.sh in all": {
+    "answer": "yes",
+    "want": "yes"
+   },
+   "get secrets in kube-system": {
+    "answer": "no",
+    "want": "no"
+   },
+   "list secrets in all": {
+    "answer": "no",
+    "want": "no"
+   },
+   "list configmaps in all": {
+    "answer": "no",
+    "want": "no"
+   },
+   "delete horizontalpodautoscalers.autoscaling in boutique-001": {
+    "answer": "no",
+    "want": "no"
+   }
+  },
+  "uninstall exit": 0,
+  "left after uninstall": [],
+  "held": true
+ },
+ "all held": true
+}

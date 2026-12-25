@@ -22,8 +22,10 @@ The facts are one per line, "<kind> <value>", sorted:
   hpa <namespace>/<target>   scaledobject <namespace>/<target>   nvml <cards>   host cpufreq
 
 A manager is running when a running signal is seen, installed when only its CRD or ConfigMap is, absent otherwise. Its
-muscles are wired today when the omni-v27 engine already drives every one of them; otherwise they stay native until their
-v28 wire is built and passes its test (watch, recommend, then auto; native against Omni on top, three runs).
+muscles are wired today when the omni-v27 engine already drives every one of them. A muscle whose object kind is in
+v28/wire_tests_v28.csv has its v28 wire built and live-tested (it moved within its range and was handed back, under the
+kill switch and the watchdog; the table names the evidence). Every muscle not wired today stays native until its v28
+wire passes native against Omni on top, three runs.
 """
 from __future__ import annotations
 
@@ -49,8 +51,6 @@ QUERIES = [
             "jsonpath={range .items[*]}ds {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
     ("lease", ["get", "leases", "-A", "-o",
                "jsonpath={range .items[*]}lease {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
-    ("configmap", ["get", "configmaps", "-A", "-o",
-                   "jsonpath={range .items[*]}configmap {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
     ("pod", ["get", "pods", "-n", "kube-system", "-o",
              "jsonpath={range .items[*]}pod {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
     ("hpa", ["get", "hpa", "-A", "-o",
@@ -83,6 +83,17 @@ def collect(kubectl="kubectl"):
                 facts.append(line)
                 if kind == "crd":
                     have_crd.add(line.split(" ", 1)[1])
+    # a configmap is read by its name from the signal table, never listed: listing configmaps would read every one's
+    # data, and the safe installer grants get on these names only (tools/install_v28.py)
+    for row in read_csv("discovery_v28.csv"):
+        if row["signal"] != "configmap" or "/" not in row["pattern"]:
+            continue
+        ns, _, name = row["pattern"].partition("/")
+        r = subprocess.run([kubectl, "get", "configmap", name, "-n", ns, "-o",
+                            "jsonpath=configmap {.metadata.namespace}/{.metadata.name}"], capture_output=True, text=True,
+                           timeout=60)
+        if r.returncode == 0 and r.stdout.strip():
+            facts.append(r.stdout.strip())
     if shutil.which("nvidia-smi"):
         r = subprocess.run(["nvidia-smi", "--query-gpu=uuid", "--format=csv,noheader"], capture_output=True, text=True)
         cards = sum(1 for x in r.stdout.splitlines() if x.strip()) if r.returncode == 0 else 0
@@ -125,7 +136,8 @@ def report(facts):
     signals = read_csv("discovery_v28.csv")
     cat = read_csv("catalog_v28.csv")
     out_m = []
-    found = running = installed = muscles_found = wired_found = 0
+    tested = {r["object"] for r in read_csv("wire_tests_v28.csv")} if (REALMS / "wire_tests_v28.csv").exists() else set()
+    found = running = installed = muscles_found = wired_found = live_found = 0
     for m in managers:
         key = m["manager"]
         seen_run = [s["signal"] + " " + s["pattern"] for s in signals
@@ -135,6 +147,7 @@ def report(facts):
         status = "running" if seen_run else "installed" if seen_inst else "absent"
         mine = [w for w in wires if w["body"] == key]
         today = sum(1 for w in mine if w["engine_wire_today"].startswith("yes"))
+        live = sum(1 for w in mine if not w["engine_wire_today"].startswith("yes") and w["object"] in tested)
         if status == "absent":
             verdict = "not on this cluster"
         elif not mine:
@@ -143,18 +156,20 @@ def report(facts):
                        if beyond else "no muscle in the organism (out by the rule)")
         elif today == len(mine):
             verdict = "wired today"
-        elif today:
-            verdict = f"partly wired today ({today} of {len(mine)}); the rest stay native until their v28 wire passes"
         else:
-            verdict = "stays native until its v28 wire is built and passes its test"
+            parts = [f"{today} of {len(mine)} wired today"] if today else []
+            if live:
+                parts.append(f"{live} of {len(mine)} with a v28 wire built and live-tested")
+            verdict = "; ".join(parts + ["native until its v28 wire passes native against Omni on top, three runs"])
         if status != "absent":
             found += 1
             running += status == "running"
             installed += status == "installed"
             muscles_found += len(mine)
             wired_found += today
+            live_found += live
         out_m.append({"manager": key, "software": m["software"], "status": status, "seen": seen_run + seen_inst,
-                      "muscles": len(mine), "wired_today": today, "verdict": verdict})
+                      "muscles": len(mine), "wired_today": today, "v28_wire_live_tested": live, "verdict": verdict})
     # the 103 scaled services: each must be found under its scaler in at least one copy
     have = {"hpa": {}, "keda": {}}
     for kind, scaler in (("hpa", "hpa"), ("scaledobject", "keda")):
@@ -177,8 +192,9 @@ def report(facts):
     n_copies = max([sum(1 for a, _ in copies if a == app) for app in {a for a, _ in copies}] or [0])
     svc_found = len(svc_rows) - len(missing)
     summary = (f"Found {found} of {len(managers)} managers ({running} running, {installed} installed only); "
-               f"{muscles_found} of their muscles are in the organism, {wired_found} wired today, "
-               f"{muscles_found - wired_found} stay native until their v28 wire passes; scaled services found "
+               f"{muscles_found} of their muscles are in the organism, {wired_found} wired today, {live_found} with a v28 "
+               f"wire built and live-tested, {muscles_found - wired_found} native until their v28 wire passes native "
+               f"against Omni on top; scaled services found "
                f"{svc_found} of {len(svc_rows)} in {n_copies} copies; the tower's 1,107 modelled muscles are not on a cluster")
     return {"tool": "omni-v28 discovery (read only)", "facts": len(facts), "managers": out_m,
             "services": {"in_organism": len(svc_rows), "found": svc_found, "copies": n_copies, "missing": missing},

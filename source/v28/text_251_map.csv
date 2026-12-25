@@ -58,10 +58,10 @@ node,group,name,what,kind,status,wires,note
 1164,A,otel.collector.scrape_interval_ms,OpenTelemetry telemetry sampling cadence,setting,out by the rule (telemetry),,"how often a gauge is read, not capacity"
 1165,A,otel.collector.queue_batch_size,OpenTelemetry export buffer batch size,setting,out by the rule (telemetry),,
 1166,A,prometheus.alertmanager.firing_count,Active cluster alert pressure sensor,reading,a reading,,
-1167,A,prometheus.recording.p99_latency_ms,Real-time cluster P99 latency state sensor,reading,a reading,,the brain reads the 95th percentile
-1168,A,prometheus.recording.goodput_rps,Real-time timely requests/sec state sensor,reading,a reading,,the brain reads the work served
-1169,A,prometheus.recording.error_rate_pct,Real-time 5xx/dropped request rate sensor,reading,a reading,,the brain reads the failed share
-1170,A,kepler.exporter.node_package_watts,eBPF host CPU/DRAM package wattage sensor,reading,a reading,,the stack's power is modelled (class S); a meter needs the host
+1167,A,prometheus.recording.p99_latency_ms,Real-time cluster P99 latency state sensor,reading,a reading,,"the brain reads the 95th percentile, from a Prometheus through tools/feed_prom_v28.py (tested live against Prometheus 3.17.0)"
+1168,A,prometheus.recording.goodput_rps,Real-time timely requests/sec state sensor,reading,a reading,,"the brain reads the work served, the same way"
+1169,A,prometheus.recording.error_rate_pct,Real-time 5xx/dropped request rate sensor,reading,a reading,,"the brain reads the failed share, the same way"
+1170,A,kepler.exporter.node_package_watts,eBPF host CPU/DRAM package wattage sensor,reading,a reading,,read as the machines' power when the cluster runs Kepler (v28/feed_prom_example_kube.json); the stack's power is modelled (class S); a meter needs the host
 1171,A,kepler.exporter.pod_joules_per_req,eBPF per-pod energy efficiency sensor,reading,a reading,,
 1172,B,nvml.b200.gpu0.sm_clock_ceiling_mhz,B200 Socket 0 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 0; the chip agent's clock wire
 1173,B,nvml.b200.gpu1.sm_clock_ceiling_mhz,B200 Socket 1 SM clock frequency cap,setting,needs the card,V28-0192 V28-0195,card 1; the chip agent's clock wire

@@ -116,9 +116,13 @@ MAP = {
     1163: (S, out("a"), [], ""),
     1164: (S, out("telemetry"), [], "how often a gauge is read, not capacity"),
     1165: (S, out("telemetry"), [], ""),
-    1166: (R, "a reading", [], ""), 1167: (R, "a reading", [], "the brain reads the 95th percentile"),
-    1168: (R, "a reading", [], "the brain reads the work served"), 1169: (R, "a reading", [], "the brain reads the failed share"),
-    1170: (R, "a reading", [], "the stack's power is modelled (class S); a meter needs the host"),
+    1166: (R, "a reading", [], ""),
+    1167: (R, "a reading", [], "the brain reads the 95th percentile, from a Prometheus through tools/feed_prom_v28.py "
+                               "(tested live against Prometheus 3.17.0)"),
+    1168: (R, "a reading", [], "the brain reads the work served, the same way"),
+    1169: (R, "a reading", [], "the brain reads the failed share, the same way"),
+    1170: (R, "a reading", [], "read as the machines' power when the cluster runs Kepler (v28/feed_prom_example_kube.json); "
+                               "the stack's power is modelled (class S); a meter needs the host"),
     1171: (R, "a reading", [], ""),
     1188: (R, "a reading", [], ""), 1189: (R, "a reading", [], ""), 1190: (R, "a reading", [], ""),
     1191: (R, "a reading", [], ""), 1192: (R, "a reading", [], ""),

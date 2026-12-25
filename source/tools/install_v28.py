@@ -1,0 +1,363 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""The omni-v28 governor's safe installer: the least it needs to run on a buyer's cluster, and nothing more.
+
+  python3 tools/install_v28.py --managers hpa,keda,kueue,karpenter --image REGISTRY/omni-v28:TAG --out DIR
+                               [--prometheus http://prometheus.monitoring:9090] [--queries v28/feed_prom_example_kube.json]
+                               [--namespace omni-compass] [--engine cpp|python] [--read-only] [--state emptydir|pvc]
+
+Writes DIR/00-namespace.yaml, 10-rbac.yaml, 20-config.yaml, 30-state.yaml (with --state pvc), 40-deployment.yaml and
+DIR/permissions.json (every rule, and where it comes from). Nothing is written to a cluster: the operator reads the files
+and applies them (kubectl apply -f DIR). Every permission is derived from the code and the tables, never typed in:
+
+  read     what discovery reads (tools/discover_v28.py QUERIES; every kind it lists must have a rule here, or this
+           installer stops), the ConfigMaps its signal table names (v28/discovery_v28.csv), by name only (get, never
+           list: listing ConfigMaps would read every one), the pods of kube-system (a Role there, not the cluster), and
+           every object kind the chosen managers' wires touch (v28/wires_v28.csv, wires_more_v28.csv): get and list
+  patch    only the object kinds those wires write, and only patch: no create, update, delete, no other verb
+  never    Secrets (no rule names them, and the test asks the API server), no pods/exec, no nodes, no RBAC objects, no
+           impersonation, no wildcard; the pod runs as a non-root user with a read-only root file system, every
+           Linux capability dropped, no privilege escalation, the runtime's default seccomp profile; not privileged,
+           no host network, no host path
+
+The governor starts in WATCH: the mode ConfigMap (omni-v28-mode, key mode) holds WATCH, and only the operator changes it
+to AUTO (kubectl -n NS patch configmap omni-v28-mode -p '{"data":{"mode":"AUTO"}}'); the kubelet brings the change into
+the pod within about a minute, and AUTO to WATCH hands every written setting back. --read-only leaves out the patch role
+and the switch: the governor watches and can never write. One replica, replaced by Recreate (never two governors), with
+120 s to hand everything back when the pod is stopped; a governor killed outright is cleaned up by the watchdog that the
+next pod runs before anything else (deploy/v28/entrypoint.sh). The image is built from deploy/v28/Dockerfile.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from discover_v28 import QUERIES  # noqa: E402
+from wire_v28 import RESOURCE, wires_for  # noqa: E402
+
+NAME = "omni-v28"
+# each kind discovery lists -> (API group, resource, where); "kube-system" is read there only
+DISCOVERY_RBAC = {
+    "crd": ("apiextensions.k8s.io", "customresourcedefinitions", "cluster"),
+    "apiservice": ("apiregistration.k8s.io", "apiservices", "cluster"),
+    "deploy": ("apps", "deployments", "cluster"),
+    "ds": ("apps", "daemonsets", "cluster"),
+    "lease": ("coordination.k8s.io", "leases", "cluster"),
+    "pod": ("", "pods", "kube-system"),
+    "hpa": ("autoscaling", "horizontalpodautoscalers", "cluster"),
+    "scaledobject": ("keda.sh", "scaledobjects", "cluster"),
+}
+HARDENED = {"allowPrivilegeEscalation": False, "readOnlyRootFilesystem": True, "privileged": False,
+            "capabilities": {"drop": ["ALL"]}}
+
+
+def yaml(v, ind=0):
+    """A small YAML writer: maps, lists, and scalars (strings JSON-quoted, which YAML reads as written)."""
+    pad = "  " * ind
+    if isinstance(v, dict):
+        if not v:
+            return "{}"
+        out = []
+        for k, x in v.items():
+            if isinstance(x, (dict, list)) and x:
+                out.append(f"{pad}{k}:\n{yaml(x, ind + 1)}")
+            else:
+                out.append(f"{pad}{k}: {yaml(x, 0)}")
+        return "\n".join(out)
+    if isinstance(v, list):
+        if not v:
+            return "[]"
+        out = []
+        for x in v:
+            if isinstance(x, dict) and x:
+                body = yaml(x, ind + 1).split("\n")
+                out.append(f"{pad}- {body[0].lstrip()}" + ("\n" + "\n".join(body[1:]) if len(body) > 1 else ""))
+            elif isinstance(x, list) and x:
+                out.append(f"{pad}-\n{yaml(x, ind + 1)}")
+            else:
+                out.append(f"{pad}- {yaml(x, 0)}")
+        return "\n".join(out)
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return json.dumps(v)
+    if v is None:
+        return "null"
+    return json.dumps(str(v))
+
+
+def docs(*items):
+    return "".join(f"---\n{yaml(d)}\n" for d in items)
+
+
+def split_resource(full):
+    plural, _, group = full.partition(".")
+    return group, plural
+
+
+def permissions(managers, read_only):
+    kinds = {k for k, _ in QUERIES}
+    missing = kinds - set(DISCOVERY_RBAC)
+    if missing:
+        raise SystemExit(f"install_v28: discovery lists {sorted(missing)} and this installer has no rule for it")
+    cluster, kube_system, origin = {}, set(), {}
+    for kind in sorted(kinds):
+        group, res, where = DISCOVERY_RBAC[kind]
+        if where == "kube-system":
+            kube_system.add((group, res))
+        else:
+            cluster.setdefault((group, res), set()).update({"get", "list"})
+        origin.setdefault(f"{group or 'core'}/{res}", []).append(f"discovery lists {kind}")
+    names = []
+    with (ROOT / "v28" / "discovery_v28.csv").open() as f:
+        for r in csv.DictReader(f):
+            if r["signal"] == "configmap" and "/" in r["pattern"]:
+                names.append(r["pattern"].split("/", 1)[1])
+    names = sorted(set(names))
+    wires = wires_for(set(managers))
+    objects = sorted({w["object"] for w in wires})
+    patch = []
+    for obj in objects:
+        group, res = split_resource(RESOURCE[obj])
+        cluster.setdefault((group, res), set()).update({"get", "list"})
+        origin.setdefault(f"{group or 'core'}/{res}", []).append(
+            f"{sum(1 for w in wires if w['object'] == obj)} wires of {','.join(sorted(managers))} touch {obj}")
+        if not read_only:
+            patch.append((group, res))
+    return {"cluster": cluster, "kube_system": kube_system, "configmaps": names, "patch": patch, "origin": origin,
+            "wires": len(wires), "objects": objects}
+
+
+def rules_from(pairs_verbs):
+    by_group = {}
+    for (group, res), verbs in sorted(pairs_verbs.items()):
+        by_group.setdefault((group, tuple(sorted(verbs))), []).append(res)
+    return [{"apiGroups": [g], "resources": sorted(rs), "verbs": list(v)} for (g, v), rs in sorted(by_group.items())]
+
+
+HEAD = ("# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only;\n"
+        "# any commercialization or monetization requires a signed, paid Omni-Compass Enterprise License or, for a\n"
+        "# pilot, a signed, paid pilot agreement. All patents, copyrights and trademarks filed in the USA.\n"
+        "# www.omni-compass.com\n"
+        "# Written by tools/install_v28.py for managers {managers}; read before applying.\n")
+WHAT = {"00-namespace.yaml": "# the governor's own namespace\n",
+        "10-rbac.yaml": "# read: what discovery and the wires read; patch: only the kinds the wires write. No Secrets, no "
+                        "wildcard.\n",
+        "20-config.yaml": "# the reader's queries (adjust the metric names to this cluster's own); the live switch, WATCH "
+                          "at first\n",
+        "30-state.yaml": "# the hand-back records and the governor's logs, kept across pods\n",
+        "40-deployment.yaml": "# one governor (Recreate, never two), the reader beside it; 120 s to hand everything back "
+                              "on a stop\n"}
+
+
+def build(managers, ns, image, prometheus, queries, engine, read_only, state, state_size, helm=False):
+    """Every object, by file, each with its condition: None (always), "rw" (only when it may write), "pvc" (only with a
+    volume claim). Plain files keep what applies; the Helm chart keeps all and lets its values choose. With helm=True
+    the values the chart sets are tokens (__NS__, __IMAGE__, ...) that write_helm turns into template expressions."""
+    p = permissions(managers, read_only and not helm)
+    labels = {"app.kubernetes.io/name": NAME, "app.kubernetes.io/part-of": "omni-compass"}
+    # cluster-wide objects carry the namespace in their name, so two installs (say, one read only) never collide
+    meta = lambda name, namespaced=True: ({"name": name, "namespace": ns, "labels": labels} if namespaced
+                                          else {"name": f"{ns}-{name}", "labels": labels})
+    sa = {"kind": "ServiceAccount", "name": NAME, "namespace": ns}
+    rbac_api = "rbac.authorization.k8s.io/v1"
+    files = {"00-namespace.yaml": [({"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": ns, "labels": labels}},
+                                    None)]}
+    rbac = [({"apiVersion": "v1", "kind": "ServiceAccount", "metadata": meta(NAME)}, None),
+            ({"apiVersion": rbac_api, "kind": "ClusterRole", "metadata": meta(f"{NAME}-read", False),
+              "rules": rules_from(p["cluster"]) + ([{"apiGroups": [""], "resources": ["configmaps"],
+                                                      "resourceNames": p["configmaps"], "verbs": ["get"]}]
+                                                    if p["configmaps"] else [])}, None),
+            ({"apiVersion": rbac_api, "kind": "ClusterRoleBinding", "metadata": meta(f"{NAME}-read", False),
+              "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": f"{ns}-{NAME}-read"},
+              "subjects": [sa]}, None)]
+    if p["kube_system"]:
+        rbac += [({"apiVersion": rbac_api, "kind": "Role",
+                   "metadata": {"name": f"{ns}-{NAME}-read", "namespace": "kube-system", "labels": labels},
+                   "rules": rules_from({k: {"get", "list"} for k in p["kube_system"]})}, None),
+                 ({"apiVersion": rbac_api, "kind": "RoleBinding",
+                   "metadata": {"name": f"{ns}-{NAME}-read", "namespace": "kube-system", "labels": labels},
+                   "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": f"{ns}-{NAME}-read"},
+                   "subjects": [sa]}, None)]
+    if p["patch"]:
+        rbac += [({"apiVersion": rbac_api, "kind": "ClusterRole", "metadata": meta(f"{NAME}-patch", False),
+                   "rules": rules_from({k: {"patch"} for k in p["patch"]})}, "rw"),
+                 ({"apiVersion": rbac_api, "kind": "ClusterRoleBinding", "metadata": meta(f"{NAME}-patch", False),
+                   "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole",
+                               "name": f"{ns}-{NAME}-patch"}, "subjects": [sa]}, "rw")]
+    files["10-rbac.yaml"] = rbac
+    files["20-config.yaml"] = [({"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta(f"{NAME}-feed"),
+                                 "data": {"queries.json": "__QUERIES__" if helm else queries}}, None)]
+    if helm or not read_only:
+        files["20-config.yaml"].append(({"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta(f"{NAME}-mode"),
+                                         "data": {"mode": "WATCH"}}, "rw"))
+    if helm or state == "pvc":
+        files["30-state.yaml"] = [({"apiVersion": "v1", "kind": "PersistentVolumeClaim", "metadata": meta(f"{NAME}-state"),
+                                    "spec": {"accessModes": ["ReadWriteOnce"],
+                                             "resources": {"requests": {"storage": "__SIZE__" if helm else state_size}}}},
+                                   "pvc")]
+    common_env = [{"name": "HOME", "value": "/tmp"}, {"name": "PYTHONDONTWRITEBYTECODE", "value": "1"}]
+    gov_env = common_env + [
+        {"name": "OMNI_ENGINE", "value": "__ENGINE__" if helm else engine},
+        {"name": "OMNI_MANAGERS", "value": ",".join(managers)},
+        {"name": "OMNI_READ_ONLY", "value": "__READONLY__" if helm else ("1" if read_only else "0")},
+        {"name": "OMNI_MASTER_OFF", "value": "/state/switch/OFF"},
+        {"name": "OMNI_REGISTRY", "value": "/state/switch/running"}]
+    # the mode ConfigMap is mounted as optional: a read-only install has none, and its governor never reads the switch
+    mounts_gov = [{"name": "feed", "mountPath": "/feed", "readOnly": True}, {"name": "state", "mountPath": "/state"},
+                  {"name": "tmp", "mountPath": "/tmp"}, {"name": "mode", "mountPath": "/etc/omni-mode", "readOnly": True}]
+    state_vol = ({"name": "state", "__STATE__": True} if helm else
+                 {"name": "state", "persistentVolumeClaim": {"claimName": f"{NAME}-state"}} if state == "pvc"
+                 else {"name": "state", "emptyDir": {}})
+    volumes = [{"name": "feed", "emptyDir": {}}, {"name": "tmp", "emptyDir": {}},
+               {"name": "queries", "configMap": {"name": f"{NAME}-feed"}}, state_vol,
+               {"name": "mode", "configMap": {"name": f"{NAME}-mode", "optional": True}}]
+    resources = {"requests": {"cpu": "50m", "memory": "64Mi"}, "limits": {"memory": "256Mi"}}
+    img = "__IMAGE__" if helm else image
+    deploy = {
+        "apiVersion": "apps/v1", "kind": "Deployment", "metadata": meta(NAME),
+        "spec": {
+            "replicas": 1, "strategy": {"type": "Recreate"},
+            "selector": {"matchLabels": {"app.kubernetes.io/name": NAME}},
+            "template": {
+                "metadata": {"labels": labels},
+                "spec": {
+                    "serviceAccountName": NAME, "terminationGracePeriodSeconds": 120,
+                    "hostNetwork": False, "hostPID": False, "hostIPC": False,
+                    "securityContext": {"runAsNonRoot": True, "runAsUser": 65532, "runAsGroup": 65532, "fsGroup": 65532,
+                                        "seccompProfile": {"type": "RuntimeDefault"}},
+                    "containers": [
+                        {"name": "reader", "image": img, "imagePullPolicy": "IfNotPresent",
+                         "command": ["python3", "/opt/omni/tools/feed_prom_v28.py", "--prometheus",
+                                     "__PROM__" if helm else prometheus, "--out", "/feed", "--queries",
+                                     "/etc/omni-feed/queries.json"],
+                         "env": common_env, "securityContext": HARDENED, "resources": resources,
+                         "volumeMounts": [{"name": "feed", "mountPath": "/feed"}, {"name": "tmp", "mountPath": "/tmp"},
+                                          {"name": "queries", "mountPath": "/etc/omni-feed", "readOnly": True}]},
+                        {"name": "governor", "image": img, "imagePullPolicy": "IfNotPresent",
+                         "command": ["/opt/omni/deploy/v28/entrypoint.sh"], "env": gov_env,
+                         "securityContext": HARDENED, "resources": resources, "volumeMounts": mounts_gov}],
+                    "volumes": volumes}}}}
+    files["40-deployment.yaml"] = [(deploy, None)]
+    return files, p
+
+
+def write_helm(d, managers, queries, prometheus, engine, state_size):
+    """The same objects as a Helm chart: its values choose the image, the Prometheus, the engine, read only or not, and
+    where the hand-back records live; the permissions are the ones derived here for these managers (write the chart
+    again for other managers). The namespace is the release's own (helm install --namespace NS --create-namespace)."""
+    import re
+    files, _ = build(managers, "__NS__", "", "", "", "", False, "pvc", "", helm=True)
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "templates").mkdir(exist_ok=True)
+    head = HEAD.format(managers=",".join(managers))
+    cond = {"rw": "{{- if not .Values.readOnly }}", "pvc": '{{- if eq .Values.state "pvc" }}'}
+
+    def ns_expr(m):
+        pre, post = m.group(1), m.group(2)
+        return ("{{ .Release.Namespace | quote }}" if not pre and not post
+                else '{{ printf "%s%%s%s" .Release.Namespace | quote }}' % (pre, post))
+
+    def template(text):
+        text = re.sub(r'"([^"]*)__NS__([^"]*)"', ns_expr, text)
+        text = text.replace('"__IMAGE__"', '{{ required "set image: the image built from deploy/v28/Dockerfile, pinned by '
+                                           'digest" .Values.image | quote }}')
+        text = text.replace('"__PROM__"', "{{ .Values.prometheus | quote }}")
+        text = text.replace('"__ENGINE__"', "{{ .Values.engine | quote }}")
+        text = text.replace('"__READONLY__"', '{{ ternary "1" "0" .Values.readOnly | quote }}')
+        text = text.replace('"__SIZE__"', "{{ .Values.stateSize | quote }}")
+        text = text.replace('"__QUERIES__"', "{{ .Values.queries | quote }}")
+
+        def state(m):
+            pad = m.group(1)
+            return (f'{{{{- if eq .Values.state "pvc" }}}}\n{pad}persistentVolumeClaim:\n{pad}  claimName: "{NAME}-state"\n'
+                    f"{{{{- else }}}}\n{pad}emptyDir: {{}}\n{{{{- end }}}}")
+        return re.sub(r"(?m)^(\s*)__STATE__: true$", state, text)
+
+    for name in ("10-rbac.yaml", "20-config.yaml", "30-state.yaml", "40-deployment.yaml"):
+        body = head + WHAT[name]
+        for obj, c in files[name]:
+            doc = "---\n" + template(yaml(obj)) + "\n"
+            body += (cond[c] + "\n" + doc + "{{- end }}\n") if c else doc
+        (d / "templates" / name).write_text(body)
+    (d / "Chart.yaml").write_text(head + yaml({
+        "apiVersion": "v2", "name": NAME, "type": "application", "version": "0.28.0", "appVersion": "omni-v28",
+        "description": "The omni-v28 governor on top of the cluster's own managers: watch first, the least permissions"})
+        + "\n")
+    qblock = "\n".join("  " + ln for ln in queries.splitlines())
+    (d / "values.yaml").write_text(
+        head + "# the image built from deploy/v28/Dockerfile, pinned by digest (required)\n"
+        'image: ""\n'
+        "# the cluster's Prometheus, reachable from the pod\n"
+        f"prometheus: {json.dumps(prometheus)}\n"
+        "# cpp (omni_wire) or python (tools/govern_v28.py): the same decisions, line for line\n"
+        f"engine: {json.dumps(engine)}\n"
+        "# true: no patch role and no switch; the governor only ever watches\n"
+        "readOnly: false\n"
+        "# pvc: the hand-back records survive the pod (a volume claim); emptydir: they live with the pod only\n"
+        'state: "pvc"\n'
+        f"stateSize: {json.dumps(state_size)}\n"
+        "# the reader's queries (adjust the metric names to this cluster's own)\n"
+        f"queries: |-\n{qblock}\n")
+    (d / "templates" / "NOTES.txt").write_text(
+        "The omni-v28 governor is installed in {{ .Release.Namespace }} and watches: it writes nothing.\n"
+        "{{- if not .Values.readOnly }}\n"
+        "To let it govern:  kubectl -n {{ .Release.Namespace }} patch configmap omni-v28-mode -p "
+        "'{\"data\":{\"mode\":\"AUTO\"}}'\n"
+        "Back to watching (every written setting handed back): the same with WATCH.\n"
+        "{{- end }}\n"
+        "Stop at once (everything handed back): kubectl -n {{ .Release.Namespace }} scale deploy/omni-v28 --replicas=0\n"
+        "Its decisions: kubectl -n {{ .Release.Namespace }} exec deploy/omni-v28 -c governor -- tail "
+        "/state/gov/decisions.jsonl\n"
+        "Read docs/PILOT_MANUAL_V28.md before switching to AUTO.\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--managers", required=True, help="the managers whose wires the governor drives, comma separated")
+    ap.add_argument("--image", required=True, help="the image built from deploy/v28/Dockerfile, pinned by tag or digest")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--namespace", default="omni-compass")
+    ap.add_argument("--prometheus", default="http://prometheus-operated.monitoring:9090")
+    ap.add_argument("--queries", default=str(ROOT / "v28" / "feed_prom_example_kube.json"))
+    ap.add_argument("--engine", choices=["cpp", "python"], default="cpp")
+    ap.add_argument("--read-only", action="store_true", help="no patch role, no switch: watch only, forever")
+    ap.add_argument("--state", choices=["emptydir", "pvc"], default="pvc",
+                    help="where the hand-back records live: a volume claim survives the pod (the default)")
+    ap.add_argument("--state-size", default="1Gi")
+    ap.add_argument("--helm", default="", help="also write a Helm chart of the same objects into this directory")
+    a = ap.parse_args()
+    managers = [m for m in a.managers.split(",") if m]
+    queries = json.dumps(json.loads(Path(a.queries).read_text()), indent=1)
+    files, p = build(managers, a.namespace, a.image, a.prometheus, queries, a.engine, a.read_only, a.state, a.state_size)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    head = HEAD.format(managers=",".join(managers))
+    for name in ("00-namespace.yaml", "10-rbac.yaml", "20-config.yaml", "30-state.yaml", "40-deployment.yaml"):
+        objs = [o for o, _ in files.get(name, [])]
+        if objs:
+            (out / name).write_text(head + WHAT[name] + docs(*objs))
+        elif (out / name).exists():
+            (out / name).unlink()
+    perm = {"managers": managers, "read_only": a.read_only, "wires": p["wires"], "objects written": p["objects"],
+            "cluster read (get, list)": sorted(f"{g or 'core'}/{r}" for g, r in p["cluster"]),
+            "kube-system read (get, list)": sorted(f"{g or 'core'}/{r}" for g, r in p["kube_system"]),
+            "configmaps (get, by name)": p["configmaps"],
+            "patch": sorted(f"{g or 'core'}/{r}" for g, r in p["patch"]),
+            "why each": p["origin"]}
+    (out / "permissions.json").write_text(json.dumps(perm, indent=1) + "\n")
+    if a.helm:
+        write_helm(Path(a.helm), managers, queries, a.prometheus, a.engine, a.state_size)
+    print(json.dumps({k: perm[k] for k in ("managers", "read_only", "objects written", "patch")}))
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

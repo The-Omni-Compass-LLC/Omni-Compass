@@ -169,7 +169,7 @@ std::string run_capture(const std::vector<std::string>& argv, int& rc) {
   return out;
 }
 
-std::set<std::string> collect(const std::string& kubectl) {
+std::set<std::string> collect(const std::string& kubectl, const std::string& realms) {
   const std::string nl = "{\"\\n\"}{end}";
   const std::vector<std::pair<std::string, std::vector<std::string>>> queries = {
       {"crd", {"get", "crd", "-o", "jsonpath={range .items[*]}crd {.metadata.name}" + nl}},
@@ -179,8 +179,6 @@ std::set<std::string> collect(const std::string& kubectl) {
       {"deploy", {"get", "deployments", "-A", "-o", "jsonpath={range .items[*]}deploy {.metadata.namespace}/{.metadata.name}" + nl}},
       {"ds", {"get", "daemonsets", "-A", "-o", "jsonpath={range .items[*]}ds {.metadata.namespace}/{.metadata.name}" + nl}},
       {"lease", {"get", "leases", "-A", "-o", "jsonpath={range .items[*]}lease {.metadata.namespace}/{.metadata.name}" + nl}},
-      {"configmap", {"get", "configmaps", "-A", "-o",
-                     "jsonpath={range .items[*]}configmap {.metadata.namespace}/{.metadata.name}" + nl}},
       {"pod", {"get", "pods", "-n", "kube-system", "-o",
                "jsonpath={range .items[*]}pod {.metadata.namespace}/{.metadata.name}" + nl}},
       {"hpa", {"get", "hpa", "-A", "-o",
@@ -204,6 +202,17 @@ std::set<std::string> collect(const std::string& kubectl) {
       facts.insert(line);
       if (kind == "crd") crds.insert(line.substr(line.find(' ') + 1));
     }
+  }
+  // a configmap is read by its name from the signal table, never listed: listing configmaps would read every one's data,
+  // and the safe installer grants get on these names only (tools/install_v28.py)
+  for (auto& row : read_csv(realms + "/discovery_v28.csv")) {
+    const std::string pat = row["pattern"];
+    size_t sl = pat.find('/');
+    if (row["signal"] != "configmap" || sl == std::string::npos) continue;
+    int crc = 0;
+    std::string got = strip(run_capture({kubectl, "get", "configmap", pat.substr(sl + 1), "-n", pat.substr(0, sl), "-o",
+                                         "jsonpath=configmap {.metadata.namespace}/{.metadata.name}"}, crc));
+    if (crc == 0 && !got.empty()) facts.insert(got);
   }
   int rc = 0;
   std::string smi = run_capture({"nvidia-smi", "--query-gpu=uuid", "--format=csv,noheader"}, rc);
@@ -264,9 +273,12 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
   if (std::ifstream(realms + "/wires_more_v28.csv").good()) more = read_csv(realms + "/wires_more_v28.csv");
   auto signals = read_csv(realms + "/discovery_v28.csv");
   auto cat = read_csv(realms + "/catalog_v28.csv");
+  std::set<std::string> tested;   // object kinds whose v28 wire is built and live-tested (v28/wire_tests_v28.csv)
+  if (std::ifstream(realms + "/wire_tests_v28.csv").good())
+    for (auto& r : read_csv(realms + "/wire_tests_v28.csv")) tested.insert(r["object"]);
 
   std::string out_m = "[";
-  int found = 0, running = 0, installed = 0, muscles_found = 0, wired_found = 0;
+  int found = 0, running = 0, installed = 0, muscles_found = 0, wired_found = 0, live_found = 0;
   for (size_t mi = 0; mi < managers.size(); ++mi) {
     const std::string key = managers[mi]["manager"];
     std::vector<std::string> seen_run, seen_inst;
@@ -277,11 +289,12 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
       if (s["manager"] == key && s["means"] == "installed" && matches(s["signal"], s["pattern"], by_kind))
         seen_inst.push_back(s["signal"] + " " + s["pattern"]);
     std::string status = !seen_run.empty() ? "running" : !seen_inst.empty() ? "installed" : "absent";
-    int mine = 0, today = 0;
+    int mine = 0, today = 0, live = 0;
     for (auto& w : wires)
       if (w["body"] == key) {
         ++mine;
         if (starts_with(w["engine_wire_today"], "yes")) ++today;
+        else if (tested.count(w["object"])) ++live;
       }
     std::string verdict;
     if (status == "absent")
@@ -295,23 +308,26 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
     }
     else if (today == mine)
       verdict = "wired today";
-    else if (today)
-      verdict = "partly wired today (" + std::to_string(today) + " of " + std::to_string(mine) +
-                "); the rest stay native until their v28 wire passes";
-    else
-      verdict = "stays native until its v28 wire is built and passes its test";
+    else {
+      verdict.clear();
+      if (today) verdict += std::to_string(today) + " of " + std::to_string(mine) + " wired today; ";
+      if (live) verdict += std::to_string(live) + " of " + std::to_string(mine) + " with a v28 wire built and live-tested; ";
+      verdict += "native until its v28 wire passes native against Omni on top, three runs";
+    }
     if (status != "absent") {
       ++found;
       running += status == "running";
       installed += status == "installed";
       muscles_found += mine;
       wired_found += today;
+      live_found += live;
     }
     std::vector<std::string> seen = seen_run;
     seen.insert(seen.end(), seen_inst.begin(), seen_inst.end());
     out_m += std::string(mi ? "," : "") + "{\"manager\":" + jstr(key) + ",\"software\":" + jstr(managers[mi]["software"]) +
              ",\"status\":" + jstr(status) + ",\"seen\":" + jlist(seen) + ",\"muscles\":" + std::to_string(mine) +
-             ",\"wired_today\":" + std::to_string(today) + ",\"verdict\":" + jstr(verdict) + "}";
+             ",\"wired_today\":" + std::to_string(today) + ",\"v28_wire_live_tested\":" + std::to_string(live) +
+             ",\"verdict\":" + jstr(verdict) + "}";
   }
   out_m += "]";
 
@@ -361,8 +377,10 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
   std::string summary = "Found " + std::to_string(found) + " of " + std::to_string(managers.size()) + " managers (" +
                         std::to_string(running) + " running, " + std::to_string(installed) + " installed only); " +
                         std::to_string(muscles_found) + " of their muscles are in the organism, " +
-                        std::to_string(wired_found) + " wired today, " + std::to_string(muscles_found - wired_found) +
-                        " stay native until their v28 wire passes; scaled services found " + std::to_string(svc_found) +
+                        std::to_string(wired_found) + " wired today, " + std::to_string(live_found) +
+                        " with a v28 wire built and live-tested, " + std::to_string(muscles_found - wired_found) +
+                        " native until their v28 wire passes native against Omni on top; scaled services found " +
+                        std::to_string(svc_found) +
                         " of " + std::to_string(svc_total) + " in " + std::to_string(n_copies) +
                         " copies; the tower's 1,107 modelled muscles are not on a cluster";
   return "{\"tool\":" + jstr("omni-v28 discovery (read only)") + ",\"facts\":" + std::to_string(facts.size()) +
@@ -403,7 +421,7 @@ int main(int argc, char** argv) {
       if (!line.empty()) facts.insert(line);
     }
   } else {
-    facts = collect(kubectl);
+    facts = collect(kubectl, realms);
     if (!record.empty()) {
       std::ofstream o(record);
       for (const auto& f : facts) o << f << "\n";

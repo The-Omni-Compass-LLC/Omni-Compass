@@ -317,6 +317,32 @@ class Plant:
                 "power_w": power, "pending": pending, "pods": len(pods)}
 
     # ---- KEDA's metrics-api ----
+    def prom_text(self):
+        """The latest tick's gauges as Prometheus gauges (served at /metrics): what a buyer's own exporters give, so the
+        v28 governor's Prometheus reader (tools/feed_prom_v28.py) is tested against a real Prometheus scraping these."""
+        last = getattr(self, "last_metrics", None)
+        if last is None:
+            return "# no tick yet\n"
+        _, g = last
+        out = []
+        def gauge(name, help_, rows):
+            out.append(f"# HELP {name} {help_}")
+            out.append(f"# TYPE {name} gauge")
+            for labels, v in rows:
+                lab = ("{" + ",".join(f'{k}="{w}"' for k, w in labels.items()) + "}") if labels else ""
+                out.append(f"{name}{lab} {float(v):.6g}")
+        gauge("omni_plant_p95_ms", "the organism's 95th percentile response time (ms)", [({}, g["p95"])])
+        gauge("omni_plant_fail_share", "the organism's failed share of requests", [({}, g["fail"])])
+        gauge("omni_plant_nodes", "machines ready", [({}, g["nodes"])])
+        gauge("omni_plant_pending_pods", "pods waiting for a place", [({}, g["pending"])])
+        gauge("omni_plant_power_watts", "the machines' modelled power (W)", [({}, g["power_w"])])
+        apps = sorted(g["apps"].items())
+        gauge("omni_plant_app_served_millicores", "work served by each application", [({"app": a}, v["served_m"]) for a, v in apps])
+        gauge("omni_plant_app_p95_ms", "each application's 95th percentile (ms)",
+              [({"app": a}, v.get("p95_ms", 0.0)) for a, v in apps])
+        gauge("omni_plant_app_fail_share", "each application's failed share", [({"app": a}, v["fail"]) for a, v in apps])
+        return "\n".join(out) + "\n"
+
     def keda_value(self, svc):
         with self.lock:
             role = next((p["role"] for p in self.pods.values() if p["svc"] == svc), None)
@@ -331,6 +357,11 @@ class Plant:
 
         class H(BaseHTTPRequestHandler):
             def do_GET(self):  # noqa: N802
+                if self.path.startswith("/metrics"):       # the gauges in Prometheus's text format, for a real scrape
+                    body = plant.prom_text().encode()
+                    self.send_response(200); self.send_header("Content-Type", "text/plain; version=0.0.4")
+                    self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+                    return
                 q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
                 v = plant.keda_value(q.get("svc", [""])[0])
                 body = json.dumps({"value": round(v, 3)}).encode()
@@ -373,6 +404,7 @@ class Plant:
                 except Exception as e:  # noqa: BLE001  a reading that fails is skipped, never invented
                     print(f"gauges: {e!r}", file=sys.stderr); time.sleep(TICK_S); continue
                 e = now - self.t0
+                self.last_metrics = (e, g)
                 ok = 1 if g["fail"] < 0.01 else 0
                 lat.write(f"{e:.2f},{g['p95']:.1f},{ok}\n"); lat.flush()
                 ticks.write(f"{e:.1f},{self.k(now)},{g['p95']:.1f},{g['fail']:.5f},{g['nodes']},{g['schedulable']},{g['alloc_m']:.0f},"

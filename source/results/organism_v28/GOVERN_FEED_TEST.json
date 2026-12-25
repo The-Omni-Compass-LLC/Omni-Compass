@@ -1,0 +1,90 @@
+{
+ "a ten whole ticks already there": {
+  "exit": [
+   0,
+   0
+  ],
+  "decisions": 5,
+  "first tick read (t)": 55.0,
+  "identical": true,
+  "wrote nothing": true,
+  "expected first t": 55.0,
+  "held": true
+ },
+ "b a tick's application rows there, its row not yet": {
+  "exit": [
+   0,
+   0
+  ],
+  "decisions": 4,
+  "first tick read (t)": 60.0,
+  "identical": true,
+  "wrote nothing": true,
+  "expected first t": 60.0,
+  "held": true
+ },
+ "c no feed yet": {
+  "exit": [
+   0,
+   0
+  ],
+  "decisions": 5,
+  "first tick read (t)": 5.0,
+  "identical": true,
+  "wrote nothing": true,
+  "expected first t": 5.0,
+  "held": true
+ },
+ "d --from-start reads every tick": {
+  "exit": [
+   0,
+   0
+  ],
+  "decisions": 12,
+  "first tick read (t)": 5.0,
+  "identical": true,
+  "wrote nothing": true,
+  "expected first t": 5.0,
+  "held": true
+ },
+ "e --from-start with --mode auto or govern": {
+  "exit": [
+   2,
+   2
+  ],
+  "held": true,
+  "said": [
+   [
+    "govern_v28.py: error: --from-start replays readings already taken: watch only"
+   ],
+   [
+    "omni_wire: --from-start replays readings already taken: govern-watch only"
+   ]
+  ]
+ },
+ "f --from-start with the switch on AUTO": {
+  "exit": [
+   0,
+   0
+  ],
+  "decisions": 12,
+  "first tick read (t)": 5.0,
+  "identical": true,
+  "wrote nothing": true,
+  "registered": false,
+  "held": true
+ },
+ "g a feed that ends in a blank line": {
+  "exit": [
+   0,
+   0
+  ],
+  "decisions": 5,
+  "first tick read (t)": 55.0,
+  "identical": true,
+  "wrote nothing": true,
+  "expected first t": 55.0,
+  "held": true
+ },
+ "all held": true
+}

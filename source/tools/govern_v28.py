@@ -14,7 +14,10 @@ same numbers come from its own metrics) the brain reads the whole body, decides,
 (a wire's depth: + steps toward more capacity, - toward less, 0 native) into a value on every object the wire covers:
 depth 0 is the snapshot's own value, put back exactly; depth k is the k-th distinct value of the wire's ladder inside
 its safe range (omni_v28/wires.py plan_move, steps of a tenth of the range). A tick is read once the next tick's row is
-there, so its applications' rows are complete.
+there, so its applications' rows are complete. The governor starts at the end of the feed: ticks already there when it
+starts are passed over, and so is the first new tick if its applications' rows were being written at that moment; a
+restarted governor never acts on readings taken before it began. --from-start reads the feed from its first row instead
+(an audit replay, and the twins' test): it never writes, whatever the mode or the live switch says.
 
 watch  the brain runs and every decision is logged; nothing is written to the cluster
 auto   registers with the master switch, records each setting's hand-back on disk before its first write, writes; at the
@@ -82,11 +85,31 @@ def part_of(wire):
 class Feed:
     """The plant's gauges, read as they grow: a tick is handed on once the next tick's row exists."""
 
-    def __init__(self, d):
+    def __init__(self, d, from_start=False):
         self.ticks, self.apps = Path(d) / "ticks.csv", Path(d) / "apps.csv"
         self.off_t = self.off_a = 0
         self.head_t = self.head_a = None
         self.rows, self.app_rows = [], {}
+        self.skip_t = None
+        if not from_start:                               # start at the end: nothing read before the governor began
+            self.off_a, self.head_a, self.skip_t = self._end(self.apps)
+            self.off_t, self.head_t, _ = self._end(self.ticks)
+
+    @staticmethod
+    def _end(path):
+        """The offset after the last complete row, the header, and the last row's t (None where there is none)."""
+        if not path.exists():
+            return 0, None, None
+        with open(path, "rb") as f:
+            data = f.read()
+        cut = data.rfind(b"\n")
+        if cut < 0:
+            return 0, None, None
+        lines = data[: cut + 1].decode().splitlines()
+        head = next(csv.reader([lines[0]]))
+        rows = [ln for ln in lines[1:] if ln.strip()]
+        last = next(csv.reader([rows[-1]]))[0] if rows else None
+        return cut + 1, head, last
 
     def _read(self, path, off, head):
         if not path.exists():
@@ -109,7 +132,7 @@ class Feed:
         for r in arows:
             self.app_rows.setdefault(r["t"], []).append(r)
         self.off_t, self.head_t, trows = self._read(self.ticks, self.off_t, self.head_t)
-        self.rows.extend(trows)
+        self.rows.extend(r for r in trows if r["t"] != self.skip_t)   # its applications' rows may be cut at the start
         out = []
         while len(self.rows) >= 2:
             r = self.rows.pop(0)
@@ -278,9 +301,13 @@ def main():
     ap.add_argument("--stale-s", type=float, default=60.0, help="while writing, no new tick for this long hands every "
                     "setting back until ticks come again")
     ap.add_argument("--until-s", type=float, default=float("inf"), help="stop when the feed's clock reaches this")
+    ap.add_argument("--from-start", action="store_true", help="read the feed from its first row (an audit replay); never "
+                    "writes")
     ap.add_argument("--params", default="{}", help="the brain's settings over its defaults (JSON)")
     ap.add_argument("--kubectl", default="kubectl")
     a = ap.parse_args()
+    if a.from_start and a.mode == "auto":
+        ap.error("--from-start replays readings already taken: watch only")
     state = Path(a.state)
     state.mkdir(parents=True, exist_ok=True)
     cluster = W.Cluster(a.kubectl)
@@ -293,7 +320,8 @@ def main():
           f"move), wires table sha256 {sealed[:16]}", flush=True)
     decisions = open(state / "decisions.jsonl", "w")
     wlog = open(state / "writes.jsonl", "w")
-    st = {"mode": read_mode(a.mode_file, a.mode), "stalled": False, "last_tick": time.time(), "done": False}
+    mode_of = (lambda: "watch") if a.from_start else (lambda: read_mode(a.mode_file, a.mode))
+    st = {"mode": mode_of(), "stalled": False, "last_tick": time.time(), "done": False}
     if st["mode"] == "auto":
         g.register()
 
@@ -306,7 +334,7 @@ def main():
 
     signal.signal(signal.SIGTERM, lambda s, _f: finish(f"signal {s}"))
     signal.signal(signal.SIGINT, lambda s, _f: finish(f"signal {s}"))
-    feed = Feed(a.feed)
+    feed = Feed(a.feed, a.from_start)
     try:
         while True:
             writing = st["mode"] == "auto" and not st["stalled"]
@@ -315,7 +343,7 @@ def main():
             if file_sha(wires_path) != sealed:
                 g.counts["tamper"] += 1
                 finish("the wires table changed while running", 3)
-            want = read_mode(a.mode_file, a.mode)
+            want = mode_of()
             if want != st["mode"]:
                 if st["mode"] == "auto" and not st["stalled"]:
                     g.handback("switched to watch", True)

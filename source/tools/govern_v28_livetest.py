@@ -10,7 +10,8 @@
                                        [--managers hpa,keda,kueue,karpenter] [--auto-s 420]
 
 1 watch, both twins   the Python governor (tools/govern_v28.py --mode watch) and the C++ one (omni_wire --mode
-                      govern-watch) read the same live feed for the same span; every decision line must be the same, and
+                      govern-watch) read the same live feed from its first row (--from-start) for the same span; every
+                      decision line must be the same, and
                       the cluster must be unchanged
 2 C++ auto, switch    the C++ governor decides and writes for --auto-s seconds, then tools/omni_switch.py off: it hands
                       every written setting back; a fresh snapshot must equal the first, every touched object's spec too
@@ -125,9 +126,10 @@ def main():
 
     # 1: both twins watch the same live feed
     until = feed_now(a.feed) + a.watch_s
-    pp = subprocess.Popen(py_cmd(a, out / "watch-py", "watch", until), env=env, stdout=subprocess.PIPE,
+    pp = subprocess.Popen(py_cmd(a, out / "watch-py", "watch", until) + ["--from-start"], env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True)
-    pc = subprocess.Popen(cpp_cmd(a, out / "watch-cpp", "govern-watch", until), env=env, stdout=subprocess.PIPE,
+    pc = subprocess.Popen(cpp_cmd(a, out / "watch-cpp", "govern-watch", until) + ["--from-start"], env=env,
+                          stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True)
     lp, _ = pp.communicate(timeout=a.watch_s + 600)
     lc, _ = pc.communicate(timeout=a.watch_s + 600)

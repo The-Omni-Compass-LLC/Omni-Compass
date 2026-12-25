@@ -17,7 +17,9 @@
 // feed; govern-watch decides and logs, writing nothing. --mode-file is the live switch (AUTO, WATCH or RECOMMEND, read
 // every second; AUTO to WATCH hands every setting back and keeps watching, WATCH to AUTO reads every setting again and
 // governs, no restart); --stale-s hands everything back while the feed is silent; a change to the wires table while
-// running hands everything back and stops (exit 3).
+// running hands everything back and stops (exit 3). It starts at the end of the feed (ticks already there are passed over,
+// and the first new one if its applications' rows were being written then); --from-start replays the feed from its first
+// row, an audit replay that never writes.
 //
 // The same five steps as the Python: read every setting of the chosen managers, keep the snapshot, plan each move inside
 // its range (cpp/v28/plan.hpp, proved against omni_v28/wires.py), and in auto put each setting's hand-back command in the
@@ -419,6 +421,36 @@ struct Feed {
   std::vector<std::string> head_t, head_a;
   std::deque<CsvRow> rows;
   std::map<std::string, std::vector<CsvRow>> app_rows;
+  std::string skip_t;          // the first new tick, when its applications' rows were being written at the start
+  bool have_skip = false;
+  // start at the end: the offset after the last complete row, the header, and the last row's t (the Python twin's _end)
+  static void end_of(const std::string& path, long& off, std::vector<std::string>& head, std::string& last, bool& has) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) return;
+    std::stringstream ss;
+    ss << in.rdbuf();
+    std::string data = ss.str();
+    size_t cut = data.rfind('\n');
+    if (cut == std::string::npos) return;
+    off = static_cast<long>(cut + 1);
+    std::stringstream ls(data.substr(0, cut + 1));
+    std::string line, prev;
+    int n = 0;
+    while (std::getline(ls, line)) {
+      if (n++ == 0) head = split_commas(line);
+      else if (!strip(line).empty()) prev = line;
+    }
+    if (!prev.empty()) {
+      auto f = split_commas(prev);
+      if (!f.empty()) { last = f[0]; has = true; }
+    }
+  }
+  void start_at_end() {
+    std::string ignored;
+    bool ig = false;
+    end_of(apps, off_a, head_a, skip_t, have_skip);
+    end_of(ticks, off_t, head_t, ignored, ig);
+  }
   std::vector<CsvRow> read(const std::string& path, long& off, std::vector<std::string>& head) {
     std::vector<CsvRow> out;
     std::ifstream in(path, std::ios::binary);
@@ -444,7 +476,8 @@ struct Feed {
   }
   std::vector<J> poll() {
     for (auto& r : read(apps, off_a, head_a)) app_rows[r["t"]].push_back(r);
-    for (auto& r : read(ticks, off_t, head_t)) rows.push_back(r);
+    for (auto& r : read(ticks, off_t, head_t))
+      if (!(have_skip && r["t"] == skip_t)) rows.push_back(r);
     std::vector<J> out;
     auto num_j = [](double x) { J v; v.t = J::DBL; v.d = x; return v; };
     auto int_j = [](long long x) { J v; v.t = J::INT; v.i = x; return v; };
@@ -489,6 +522,7 @@ int main(int argc, char** argv) {
               state = std::string(std::getenv("HOME") ? std::getenv("HOME") : "/tmp") + "/.omni-v28-cpp",
               kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
   double until_s = INFINITY, stale_s = 60.0;
+  bool from_start = false;
   int steps = 1;
   double step = 0.1, hold = 10.0;
   for (int k = 1; k < argc; ++k) {
@@ -502,7 +536,12 @@ int main(int argc, char** argv) {
     else if (a == "--feed") feed_dir = next(); else if (a == "--until-s") until_s = std::stod(next());
     else if (a == "--params") params_json = next();
     else if (a == "--mode-file") mode_file = next(); else if (a == "--stale-s") stale_s = std::stod(next());
+    else if (a == "--from-start") from_start = true;
     else { std::cerr << "omni_wire: unknown argument " << a << "\n"; return 2; }
+  }
+  if (from_start && mode == "govern") {
+    std::cerr << "omni_wire: --from-start replays readings already taken: govern-watch only\n";
+    return 2;
   }
   Cluster cl{kubectl, {}};
   if (!handback_path.empty()) {
@@ -527,7 +566,12 @@ int main(int argc, char** argv) {
     std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
     if (want.count(key) && RESOURCE.count(w["object"])) wires.push_back(w);
   }
-  mkdir(state.c_str(), 0755);
+  for (size_t at = 1; at <= state.size(); ++at)          // the state directory and every missing parent (mkdir -p)
+    if (at == state.size() || state[at] == '/') mkdir(state.substr(0, at).c_str(), 0755);
+  if (struct stat sd {}; stat(state.c_str(), &sd) != 0 || !S_ISDIR(sd.st_mode)) {
+    std::cerr << "omni_wire: cannot make the state directory " << state << "\n";
+    return 2;
+  }
   Snapshot sn = take(cl, wires);
   write_snapshot(sn, state + "/snapshot.json");
   std::set<std::string> whys;
@@ -616,6 +660,7 @@ int main(int argc, char** argv) {
   if (governing) {
     // the live switch: AUTO writes, WATCH or RECOMMEND only decide and log; no file keeps the command line's mode
     auto read_mode = [&](bool dflt) -> bool {
+      if (from_start) return false;   // an audit replay of readings already taken never writes
       if (mode_file.empty()) return dflt;
       std::ifstream in(mode_file);
       std::string m;
@@ -701,6 +746,10 @@ int main(int argc, char** argv) {
               << " settings in " << sn.copies << " copies, " << muscles.size() << " muscles for the brain (" << movable
               << " can move), wires table sha256 " << sealed.substr(0, 16) << std::endl;
     std::ofstream decisions(state + "/decisions.jsonl"), wlog(state + "/writes.jsonl");
+    if (!decisions || !wlog) {
+      std::cerr << "omni_wire: cannot write the decision and write logs in " << state << "\n";
+      return 2;
+    }
     bool registered = writing;
     auto reg = [&]() {
       if (registered) return true;
@@ -785,6 +834,7 @@ int main(int argc, char** argv) {
     Feed feed;
     feed.ticks = feed_dir + "/ticks.csv";
     feed.apps = feed_dir + "/apps.csv";
+    if (!from_start) feed.start_at_end();   // nothing read before the governor began
     while (true) {
       bool w = live && !stalled;
       if (g_signal) return finish("signal " + std::to_string(g_signal), 0);
