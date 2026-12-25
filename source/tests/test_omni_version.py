@@ -71,7 +71,10 @@ class Fingerprints(unittest.TestCase):
         import os, shutil, subprocess, tempfile
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+            # the scratch repository reads none of the machine's own git settings (25 December: a machine whose settings sign
+            # every commit with a helper no longer there failed this test for a reason the test is not about)
+            env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
+                       GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
             for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
                 env.pop(k, None)
             git = lambda *a: subprocess.run(["git", *a], cwd=repo, env=env, capture_output=True, text=True, check=True)
