@@ -1,4 +1,4 @@
-# The omni-v28 organism: one body of 1,358 muscles
+# The omni-v28 organism: one body, 1,366 muscles today, growing with every manager added
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
@@ -13,8 +13,8 @@ into one big organism ... 1,358 ... stack it all and wire it all and build it al
 |---|---:|---|---|
 | The tower | 1,107 | every muscle of `realms/catalog_v5.csv` once, carried byte for byte | S (modelled bodies) |
 | The standard stack's scaled services | 103 | every service the stack scales with a native scaler: 99 under the Kubernetes pod scaler, 4 under KEDA, from the makers' own files (`standard/render.py`) | real software on KWOK nodes on GitHub; real machines on the clouds |
-| The managers' settings | 148 | documented settings of the public managers in the maxed stack (`docs/OMNI_V28_PLAN.md` section 6), by the rule in section 2 | real software |
-| **The organism** | **1,358** | one body, one clock | |
+| The managers' settings | 156 | documented settings of the public managers in the stack, by the rule in section 2: the first 148 set with the count on 22 to 24 December; 8 more from the managers added since (scheduler-plugins 4, the proportional autoscaler 2, Argo Workflows 2). Every setting the rule keeps is in the organism (the founder's order of 25 December); the first 1,358 keep their numbers | real software |
+| **The organism** | **1,366** | one body, one clock; it grows as each manager on the list (`docs/MANAGERS_V28.md`) goes in | |
 
 A muscle is one knob on one body that a native controller already moves, which Omni-Compass may move on top of it within a
 safe range and always hand back. The tower holds each kind of knob once, on a modelled body. The 251 added muscles sit on

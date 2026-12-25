@@ -4,7 +4,7 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""The omni-v28 organism: one body of 1,358 muscles (docs/ORGANISM_V28.md).
+"""The omni-v28 organism: one body, first set at 1,358 muscles, growing with every manager added (docs/ORGANISM_V28.md).
 
   python3 tools/organism_v28.py            build v28/catalog_v28.csv, v28/wires_v28.csv, v28/candidates_v28.csv
                                            and results/organism_v28/ORGANISM_V28.json, and check them
@@ -37,8 +37,9 @@ The rule for the managers' settings, written before the count:
             (d) a second copy of a limit or setting another kept muscle already holds
             (e) acts only once at start-up
   order     the managers in the plan's section 6 order, each manager's settings in its maker's documented order
-  size      the founder's 1,358: the first 148 kept settings in that order are in the organism; any kept beyond 148 are
-            written out in candidates_v28.csv as next in line, never dropped silently
+  size      every kept setting is in the organism (the founder's order of 25 December 2026: everything added goes into
+            the organism); the count follows from the rule: 1,107 + 103 + the kept settings. The first 1,358 were set on
+            22 to 24 December; the settings of managers added since take the next numbers, so no muscle's number moves
 
 Every added muscle also carries a template, preset and knob so the realm harness (realms/harness.py) runs all 1,358 as
 modelled bodies (class S); its real wire (object, field, range, direction, how it is found, how it is handed back) is in
@@ -59,15 +60,13 @@ ROOT = Path(__file__).resolve().parents[1]
 TOWER = ROOT / "realms" / "catalog_v5.csv"
 OUT_CATALOG = ROOT / "v28" / "catalog_v28.csv"
 OUT_WIRES = ROOT / "v28" / "wires_v28.csv"
-OUT_WIRES_MORE = ROOT / "v28" / "wires_more_v28.csv"   # the kept settings beyond the 1,358 (next in line), wired too
-MORE_WIRES = []
+OUT_WIRES_MORE = ROOT / "v28" / "wires_more_v28.csv"   # retired: every kept setting is now in the organism
 OUT_CANDIDATES = ROOT / "v28" / "candidates_v28.csv"
 OUT_MANAGERS = ROOT / "v28" / "managers_v28.csv"
 OUT_MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
-SIZE = 1358
+FIRST_SIZE = 1358                                      # the organism as first set (22 to 24 December 2026)
 TOWER_SIZE = 1107
 SERVICES_SIZE = 103
-SETTINGS_SIZE = SIZE - TOWER_SIZE - SERVICES_SIZE      # 148
 REALM = "compute_ai_cloud"
 FIRST_FAMILY = 72                                      # the tower's families run to 71
 
@@ -140,9 +139,8 @@ MANAGERS = [
     ("kube-green", "kube-green", "crd:sleepinfos.kube-green.com", False, "server"),
     ("cpa", "cluster-proportional-autoscaler (v1.11.0)", "deploy:cluster-proportional-autoscaler", True, "server"),
     ("linux-cpu", "Linux CPU frequency governor (cpufreq)", "host:/sys/devices/system/cpu/cpu0/cpufreq", False, "cpu_host"),
-    # added after the count was fixed (24 December 2026, the founder's list of more open-source managers): they come after
-    # every manager above in the order, so the 1,358 stay as they are; their kept settings are next in line, wired in
-    # v28/wires_more_v28.csv
+    # added after the first 1,358 were set (24 December 2026 on, the founder's list of more open-source managers): they come
+    # after every manager above in the order, so the first 1,358 keep their numbers; their kept settings take the next numbers
     ("scheduler-plugins", "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)", "crd:elasticquotas.scheduling.x-k8s.io", True, "batch"),
     ("argo", "Argo Workflows (v4.1.8)", "crd:workflows.argoproj.io", True, "batch"),
 ]
@@ -470,17 +468,13 @@ def build():
 
     # 2. the managers' settings, by the rule
     kept = 0
-    MORE_WIRES.clear()
     for order, (_, st) in enumerate(order_settings(), 1):
         if st["kin_in_tower"] and st["kin_in_tower"] not in names:
             raise SystemExit(f"{st['manager']}/{st['name']}: kin_in_tower {st['kin_in_tower']!r} is not a tower muscle")
         status, reason, muscle_id = "out", st["out"], ""
         if not st["out"]:
             kept += 1
-            if kept <= SETTINGS_SIZE:
-                status, reason = "in", "kept by the rule"
-            else:
-                status, reason = "next in line", "kept by the rule; beyond the founder's 1,358"
+            status, reason = "in", "kept by the rule"
         if status == "in":
             key = st["manager"]
             if key not in fam_of:
@@ -499,24 +493,13 @@ def build():
                                   in_stack_today="yes" if mgr[key][3] else "no (to add to the maxed stack)",
                                   engine_wire_today="yes (omni-v27 chip wire)" if v27 else "no (v28 wire)",
                                   kin_in_tower=st["kin_in_tower"], restore=RESTORE, note=st["note"]))
-        elif status == "next in line":                      # kept, beyond the count: wired all the same
-            key = st["manager"]
-            muscle_id = f"V28-N{len(MORE_WIRES) + 1:03d}"
-            MORE_WIRES.append(dict(muscle_id=muscle_id, group="manager setting", software=mgr[key][1], body=key,
-                                   object=st["object"], field=st["field"], unit=st["unit"],
-                                   native_default=st["native_default"], low=st["low"], high=st["high"],
-                                   more_capacity=st["more_capacity"], found_by=mgr[key][2],
-                                   in_stack_today="yes" if mgr[key][3] else "no (to add to the maxed stack)",
-                                   engine_wire_today="no (v28 wire)", kin_in_tower=st["kin_in_tower"], restore=RESTORE,
-                                   note=st["note"]))
         cand_rows.append(dict(order=str(order), manager=st["manager"], setting=st["name"], object=st["object"],
                               field=st["field"], status=status, reason=reason or "", muscle_id=muscle_id,
                               kin_in_tower=st["kin_in_tower"]))
 
     added = len(cat_rows)
-    if added != SIZE - TOWER_SIZE:
-        raise SystemExit(f"the rule gives {kept} kept settings: {SERVICES_SIZE} + {min(kept, SETTINGS_SIZE)} = {added} "
-                         f"added muscles, not {SIZE - TOWER_SIZE}; the organism would be {TOWER_SIZE + added}")
+    if added != SERVICES_SIZE + kept:
+        raise SystemExit(f"{added} added muscles, not {SERVICES_SIZE} services + {kept} kept settings")
     return tower_text, tower, cat_rows, wire_rows, cand_rows, kept
 
 
@@ -550,7 +533,8 @@ def render_all():
     ids = [r["muscle_id"] for r in rows]
     muscles = [r["muscle"] for r in rows]
     checks = {
-        "size": len(rows) == SIZE,
+        "size": len(rows) == TOWER_SIZE + SERVICES_SIZE + kept,
+        "the first 1,358 keep their numbers": len(rows) >= FIRST_SIZE,
         "tower carried byte for byte": catalog_text.startswith(tower_text.rstrip("\n")),
         "ids unique": len(set(ids)) == len(ids),
         "added muscle names unique and new to the tower": len({r["muscle"] for r in cat_rows}) == len(cat_rows)
@@ -563,8 +547,7 @@ def render_all():
     out_reasons = Counter(c["reason"] for c in cand_rows if c["status"] == "out")
     manifest = {
         "organism": "omni-v28", "size": len(rows), "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
-        "manager_settings": SETTINGS_SIZE, "candidates": len(cand_rows), "kept_by_rule": kept,
-        "next_in_line": sum(1 for c in cand_rows if c["status"] == "next in line"),
+        "manager_settings": kept, "candidates": len(cand_rows), "kept_by_rule": kept, "first_size": FIRST_SIZE,
         "out_by_reason": dict(sorted(out_reasons.items())),
         "by_realm": dict(Counter(r["realm"] for r in rows)),
         "by_template": dict(Counter(r["template"] for r in rows)),
@@ -581,15 +564,8 @@ def render_all():
         "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body "
                  "(class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv",
     }
-    buf = io.StringIO()
-    wr = csv.DictWriter(buf, fieldnames=list(wire_rows[0].keys()), lineterminator="\n")
-    wr.writeheader()
-    wr.writerows(MORE_WIRES)
-    more_text = buf.getvalue()
-    manifest["sha256"]["wires_more_v28.csv"] = hashlib.sha256(more_text.encode()).hexdigest()
-    manifest["wired_beyond_the_count"] = len(MORE_WIRES)
     return {OUT_CATALOG: catalog_text, OUT_WIRES: wires_text, OUT_CANDIDATES: cands_text, OUT_MANAGERS: managers_text,
-            OUT_WIRES_MORE: more_text, OUT_MANIFEST: json.dumps(manifest, indent=2) + "\n"}, manifest
+            OUT_MANIFEST: json.dumps(manifest, indent=2) + "\n"}, manifest
 
 
 def main():
@@ -612,7 +588,7 @@ def main():
         p.write_text(text)
     print(f"organism_v28: {manifest['size']} muscles = {manifest['tower']} tower + {manifest['scaled_services']} scaled "
           f"services + {manifest['manager_settings']} manager settings; {manifest['candidates']} candidate settings, "
-          f"{manifest['kept_by_rule']} kept by the rule, {manifest['next_in_line']} next in line; out: "
+          f"{manifest['kept_by_rule']} kept by the rule, all in the organism; out: "
           f"{manifest['out_by_reason']}")
 
 

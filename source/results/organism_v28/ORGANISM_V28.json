@@ -1,12 +1,12 @@
 {
   "organism": "omni-v28",
-  "size": 1358,
+  "size": 1366,
   "tower": 1107,
   "scaled_services": 103,
-  "manager_settings": 148,
+  "manager_settings": 156,
   "candidates": 207,
   "kept_by_rule": 156,
-  "next_in_line": 8,
+  "first_size": 1358,
   "out_by_reason": {
     "a: failure handling only": 10,
     "b: no body in one arm": 16,
@@ -16,13 +16,13 @@
     "the workload's own spec": 1
   },
   "by_realm": {
-    "compute_ai_cloud": 695,
+    "compute_ai_cloud": 703,
     "distribution_specialized": 277,
     "energy_facility_industrial": 249,
     "physics_robotics_autonomous": 137
   },
   "by_template": {
-    "compute_pool": 946,
+    "compute_pool": 954,
     "thermal_zone": 47,
     "energy_storage": 54,
     "process_loop": 195,
@@ -183,7 +183,7 @@
       "software": "cluster-proportional-autoscaler (v1.11.0)",
       "found_by": "deploy:cluster-proportional-autoscaler",
       "in_stack_today": true,
-      "muscles": 2
+      "muscles": 4
     },
     "linux-cpu": {
       "software": "Linux CPU frequency governor (cpufreq)",
@@ -195,21 +195,22 @@
       "software": "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",
       "found_by": "crd:elasticquotas.scheduling.x-k8s.io",
       "in_stack_today": true,
-      "muscles": 0
+      "muscles": 4
     },
     "argo": {
       "software": "Argo Workflows (v4.1.8)",
       "found_by": "crd:workflows.argoproj.io",
       "in_stack_today": true,
-      "muscles": 0
+      "muscles": 2
     }
   },
   "engine_wire_today": {
     "yes": 101,
-    "no": 150
+    "no": 158
   },
   "checks": {
     "size": true,
+    "the first 1,358 keep their numbers": true,
     "tower carried byte for byte": true,
     "ids unique": true,
     "added muscle names unique and new to the tower": true,
@@ -221,13 +222,11 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "066abc932ffeefe247e75f97ea3220e9a53e4e473bbd5604b58078a87d9fc4ed",
-    "wires_v28.csv": "7471190978307a2c3e12484f1e92737465fa84e3ebef47a666fab91653cc4617",
-    "candidates_v28.csv": "d2b22212871f82f6542dcdb4c67821af9ca8e8604184ec5b45c942b5c1bc9682",
-    "managers_v28.csv": "d95bb5448d8690abeddd508e5d6abac01b2dc46dcf77e4c2d604c9bfe2d058a4",
-    "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f",
-    "wires_more_v28.csv": "8bd42b80d9ecc72d0a0a381888373f6bb4db8f98136263701abd27b227f02a29"
+    "catalog_v28.csv": "6799d7a7a4932275590807743873be8c0ed5b1bec2c096f3e0fd0fd85251178d",
+    "wires_v28.csv": "214137d19ae0bb3a751f3ad18bbf944768b8fb572f0508535c6913b93f0933ff",
+    "candidates_v28.csv": "909ed2ef13bec931a3bdabf4132ec38dba7acc44dc8fa7e1f11862ffebff5b18",
+    "managers_v28.csv": "ad28d0a24785ac6f696a7e3ab587794649485c63bdb54533a2e82bebe5e3e78b",
+    "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },
-  "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv",
-  "wired_beyond_the_count": 8
+  "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"
 }

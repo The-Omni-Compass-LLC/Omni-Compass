@@ -24,7 +24,7 @@ dynamo,NVIDIA Dynamo planner,deploy:dynamo,no,3
 hami,HAMi (GPU sharing),deploy:hami,no,4
 power-manager,Intel Kubernetes Power Manager,crd:powerprofiles.power.intel.com,no,7
 kube-green,kube-green,crd:sleepinfos.kube-green.com,no,0
-cpa,cluster-proportional-autoscaler (v1.11.0),deploy:cluster-proportional-autoscaler,yes,2
+cpa,cluster-proportional-autoscaler (v1.11.0),deploy:cluster-proportional-autoscaler,yes,4
 linux-cpu,Linux CPU frequency governor (cpufreq),host:/sys/devices/system/cpu/cpu0/cpufreq,no,0
-scheduler-plugins,"kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",crd:elasticquotas.scheduling.x-k8s.io,yes,0
-argo,Argo Workflows (v4.1.8),crd:workflows.argoproj.io,yes,0
+scheduler-plugins,"kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",crd:elasticquotas.scheduling.x-k8s.io,yes,4
+argo,Argo Workflows (v4.1.8),crd:workflows.argoproj.io,yes,2
