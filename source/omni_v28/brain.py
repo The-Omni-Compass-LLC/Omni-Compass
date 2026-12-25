@@ -169,11 +169,15 @@ class Brain:
                                          smooth=self.smooth)
         return self.laws[part]
 
-    def position(self, p95, fail, pending):
+    def position(self, p95, fail, pending, pods=0):
         slo = self.P["slo_ms"]
         bare = slo / 10.0
         pos = max(0.0, (p95 - bare) / (slo - bare))
-        if pending > 0 or fail >= self.P["fail_line"] or p95 >= slo:
+        # the pods waiting, as the engine's Kubernetes governor reads them (omni_controller/controller.py, its queue
+        # ratio): their share of the pods there, at most 2; a reading that does not count its pods (0) reads one waiting
+        # pod as the whole body waiting
+        pos = max(pos, min(2.0, pending / max(1, pods)))
+        if fail >= self.P["fail_line"] or p95 >= slo:
             pos = 1.0
         return pos
 
@@ -222,7 +226,7 @@ class Brain:
         def write(i, d):
             out_writes[i] = d
 
-        body_pos = self.position(float(s["p95"]), float(s["fail"]), int(s["pending"]))
+        body_pos = self.position(float(s["p95"]), float(s["fail"]), int(s["pending"]), int(s.get("pods", 0)))
         F_body = self.law(BODY).force(body_pos)
         wall_line = 1.0 - P["cushion"]
         wall = body_pos >= wall_line

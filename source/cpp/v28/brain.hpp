@@ -175,10 +175,13 @@ class Brain {
     return it->second;
   }
 
-  double position(double p95, double fail, long long pending) const {
+  // the pods waiting, as the engine's Kubernetes governor reads them (omni_controller/controller.py, its queue ratio): their
+  // share of the pods there, at most 2; a reading that does not count its pods (0) reads one waiting pod as the body waiting
+  double position(double p95, double fail, long long pending, long long pods = 0) const {
     double slo = P.slo_ms, bare = slo / 10.0;
     double pos = std::max(0.0, (p95 - bare) / (slo - bare));
-    if (pending > 0 || fail >= P.fail_line || p95 >= slo) pos = 1.0;
+    pos = std::max(pos, std::min(2.0, static_cast<double>(pending) / static_cast<double>(std::max<long long>(1, pods))));
+    if (fail >= P.fail_line || p95 >= slo) pos = 1.0;
     return pos;
   }
 
@@ -262,7 +265,8 @@ class Brain {
     };
     double p95 = num(s.get("p95")), fail = num(s.get("fail"));
     long long pending = static_cast<long long>(num(s.get("pending")));
-    double body_pos = position(p95, fail, pending);
+    long long pods = static_cast<long long>(num(s.get("pods")));
+    double body_pos = position(p95, fail, pending, pods);
     double F_body = law(BODY).force(body_pos);
     double wall_line = 1.0 - P.cushion;
     bool wall = body_pos >= wall_line;

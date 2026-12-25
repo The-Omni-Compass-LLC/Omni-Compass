@@ -124,5 +124,21 @@ class GuardView(unittest.TestCase):
         self.assertIn("not finite", g.guard_view({**s, "nodes": float("nan")}))
 
 
+class BrainWall(unittest.TestCase):
+    """The brain reads pods waiting as the engine's Kubernetes governor does (its queue ratio): their share of the pods
+    there, so one waiting pod among thousands is not the wall; a reading without a pod count keeps the strict rule; a
+    part at its line or its failure line is the wall whatever waits."""
+
+    def test_waiting_pods_are_a_share(self):
+        from omni_v28.brain import Brain
+        b = Brain([{"id": "x", "part": "body", "max_more": 1, "max_less": 1}], {})
+        wall = 1.0 - b.P["cushion"]
+        self.assertLess(b.position(200.0, 0.0, 3, 5000), wall)
+        self.assertGreaterEqual(b.position(200.0, 0.0, 3, 0), wall)
+        self.assertGreaterEqual(b.position(200.0, 0.0, 4900, 5000), wall)
+        self.assertGreaterEqual(b.position(600.0, 0.0, 0, 5000), wall)
+        self.assertGreaterEqual(b.position(200.0, 0.05, 0, 5000), wall)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -138,7 +138,8 @@ class Feed:
                 if float(a["p95_ms"]) > 0.0:
                     parts[a["app"]] = {"p95": float(a["p95_ms"]), "fail": float(a["fail"])}
             out.append({"t": float(r["t"]), "p95": float(r["p95_ms"]), "fail": float(r["fail"]), "nodes": int(r["nodes"]),
-                        "power_w": float(r["power_w"]), "pending": int(r["pending"]), "work": work, "parts": parts})
+                        "power_w": float(r["power_w"]), "pending": int(r["pending"]), "pods": int(float(r.get("pods") or 0)),
+                        "work": work, "parts": parts})
         return out
 
 
