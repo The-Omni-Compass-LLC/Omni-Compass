@@ -57,7 +57,8 @@ def start(arm, max_nodes, src, cpu="8", mem_gi=32):
     p.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": objects(max_nodes, cpu)}))
     arm.k("apply", "-f", str(p))
     off = arm.port_off
-    env = dict(arm.env, SYSTEM_NAMESPACE="kube-system", DISABLE_LEADER_ELECTION="true",
+    env = dict(arm.env, SYSTEM_NAMESPACE="kube-system", DISABLE_LEADER_ELECTION="false",
+               LEADER_ELECTION_NAMESPACE="kube-system",   # outside the cluster it is told where its lease lives
                METRICS_PORT=str(18380 + off), HEALTH_PROBE_PORT=str(18381 + off), INSTANCE_TYPES_FILE_PATH=str(it),
                KUBERNETES_MIN_VERSION="1.19.0-0", LOG_LEVEL="info")
     arm.spawn("karpenter", [str(arm.bin / "karpenter-kwok")], env=env)

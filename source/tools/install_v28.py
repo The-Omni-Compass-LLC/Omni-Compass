@@ -5,8 +5,8 @@
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 """The omni-v28 governor's safe installer: the least it needs to run on a buyer's cluster, and nothing more.
 
-  python3 tools/install_v28.py --managers hpa,keda,kueue,karpenter --image REGISTRY/omni-v28:TAG --out DIR
-                               [--prometheus http://prometheus.monitoring:9090] [--queries v28/feed_prom_example_kube.json]
+  python3 tools/install_v28.py --image REGISTRY/omni-v28:TAG --out DIR [--managers auto] [--prometheus auto]
+                               [--queries v28/feed_prom_example_kube.json]
                                [--namespace omni-compass] [--engine cpp|python] [--read-only] [--state emptydir|pvc]
 
 Writes DIR/00-namespace.yaml, 10-rbac.yaml, 20-config.yaml, 30-state.yaml (with --state pvc), 40-deployment.yaml and
@@ -22,6 +22,12 @@ and applies them (kubectl apply -f DIR). Every permission is derived from the co
            impersonation, no wildcard; the pod runs as a non-root user with a read-only root file system, every
            Linux capability dropped, no privilege escalation, the runtime's default seccomp profile; not privileged,
            no host network, no host path
+
+Self-wiring is the default: --managers auto grants what the governor needs to wire, by itself, every manager it can drive
+(each manager with a v28 wire built and live-tested, v28/wire_tests_v28.csv, and the scaled services), so a manager the
+buyer installs later is wired without installing again; the governor wires only those discovery finds running
+(tools/discover_v28.py). --prometheus auto lets the reader find the cluster's own Prometheus (read only: Services and
+their EndpointSlices). --managers keda,kueue,... and --prometheus http://... name them by hand instead.
 
 The governor starts in WATCH: the mode ConfigMap (omni-v28-mode, key mode) holds WATCH, and only the operator changes it
 to AUTO (kubectl -n NS patch configmap omni-v28-mode -p '{"data":{"mode":"AUTO"}}'); the kubelet brings the change into
@@ -103,7 +109,17 @@ def split_resource(full):
     return group, plural
 
 
-def permissions(managers, read_only):
+def wireable():
+    """Every manager the governor can wire by itself: the scaled services' scalers and each manager with a v28 wire built
+    and live-tested (v28/wire_tests_v28.csv), in the managers table's order."""
+    with (ROOT / "v28" / "wire_tests_v28.csv").open() as f:
+        tested = {r["manager"] for r in csv.DictReader(f)}
+    with (ROOT / "v28" / "managers_v28.csv").open() as f:
+        order = [r["manager"] for r in csv.DictReader(f)]
+    return ["hpa"] + [m for m in order if m in tested and m != "hpa"]
+
+
+def permissions(managers, read_only, find_prometheus=False):
     kinds = {k for k, _ in QUERIES}
     missing = kinds - set(DISCOVERY_RBAC)
     if missing:
@@ -140,6 +156,11 @@ def permissions(managers, read_only):
         origin.setdefault(f"{group or 'core'}/{res}", []).append(why)
         if not read_only:
             patch.append((group, res))
+    if find_prometheus:                                  # the reader finds the cluster's own Prometheus (read only)
+        for group, res in (("", "services"), ("discovery.k8s.io", "endpointslices")):
+            cluster.setdefault((group, res), set()).update({"get", "list"})
+            origin.setdefault(f"{group or 'core'}/{res}", []).append("the reader finds the cluster's Prometheus "
+                                                                      "(tools/feed_prom_v28.py --prometheus auto)")
     return {"cluster": cluster, "kube_system": kube_system, "configmaps": sorted(set(names)), "patch": patch,
             "configmaps_patch": sorted(set(named_patch)), "origin": origin, "wires": len(wires), "objects": objects}
 
@@ -170,7 +191,8 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
     """Every object, by file, each with its condition: None (always), "rw" (only when it may write), "pvc" (only with a
     volume claim). Plain files keep what applies; the Helm chart keeps all and lets its values choose. With helm=True
     the values the chart sets are tokens (__NS__, __IMAGE__, ...) that write_helm turns into template expressions."""
-    p = permissions(managers, read_only and not helm)
+    auto = managers == ["auto"]
+    p = permissions(wireable() if auto else managers, read_only and not helm, prometheus in ("auto", "") or helm)
     labels = {"app.kubernetes.io/name": NAME, "app.kubernetes.io/part-of": "omni-compass"}
     # cluster-wide objects carry the namespace in their name, so two installs (say, one read only) never collide
     meta = lambda name, namespaced=True: ({"name": name, "namespace": ns, "labels": labels} if namespaced
@@ -332,11 +354,11 @@ def write_helm(d, managers, queries, prometheus, engine, state_size):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--managers", required=True, help="the managers whose wires the governor drives, comma separated")
+    ap.add_argument("--managers", default="auto", help="auto (self-wiring, the default) or the managers by hand")
     ap.add_argument("--image", required=True, help="the image built from deploy/v28/Dockerfile, pinned by tag or digest")
     ap.add_argument("--out", required=True)
     ap.add_argument("--namespace", default="omni-compass")
-    ap.add_argument("--prometheus", default="http://prometheus-operated.monitoring:9090")
+    ap.add_argument("--prometheus", default="auto", help="auto (find the cluster's own Prometheus) or its address")
     ap.add_argument("--queries", default=str(ROOT / "v28" / "feed_prom_example_kube.json"))
     ap.add_argument("--engine", choices=["cpp", "python"], default="cpp")
     ap.add_argument("--read-only", action="store_true", help="no patch role, no switch: watch only, forever")

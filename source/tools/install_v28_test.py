@@ -206,12 +206,13 @@ def main():
     copied = dockerfile_tree(tree)
     b = subprocess.run(["cmake", "-S", str(tree / "src/cpp/v28"), "-B", str(out / "build"), "-DCMAKE_BUILD_TYPE=Release"],
                        capture_output=True, text=True)
-    m = subprocess.run(["cmake", "--build", str(out / "build"), "--target", "omni_wire", "-j4"], capture_output=True,
+    m = subprocess.run(["cmake", "--build", str(out / "build"), "--target", "omni_wire", "omni_discover", "-j4"], capture_output=True,
                        text=True) if b.returncode == 0 else b
-    built = (out / "build" / "omni_wire").exists()
+    built = (out / "build" / "omni_wire").exists() and (out / "build" / "omni_discover").exists()
     if built:
         (tree / "opt/omni/bin").mkdir(parents=True, exist_ok=True)
         shutil.copy2(out / "build" / "omni_wire", tree / "opt/omni/bin/omni_wire")
+        shutil.copy2(out / "build" / "omni_discover", tree / "opt/omni/bin/omni_discover")
     opt = tree / "opt/omni"
     feed = Path(a.feed) if a.feed else out / "emptyfeed"
     feed.mkdir(parents=True, exist_ok=True)

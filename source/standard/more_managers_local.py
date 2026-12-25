@@ -82,6 +82,11 @@ def _apply_list(arm, name, items):
     arm.k("apply", "-f", str(p))
 
 
+def _system_ns(arm, name):
+    """A manager's own namespace, where its leader-election lease lives (as in a production install)."""
+    _apply_list(arm, f"ns-{name}", [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": name}}])
+
+
 def _namespaces(arm, prefix):
     _apply_list(arm, f"ns-{prefix}", [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": f"{prefix}-{c:03d}"}}
                                       for c in range(1, arm.a.copies + 1)])
@@ -117,11 +122,16 @@ def start_volcano(arm, src):
                for c in range(1, arm.a.copies + 1)]
     _apply_list(arm, "volcano-queues", queues)
     conf = Path(src) / "installer" / "helm" / "chart" / "volcano" / "config" / "volcano-scheduler.conf"
+    # leader election on, as a production install runs it: the lease is the sign a running controller leaves, read by
+    # discovery (tools/discover_v28.py) to wire the manager by itself
+    _system_ns(arm, "volcano-system")
     arm.spawn("vc-controller-manager", [str(arm.bin / "vc-controller-manager"), f"--kubeconfig={arm.kubeconfig}",
-                                        "--leader-elect=false", f"--listen-address=127.0.0.1:{free_port()}",
+                                        "--leader-elect=true", "--leader-elect-resource-namespace=volcano-system",
+                                        f"--listen-address=127.0.0.1:{free_port()}",
                                         f"--healthz-address=127.0.0.1:{free_port()}", "--v=1"])
     arm.spawn("vc-scheduler", [str(arm.bin / "vc-scheduler"), f"--kubeconfig={arm.kubeconfig}", f"--scheduler-conf={conf}",
-                               "--leader-elect=false", "--scheduler-name=volcano",
+                               "--leader-elect=true", "--leader-elect-resource-namespace=volcano-system",
+                               "--scheduler-name=volcano",
                                f"--listen-address=127.0.0.1:{free_port()}", f"--healthz-address=127.0.0.1:{free_port()}",
                                f"--cache-dump-dir={arm.work}", "--v=1"])
     arm.ran["volcano"] = (f"volcano-sh/volcano {TAGS['volcano']} (scheduler, controller manager; a Queue a copy, ray-NNN, "
@@ -133,7 +143,9 @@ def start_kuberay(arm, src, volcano=False):
     for crd in ("rayclusters", "rayjobs", "rayservices", "raycronjobs"):
         _wait_crd(arm, f"{crd}.ray.io")
     cmd = [str(arm.bin / "kuberay-operator"), f"--metrics-addr=127.0.0.1:{free_port()}",
-           f"--health-probe-bind-address=127.0.0.1:{free_port()}", "--enable-leader-election=false"]
+           f"--health-probe-bind-address=127.0.0.1:{free_port()}", "--enable-leader-election=true",
+           "--leader-election-namespace=ray-system"]
+    _system_ns(arm, "ray-system")
     if volcano:
         cmd += ["--batch-scheduler=volcano"]
     arm.spawn("kuberay-operator", cmd)
@@ -161,7 +173,8 @@ def _config(arm, name, group, port, metrics, health, cert_dir):
     cfg = {"apiVersion": f"{group}/v1alpha1", "kind": "Configuration", "internalCertManagement": {"enable": False},
            "webhook": {"port": port, "host": "127.0.0.1", "certDir": str(cert_dir)},
            "metrics": {"bindAddress": f"127.0.0.1:{metrics}"}, "health": {"healthProbeBindAddress": f"127.0.0.1:{health}"},
-           "leaderElection": {"leaderElect": False}}
+           "leaderElection": {"leaderElect": True, "resourceNamespace": f"{name}-system"}}
+    _system_ns(arm, f"{name}-system")
     p = arm.work / f"{name}-config.json"
     p.write_text(json.dumps(cfg))
     return p
@@ -302,7 +315,8 @@ def start_koordinator(arm, src):
           "data": {"colocation-config": '{\n  "enable": true\n}\n',
                    "resource-threshold-config": '{\n  "clusterStrategy": {\n    "enable": true\n  }\n}\n'}}
     _apply_list(arm, "koordinator-config", [cm])
-    arm.spawn("koord-manager", [str(arm.bin / "koord-manager"), "--enable-leader-election=false",
+    arm.spawn("koord-manager", [str(arm.bin / "koord-manager"), "--enable-leader-election=true",
+                                "--leader-election-namespace=koordinator-system",
                                 f"--metrics-addr=127.0.0.1:{free_port()}", f"--health-probe-addr=127.0.0.1:{free_port()}",
                                 "--enable-pprof=false", "--feature-gates=WebhookFramework=false",
                                 "--config-namespace=koordinator-system", "--v=1"])
@@ -335,7 +349,7 @@ def start_argo(arm, src):
                                                                                  for i in range(3)]]}, step]}}}
              for c in range(1, arm.a.copies + 1)]
     _apply_list(arm, "argo-objects", [cm] + crons)
-    env = dict(arm.env, LEADER_ELECTION_DISABLE="true")
+    env = dict(arm.env, LEADER_ELECTION_IDENTITY="omni-stack")   # leader election on: its lease argo/workflow-controller
     arm.spawn("argo-workflow-controller", [str(arm.bin / "argo-workflow-controller"), f"--kubeconfig={arm.kubeconfig}",
                                            "--namespace=argo", "--configmap=workflow-controller-configmap"], env=env)
     arm.ran["argo"] = ("argoproj/argo-workflows v4.1.8 (the workflow controller; parallelism 20, 10 a namespace; pods made at "

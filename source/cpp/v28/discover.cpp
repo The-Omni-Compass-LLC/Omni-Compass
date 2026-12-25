@@ -19,6 +19,9 @@
 #include <iostream>
 #include <map>
 #include <set>
+#include <ctime>
+#include <cstdio>
+#include <algorithm>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
@@ -169,6 +172,29 @@ std::string run_capture(const std::vector<std::string>& argv, int& rc) {
   return out;
 }
 
+// a Deployment is a running sign only with a ready replica; a lease only while its holder renews it (renewed within twice
+// its duration, at least 60 s): a crashed controller leaves its lease and its Deployment behind (the twin of live_fact)
+std::string live_fact(const std::string& line, long long now) {
+  std::vector<std::string> p;
+  { std::istringstream is(line); std::string w; while (is >> w) p.push_back(w); }
+  if (p.empty()) return "";
+  auto digits = [](const std::string& x) { return !x.empty() && std::all_of(x.begin(), x.end(), ::isdigit); };
+  if (p[0] == "deploy") {
+    return p.size() > 2 && digits(p[2]) && std::stoll(p[2]) >= 1 ? "deploy " + p[1] : "";
+  }
+  if (p[0] == "lease") {
+    if (p.size() < 3) return "";
+    long long dur = p.size() > 3 && digits(p[3]) ? std::stoll(p[3]) : 15;
+    struct tm tm {};
+    int Y, M, D, h, m, sec;
+    if (std::sscanf(p[2].c_str(), "%d-%d-%dT%d:%d:%d", &Y, &M, &D, &h, &m, &sec) != 6) return "";
+    tm.tm_year = Y - 1900; tm.tm_mon = M - 1; tm.tm_mday = D; tm.tm_hour = h; tm.tm_min = m; tm.tm_sec = sec;
+    long long t = static_cast<long long>(timegm(&tm));
+    return now - t <= std::max(2 * dur, 60LL) ? "lease " + p[1] : "";
+  }
+  return line;
+}
+
 std::set<std::string> collect(const std::string& kubectl, const std::string& realms) {
   const std::string nl = "{\"\\n\"}{end}";
   const std::vector<std::pair<std::string, std::vector<std::string>>> queries = {
@@ -176,9 +202,12 @@ std::set<std::string> collect(const std::string& kubectl, const std::string& rea
       {"apiservice", {"get", "apiservices", "-o",
                       "jsonpath={range .items[*]}apiservice {.metadata.name} "
                       "{.status.conditions[?(@.type==\"Available\")].status}" + nl}},
-      {"deploy", {"get", "deployments", "-A", "-o", "jsonpath={range .items[*]}deploy {.metadata.namespace}/{.metadata.name}" + nl}},
+      {"deploy", {"get", "deployments", "-A", "-o",
+                  "jsonpath={range .items[*]}deploy {.metadata.namespace}/{.metadata.name} {.status.readyReplicas}" + nl}},
       {"ds", {"get", "daemonsets", "-A", "-o", "jsonpath={range .items[*]}ds {.metadata.namespace}/{.metadata.name}" + nl}},
-      {"lease", {"get", "leases", "-A", "-o", "jsonpath={range .items[*]}lease {.metadata.namespace}/{.metadata.name}" + nl}},
+      {"lease", {"get", "leases", "-A", "-o",
+                 "jsonpath={range .items[*]}lease {.metadata.namespace}/{.metadata.name} {.spec.renewTime} "
+                 "{.spec.leaseDurationSeconds}" + nl}},
       {"pod", {"get", "pods", "-n", "kube-system", "-o",
                "jsonpath={range .items[*]}pod {.metadata.namespace}/{.metadata.name}" + nl}},
       {"hpa", {"get", "hpa", "-A", "-o",
@@ -196,8 +225,10 @@ std::set<std::string> collect(const std::string& kubectl, const std::string& rea
     if (rc != 0) continue;
     std::istringstream is(out);
     std::string line;
+    const long long now = static_cast<long long>(std::time(nullptr));
     while (std::getline(is, line)) {
       line = strip(line);
+      if (!line.empty() && (kind == "deploy" || kind == "lease")) line = live_fact(line, now);
       if (line.empty()) continue;
       facts.insert(line);
       if (kind == "crd") crds.insert(line.substr(line.find(' ') + 1));
@@ -273,9 +304,13 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
   if (std::ifstream(realms + "/wires_more_v28.csv").good()) more = read_csv(realms + "/wires_more_v28.csv");
   auto signals = read_csv(realms + "/discovery_v28.csv");
   auto cat = read_csv(realms + "/catalog_v28.csv");
-  std::set<std::string> tested;   // object kinds whose v28 wire is built and live-tested (v28/wire_tests_v28.csv)
+  // (object kind, manager) pairs whose v28 wire is built and live-tested (v28/wire_tests_v28.csv): the kind alone is not
+  // enough, Volcano's and KAI's queues are both a Queue and only Volcano's was tested
+  std::set<std::pair<std::string, std::string>> tested;
   if (std::ifstream(realms + "/wire_tests_v28.csv").good())
-    for (auto& r : read_csv(realms + "/wire_tests_v28.csv")) tested.insert(r["object"]);
+    for (auto& r : read_csv(realms + "/wire_tests_v28.csv")) tested.insert({r["object"], r["manager"]});
+  struct Stat { std::string status; int mine, today, live; };
+  std::map<std::string, Stat> stat;
 
   std::string out_m = "[";
   int found = 0, running = 0, installed = 0, muscles_found = 0, wired_found = 0, live_found = 0;
@@ -294,7 +329,7 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
       if (w["body"] == key) {
         ++mine;
         if (starts_with(w["engine_wire_today"], "yes")) ++today;
-        else if (tested.count(w["object"])) ++live;
+        else if (tested.count({w["object"], key})) ++live;
       }
     std::string verdict;
     if (status == "absent")
@@ -322,6 +357,7 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
       wired_found += today;
       live_found += live;
     }
+    stat[key] = Stat{status, mine, today, live};
     std::vector<std::string> seen = seen_run;
     seen.insert(seen.end(), seen_inst.begin(), seen_inst.end());
     out_m += std::string(mi ? "," : "") + "{\"manager\":" + jstr(key) + ",\"software\":" + jstr(managers[mi]["software"]) +
@@ -352,6 +388,7 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
   std::vector<std::string> missing;
   std::set<std::pair<std::string, std::string>> copies;
   int svc_total = 0;
+  bool svc_hpa = false, svc_keda = false;
   for (auto& r : cat) {
     if (!starts_with(r["family"], "Standard stack")) continue;
     ++svc_total;
@@ -364,6 +401,7 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
     auto& have = knob == "hpa_cpu_target" ? have_hpa : have_keda;
     auto it = have.find({app, svc});
     if (it != have.end() && !it->second.empty()) {
+      (knob == "hpa_cpu_target" ? svc_hpa : svc_keda) = true;
       for (const auto& c : it->second) copies.insert({app, c});
     } else {
       missing.push_back(mus);
@@ -383,10 +421,29 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
                         std::to_string(svc_found) +
                         " of " + std::to_string(svc_total) + " in " + std::to_string(n_copies) +
                         " copies; the tower's 1,107 modelled muscles are not on a cluster";
+  // self-wiring, step 2: what the governor wires by itself (--managers auto), and why everything else stays native
+  std::vector<std::string> wire;
+  std::string native = "[";
+  if (stat.count("hpa-controller") && stat["hpa-controller"].status == "running" && svc_hpa) wire.push_back("hpa");
+  for (size_t mi = 0; mi < managers.size(); ++mi) {
+    const std::string key = managers[mi]["manager"];
+    const Stat& st = stat[key];
+    if (st.status == "absent") continue;
+    if (st.status == "running" && (st.live || (key == "keda" && svc_keda))) { wire.push_back(key); continue; }
+    std::string why = st.status != "running" ? "installed; its controller is not seen running"
+                      : !st.mine ? "no muscle in the organism"
+                      : st.today == st.mine ? "driven by the chip agent (cpp/agent), not by this governor"
+                      : "no v28 wire built and live-tested yet; stays native";
+    native += std::string(native.size() > 1 ? "," : "") + "{\"manager\":" + jstr(key) + ",\"why\":" + jstr(why) + "}";
+  }
+  native += "]";
+  std::string selfwire = "{\"wire\":" + jlist(wire) + ",\"native\":" + native + ",\"rule\":" +
+      jstr("wired by itself: a manager running on this cluster with a v28 wire built and live-tested, and the scaled "
+           "services under a running scaler; everything else stays native") + "}";
   return "{\"tool\":" + jstr("omni-v28 discovery (read only)") + ",\"facts\":" + std::to_string(facts.size()) +
          ",\"managers\":" + out_m + ",\"services\":{\"in_organism\":" + std::to_string(svc_total) +
          ",\"found\":" + std::to_string(svc_found) + ",\"copies\":" + std::to_string(n_copies) +
-         ",\"missing\":" + jlist(missing) + "},\"summary\":" + jstr(summary) + "}\n";
+         ",\"missing\":" + jlist(missing) + "},\"selfwire\":" + selfwire + ",\"summary\":" + jstr(summary) + "}\n";
 }
 
 }  // namespace

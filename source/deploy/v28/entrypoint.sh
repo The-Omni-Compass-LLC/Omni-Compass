@@ -18,7 +18,7 @@ STATE=${OMNI_STATE:-/state}
 MODE_FILE=${OMNI_MODE_FILE:-/etc/omni-mode/mode}
 KUBECTL=${OMNI_KUBECTL:-kubectl}
 WIRE=${OMNI_WIRE:-$ROOT/bin/omni_wire}
-MANAGERS=${OMNI_MANAGERS:?set OMNI_MANAGERS to the managers the governor drives}
+MANAGERS=${OMNI_MANAGERS:-auto}   # self-wiring by default: discovery decides what to wire, every 5 minutes again
 PARAMS=${OMNI_PARAMS:-"{}"}
 export OMNI_MASTER_OFF="${OMNI_MASTER_OFF:-$STATE/switch/OFF}" OMNI_REGISTRY="${OMNI_REGISTRY:-$STATE/switch/running}"
 mkdir -p "$STATE/gov" "$(dirname "$OMNI_MASTER_OFF")" "$OMNI_REGISTRY"

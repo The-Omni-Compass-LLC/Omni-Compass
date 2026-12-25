@@ -6,8 +6,15 @@
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 """The omni-v28 governor: the brain (omni_v28/brain.py) drives the wires (tools/wire_v28.py) on a live cluster.
 
-  python3 tools/govern_v28.py --managers hpa,keda,kueue,karpenter --feed RUN/omni --state DIR [--mode watch|auto]
-                              [--until-s SECONDS] [--params '{"settle_s": 120}'] [--kubectl PATH]
+  python3 tools/govern_v28.py --managers auto --feed RUN/omni --state DIR [--mode watch|auto]
+                              [--rediscover-s 300] [--until-s SECONDS] [--params '{"settle_s": 120}'] [--kubectl PATH]
+
+--managers auto is self-wiring: discovery (tools/discover_v28.py, read only) reads what the cluster runs and the governor
+wires every manager it finds running with a v28 wire built and live-tested, and the scaled services under a running
+scaler; everything else stays native, each with its reason (STATE/discovery.json, STATE/selfwire.jsonl). Every
+--rediscover-s seconds it reads the cluster again: a manager that appeared is wired, one that went is dropped; any change
+hands every written setting back first, then the governor reads every setting again and starts a new brain. Nobody names
+a manager. --managers keda,kueue,... names them by hand instead (a test, or an operator who wants fewer).
 
 Every tick of the feed (the plant's gauges: RUN/omni/ticks.csv and apps.csv, one row a tick; on a customer's cluster the
 same numbers come from its own metrics) the brain reads the whole body, decides, and this governor turns each decision
@@ -54,6 +61,7 @@ from omnicompass import master  # noqa: E402
 from omni_v28.brain import BODY, Brain, dump  # noqa: E402
 from omni_v28.wires import NOT_SET, plan_handback, plan_move, patch_for  # noqa: E402
 import wire_v28 as W  # noqa: E402
+import discover_v28 as D  # noqa: E402
 
 STEP, RUNGS = 0.1, 10
 
@@ -205,6 +213,13 @@ class Governor:
         self.brain = Brain(self.muscles, json.loads(a.params))
         self.current = {k: e["original"] for k, e in enumerate(self.snap["entries"])}
 
+    def rewire(self, wires):
+        """A new set of wires (self-wiring found a change): every setting read again and a new brain. The caller hands every
+        written setting back first."""
+        self.wires = wires
+        self.wmap = {w["muscle_id"]: w for w in wires}
+        self.fresh()
+
     def target(self, k, depth):
         if depth == 0:
             return self.snap["entries"][k]["original"]
@@ -288,9 +303,20 @@ class Governor:
             "depths": {m["id"]: d for m, d in zip(self.muscles, self.brain.depth) if d}}, indent=1) + "\n")
 
 
+def selfwire(kubectl, state):
+    """Self-wiring: read the cluster (discovery, read only) and return the managers to wire and the report."""
+    rep = D.report(D.collect(kubectl))
+    (state / "discovery.json").write_text(D.dump(rep))
+    with open(state / "selfwire.jsonl", "a") as f:
+        f.write(json.dumps({"time": time.time(), **rep["selfwire"]}) + "\n")
+    return rep["selfwire"]["wire"], rep
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--managers", default="hpa,keda,kueue,karpenter")
+    ap.add_argument("--managers", default="auto", help="auto (self-wiring: discovery decides) or a comma list")
+    ap.add_argument("--rediscover-s", type=float, default=300.0, help="with --managers auto, read the cluster again this "
+                    "often and re-wire on a change (0: never)")
     ap.add_argument("--feed", required=True, help="the directory the plant writes ticks.csv and apps.csv into")
     ap.add_argument("--state", required=True)
     ap.add_argument("--mode", choices=["watch", "auto"], default="watch")
@@ -312,7 +338,15 @@ def main():
     cluster = W.Cluster(a.kubectl)
     wires_path = ROOT / "v28" / "wires_v28.csv"
     sealed = file_sha(wires_path)                   # the wires table the governor started with; any change stops it
-    wires = W.wires_for(set(a.managers.split(",")))
+    auto = a.managers == "auto"
+    if auto:
+        managers, rep = selfwire(a.kubectl, state)
+        print(f"self-wire: {rep['summary']}", flush=True)
+        print(f"self-wire: wiring {', '.join(managers) or 'nothing yet'}; "
+              f"{len(rep['selfwire']['native'])} found and left native", flush=True)
+    else:
+        managers = a.managers.split(",")
+    wires = W.wires_for(set(managers))
     g = Governor(a, cluster, wires, state)
     print(f"govern {a.mode}: {len(wires)} wires, {len(g.snap['entries'])} settings in {g.snap['copies']} copies, "
           f"{len(g.muscles)} muscles for the brain ({sum(1 for m in g.muscles if m['max_more'] or m['max_less'])} can "
@@ -334,8 +368,21 @@ def main():
     signal.signal(signal.SIGTERM, lambda s, _f: finish(f"signal {s}"))
     signal.signal(signal.SIGINT, lambda s, _f: finish(f"signal {s}"))
     feed = Feed(a.feed, a.from_start)
+    last_disc = time.time()
     try:
         while True:
+            if auto and a.rediscover_s > 0 and time.time() - last_disc >= a.rediscover_s:
+                last_disc = time.time()
+                new, rep = selfwire(a.kubectl, state)
+                if new != managers:
+                    added, gone = sorted(set(new) - set(managers)), sorted(set(managers) - set(new))
+                    why = f"re-wired: + {', '.join(added) or 'none'}, - {', '.join(gone) or 'none'}"
+                    if st["mode"] == "auto" and not st["stalled"]:
+                        g.handback(why, True)
+                    g.rewire(W.wires_for(set(new)))
+                    g.counts["rewired"] += 1
+                    managers = new
+                    print(f"self-wire: {why}; {len(g.wires)} wires, {len(g.snap['entries'])} settings", flush=True)
             writing = st["mode"] == "auto" and not st["stalled"]
             if writing and master.is_off():
                 finish("master switch OFF")

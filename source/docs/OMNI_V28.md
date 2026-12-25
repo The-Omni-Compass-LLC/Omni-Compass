@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `9dc5e1cfb6ce0c0b`, 90 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `b367b920bb7d8a82`, 90 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 90 files byte for byte prints `omni-v28`.
 
@@ -50,6 +50,36 @@ the direction asked); the kill switch and a kill outright each brought all 82 se
 range. The first run found a fault and is kept beside it (`LIVE_WIRE_TEST_FIRST_RUN_REFUSED.json`): a ConfigMap key the
 document did not hold was written as a number, the API server refused it and native stood; such keys are now written as
 text (`tools/organism_v28.py`, `write_as`), for both twins.
+
+## 3a. Self-wiring: nobody wires it
+
+The engine wires itself, in Python and in C++, the same way the industry's own controllers find what a cluster runs: by
+reading the Kubernetes API, read only.
+
+1. **Discovery** (`tools/discover_v28.py`, its twin `cpp/v28/discover.cpp`) reads every manager's sign of life: a
+   Deployment with a ready replica, a leader-election lease its holder is renewing (renewed within twice its duration,
+   at least 60 s), a registered API that answers. A crashed controller leaves its lease and its Deployment behind, so
+   neither counts unless it is alive.
+2. **The decision** is part of discovery's report (`selfwire`): every manager running with a v28 wire built and
+   live-tested is wired, and the scaled services under a running scaler; every other manager found stays native, with
+   its reason. Both twins write the same bytes (the discovery twin check covers it, 502 of 502).
+3. **The governor** (`--managers auto`, the default) wires what the report names, and reads the cluster again every 5
+   minutes: a manager that appeared is wired, one that went is dropped, and any change hands every written setting back
+   first, then every setting is read again and a new brain starts.
+4. **The gauges**: the reader (`tools/feed_prom_v28.py --prometheus auto`, the default) finds the cluster's own
+   Prometheus (the Prometheus Operator's, kube-prometheus-stack's, the community chart's, OpenShift's), never an
+   Alertmanager or an exporter.
+5. **The install** (`tools/install_v28.py`, defaults `--managers auto --prometheus auto`) grants exactly what that needs:
+   reads for discovery and for finding Prometheus, patch only on the object kinds the engine can wire. The image ships
+   the discovery program beside the governor.
+
+Proved live on the KWOK stack (`results/organism_v28/live_selfwire/`), both governors given no manager's name: each chose
+the same 11 (the pod scaler's services, KEDA, Karpenter, Kueue, Volcano, Koordinator, KubeRay, Knative, JobSet and
+LeaderWorkerSet, scheduler-plugins, Argo), byte for byte the test's own reading; 63 ticks decided identically; the kill
+switch, a kill outright and the Python run's own end each put every setting back. A manager stopped mid-run was dropped by
+both, its written setting handed back first; started again, it was wired again by both. The cluster-proportional
+autoscaler runs outside the test cluster with no lease of its own, so it is not seen there (in a cluster its Deployment
+is its sign).
 
 ## 4. The twins, proved before the declaration
 

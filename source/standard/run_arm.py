@@ -162,6 +162,7 @@ class Arm:
         self.k("wait", "--for=condition=Established", "crd/verticalpodautoscalers.autoscaling.k8s.io", "--timeout=60s")
         self.k("apply", "--server-side", "-f", str(objs_path))
         self.spawn("vpa-recommender", [str(exe), f"--kubeconfig={self.kubeconfig}", "--v=1",
+                                        "--leader-elect=true", "--leader-elect-resource-namespace=kube-system",
                                         f"--address=127.0.0.1:{18942 + self.port_off}"])
         self.ran["vpa-recommender"] = f"{VPA_TAG} (recommend only, updateMode Off)"
 
@@ -177,6 +178,7 @@ class Arm:
         p = self.work / "descheduler-policy.yaml"; p.write_text(yaml.safe_dump(pol))
         self.spawn("descheduler", [str(exe), f"--kubeconfig={self.kubeconfig}", f"--policy-config-file={p}",
                                    "--descheduling-interval=2m", "--v=1",
+                                   "--leader-elect=true", "--leader-elect-resource-namespace=kube-system",
                                    f"--secure-port={20258 + self.port_off}"])
         self.ran["descheduler"] = f"{DESCHED_TAG} (its chart's default policy, every 2 minutes)"
 

@@ -1,0 +1,200 @@
+{
+ "managers": "auto",
+ "test settings": {
+  "settle_s": 20,
+  "batch_ticks": 2,
+  "batches": 3,
+  "recheck_s": 240
+ },
+ "selfwire (the test's own reading)": {
+  "wire": [
+   "hpa",
+   "keda",
+   "karpenter",
+   "kueue",
+   "volcano",
+   "koordinator",
+   "kuberay",
+   "knative",
+   "jobset",
+   "scheduler-plugins",
+   "argo"
+  ],
+  "native": [
+   {
+    "manager": "kube-scheduler",
+    "why": "no v28 wire built and live-tested yet; stays native"
+   },
+   {
+    "manager": "hpa-controller",
+    "why": "no v28 wire built and live-tested yet; stays native"
+   },
+   {
+    "manager": "metrics-server",
+    "why": "no v28 wire built and live-tested yet; stays native"
+   },
+   {
+    "manager": "vpa",
+    "why": "no v28 wire built and live-tested yet; stays native"
+   },
+   {
+    "manager": "descheduler",
+    "why": "no v28 wire built and live-tested yet; stays native"
+   }
+  ],
+  "rule": "wired by itself: a manager running on this cluster with a v28 wire built and live-tested, and the scaled services under a running scaler; everything else stays native"
+ },
+ "selfwire chosen by each governor": {
+  "python": [
+   "hpa",
+   "keda",
+   "karpenter",
+   "kueue",
+   "volcano",
+   "koordinator",
+   "kuberay",
+   "knative",
+   "jobset",
+   "scheduler-plugins",
+   "argo"
+  ],
+  "c++": [
+   "hpa",
+   "keda",
+   "karpenter",
+   "kueue",
+   "volcano",
+   "koordinator",
+   "kuberay",
+   "knative",
+   "jobset",
+   "scheduler-plugins",
+   "argo"
+  ],
+  "both the same as the test's reading": true
+ },
+ "1 watch, both twins": {
+  "ticks decided": 63,
+  "identical": true,
+  "first difference": null,
+  "lengths": [
+   63,
+   63
+  ],
+  "muscles": 174,
+  "muscles the same": true,
+  "events": {
+   "trial": 2,
+   "wall": 1
+  },
+  "python said": [
+   "self-wire: Found 15 of 29 managers (15 running, 0 installed only); 116 of their muscles are in the organism, 0 wired today, 72 with a v28 wire built and live-tested, 116 native until their v28 wire passes native against Omni on top; scaled services found 103 of 103 in 1 copies; the tower's 1,107 modelled muscles are not on a cluster"
+  ],
+  "c++ said": [
+   "self-wire (C++): wiring argo, hpa, jobset, karpenter, keda, knative, koordinator, kuberay, kueue, scheduler-plugins, volcano"
+  ],
+  "cluster unchanged": {
+   "settings": 205,
+   "objects": 115,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "2 C++ auto, then the kill switch": {
+  "ticks decided": 59,
+  "events": {
+   "trial": 4,
+   "wall": 2,
+   "refuse": 1
+  },
+  "writes": 4,
+  "settings moved at the end of the run": 0,
+  "bad writes": [],
+  "switch off took s": 2.1,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 205,
+   "written": 2,
+   "hand-back commands": 2,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0
+  },
+  "summary": {
+   "mode": "auto",
+   "muscles": 174,
+   "settings": 205,
+   "events": {
+    "handbacks": 1,
+    "refuse": 1,
+    "trial": 4,
+    "wall": 2,
+    "writes_ok": 4
+   }
+  },
+  "after": {
+   "settings": 205,
+   "objects": 115,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "log": [
+   "govern: 175 wires, 205 settings read in 1 copies, 1 left native (['not set inside a list: no item to move it in; stays native'])",
+   "govern auto (C++): 175 wires, 205 settings in 1 copies, 174 muscles for the brain (158 can move), wires table sha256 9eb807cafe3810d5",
+   "handback (signal 15): 205 settings, 2 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "3 C++ auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 1,
+  "settings moved when killed": 1,
+  "bad writes": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 governor (C++)\", \"pid\": 658, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/mm7_kubectl\", \"patch\", \"horizontalpodautoscalers.autoscaling\", \"adservice\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/metrics/0/resource/target/averageUtilization\\\",\\\"value\\\":50}]\", \"-n\", \"boutique-001\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798176468.085524}"
+  ],
+  "after": {
+   "settings": 205,
+   "objects": 115,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "4 Python auto, to the end": {
+  "ticks decided": 60,
+  "events": {
+   "trial": 3,
+   "wall": 2
+  },
+  "writes": 5,
+  "bad writes": [],
+  "hand-back": {
+   "why": "end of run",
+   "settings": 205,
+   "written": 3,
+   "hand-back commands": 3,
+   "failed_writes": 0,
+   "not_back": []
+  },
+  "after": {
+   "settings": 205,
+   "objects": 115,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "log": [
+   "govern auto: 175 wires, 205 settings in 1 copies, 174 muscles for the brain (158 can move), wires table sha256 9eb807cafe3810d5",
+   "handback (end of run): 205 settings, 3 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "all held": true,
+ "the brain wrote": {
+  "C++ switch run": 4,
+  "C++ killed run": 1,
+  "Python run": 5
+ }
+}

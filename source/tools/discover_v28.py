@@ -4,7 +4,9 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""Self-wiring, step 1: read what the cluster runs and match it to the omni-v28 organism (docs/ORGANISM_V28.md).
+"""Self-wiring: read what the cluster runs, match it to the omni-v28 organism (docs/ORGANISM_V28.md) and decide what the
+governor wires by itself (the report's "selfwire": the governor's --managers auto reads it, and reads the cluster again
+every 5 minutes).
 
   python3 tools/discover_v28.py                       read the live cluster (kubectl's current context), print the report
   python3 tools/discover_v28.py --record facts.txt    also keep the facts it read
@@ -21,7 +23,11 @@ The facts are one per line, "<kind> <value>", sorted:
   crd <plural.group>   apiservice <name> <Available status>   deploy|ds|lease|configmap|pod <namespace>/<name>
   hpa <namespace>/<target>   scaledobject <namespace>/<target>   nvml <cards>   host cpufreq
 
-A manager is running when a running signal is seen, installed when only its CRD or ConfigMap is, absent otherwise. Its
+A manager is running when a running signal is seen, installed when only its CRD or ConfigMap is, absent otherwise. A
+Deployment counts only with a ready replica, a lease only while its holder renews it (renewed within twice its duration,
+at least 60 s): a crashed controller leaves both behind. Self-wiring wires a running manager with a v28 wire built and
+live-tested, and the scaled services under a running scaler (the pod scaler's controller, KEDA); every other manager
+found stays native, with its reason. Its
 muscles are wired today when the omni-v27 engine already drives every one of them. A muscle whose object kind is in
 v28/wire_tests_v28.csv has its v28 wire built and live-tested (it moved within its range and was handed back, under the
 kill switch and the watchdog; the table names the evidence). Every muscle not wired today stays native until its v28
@@ -30,12 +36,14 @@ wire passes native against Omni on top, three runs.
 from __future__ import annotations
 
 import argparse
+import calendar
 import csv
 import json
 import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,11 +54,13 @@ QUERIES = [
                     "jsonpath={range .items[*]}apiservice {.metadata.name} "
                     "{.status.conditions[?(@.type==\"Available\")].status}{\"\\n\"}{end}"]),
     ("deploy", ["get", "deployments", "-A", "-o",
-                "jsonpath={range .items[*]}deploy {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
+                "jsonpath={range .items[*]}deploy {.metadata.namespace}/{.metadata.name} {.status.readyReplicas}"
+                "{\"\\n\"}{end}"]),
     ("ds", ["get", "daemonsets", "-A", "-o",
             "jsonpath={range .items[*]}ds {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
     ("lease", ["get", "leases", "-A", "-o",
-               "jsonpath={range .items[*]}lease {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
+               "jsonpath={range .items[*]}lease {.metadata.namespace}/{.metadata.name} {.spec.renewTime} "
+               "{.spec.leaseDurationSeconds}{\"\\n\"}{end}"]),
     ("pod", ["get", "pods", "-n", "kube-system", "-o",
              "jsonpath={range .items[*]}pod {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
     ("hpa", ["get", "hpa", "-A", "-o",
@@ -67,6 +77,26 @@ def read_csv(name):
         return list(csv.DictReader(f))
 
 
+def live_fact(line, now):
+    """A Deployment is a running sign only with a ready replica; a lease only while its holder renews it (renewed within
+    twice its duration, at least 60 s): a crashed controller leaves its lease and its Deployment behind. The fact keeps
+    its usual form, <kind> <namespace>/<name>, or is dropped (None)."""
+    parts = line.split(" ")
+    kind = parts[0]
+    if kind == "deploy":
+        ready = parts[2] if len(parts) > 2 else ""
+        return f"deploy {parts[1]}" if ready.isdigit() and int(ready) >= 1 else None
+    if kind == "lease":
+        renew = parts[2] if len(parts) > 2 else ""
+        dur = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 15
+        try:
+            t = calendar.timegm(time.strptime(renew.split(".")[0].rstrip("Z"), "%Y-%m-%dT%H:%M:%S"))
+        except ValueError:
+            return None
+        return f"lease {parts[1]}" if now - t <= max(2 * dur, 60) else None
+    return line
+
+
 def collect(kubectl="kubectl"):
     """The facts, read from the cluster with list and get only."""
     facts = []
@@ -77,8 +107,11 @@ def collect(kubectl="kubectl"):
         r = subprocess.run([kubectl, *args], capture_output=True, text=True, timeout=60)
         if r.returncode != 0:
             continue                                   # a kind this cluster does not serve is simply absent
+        now = time.time()
         for line in r.stdout.splitlines():
             line = line.strip()
+            if line and kind in ("deploy", "lease"):
+                line = live_fact(line, now)
             if line:
                 facts.append(line)
                 if kind == "crd":
@@ -136,8 +169,12 @@ def report(facts):
     signals = read_csv("discovery_v28.csv")
     cat = read_csv("catalog_v28.csv")
     out_m = []
-    tested = {r["object"] for r in read_csv("wire_tests_v28.csv")} if (REALMS / "wire_tests_v28.csv").exists() else set()
+    # a wire is live-tested for the manager the test named (the object kind alone is not enough: Volcano's and KAI's queues
+    # are both a Queue, and only Volcano's was tested)
+    tested = ({(r["object"], r["manager"]) for r in read_csv("wire_tests_v28.csv")}
+              if (REALMS / "wire_tests_v28.csv").exists() else set())
     found = running = installed = muscles_found = wired_found = live_found = 0
+    stat = {}
     for m in managers:
         key = m["manager"]
         seen_run = [s["signal"] + " " + s["pattern"] for s in signals
@@ -147,7 +184,7 @@ def report(facts):
         status = "running" if seen_run else "installed" if seen_inst else "absent"
         mine = [w for w in wires if w["body"] == key]
         today = sum(1 for w in mine if w["engine_wire_today"].startswith("yes"))
-        live = sum(1 for w in mine if not w["engine_wire_today"].startswith("yes") and w["object"] in tested)
+        live = sum(1 for w in mine if not w["engine_wire_today"].startswith("yes") and (w["object"], key) in tested)
         if status == "absent":
             verdict = "not on this cluster"
         elif not mine:
@@ -168,6 +205,7 @@ def report(facts):
             muscles_found += len(mine)
             wired_found += today
             live_found += live
+        stat[key] = (status, len(mine), today, live)
         out_m.append({"manager": key, "software": m["software"], "status": status, "seen": seen_run + seen_inst,
                       "muscles": len(mine), "wired_today": today, "v28_wire_live_tested": live, "verdict": verdict})
     # the 103 scaled services: each must be found under its scaler in at least one copy
@@ -190,6 +228,27 @@ def report(facts):
         else:
             missing.append(r["muscle"])
     n_copies = max([sum(1 for a, _ in copies if a == app) for app in {a for a, _ in copies}] or [0])
+    # self-wiring, step 2: what the governor wires by itself (--managers auto), and why everything else stays native
+    svc_hpa = any(have["hpa"].get(tuple(r["muscle"].split("/", 1)[0:1]) + (r["muscle"].split("/", 1)[1].rpartition(".")[0],))
+                  for r in svc_rows if r["muscle"].endswith(".hpa_cpu_target"))
+    svc_keda = any(have["keda"].get(tuple(r["muscle"].split("/", 1)[0:1]) + (r["muscle"].split("/", 1)[1].rpartition(".")[0],))
+                   for r in svc_rows if r["muscle"].endswith(".keda_target"))
+    wire, native = [], []
+    if stat.get("hpa-controller", ("absent",))[0] == "running" and svc_hpa:
+        wire.append("hpa")
+    for m in managers:
+        key = m["manager"]
+        status, n_mine, today, live = stat[key]
+        if status == "absent":
+            continue
+        if status == "running" and (live or (key == "keda" and svc_keda)):
+            wire.append(key)
+            continue
+        why = ("installed; its controller is not seen running" if status != "running"
+               else "no muscle in the organism" if not n_mine
+               else "driven by the chip agent (cpp/agent), not by this governor" if today == n_mine
+               else "no v28 wire built and live-tested yet; stays native")
+        native.append({"manager": key, "why": why})
     svc_found = len(svc_rows) - len(missing)
     summary = (f"Found {found} of {len(managers)} managers ({running} running, {installed} installed only); "
                f"{muscles_found} of their muscles are in the organism, {wired_found} wired today, {live_found} with a v28 "
@@ -198,6 +257,9 @@ def report(facts):
                f"{svc_found} of {len(svc_rows)} in {n_copies} copies; the tower's 1,107 modelled muscles are not on a cluster")
     return {"tool": "omni-v28 discovery (read only)", "facts": len(facts), "managers": out_m,
             "services": {"in_organism": len(svc_rows), "found": svc_found, "copies": n_copies, "missing": missing},
+            "selfwire": {"wire": wire, "native": native,
+                         "rule": "wired by itself: a manager running on this cluster with a v28 wire built and live-tested, "
+                                 "and the scaled services under a running scaler; everything else stays native"},
             "summary": summary}
 
 

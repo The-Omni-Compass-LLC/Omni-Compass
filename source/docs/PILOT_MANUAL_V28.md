@@ -62,11 +62,18 @@ good, exit 3). When the gauges come back it reads every setting afresh before it
 
 ## 5. The pilot, step by step
 
-1. **Discovery, read only, from a laptop.** `python3 tools/discover_v28.py --kubectl kubectl --json discovery.json`. It
-   lists and gets only. It says which managers run, which of their settings are in the organism, which have a v28 wire
-   built and live-tested, and finds the scaled services.
-2. **The install files.** `python3 tools/install_v28.py --managers <from step 1> --image REGISTRY/omni-v28@sha256:... --prometheus http://<prometheus>:9090 --queries <the adjusted queries> --out omni-install`.
-   Read `omni-install/permissions.json`: every rule and the reason for it.
+1. **Nothing to wire.** The governor wires itself. Its discovery (read only: it lists and gets, never writes) finds every
+   manager the cluster runs (a Deployment with a ready replica, a lease its holder is renewing, a registered API),
+   wires each one that has a v28 wire built and live-tested, and the scaled services under a running scaler; everything
+   else stays native, each with its reason. It reads the cluster again every 5 minutes: a manager installed later is
+   wired, one removed is dropped (every setting it wrote handed back first). The reader finds the cluster's own
+   Prometheus the same way. To see beforehand what it will wire, from a laptop: `python3 tools/discover_v28.py --kubectl
+   kubectl --json discovery.json` (the `selfwire` part of the report).
+2. **The install files.** `python3 tools/install_v28.py --image REGISTRY/omni-v28@sha256:... --queries <the adjusted
+   queries> --out omni-install`. No managers and no Prometheus address are named (both default to `auto`); the
+   permissions cover every manager the governor can wire, patch on those object kinds only. Read
+   `omni-install/permissions.json`: every rule and the reason for it. (`--managers keda,kueue,...` and `--prometheus
+   http://...` name them by hand instead, for an operator who wants fewer.)
 3. **Apply.** `kubectl apply -f omni-install/`. It starts in WATCH. Or with Helm: add `--helm omni-chart` to step 2, then `helm install omni omni-chart --namespace omni-compass --create-namespace --set image=REGISTRY/omni-v28@sha256:...` (values: `prometheus`, `engine`, `readOnly`, `state`, `stateSize`, `queries`). The chart holds exactly the objects of the files, whatever its values (section 8).
 4. **The gauges.** `kubectl -n omni-compass logs deploy/omni-v28 -c reader`; the feed is `/feed/ticks.csv` in the pod.
    A tick every 5 s; if the reader writes no tick, a required query returns nothing: fix the query, never the rule.

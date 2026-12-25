@@ -6,8 +6,14 @@
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 """The omni-v28 governor's gauges from a Prometheus: the reader a pilot needs on a buyer's own cluster.
 
-  python3 tools/feed_prom_v28.py --prometheus http://PROM:9090 --out FEED_DIR [--queries v28/feed_prom_example_kube.json]
-                                 [--tick-s 5] [--until-s SECONDS]
+  python3 tools/feed_prom_v28.py --prometheus auto --out FEED_DIR [--queries v28/feed_prom_example_kube.json]
+                                 [--tick-s 5] [--until-s SECONDS] [--kubectl PATH]
+
+--prometheus auto finds the cluster's own Prometheus by itself: the Services (read only) whose name holds "prometheus"
+and that serve port 9090 (the Prometheus Operator's prometheus-operated first, then kube-prometheus-stack's, the
+community chart's prometheus-server, OpenShift's prometheus-k8s, then any other; never an Alertmanager, exporter,
+operator, push gateway or adapter). Inside the cluster it reads the Service's own address; outside, the address behind
+the Service (its EndpointSlice), reached directly. --prometheus http://PROM:9090 names one by hand instead.
 
 Every tick it asks the Prometheus (its HTTP API, instant queries) for the body's readings and each application's, and
 writes them as FEED_DIR/ticks.csv and apps.csv, the same files and columns the plant writes, so the governor
@@ -32,6 +38,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -43,6 +51,41 @@ PLANT = {"p95_ms": "omni_plant_p95_ms", "fail": "omni_plant_fail_share", "nodes"
          "app_served": "omni_plant_app_served_millicores", "app_p95_ms": "omni_plant_app_p95_ms",
          "app_fail": "omni_plant_app_fail_share", "app_label": "app"}
 REQUIRED = ("p95_ms", "fail", "nodes", "pending")
+
+
+PREFER = ("prometheus-operated", "kube-prometheus-stack-prometheus", "prometheus-server", "prometheus-k8s", "prometheus")
+NOT_PROM = ("alertmanager", "exporter", "operator", "pushgateway", "adapter", "blackbox", "node-")
+
+
+def find_prometheus(kubectl):
+    """The cluster's own Prometheus, found by itself (read only): its address, or None if the cluster has none."""
+    r = subprocess.run([kubectl, "get", "services", "-A", "-o", "jsonpath={range .items[*]}{.metadata.namespace} "
+                        "{.metadata.name} {range .spec.ports[*]}{.port},{end}{\"\\n\"}{end}"],
+                       capture_output=True, text=True, timeout=60)
+    found = []
+    for line in r.stdout.splitlines() if r.returncode == 0 else []:
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        ns, name, ports = parts[0], parts[1], [x for x in parts[2].split(",") if x]
+        if "prometheus" not in name or any(w in name for w in NOT_PROM) or "9090" not in ports:
+            continue
+        rank = next((k for k, pre in enumerate(PREFER) if name == pre or name.endswith("-" + pre)), len(PREFER))
+        found.append((rank, ns, name))
+    if not found:
+        return None
+    _, ns, name = sorted(found)[0]
+    if os.environ.get("KUBERNETES_SERVICE_HOST"):          # inside the cluster: the Service's own address
+        return f"http://{name}.{ns}.svc:9090"
+    # outside the cluster: the address behind the Service (its EndpointSlice, read only), reached directly
+    r = subprocess.run([kubectl, "get", "endpointslices", "-n", ns, "-l", f"kubernetes.io/service-name={name}", "-o",
+                        "jsonpath={range .items[*]}{range .endpoints[*]}{.addresses[0]} {end}|{range .ports[*]}{.port} "
+                        "{end}{\"\\n\"}{end}"], capture_output=True, text=True, timeout=60)
+    for line in r.stdout.splitlines() if r.returncode == 0 else []:
+        addrs, _, ports = line.partition("|")
+        if addrs.split() and ports.split():
+            return f"http://{addrs.split()[0]}:{ports.split()[0]}"
+    return None
 
 
 def query(prom, q, timeout=5.0):
@@ -79,12 +122,22 @@ def scalar(prom, q):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--prometheus", required=True)
+    ap.add_argument("--prometheus", default="auto", help="auto (find the cluster's own Prometheus) or its address")
+    ap.add_argument("--kubectl", default="kubectl")
     ap.add_argument("--out", required=True)
     ap.add_argument("--queries", default="", help="a JSON file of queries (default: the test stack's own gauges)")
     ap.add_argument("--tick-s", type=float, default=5.0)
     ap.add_argument("--until-s", type=float, default=float("inf"))
     a = ap.parse_args()
+    if a.prometheus == "auto":
+        while True:                                        # a cluster whose Prometheus is not up yet: wait, never guess
+            found = find_prometheus(a.kubectl)
+            if found:
+                a.prometheus = found
+                break
+            print("feed: no Prometheus found yet; looking again in 30 s", flush=True)
+            time.sleep(30)
+        print(f"feed: found the cluster's Prometheus: {a.prometheus}", flush=True)
     Q = dict(PLANT)
     if a.queries:
         Q.update({k: v for k, v in json.loads(Path(a.queries).read_text()).items() if not k.startswith("_")})

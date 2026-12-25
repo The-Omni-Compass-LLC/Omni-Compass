@@ -48,7 +48,7 @@ def start(arm):
     cfg = {"apiVersion": "config.kueue.x-k8s.io/v1beta2", "kind": "Configuration",
            "health": {"healthProbeBindAddress": f"127.0.0.1:{18181 + off}"}, "metrics": {"bindAddress": "0"},   # its metrics page off (it would want a certificate)
            "webhook": {"port": 19443 + off, "host": "127.0.0.1", "certDir": str(cd)},
-           "leaderElection": {"leaderElect": False}, "internalCertManagement": {"enable": False},
+           "leaderElection": {"leaderElect": True, "resourceNamespace": "kueue-system"}, "internalCertManagement": {"enable": False},
            "clientConnection": {"qps": 300, "burst": 500}, "integrations": {"frameworks": ["batch/job"]}}
     cp = w / "kueue-config.yaml"; cp.write_text(yaml.safe_dump(cfg))
     n = arm.a.copies
@@ -60,6 +60,7 @@ def start(arm):
     objs += [{"apiVersion": "kueue.x-k8s.io/v1beta2", "kind": "LocalQueue", "metadata": {"name": "batch", "namespace": f"batch-{c:03d}"},
               "spec": {"clusterQueue": "batch"}} for c in range(1, n + 1)]
     qp = w / "kueue-queues.json"; qp.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": objs}))
+    arm.k_quiet("create", "namespace", "kueue-system")    # where its leader-election lease lives, as in a production install
     arm.spawn("kueue", [str(arm.bin / "kueue"), f"--config={cp}", f"--kubeconfig={arm.kubeconfig}", "--zap-log-level=info"])
     for t in range(20):
         r = arm.k_quiet("apply", "-f", str(qp))

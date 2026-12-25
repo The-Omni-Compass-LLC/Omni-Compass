@@ -122,6 +122,14 @@ def main():
     class A:  # the snapshot helper's arguments
         managers, kubectl = a.managers, a.kubectl
     report = {"managers": a.managers, "test settings": TEST}
+    if a.managers == "auto":
+        # self-wiring: both governors are given no manager; the test reads the cluster itself (discovery, read only) to
+        # know what they should wire, takes its reference snapshots of exactly that, and checks each governor's own choice
+        sys.path.insert(0, str(ROOT / "tools"))
+        import discover_v28 as D
+        rep = D.report(D.collect(a.kubectl))
+        A.managers = ",".join(rep["selfwire"]["wire"])
+        report["selfwire (the test's own reading)"] = rep["selfwire"]
     s0 = snapshot(out / "s0", A, env)
 
     # 1: both twins watch the same live feed
@@ -133,6 +141,16 @@ def main():
                           stderr=subprocess.STDOUT, text=True)
     lp, _ = pp.communicate(timeout=a.watch_s + 600)
     lc, _ = pc.communicate(timeout=a.watch_s + 600)
+    if a.managers == "auto":
+        chose = {}
+        for twin in ("py", "cpp"):
+            try:
+                chose[twin] = json.loads((out / f"watch-{twin}" / "discovery.json").read_text())["selfwire"]["wire"]
+            except (OSError, ValueError, KeyError):
+                chose[twin] = None
+        report["selfwire chosen by each governor"] = {
+            "python": chose["py"], "c++": chose["cpp"],
+            "both the same as the test's reading": chose["py"] == chose["cpp"] == A.managers.split(",")}
     dp = (out / "watch-py" / "decisions.jsonl").read_text().splitlines()
     dc = (out / "watch-cpp" / "decisions.jsonl").read_text().splitlines()
     first = next(([k, x, y] for k, (x, y) in enumerate(zip(dp, dc)) if x != y), None)
@@ -203,7 +221,8 @@ def main():
         r1["identical"] and r1["muscles the same"] and r1["cluster unchanged"]["equal"]
         and not r2["bad writes"] and r2["after"]["equal"] and r2["switch exit"] == 0
         and not r3["bad writes"] and r3["after"]["equal"]
-        and not r4["bad writes"] and r4["after"]["equal"])
+        and not r4["bad writes"] and r4["after"]["equal"]
+        and (a.managers != "auto" or report["selfwire chosen by each governor"]["both the same as the test's reading"]))
     report["the brain wrote"] = {"C++ switch run": r2["writes"], "C++ killed run": r3["writes before the kill"],
                                  "Python run": r4["writes"]}
     (out / "LIVE_GOVERN_TEST.json").write_text(json.dumps(report, indent=1, default=str) + "\n")

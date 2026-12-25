@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Every file in this repository has a map ID, an anchor and its owner. **6,610 files are mapped**: 6,590 are the property of Dubra Software Inc. / The Omni-Compass LLC and its entities, 20 are third-party files that keep their own authors' notices; 90 are the engine's fingerprinted files. 0 IDs are retired (their files left the repository; an ID is never given twice).
+Every file in this repository has a map ID, an anchor and its owner. **6,613 files are mapped**: 6,593 are the property of Dubra Software Inc. / The Omni-Compass LLC and its entities, 20 are third-party files that keep their own authors' notices; 90 are the engine's fingerprinted files. 0 IDs are retired (their files left the repository; an ID is never given twice).
 
 **How to cite a file:** by its map ID, OC-<area>-<number> (for example OC-DOC-00042), linked as `docs/map/<page>.md#oc-doc-00042`. The register behind every page is `results/REPO_MAP.json`; `python3 tools/repo_map.py` gives each new file its ID and writes the pages again, and `--check` (run by `verify.py`) fails a push where an ID moved, was given twice, or a page differs from the register.
 
@@ -15,7 +15,7 @@ Every file in this repository has a map ID, an anchor and its owner. **6,610 fil
 | benchmarks | [BENCHMARKS.md](BENCHMARKS.md) | 6 | OC-BEN-00001 | OC-BEN-00006 |
 | cpp | [CPP.md](CPP.md) | 80 | OC-CPP-00001 | OC-CPP-00080 |
 | deploy | [DEPLOY.md](DEPLOY.md) | 87 | OC-DEP-00001 | OC-DEP-00087 |
-| docs | [DOCS.md](DOCS.md) | 185 | OC-DOC-00001 | OC-DOC-00839 |
+| docs | [DOCS.md](DOCS.md) | 186 | OC-DOC-00001 | OC-DOC-00847 |
 | docs/audit | [DOCS_AUDIT.md](DOCS_AUDIT.md) | 5 | OC-DOC-00176 | OC-DOC-00180 |
 | docs/audits | [DOCS_AUDITS.md](DOCS_AUDITS.md) | 13 | OC-DOC-00181 | OC-DOC-00842 |
 | docs/book | [DOCS_BOOK.md](DOCS_BOOK.md) | 111 | OC-DOC-00191 | OC-DOC-00301 |
@@ -110,9 +110,9 @@ Every file in this repository has a map ID, an anchor and its owner. **6,610 fil
 | standard | [STANDARD.md](STANDARD.md) | 18 | OC-STAND-00001 | OC-STAND-00018 |
 | systems | [SYSTEMS.md](SYSTEMS.md) | 2 | OC-SYS-00001 | OC-SYS-00002 |
 | tests | [TESTS.md](TESTS.md) | 257 | OC-TST-00001 | OC-TST-00257 |
-| tools | [TOOLS.md](TOOLS.md) | 228 | OC-TOOL-00001 | OC-TOOL-00228 |
+| tools | [TOOLS.md](TOOLS.md) | 229 | OC-TOOL-00001 | OC-TOOL-00229 |
 | tuning | [TUNING.md](TUNING.md) | 101 | OC-TUNE-00001 | OC-TUNE-00101 |
-| v28 | [V28.md](V28.md) | 10 | OC-V28-00001 | OC-V28-00010 |
+| v28 | [V28.md](V28.md) | 11 | OC-V28-00001 | OC-V28-00011 |
 
 ---
 

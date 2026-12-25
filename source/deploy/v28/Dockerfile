@@ -15,10 +15,12 @@ FROM debian:bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends g++ cmake make && rm -rf /var/lib/apt/lists/*
 COPY cpp/agent /src/cpp/agent
 COPY cpp/v28 /src/cpp/v28
-RUN cmake -S /src/cpp/v28 -B /build -DCMAKE_BUILD_TYPE=Release && cmake --build /build --target omni_wire -j4
+RUN cmake -S /src/cpp/v28 -B /build -DCMAKE_BUILD_TYPE=Release && cmake --build /build --target omni_wire omni_discover -j4
 FROM python:3.12-slim
 COPY --from=kubectl /bin/kubectl /usr/local/bin/kubectl
 COPY --from=build /build/omni_wire /opt/omni/bin/omni_wire
+# the governor's self-wiring (--managers auto) runs omni_discover from beside it
+COPY --from=build /build/omni_discover /opt/omni/bin/omni_discover
 COPY omnicompass /opt/omni/omnicompass
 COPY omni_v28 /opt/omni/omni_v28
 COPY v28 /opt/omni/v28

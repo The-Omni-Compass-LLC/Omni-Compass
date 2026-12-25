@@ -191,6 +191,7 @@ Every file below is the property of Dubra Software Inc. / The Omni-Compass LLC u
 | <a id="oc-doc-00837"></a>OC-DOC-00837 | [`docs/ORGANISM_V28.md`](../../docs/ORGANISM_V28.md) | The omni-v28 organism: one body, 1,385 muscles, the founder's cap |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-doc-00838"></a>OC-DOC-00838 | [`docs/PILOT_MANUAL_V28.md`](../../docs/PILOT_MANUAL_V28.md) | The omni-v28 governor on a buyer's cluster: the pilot manual |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 | <a id="oc-doc-00839"></a>OC-DOC-00839 | [`docs/STANDARD_ORGANISM_PREREGISTRATION.md`](../../docs/STANDARD_ORGANISM_PREREGISTRATION.md) | The standard organism: preregistration (omni-v28 rehearsal on GitHub's machines) |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
+| <a id="oc-doc-00847"></a>OC-DOC-00847 | [`docs/SWEEP_V28.md`](../../docs/SWEEP_V28.md) | The omni-v28 sweep: every field's controllers, simulators, tests, traces and meters |  | Dubra Software Inc. / The Omni-Compass LLC | the notice in the file |
 
 ---
 

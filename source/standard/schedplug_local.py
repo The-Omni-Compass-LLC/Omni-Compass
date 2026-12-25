@@ -25,7 +25,9 @@ MIN_CPU, MIN_MEM, MAX_CPU, MAX_MEM = "16", "64Gi", "32", "128Gi"
 
 def config(kubeconfig):
     return {"apiVersion": "kubescheduler.config.k8s.io/v1", "kind": "KubeSchedulerConfiguration",
-            "leaderElection": {"leaderElect": False}, "clientConnection": {"kubeconfig": str(kubeconfig)},
+            "leaderElection": {"leaderElect": True, "resourceNamespace": "kube-system", "resourceName": NAME,
+                               "resourceLock": "leases", "leaseDuration": "15s", "renewDeadline": "10s", "retryPeriod": "2s"},
+            "clientConnection": {"kubeconfig": str(kubeconfig)},
             "profiles": [{"schedulerName": NAME, "plugins": {
                 "multiPoint": {"enabled": [{"name": "CapacityScheduling"}]},
                 "postFilter": {"enabled": [{"name": "CapacityScheduling"}], "disabled": [{"name": "*"}]}}}]}

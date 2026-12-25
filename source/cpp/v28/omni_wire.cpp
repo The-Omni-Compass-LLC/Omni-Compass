@@ -9,7 +9,9 @@
 //   omni_wire --wires v28/wires_v28.csv --managers keda,kueue --mode watch|recommend|auto --state DIR
 //             [--direction more|less] [--steps N] [--step 0.1] [--hold S] [--kubectl PATH]
 //   omni_wire --wires v28/wires_v28.csv --handback DIR/snapshot.json [--kubectl PATH]
-//   omni_wire --wires v28/wires_v28.csv --managers hpa,keda,kueue,karpenter --mode govern|govern-watch --feed DIR
+//   omni_wire --wires v28/wires_v28.csv --managers auto --mode govern|govern-watch --feed DIR [--rediscover-s 300]
+//   --managers auto is self-wiring: omni_discover (beside this program) reads the cluster and decides; every
+//   --rediscover-s seconds again, a change handing every written setting back first (the twin of tools/govern_v28.py)
 //             --state DIR [--until-s S] [--params JSON] [--kubectl PATH]
 //
 // govern runs the omni-v28 brain (cpp/v28/brain.hpp, the twin of omni_v28/brain.py) on the feed's ticks and writes its
@@ -665,7 +667,7 @@ int main(int argc, char** argv) {
   std::string wires_path = "v28/wires_v28.csv", managers = "keda,kueue", mode = "watch", direction = "more",
               state = std::string(std::getenv("HOME") ? std::getenv("HOME") : "/tmp") + "/.omni-v28-cpp",
               kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
-  double until_s = INFINITY, stale_s = 60.0;
+  double until_s = INFINITY, stale_s = 60.0, rediscover_s = 300.0;
   bool from_start = false;
   std::string embed_test;
   int steps = 1;
@@ -682,6 +684,7 @@ int main(int argc, char** argv) {
     else if (a == "--params") params_json = next();
     else if (a == "--mode-file") mode_file = next(); else if (a == "--stale-s") stale_s = std::stod(next());
     else if (a == "--from-start") from_start = true;
+    else if (a == "--rediscover-s") rediscover_s = std::stod(next());
     else if (a == "--embed-test") embed_test = next();
     else { std::cerr << "omni_wire: unknown argument " << a << "\n"; return 2; }
   }
@@ -709,8 +712,44 @@ int main(int argc, char** argv) {
               << "written is refused and is already back), " << ns + nspec << " not back\n";
     return ns + nspec ? 1 : 0;
   }
+  for (size_t at = 1; at <= state.size(); ++at)          // the state directory and every missing parent (mkdir -p)
+    if (at == state.size() || state[at] == '/') mkdir(state.substr(0, at).c_str(), 0755);
+  // self-wiring (--managers auto): omni_discover, beside this program, reads the cluster (read only) and decides; the
+  // twin of tools/govern_v28.py selfwire. Its report is STATE/discovery.json; each reading is a line of selfwire.jsonl
+  const bool auto_wire = managers == "auto";
+  auto selfwire = [&]() -> std::set<std::string> {
+    char self[4096];
+    ssize_t n = readlink("/proc/self/exe", self, sizeof self - 1);
+    std::string dir = n > 0 ? std::string(self, static_cast<size_t>(n)) : std::string(argv[0]);
+    dir = dir.substr(0, dir.find_last_of('/') + 1);
+    std::string realms = wires_path.find('/') == std::string::npos ? "." : wires_path.substr(0, wires_path.find_last_of('/'));
+    int rc = 0;
+    std::string err;
+    run({dir + "omni_discover", "--realms", realms, "--kubectl", kubectl, "--json", state + "/discovery.json"}, rc, &err);
+    std::set<std::string> out;
+    if (rc != 0) { std::cerr << "omni_wire: discovery failed: " << err.substr(0, 300) << "\n"; return out; }
+    std::ifstream in(state + "/discovery.json");
+    std::stringstream ss;
+    ss << in.rdbuf();
+    J doc = parse(ss.str());
+    const J* sw = doc.get("selfwire");
+    const J* wl = sw ? sw->get("wire") : nullptr;
+    if (wl && wl->t == J::ARR)
+      for (auto& m : *wl->a) if (m.t == J::STR) out.insert(m.s);
+    std::ofstream(state + "/selfwire.jsonl", std::ios::app)
+        << "{\"time\":" << std::fixed << std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count()
+        << std::defaultfloat << "," << (sw ? dump(*sw).substr(1) : std::string("\"wire\":[]}")) << "\n";
+    return out;
+  };
   std::set<std::string> want;
-  { std::stringstream ss(managers); std::string m; while (std::getline(ss, m, ',')) want.insert(m); }
+  if (auto_wire) {
+    want = selfwire();
+    std::string list;
+    for (auto& m : want) list += (list.empty() ? "" : ", ") + m;
+    std::cout << "self-wire (C++): wiring " << (list.empty() ? "nothing yet" : list) << std::endl;
+  } else {
+    std::stringstream ss(managers); std::string m; while (std::getline(ss, m, ',')) want.insert(m);
+  }
   std::vector<Row> wires;
   // the 251 added muscles' wires, then the kept settings beyond the count (wires_more_v28.csv beside it, when present)
   std::string more_path = wires_path.substr(0, wires_path.find_last_of('/') + 1) + "wires_more_v28.csv";
@@ -720,12 +759,15 @@ int main(int argc, char** argv) {
   std::string objects_path = more_path.substr(0, more_path.size() - std::string("wires_more_v28.csv").size()) + "wire_objects_v28.csv";
   for (auto& r : read_csv(objects_path)) OBJECT_ROWS.push_back(r);
   if (OBJECT_ROWS.empty()) { std::cerr << "omni_wire: no object table at " << objects_path << "\n"; return 2; }
-  for (auto& w : all_rows) {
-    std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
-    if (want.count(key) && where(w)) wires.push_back(w);
-  }
-  for (size_t at = 1; at <= state.size(); ++at)          // the state directory and every missing parent (mkdir -p)
-    if (at == state.size() || state[at] == '/') mkdir(state.substr(0, at).c_str(), 0755);
+  auto wires_for = [&](const std::set<std::string>& ms) {
+    std::vector<Row> out;
+    for (auto& w : all_rows) {
+      std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
+      if (ms.count(key) && where(w)) out.push_back(w);
+    }
+    return out;
+  };
+  wires = wires_for(want);
   if (struct stat sd {}; stat(state.c_str(), &sd) != 0 || !S_ISDIR(sd.st_mode)) {
     std::cerr << "omni_wire: cannot make the state directory " << state << "\n";
     return 2;
@@ -991,7 +1033,31 @@ int main(int argc, char** argv) {
     feed.ticks = feed_dir + "/ticks.csv";
     feed.apps = feed_dir + "/apps.csv";
     if (!from_start) feed.start_at_end();   // nothing read before the governor began
+    auto last_disc = std::chrono::steady_clock::now();
     while (true) {
+      if (auto_wire && rediscover_s > 0 &&
+          std::chrono::duration<double>(std::chrono::steady_clock::now() - last_disc).count() >= rediscover_s) {
+        last_disc = std::chrono::steady_clock::now();
+        std::set<std::string> now_want = selfwire();
+        if (now_want != want) {
+          std::string add, gone;
+          for (auto& m : now_want) if (!want.count(m)) add += (add.empty() ? "" : ", ") + m;
+          for (auto& m : want) if (!now_want.count(m)) gone += (gone.empty() ? "" : ", ") + m;
+          std::string why = "re-wired: + " + (add.empty() ? std::string("none") : add) + ", - " +
+                            (gone.empty() ? std::string("none") : gone);
+          if (live && !stalled) gov_handback(why, true);
+          want = now_want;
+          wires = wires_for(want);
+          wmap.clear();
+          for (auto& wr : wires) wmap[wr["muscle_id"]] = wr;
+          rank.clear();
+          for (size_t q = 0; q < wires.size(); ++q) rank[wires[q]["muscle_id"]] = q;
+          fresh(true);
+          counts["rewired"] += 1;
+          std::cout << "self-wire (C++): " << why << "; " << wires.size() << " wires, " << sn.entries.size() << " settings"
+                    << std::endl;
+        }
+      }
       bool w = live && !stalled;
       if (g_signal) return finish("signal " + std::to_string(g_signal), 0);
       if (w && omniagent::master::is_off()) return finish("master switch OFF", 0);
