@@ -298,11 +298,13 @@ std::string plan_move(const Row& w, const Val& value, long long copies, const st
       if (sq && sq->n == base) return "{\"refused\":" + jstr("the present value means no limit; a step would set one") + "}";
     }
   }
+  // a decimal native default or bound ("1.0", "0.5") makes the setting decimal, whatever the operator wrote
+  const std::string ndd = w.at("native_default");
+  const bool decimal = decimal_text(ndd.substr(0, ndd.find(' '))) || decimal_text(w.at("low")) || decimal_text(w.at("high"));
+  if (!not_set && decimal && suffix.empty() && (kind == "int" || kind == "str-int"))   // the operator's "4" on a decimal setting
+    kind = kind == "int" ? "float" : "str-float";
   if (not_set) {
-    // a decimal native default or bound ("1.0", "0.5") keeps it decimal
-    const std::string nd = w.at("native_default");
-    bool integral = std::floor(base) == base && !decimal_text(nd.substr(0, nd.find(' '))) &&
-                    !decimal_text(w.at("low")) && !decimal_text(w.at("high"));
+    bool integral = std::floor(base) == base && !decimal;
     bool as_string = w.count("write_as") && w.at("write_as") == "string";
     kind = as_string ? (integral ? "str-int" : "str-float") : (integral ? "int" : "float");
     suffix = "";
