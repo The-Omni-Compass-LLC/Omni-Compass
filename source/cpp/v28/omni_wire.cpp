@@ -114,6 +114,22 @@ std::string run(const std::vector<std::string>& argv, int& rc, std::string* err 
 // object its namespace and name; the Python twin reads the same table (tools/wire_v28.py where)
 std::vector<std::map<std::string, std::string>> OBJECT_ROWS;
 const std::string HPA = "horizontalpodautoscalers.autoscaling";
+// kinds of wiring the table names that are built next (tools/wire_v28.py not_built, word for word): refused before any
+// read and left native, never written by a path that does not fit them
+std::string not_built(const std::map<std::string, std::string>& wh) {
+  auto get = [&](const char* k) { auto it = wh.find(k); return it == wh.end() ? std::string() : it->second; };
+  if (get("resource") == "host")
+    return "its setting lives in the machine's own files: the node agent that writes them is built next; left native";
+  const std::string e = get("embed");
+  if (e == "corefile" || e == "exec" || e == "sysctl" || e == "file" || e == "apf")
+    return "its kind of wiring (" + e + ") is built next; left native";
+  return "";
+}
+
+// a setting its maker lets be set only beside another field (v28/wire_needs_v28.csv, beside the wires table): the
+// companion's path, read on each object; the wire never creates it (tools/wire_v28.py needs_unmet, word for word)
+std::map<std::string, std::vector<std::string>> NEEDS;
+
 const std::map<std::string, std::string>* where(const std::map<std::string, std::string>& w) {
   const std::map<std::string, std::string>* best = nullptr;
   auto get = [](const std::map<std::string, std::string>& m, const char* k) {
@@ -192,23 +208,48 @@ std::string kept_by(const J& o) {
 // ---------------------------------------------------------------------------------------------------------------
 // step 2: read (the twin of omni_v28.wires.locate, field_path, guard_for, absent_from)
 std::vector<std::pair<std::string, std::string>> segments(const std::string& field) {
-  std::string f = field, cur;
-  std::vector<std::string> parts;
-  for (size_t k = 0; k < f.size(); ++k) {
-    if (f[k] == '.' && (k == 0 || f[k - 1] != ']')) { parts.push_back(cur); cur.clear(); continue; }
-    if (f[k] == '.') continue;          // "]." : the part already ended at "]"
-    cur += f[k];
-    if (f[k] == ']') { parts.push_back(cur); cur.clear(); }
-  }
-  if (!cur.empty()) parts.push_back(cur);
+  // the twin of omni_v28.wires._segments: a key in braces is one key whatever it holds ("{num.io.threads}"); a dot
+  // splits only outside a list selector ("requirements[karpenter.sh/capacity-type]" is one selector)
   std::vector<std::pair<std::string, std::string>> out;
-  for (auto& p : parts) {
-    if (p.empty()) continue;
+  auto one = [&](const std::string& p) {
     auto b = p.find('[');
     if (b == std::string::npos) out.emplace_back(p, "\x01");     // \x01: a plain key
-    else out.emplace_back(p.substr(0, b), p.substr(b + 1, p.size() - b - 2));
+    else {
+      std::string sel = p.substr(b + 1);
+      while (!sel.empty() && sel.back() == ']') sel.pop_back();
+      out.emplace_back(p.substr(0, b), sel);
+    }
+  };
+  std::string cur;
+  size_t k = 0;
+  while (k < field.size()) {
+    char c = field[k];
+    if (c == '{' && cur.empty()) {
+      size_t end = field.find('}', k);
+      out.emplace_back(field.substr(k + 1, end - k - 1), "\x01");
+      k = end + 1;
+      if (k < field.size() && field[k] == '.') ++k;
+      continue;
+    }
+    bool inside = cur.find('[') != std::string::npos && cur.back() != ']';
+    if (c == '.' && !inside) {
+      if (!cur.empty()) one(cur);
+      cur.clear(); ++k; continue;
+    }
+    cur += c; ++k;
   }
+  if (!cur.empty()) one(cur);
   return out;
+}
+
+std::string join_segments(const std::vector<std::pair<std::string, std::string>>& segs, size_t a, size_t b) {
+  std::string o;
+  for (size_t k = a; k < b; ++k) {
+    if (!o.empty()) o += ".";
+    if (segs[k].second == "\x01") o += segs[k].first.find('.') != std::string::npos ? "{" + segs[k].first + "}" : segs[k].first;
+    else o += segs[k].first + "[" + segs[k].second + "]";
+  }
+  return o;
 }
 
 bool item_matches(const J& item, const std::string& sel) {
@@ -250,6 +291,18 @@ std::vector<Loc> locate(const J& obj, const std::string& field) {
     found = nxt;
   }
   return found;
+}
+
+std::string needs_unmet(const std::map<std::string, std::string>& w, const J& o) {
+  auto it = NEEDS.find(w.at("muscle_id"));
+  if (it == NEEDS.end()) return "";
+  for (auto& need : it->second) {
+    auto locs = locate(o, need);
+    bool set = false;
+    for (auto& l : locs) if (l.v) set = true;
+    if (!set) return "it needs " + need + ", which the operator has not set; left native";
+  }
+  return "";
 }
 
 std::string field_path(const std::string& kind, const std::string& field) {
@@ -323,6 +376,7 @@ struct Entry {
   std::string item_sel, item_field;
   // a setting in a manager's configuration file (list_kind "yaml"): the ConfigMap key, its text, the Deployment restarted
   std::string yaml_key, yaml_text, restart_ns, restart_name;
+  std::string restart_resource = "deployments.apps";   // "@name" a Deployment, "@ds/name" a DaemonSet
   bool yaml_absent = false;
 };
 
@@ -354,6 +408,17 @@ std::string restart_patch(const std::string& muscle_id, const std::string* value
          (value ? jstr(*value) : std::string("null")) + "}}}}}";
 }
 
+// the workload restarted on a setting read at start only (tools/wire_v28.py restart_of): "@name" a Deployment,
+// "@ds/name" a DaemonSet, each restarted by an annotation on its pod template and that annotation removed on the hand-back
+void set_restart(Entry& e, const std::string& key) {
+  auto at = key.find('@');
+  if (at == std::string::npos) return;
+  std::string t = key.substr(at + 1);
+  e.restart_ns = e.ns;
+  if (t.rfind("ds/", 0) == 0) { e.restart_resource = "daemonsets.apps"; e.restart_name = t.substr(3); }
+  else { e.restart_resource = "deployments.apps"; e.restart_name = t; }
+}
+
 // ---- a list item that may not be there yet (omni_v28/wires.py split_item_field, item_list, item_value, item_set)
 std::vector<std::map<std::string, std::string>> DEFAULT_ROWS;   // v28/list_defaults_v28.csv
 
@@ -361,14 +426,7 @@ std::optional<std::tuple<std::string, std::string, std::string>> split_item_fiel
   auto segs = segments(field);
   for (size_t i = 0; i < segs.size(); ++i) {
     if (segs[i].second == "\x01") continue;
-    auto part = [&](size_t a, size_t b) {
-      std::string o;
-      for (size_t k = a; k < b; ++k) {
-        if (!o.empty()) o += ".";
-        o += segs[k].second == "\x01" ? segs[k].first : segs[k].first + "[" + segs[k].second + "]";
-      }
-      return o;
-    };
+    auto part = [&](size_t a, size_t b) { return join_segments(segs, a, b); };
     std::string lst = part(0, i);
     lst += (lst.empty() ? "" : ".") + segs[i].first;
     return std::make_tuple(lst, segs[i].second, part(i + 1, segs.size()));
@@ -546,6 +604,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
   for (auto& w : wires) {
     const auto& wh = *where(w);
     const std::string res = wh.at("resource");
+    if (std::string why = not_built(wh); !why.empty()) { sn.refused.emplace_back(w.at("muscle_id"), why); continue; }
     std::vector<const J*> objs;
     int kept = 0;
     const bool anywhere = wh.at("namespace") == "*";
@@ -572,13 +631,14 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         ++kept;
         continue;
       }
+      if (std::string why = needs_unmet(w, o); !why.empty()) { sn.refused.emplace_back(w.at("muscle_id"), why); ++kept; continue; }
       objs.push_back(&o);
     }
     if (objs.empty()) { if (!kept) sn.refused.emplace_back(w.at("muscle_id"), "object absent"); continue; }
     const std::string emb = wh.count("embed") ? wh.at("embed") : "";
     if (emb == "yaml") {                 // a setting in a manager's configuration file, in a ConfigMap key
       const std::string kk = wh.count("key") ? wh.at("key") : "";
-      const std::string key = kk.substr(0, kk.find('@')), dep = kk.find('@') == std::string::npos ? "" : kk.substr(kk.find('@') + 1);
+      const std::string key = kk.substr(0, kk.find('@'));
       for (auto* o : objs) {
         const J* d = o->get("data"); const J* tx = d ? d->get(key) : nullptr;
         std::string text = tx && tx->t == J::STR ? tx->s : "";
@@ -588,13 +648,13 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         e.field = w.at("field"); e.path = key + ":" + w.at("field"); e.list_kind = "yaml";
         e.yaml_key = key; e.yaml_text = text; e.yaml_absent = !(tx && tx->t == J::STR);
         e.list_unit = duration_unit(w.at("field"), w.at("unit"));
-        e.restart_ns = e.ns; e.restart_name = dep;
+        set_restart(e, kk);
         e.original.t = Val::STR; e.original.s = g ? *g : NOT_SET;
         sn.objects[res + "/" + e.ns + "/" + e.name] = d ? *d : J{};
-        for (auto& dd : cl.items("deployments.apps"))       // the manager's Deployment, read again after the hand-back
-          if (meta(dd, "name") == dep && meta(dd, "namespace") == e.ns) {
+        for (auto& dd : cl.items(e.restart_resource))       // the manager's workload, read again after the hand-back
+          if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
             const J* sp = dd.get("spec");
-            sn.objects["deployments.apps/" + e.ns + "/" + dep] = sp ? *sp : J{};
+            sn.objects[e.restart_resource + "/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
           }
         sn.entries.push_back(e);
       }
@@ -674,15 +734,14 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         const J* d = o->get("data");
         const J* tx = d ? d->get(ekey) : nullptr;
         if (tx && tx->t == J::STR) e.embed_text = tx->s; else e.embed_absent = true;
-        const std::string kk = wh.count("key") ? wh.at("key") : "";
-        if (kk.find('@') != std::string::npos) {          // a manager's configuration file: its Deployment restarted on it
-          e.restart_ns = e.ns; e.restart_name = kk.substr(kk.find('@') + 1);
-          for (auto& dd : cl.items("deployments.apps"))
-            if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
-              const J* sp = dd.get("spec");
-              sn.objects["deployments.apps/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
-            }
-        }
+      }
+      if (const std::string kk = wh.count("key") ? wh.at("key") : ""; kk.find('@') != std::string::npos) {
+        set_restart(e, kk);                               // read at start only: its Deployment or DaemonSet restarted on it
+        for (auto& dd : cl.items(e.restart_resource))
+          if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
+            const J* sp = dd.get("spec");
+            sn.objects[e.restart_resource + "/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
+          }
       }
       const J* spec = o->get(content_of(res));
       sn.objects[res + "/" + e.ns + "/" + e.name] = spec ? *spec : J{};
@@ -713,7 +772,7 @@ void write_snapshot(const Snapshot& sn, const std::string& path) {
            ",\"item_sel\":" + jstr(e.item_sel) + ",\"item_field\":" + jstr(e.item_field) : std::string()) +
           (e.list_kind == "yaml" ? ",\"yaml_key\":" + jstr(e.yaml_key) + ",\"yaml_text\":" +
            (e.yaml_absent ? std::string("null") : jstr(e.yaml_text)) : std::string())) +
-         (e.restart_name.empty() ? std::string() : ",\"restart\":{\"resource\":\"deployments.apps\",\"namespace\":" +
+         (e.restart_name.empty() ? std::string() : ",\"restart\":{\"resource\":" + jstr(e.restart_resource) + ",\"namespace\":" +
           jstr(e.restart_ns) + ",\"name\":" + jstr(e.restart_name) + "}") + "}";
   }
   o += "],\"refused\":[";
@@ -744,6 +803,7 @@ Snapshot read_snapshot(const std::string& path) {
     e.yaml_key = S("yaml_key"); e.yaml_text = S("yaml_text");
     e.yaml_absent = e.list_kind == "yaml" && (!x.get("yaml_text") || x.get("yaml_text")->t != J::STR);
     if (const J* r = x.get("restart"); r && r->t == J::OBJ) {
+      if (const J* rr = r->get("resource"); rr && rr->t == J::STR) e.restart_resource = rr->s;
       if (const J* rn = r->get("namespace")) e.restart_ns = rn->s;
       if (const J* rm = r->get("name")) e.restart_name = rm->s;
     }
@@ -860,7 +920,7 @@ std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
 // a configuration-file setting's restart (value) or the restart's removal (nullptr); empty for any other setting
 std::vector<std::string> restart_cmd(const Cluster& cl, const Entry& e, const std::string* value) {
   if (e.restart_name.empty()) return {};
-  return cl.patch_cmd("deployments.apps", e.restart_ns, e.restart_name, "merge", restart_patch(e.muscle_id, value));
+  return cl.patch_cmd(e.restart_resource, e.restart_ns, e.restart_name, "merge", restart_patch(e.muscle_id, value));
 }
 
 // commissioning, before any write on a live system (tools/wire_v28.py commission): for each muscle, its first object's
@@ -1274,6 +1334,8 @@ int main(int argc, char** argv) {
   if (std::ifstream(more_path).good()) { auto more = read_csv(more_path); all_rows.insert(all_rows.end(), more.begin(), more.end()); }
   std::string objects_path = more_path.substr(0, more_path.size() - std::string("wires_more_v28.csv").size()) + "wire_objects_v28.csv";
   for (auto& r : read_csv(objects_path)) OBJECT_ROWS.push_back(r);
+  for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "wire_needs_v28.csv"))
+    NEEDS[r.at("muscle_id")].push_back(r.at("needs"));
   for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "list_defaults_v28.csv"))
     DEFAULT_ROWS.push_back(r);
   if (OBJECT_ROWS.empty()) { std::cerr << "omni_wire: no object table at " << objects_path << "\n"; return 2; }

@@ -32,17 +32,41 @@ SIDE = {"+": 1, "-": -1}
 # step 2: read
 def _segments(field):
     """wires_v28.csv's field notation, cut into (key, selector) pairs. selector: None for a plain key, "" for every item
-    of a list, or a name: the list item whose name, type or resource name it is."""
-    out = []
-    for part in field.replace("].", "]/").replace(".", "/").split("/"):
-        if not part:
+    of a list, or a name: the list item whose name, type or resource name it is. A key in braces is one key whatever it
+    holds ("spec.kafka.config.{num.io.threads}": Kafka's settings are named with dots)."""
+    out, cur, k = [], "", 0
+    while k < len(field):
+        c = field[k]
+        if c == "{" and not cur:
+            end = field.index("}", k)
+            out.append((field[k + 1:end], None))
+            k = end + 1
+            if k < len(field) and field[k] == ".":
+                k += 1
             continue
-        if "[" in part:
-            key, sel = part.split("[", 1)
-            out.append((key, sel.rstrip("]")))
-        else:
-            out.append((part, None))
+        if c == "." and not cur.endswith("]") and "[" not in cur or (c == "." and cur.endswith("]")):
+            if cur:
+                out.append(_one(cur))
+            cur = ""
+            k += 1
+            continue
+        cur += c
+        k += 1
+    if cur:
+        out.append(_one(cur))
     return out
+
+
+def _one(part):
+    if "[" in part:
+        key, sel = part.split("[", 1)
+        return key, sel.rstrip("]")
+    return part, None
+
+
+def _join(segs):
+    """The notation back from (key, selector) pairs; a key holding a dot goes back into braces."""
+    return ".".join(("{" + k + "}" if "." in k else k) if s is None else f"{k}[{s}]" for k, s in segs)
 
 
 def _item_matches(item, sel):
@@ -143,6 +167,12 @@ def bound(text, base, copies):
     return None
 
 
+def _decimal_text(t):
+    """A plain number written with a decimal point ("1.0", "0.5"), not a multiple of the snapshot's value ("0.5x")."""
+    t = (t or "").strip()
+    return bool(re.match(r"-?\d+\.\d+", t)) and "x" not in t
+
+
 def choices(wire):
     """A named choice's documented alternatives, in order: its low, its native default where that is neither, its high;
     a number among them carries the setting's own duration unit ("720" of a setting in hours reads "720h", as the object
@@ -194,7 +224,9 @@ def plan_move(wire, value, copies, direction, step):
         if sq is not None and base == sq[0]:
             return {"refused": "the present value means no limit; a step would set one"}
     if value == NOT_SET:                    # a field the operator never set: a plain number, or a string where the
-        integral = float(base).is_integer()  # object holds only strings (the wire's write_as)
+        # object holds only strings (the wire's write_as); a decimal native default or bound ("1.0", "0.5") keeps it decimal
+        integral = float(base).is_integer() and not any(
+            _decimal_text(t) for t in (nd.split(" ")[0], wire["low"], wire["high"]))
         if wire.get("write_as") == "string":
             kind, suffix = ("str-int" if integral else "str-float"), ""
         else:
@@ -481,8 +513,8 @@ def split_item_field(field):
     segs = _segments(field)
     for i, (key, sel) in enumerate(segs):
         if sel is not None:
-            lst = ".".join(k if s is None else f"{k}[{s}]" for k, s in segs[:i]) + ("." if i else "") + key
-            rest = ".".join(k if s is None else f"{k}[{s}]" for k, s in segs[i + 1:])
+            lst = _join(segs[:i]) + ("." if i else "") + key
+            rest = _join(segs[i + 1:])
             return lst, sel, rest
     return None
 

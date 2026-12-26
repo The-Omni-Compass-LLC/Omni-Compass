@@ -1,0 +1,10 @@
+The makers' own object definitions installed on the Kubernetes 1.37.4 API server (kwokctl, binary runtime) before SAMPLES.yaml:
+CloudNativePG v1.31.0: config/crd/bases/postgresql.cnpg.io_clusters.yaml, postgresql.cnpg.io_poolers.yaml
+Strimzi 1.4.0: packaging/install/cluster-operator/040-Crd-kafka.yaml, 045-Crd-kafkanodepool.yaml
+Envoy Gateway 1.10.1: charts/gateway-crds-helm/templates/generated/gateway.envoyproxy.io_{backendtrafficpolicies,clienttrafficpolicies,envoyproxies}.yaml (the chart's two template lines removed)
+Istio 1.32.2: manifests/charts/base/files/crd-all.gen.yaml
+Rook 1.21.5: deploy/examples/crds.yaml
+OpenKruise 1.9.3: config/crd/bases/apps.kruise.io_imagepulljobs.yaml, apps.kruise.io_workloadspreads.yaml
+
+live_wire_data_mesh: the DestinationRule with the operator's warmup on (warmup.duration 30s); live_wire_data_mesh_warmup_off: as in SAMPLES.yaml (warmup off: warmup.aggression stays native, v28/wire_needs_v28.csv).
+Both: C++ executor (omni_wire) writing and handing back, its plan identical line by line to the Python's; all held.

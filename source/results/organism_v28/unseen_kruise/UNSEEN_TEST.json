@@ -1,0 +1,29 @@
+{
+ "what": "self-wiring step 3 on a stack it was never built for: OpenKruise v1.9.3 (openkruise/kruise), in none of the organism's tables",
+ "cluster": "kwokctl 1.37.4, one API server, no nodes needed: read only",
+ "installed_from_the_makers_own_files": [
+  "its 18 object types (config/crd/bases at v1.9.3)",
+  "its manager's Deployment and daemon's DaemonSet (config/manager/manager.yaml, namespace kruise-system)",
+  "two CloneSets written the way its documentation writes them"
+ ],
+ "result": {
+  "object_types_unseen": 18,
+  "candidates": 58,
+  "acting_now": 8,
+  "waiting_for_an_object": 50,
+  "by_kind": {
+   "admission": 1,
+   "capacity": 38,
+   "pace": 12,
+   "placement": 7
+  },
+  "set_aside_with_a_reason": 105
+ },
+ "wrote_nothing": true,
+ "status": "advice: nothing is written until the operator signs it in and its commissioning trial passes",
+ "files": {
+  "UNSEEN.json": "5eaa45b33af9c1aabe58bae0b8387ee3e26278b28d5d7a7005ec249d45f5d1fc",
+  "UNSEEN.txt": "ea44236217ed01450a389218d64444ab372226f917cc5cc8ec8a93a0ba6c3da0"
+ },
+ "next": "the commissioning trial for each proposal once the operator signs it in (the engine's own trial and verdict, handed back); the C++ twin of the reader, byte for byte"
+}

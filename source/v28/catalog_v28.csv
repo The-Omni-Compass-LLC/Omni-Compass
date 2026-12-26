@@ -1384,3 +1384,174 @@ V28-0353,105,v28 manager: Argo Workflows (v4.1.8),argo.workflow_workers,compute_
 V28-0354,105,v28 manager: Argo Workflows (v4.1.8),argo.cron_workflow_workers,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,admission
 V28-0355,105,v28 manager: Argo Workflows (v4.1.8),argo.client_qps,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
 V28-0356,105,v28 manager: Argo Workflows (v4.1.8),argo.client_burst,compute_ai_cloud,compute_ai_cloud,compute_pool,batch,capacity
+V28-0357,80,v28 manager: Kubernetes scheduler (kube-scheduler),kube-scheduler.balanced_allocation_cpu_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0358,80,v28 manager: Kubernetes scheduler (kube-scheduler),kube-scheduler.balanced_allocation_memory_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0359,80,v28 manager: Kubernetes scheduler (kube-scheduler),kube-scheduler.fit_plugin_weight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0360,81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",hpa-controller.hpa_scale_up_tolerance,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0361,81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",hpa-controller.hpa_scale_down_tolerance,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0362,81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",hpa-controller.hpa_scale_up_select_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0363,81,"v28 manager: Kubernetes pod scaler (kube-controller-manager, HPA controller)",hpa-controller.hpa_scale_down_select_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0364,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.target_memory_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0365,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.lower_bound_cpu_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0366,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.upper_bound_cpu_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0367,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.confidence_interval_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0368,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.lower_bound_memory_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0369,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.upper_bound_memory_percentile,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0370,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.confidence_interval_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0371,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.round_cpu_millicores,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0372,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.round_memory_bytes,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0373,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.max_allowed_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0374,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.max_allowed_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0375,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.memory_aggregation_interval_count,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0376,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.update_worker_count,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0377,83,"v28 manager: Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",vpa.updater_min_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0378,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_up_tolerance,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0379,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_down_tolerance,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0380,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_up_select_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0381,84,v28 manager: KEDA (v2.21.2),keda.hpa_behavior_scale_down_select_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0382,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_high_concurrency_shares,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0383,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_high_lendable_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0384,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_high_borrowing_limit_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0385,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_high_queues,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0386,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_high_hand_size,compute_ai_cloud,compute_ai_cloud,compute_pool,server,placement
+V28-0387,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_high_queue_length_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0388,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_low_concurrency_shares,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0389,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_low_lendable_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0390,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_low_borrowing_limit_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0391,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_low_queues,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0392,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_low_hand_size,compute_ai_cloud,compute_ai_cloud,compute_pool,server,placement
+V28-0393,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.workload_low_queue_length_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0394,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.global_default_concurrency_shares,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0395,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.global_default_lendable_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0396,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.global_default_borrowing_limit_percent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0397,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.global_default_queues,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0398,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.global_default_hand_size,compute_ai_cloud,compute_ai_cloud,compute_pool,server,placement
+V28-0399,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.global_default_queue_length_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0400,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.max_requests_inflight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0401,106,v28 manager: Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apf.max_mutating_requests_inflight,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0402,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.max_pods,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0403,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.pods_per_core,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0404,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.kube_reserved_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0405,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.kube_reserved_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0406,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.system_reserved_cpu,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0407,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.system_reserved_memory,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0408,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.cpu_manager_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,node,placement
+V28-0409,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.cpu_manager_reconcile_period,compute_ai_cloud,compute_ai_cloud,compute_pool,node,setpoint
+V28-0410,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.memory_manager_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,node,placement
+V28-0411,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.topology_manager_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,node,placement
+V28-0412,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.topology_manager_scope,compute_ai_cloud,compute_ai_cloud,compute_pool,node,placement
+V28-0413,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.cpu_cfs_quota_period,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0414,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.max_parallel_image_pulls,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0415,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.registry_pull_qps,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0416,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.registry_burst,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0417,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.kube_api_qps,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0418,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.kube_api_burst,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0419,107,"v28 manager: Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",kubelet.sync_frequency,compute_ai_cloud,compute_ai_cloud,compute_pool,node,setpoint
+V28-0420,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.cache_ttl,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0421,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.cache_success_capacity,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0422,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.cache_denial_capacity,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0423,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.cache_min_ttl,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0424,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.prefetch_amount,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0425,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.prefetch_percentage,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0426,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.forward_max_concurrent,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0427,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.forward_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,placement
+V28-0428,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.forward_expire,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0429,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.kubernetes_ttl,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0430,108,"v28 manager: CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",coredns.cache_denial_ttl,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0431,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.max_connections,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0432,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.max_pending_requests,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0433,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.max_parallel_requests,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0434,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.max_requests_per_connection,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0435,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.per_endpoint_max_connections,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0436,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.load_balancer_type,compute_ai_cloud,compute_ai_cloud,compute_pool,server,placement
+V28-0437,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.slow_start_window,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0438,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.local_rate_limit_requests,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0439,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.client_connection_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0440,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.client_buffer_limit,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0441,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.http2_max_concurrent_streams,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0442,109,"v28 manager: Envoy Gateway (v1.10.1; the front door, Gateway API)",envoy-gateway.proxy_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0443,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.tcp_max_connections,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0444,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.http1_max_pending_requests,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0445,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.http2_max_requests,compute_ai_cloud,compute_ai_cloud,compute_pool,server,admission
+V28-0446,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.max_requests_per_connection,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0447,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.http_idle_timeout,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0448,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.h2_upgrade_policy,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0449,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.max_concurrent_streams,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0450,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.load_balancer,compute_ai_cloud,compute_ai_cloud,compute_pool,server,placement
+V28-0451,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.warmup_duration,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0452,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.warmup_aggression,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0453,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.pilot_push_throttle,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0454,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.pilot_max_requests_per_second,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0455,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.pilot_debounce_after,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0456,110,v28 manager: Istio (1.32.2; traffic between services: its DestinationRules and istiod),istio.pilot_debounce_max,compute_ai_cloud,compute_ai_cloud,compute_pool,server,setpoint
+V28-0457,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.instances,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0458,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_max_connections,compute_ai_cloud,compute_ai_cloud,compute_pool,data,admission
+V28-0459,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_shared_buffers,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0460,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_work_mem,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0461,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_maintenance_work_mem,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0462,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_effective_cache_size,compute_ai_cloud,compute_ai_cloud,compute_pool,data,setpoint
+V28-0463,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_max_parallel_workers_per_gather,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0464,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_max_parallel_workers,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0465,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_max_worker_processes,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0466,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_max_parallel_maintenance_workers,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0467,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_random_page_cost,compute_ai_cloud,compute_ai_cloud,compute_pool,data,setpoint
+V28-0468,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_effective_io_concurrency,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0469,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_checkpoint_completion_target,compute_ai_cloud,compute_ai_cloud,compute_pool,data,setpoint
+V28-0470,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_max_wal_size,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0471,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_min_wal_size,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0472,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_wal_buffers,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0473,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_autovacuum_max_workers,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0474,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_autovacuum_naptime,compute_ai_cloud,compute_ai_cloud,compute_pool,data,setpoint
+V28-0475,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_temp_buffers,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0476,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pg_commit_delay,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0477,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pooler_instances,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0478,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_default_pool_size,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0479,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_max_client_conn,compute_ai_cloud,compute_ai_cloud,compute_pool,data,admission
+V28-0480,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_min_pool_size,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0481,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_reserve_pool_size,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0482,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_reserve_pool_timeout,compute_ai_cloud,compute_ai_cloud,compute_pool,data,setpoint
+V28-0483,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_max_db_connections,compute_ai_cloud,compute_ai_cloud,compute_pool,data,admission
+V28-0484,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_server_idle_timeout,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0485,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_server_lifetime,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0486,111,v28 manager: CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),cloudnative-pg.pgbouncer_max_prepared_statements,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0487,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_num_io_threads,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0488,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_num_network_threads,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0489,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_queued_max_requests,compute_ai_cloud,compute_ai_cloud,compute_pool,data,admission
+V28-0490,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_num_replica_fetchers,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0491,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_background_threads,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0492,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_socket_send_buffer_bytes,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0493,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_socket_receive_buffer_bytes,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0494,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_replica_fetch_max_bytes,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0495,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_replica_fetch_wait_max_ms,compute_ai_cloud,compute_ai_cloud,compute_pool,data,setpoint
+V28-0496,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.kafka_compression_type,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0497,112,"v28 manager: Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",strimzi.node_pool_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0498,113,"v28 manager: Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)",valkey.io_threads,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0499,113,"v28 manager: Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)",valkey.prefetch_batch_max_size,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0500,113,"v28 manager: Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)",valkey.hz,compute_ai_cloud,compute_ai_cloud,compute_pool,data,setpoint
+V28-0501,113,"v28 manager: Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)",valkey.active_expire_effort,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0502,113,"v28 manager: Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)",valkey.maxclients,compute_ai_cloud,compute_ai_cloud,compute_pool,data,admission
+V28-0503,113,"v28 manager: Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)",valkey.timeout,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0504,114,"v28 manager: Cilium (v1.20.6; the network and the service load balancer, eBPF)",cilium.ct_global_tcp_max,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0505,114,"v28 manager: Cilium (v1.20.6; the network and the service load balancer, eBPF)",cilium.ct_global_any_max,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0506,114,"v28 manager: Cilium (v1.20.6; the network and the service load balancer, eBPF)",cilium.nat_global_max,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0507,114,"v28 manager: Cilium (v1.20.6; the network and the service load balancer, eBPF)",cilium.lb_map_max,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0508,114,"v28 manager: Cilium (v1.20.6; the network and the service load balancer, eBPF)",cilium.lb_algorithm,compute_ai_cloud,compute_ai_cloud,compute_pool,node,placement
+V28-0509,114,"v28 manager: Cilium (v1.20.6; the network and the service load balancer, eBPF)",cilium.k8s_client_qps,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0510,114,"v28 manager: Cilium (v1.20.6; the network and the service load balancer, eBPF)",cilium.k8s_client_burst,compute_ai_cloud,compute_ai_cloud,compute_pool,node,capacity
+V28-0511,115,"v28 manager: Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)",rook-ceph.osd_memory_target,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0512,115,"v28 manager: Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)",rook-ceph.osd_op_num_shards_ssd,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0513,115,"v28 manager: Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)",rook-ceph.osd_op_num_threads_per_shard_ssd,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0514,115,"v28 manager: Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)",rook-ceph.osd_mclock_profile,compute_ai_cloud,compute_ai_cloud,compute_pool,data,admission
+V28-0515,115,"v28 manager: Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)",rook-ceph.mds_active_count,compute_ai_cloud,compute_ai_cloud,compute_pool,data,capacity
+V28-0516,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.somaxconn,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,admission
+V28-0517,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.netdev_max_backlog,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,capacity
+V28-0518,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.tcp_max_syn_backlog,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,admission
+V28-0519,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.swappiness,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,capacity
+V28-0520,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.dirty_background_ratio,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,setpoint
+V28-0521,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.dirty_ratio,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,setpoint
+V28-0522,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.sched_base_slice,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,setpoint
+V28-0523,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.sched_migration_cost,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,placement
+V28-0524,116,"v28 manager: Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",linux-host.transparent_hugepage,compute_ai_cloud,compute_ai_cloud,compute_pool,cpu_host,capacity
+V28-0525,117,v28 manager: OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader),openkruise.daemon_pull_workers,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0526,117,v28 manager: OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader),openkruise.image_pull_parallelism,compute_ai_cloud,compute_ai_cloud,compute_pool,server,capacity
+V28-0527,117,v28 manager: OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader),openkruise.workload_spread_max_replicas,compute_ai_cloud,compute_ai_cloud,compute_pool,server,placement

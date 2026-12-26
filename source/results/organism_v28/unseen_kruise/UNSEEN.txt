@@ -1,0 +1,164 @@
+self-wiring step 3: what can be turned on this stack beyond the organism's tables
+read only; advice: nothing is written until the operator signs it in and its commissioning trial passes
+object types served: 18; known to the tables: 0; unseen: 18
+candidate knobs: 58 {'admission': 1, 'capacity': 38, 'pace': 12, 'placement': 7}: 8 on objects or controllers that run now, 50 on types with no object yet (nothing to move until one exists); set aside, each with its reason: 105
+
+On what runs now:
+  pace      CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.minReadySeconds: native 10 (default/web); range 5 .. 20 (half to twice the value it holds now); more capacity choice (a guess: the trial decides)
+  capacity  CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.replicas: native 8 (default/api); 5 (default/web); range 4 .. 16 (half to twice the value it holds now); more capacity + (a guess: the trial decides)
+  capacity  CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.scaleStrategy.maxUnavailable: native 1 (default/web); range 0 .. 2 (half to twice the value it holds now); more capacity + (a guess: the trial decides)
+  capacity  CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.maxSurge: native 1 (default/web); range 0 .. 2 (half to twice the value it holds now); more capacity + (a guess: the trial decides)
+  capacity  CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.maxUnavailable: native 2 (default/api); 20% (default/web); range 10% .. 40% (half to twice the share it holds now, never past 100%); more capacity + (a guess: the trial decides)
+  capacity  CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.partition: native 0 (default/api); 1 (default/web); range 0 .. 2 (half to twice the value it holds now); more capacity choice (a guess: the trial decides)
+  placement CloneSet (clonesets.apps.kruise.io, v1alpha1) spec.updateStrategy.priorityStrategy.weightPriority[].weight: native not set; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+  pace      daemonset kruise-system/kruise-daemon container kruise-daemon flag --max-workers-for-pull-image: native 2; range 1 .. 4 (half to twice the value it runs with); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  pace      AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.concurrencyPolicy: native None; range one of Allow/Forbid/Replace (the maker's own choices); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.broadcastJobTemplate.spec.parallelism: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  AdvancedCronJob (advancedcronjobs.apps.kruise.io, v1beta1) spec.template.imageListPullJobTemplate.spec.parallelism: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  BroadcastJob (broadcastjobs.apps.kruise.io, v1beta1) spec.parallelism: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  pace      ContainerRecreateRequest (containerrecreaterequests.apps.kruise.io, v1alpha1) spec.strategy.minStartedSeconds: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  pace      DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.burstReplicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  pace      DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.minReadySeconds: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.maxSurge: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  DaemonSet (daemonsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.partition: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  EphemeralJob (ephemeraljobs.apps.kruise.io, v1alpha1) spec.parallelism: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  EphemeralJob (ephemeraljobs.apps.kruise.io, v1alpha1) spec.replicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  ImageListPullJob (imagelistpulljobs.apps.kruise.io, v1beta1) spec.parallelism: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  ImagePullJob (imagepulljobs.apps.kruise.io, v1beta1) spec.parallelism: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  placement PersistentPodState (persistentpodstates.apps.kruise.io, v1alpha1) spec.preferredPersistentTopology[].weight: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  PodUnavailableBudget (podunavailablebudgets.policy.kruise.io, v1alpha1) spec.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  admission PodUnavailableBudget (podunavailablebudgets.policy.kruise.io, v1alpha1) spec.minAvailable: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.containers[].resourcesPolicy.targetContainersMode: native None; range one of sum/max (the maker's own choices); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.initContainers[].resourcesPolicy.targetContainersMode: native None; range one of sum/max (the maker's own choices); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.updateStrategy.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.updateStrategy.partition: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  placement SidecarSet (sidecarsets.apps.kruise.io, v1beta1) spec.updateStrategy.priorityStrategy.weightPriority[].weight: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.replicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.scaleStrategy.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  pace      StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.minReadySeconds: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.partition: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  placement StatefulSet (statefulsets.apps.kruise.io, v1beta1) spec.updateStrategy.rollingUpdate.unorderedUpdate.priorityStrategy.weightPriority[].weight: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.replicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.replicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.scaleStrategy.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  pace      UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.minReadySeconds: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.partition: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  placement UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.advancedStatefulSetTemplate.spec.updateStrategy.rollingUpdate.unorderedUpdate.priorityStrategy.weightPriority[].weight: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  pace      UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.minReadySeconds: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.replicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.scaleStrategy.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.maxSurge: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.maxUnavailable: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.partition: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  placement UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.template.cloneSetTemplate.spec.updateStrategy.priorityStrategy.weightPriority[].weight: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  pace      UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.scheduleStrategy.adaptive.rescheduleCriticalSeconds: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  pace      UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.scheduleStrategy.adaptive.unschedulableDuration: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.subsets[].maxReplicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.subsets[].minReplicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  UnitedDeployment (uniteddeployments.apps.kruise.io, v1alpha1) spec.topology.subsets[].replicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  pace      WorkloadSpread (workloadspreads.apps.kruise.io, v1alpha1) spec.scheduleStrategy.adaptive.rescheduleCriticalSeconds: native None; range none proposed (no value to start from: the operator names the range); more capacity choice (a guess: the trial decides)
+
+On types with no object yet:
+  capacity  WorkloadSpread (workloadspreads.apps.kruise.io, v1alpha1) spec.subsets[].maxReplicas: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)
+
+On types with no object yet:
+  placement WorkloadSpread (workloadspreads.apps.kruise.io, v1alpha1) spec.subsets[].preferredNodeSelectorTerms[].weight: native None; range none proposed (no value to start from: the operator names the range); more capacity + (a guess: the trial decides)

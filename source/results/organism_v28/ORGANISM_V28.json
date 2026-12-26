@@ -1,12 +1,12 @@
 {
   "organism": "omni-v28",
-  "size": 1385,
-  "cap": 1385,
+  "size": 1556,
+  "cap": "none (the founder, 25 December 2026, late night)",
   "tower": 1107,
   "scaled_services": 103,
-  "manager_settings": 175,
-  "candidates": 304,
-  "kept_by_rule": 175,
+  "manager_settings": 346,
+  "candidates": 490,
+  "kept_by_rule": 346,
   "first_size": 1358,
   "retired": [
     {
@@ -323,22 +323,23 @@
     }
   ],
   "out_by_reason": {
-    "a: failure handling only": 10,
+    "a: failure handling only": 12,
     "b: no body in one arm": 16,
-    "c: a manager's own on/off switch": 14,
+    "c: a manager's own on/off switch": 15,
     "d: a second copy": 6,
     "e: start-up only": 4,
-    "f: a rival of a kept manager (the 9-best stack)": 78,
+    "f: a rival of a kept manager (the 9-best stack)": 84,
+    "i: it decides what the data or the application may rely on: never moved": 6,
     "the workload's own spec": 1
   },
   "by_realm": {
-    "compute_ai_cloud": 722,
+    "compute_ai_cloud": 893,
     "distribution_specialized": 277,
     "energy_facility_industrial": 249,
     "physics_robotics_autonomous": 137
   },
   "by_template": {
-    "compute_pool": 973,
+    "compute_pool": 1144,
     "thermal_zone": 47,
     "energy_storage": 54,
     "process_loop": 195,
@@ -349,13 +350,13 @@
       "software": "Kubernetes scheduler (kube-scheduler)",
       "found_by": "component:kube-scheduler",
       "in_stack_today": true,
-      "muscles": 18
+      "muscles": 21
     },
     "hpa-controller": {
       "software": "Kubernetes pod scaler (kube-controller-manager, HPA controller)",
       "found_by": "component:kube-controller-manager",
       "in_stack_today": true,
-      "muscles": 17
+      "muscles": 21
     },
     "metrics-server": {
       "software": "Kubernetes metrics-server",
@@ -367,13 +368,13 @@
       "software": "Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",
       "found_by": "crd:verticalpodautoscalers.autoscaling.k8s.io",
       "in_stack_today": true,
-      "muscles": 14
+      "muscles": 28
     },
     "keda": {
       "software": "KEDA (v2.21.2)",
       "found_by": "crd:scaledobjects.keda.sh",
       "in_stack_today": true,
-      "muscles": 15
+      "muscles": 19
     },
     "karpenter": {
       "software": "Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds)",
@@ -518,15 +519,87 @@
       "found_by": "crd:workflows.argoproj.io",
       "in_stack_today": true,
       "muscles": 8
+    },
+    "apf": {
+      "software": "Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4)",
+      "found_by": "apiservice:v1.flowcontrol.apiserver.k8s.io",
+      "in_stack_today": true,
+      "muscles": 20
+    },
+    "kubelet": {
+      "software": "Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",
+      "found_by": "node:kubelet",
+      "in_stack_today": false,
+      "muscles": 18
+    },
+    "coredns": {
+      "software": "CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",
+      "found_by": "configmap:kube-system/coredns",
+      "in_stack_today": false,
+      "muscles": 11
+    },
+    "envoy-gateway": {
+      "software": "Envoy Gateway (v1.10.1; the front door, Gateway API)",
+      "found_by": "crd:backendtrafficpolicies.gateway.envoyproxy.io",
+      "in_stack_today": false,
+      "muscles": 12
+    },
+    "istio": {
+      "software": "Istio (1.32.2; traffic between services: its DestinationRules and istiod)",
+      "found_by": "crd:destinationrules.networking.istio.io",
+      "in_stack_today": false,
+      "muscles": 14
+    },
+    "cloudnative-pg": {
+      "software": "CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler)",
+      "found_by": "crd:clusters.postgresql.cnpg.io",
+      "in_stack_today": false,
+      "muscles": 30
+    },
+    "strimzi": {
+      "software": "Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",
+      "found_by": "crd:kafkas.kafka.strimzi.io",
+      "in_stack_today": false,
+      "muscles": 11
+    },
+    "valkey": {
+      "software": "Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)",
+      "found_by": "deploy:valkey",
+      "in_stack_today": false,
+      "muscles": 6
+    },
+    "cilium": {
+      "software": "Cilium (v1.20.6; the network and the service load balancer, eBPF)",
+      "found_by": "configmap:kube-system/cilium-config",
+      "in_stack_today": false,
+      "muscles": 7
+    },
+    "rook-ceph": {
+      "software": "Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)",
+      "found_by": "crd:cephclusters.ceph.rook.io",
+      "in_stack_today": false,
+      "muscles": 5
+    },
+    "linux-host": {
+      "software": "Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",
+      "found_by": "host:/proc/sys",
+      "in_stack_today": false,
+      "muscles": 9
+    },
+    "openkruise": {
+      "software": "OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader)",
+      "found_by": "crd:imagepulljobs.apps.kruise.io",
+      "in_stack_today": false,
+      "muscles": 3
     }
   },
   "engine_wire_today": {
     "yes": 101,
-    "no": 177
+    "no": 348
   },
   "checks": {
     "size": true,
-    "within the founder's cap of 1,385 (25 December)": true,
+    "no cap (the founder's order of 25 December, late night)": true,
     "the first 1,358 keep their numbers": true,
     "every earlier set keeps its numbers (1,358, 1,366 and 1,385; retired numbers put back)": true,
     "the retired are the rivals' settings, none reused": true,
@@ -541,10 +614,10 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "776fada67fb6486fc03af78947ed1cdffd3660380148e8894940051fd1b77706",
-    "wires_v28.csv": "3b1d4e91ed858d949cd9fc217c0b3b3cdd8ec604f3b0df75226548acb1694579",
-    "candidates_v28.csv": "3ce0a1bb60f68700e2f739a45c83bc05bbd2715d2055799693ebe0ed46770c11",
-    "managers_v28.csv": "4fb3041875e15c2d11da3b6b15ea9ea535b44d8a9bdd6f84fe73829b0c565349",
+    "catalog_v28.csv": "f7d7cc04494c7288afd7856fd1e00f3e3489224e941f2f3f874b1290cbf6e342",
+    "wires_v28.csv": "d2231816ed0bbfec28e172ca1eda8c2e8b9fc1b8d219214b68e5141da8482e66",
+    "candidates_v28.csv": "492352172f0ba4526b85470051d258245052294dbbb3f8e827c1fb9f8b644feb",
+    "managers_v28.csv": "8ccea75df09680ac5d445b1ead477b1fb0b1c41f1f9e86d7c899ce3ce3e101ac",
     "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },
   "class": "the catalog is a definition, not a result; run in the realm harness every muscle is a modelled body (class S); the 251 added muscles' real wires are the v28 work listed in wires_v28.csv"

@@ -43,6 +43,25 @@ from omni_v28.wires import (ARGS, ENV, ITEM, YAML, duration_unit, jstr, restart_
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
 _ROWS = []
+NEEDS = "wire_needs_v28.csv"         # a setting its maker lets be set only beside another field (the companion's path)
+_NEEDS = {}
+
+
+def needs_unmet(w, o):
+    """Why a setting cannot be moved on this object: a field its maker requires beside it that the operator has not set
+    (v28/wire_needs_v28.csv), or "". The wire never creates the companion; the setting stays native until it is set."""
+    if not _NEEDS:
+        p = ROOT / "v28" / NEEDS
+        if p.exists():
+            with p.open(newline="") as f:
+                for r in csv.DictReader(f):
+                    _NEEDS.setdefault(r["muscle_id"], []).append(r["needs"])
+        _NEEDS.setdefault("", [])
+    for need in _NEEDS.get(w["muscle_id"], []):
+        locs = locate(o, need)
+        if not locs or all(v == NOT_SET for _, v, _ in locs):
+            return f"it needs {need}, which the operator has not set; left native"
+    return ""
 
 
 def where(w):
@@ -195,12 +214,44 @@ def kept_by(o):
     return ""
 
 
+# kinds of wiring the table names that are built next (the node agent for a machine's own files, the Corefile editor,
+# the command channel into a pod, the API server's levels with their keep-as-written annotation): until each is built and live-tested, its wires are refused before any read and stay native, never
+# written by a path that does not fit them
+NOT_BUILT_EMBEDS = ("corefile", "exec", "sysctl", "file", "apf")
+
+
+def not_built(wh):
+    """Why a wire's kind of wiring is not built yet, or ""."""
+    if wh is None:
+        return ""
+    if wh.get("resource") == "host":
+        return "its setting lives in the machine's own files: the node agent that writes them is built next; left native"
+    if wh.get("embed") in NOT_BUILT_EMBEDS:
+        return f"its kind of wiring ({wh['embed']}) is built next; left native"
+    return ""
+
+
+def restart_of(key, ns):
+    """The workload restarted on a setting that takes effect only at start: "@name" a Deployment, "@ds/name" a DaemonSet
+    (each restarted by an annotation on its pod template, removed again on the hand-back), or None."""
+    if "@" not in (key or ""):
+        return None
+    t = key.split("@", 1)[1]
+    if t.startswith("ds/"):
+        return {"resource": "daemonsets.apps", "namespace": ns, "name": t[3:]}
+    return {"resource": "deployments.apps", "namespace": ns, "name": t}
+
+
 def snapshot(cluster, wires):
     entries, refused = [], []
     suffixes = {o["metadata"].get("namespace", "").rsplit("-", 1)[-1] for o in cluster.items(HPA)}
     copies = len({s for s in suffixes if s.isdigit()}) or 1
     objects = {}
     for w in wires:
+        why = not_built(where(w))
+        if why:
+            refused.append({"muscle_id": w["muscle_id"], "why": why})
+            continue
         found = objects_for(cluster, w)
         objs = [o for o in found if not kept_by(o)]
         for o in found:
@@ -210,11 +261,16 @@ def snapshot(cluster, wires):
         if not found:
             refused.append({"muscle_id": w["muscle_id"], "why": "object absent"})
             continue
+        held = [(o, needs_unmet(w, o)) for o in objs]
+        for o, why in held:
+            if why:
+                refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"], "why": why})
+        objs = [o for o, why in held if not why]
         if not objs:
             continue
         wh = where(w)
         if wh.get("embed") == YAML:          # a setting in a manager's configuration file, in a ConfigMap key
-            key, _, dep = wh["key"].partition("@")
+            key = wh["key"].partition("@")[0]
             for o in objs:
                 text = (o.get("data") or {}).get(key)
                 val = yaml_get(text or "", yaml_keys(w["field"]))
@@ -224,11 +280,12 @@ def snapshot(cluster, wires):
                                 "name": md["name"], "field": w["field"], "path": f"{key}:{w['field']}", "list_kind": YAML,
                                 "yaml_key": key, "yaml_text": text if text is not None else NOT_SET,
                                 "list_unit": duration_unit(w["field"], w["unit"]),
-                                "restart": {"resource": "deployments.apps", "namespace": md.get("namespace", ""), "name": dep},
+                                "restart": restart_of(wh["key"], md.get("namespace", "")),
                                 "original": val, "in_list": False, "pointer": "", "guard": None})
-                for d in cluster.items("deployments.apps"):   # the manager's Deployment, read again after the hand-back
-                    if d["metadata"]["name"] == dep and d["metadata"].get("namespace", "") == md.get("namespace", ""):
-                        objects[f"deployments.apps/{md.get('namespace', '')}/{dep}"] = d.get("spec", {})
+                r = entries[-1]["restart"] or {"resource": "deployments.apps", "namespace": "", "name": ""}
+                for d in cluster.items(r["resource"]):        # the manager's workload, read again after the hand-back
+                    if d["metadata"]["name"] == r["name"] and d["metadata"].get("namespace", "") == r["namespace"]:
+                        objects[f"{r['resource']}/{r['namespace']}/{r['name']}"] = d.get("spec", {})
             continue
         if wh.get("embed") in (ARGS, ENV):
             for o in objs:
@@ -270,12 +327,12 @@ def snapshot(cluster, wires):
                 entries[-1].update({"embed_key": emb[0], "embed_pointer": ptr[len(f"/data/{emb[0]}"):],
                                     "embed_text": (o.get("data") or {}).get(emb[0], NOT_SET),
                                     "absent_from": None, "guard": None})
-                if "@" in wh.get("key", ""):     # a manager's configuration file: its Deployment restarted on it
-                    dep, ns = wh["key"].split("@", 1)[1], o["metadata"].get("namespace", "")
-                    entries[-1]["restart"] = {"resource": "deployments.apps", "namespace": ns, "name": dep}
-                    for d in cluster.items("deployments.apps"):
-                        if d["metadata"]["name"] == dep and d["metadata"].get("namespace", "") == ns:
-                            objects[f"deployments.apps/{ns}/{dep}"] = d.get("spec", {})
+            r = restart_of(wh.get("key", ""), o["metadata"].get("namespace", ""))
+            if r:                                # read at start only: its Deployment or DaemonSet restarted on it
+                entries[-1]["restart"] = r
+                for d in cluster.items(r["resource"]):
+                    if d["metadata"]["name"] == r["name"] and d["metadata"].get("namespace", "") == r["namespace"]:
+                        objects[f"{r['resource']}/{r['namespace']}/{r['name']}"] = d.get("spec", {})
     return {"copies": copies, "entries": entries, "refused": refused, "objects": objects}
 
 

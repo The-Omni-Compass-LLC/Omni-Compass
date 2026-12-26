@@ -40,8 +40,45 @@ class ObjectTable(unittest.TestCase):
             key = r["key"].split("@", 1)[0].split("#", 1)[0]
             self.assertNotIn(".", key, f"{r['object']}: a dot in the key cuts the wire's path ({r['key']})")
 
+    def test_a_kind_built_next_is_refused_by_both_governors(self):
+        """A row whose kind of wiring is not built yet (a machine's own file, the Corefile, a command in a pod, the API
+        server's levels, a DaemonSet restart) is refused before any read, in both twins, and stays native."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        import wire_v28 as W
+        pending = [r for r in rows() if W.not_built(r)]
+        self.assertTrue(pending)
+        src = (ROOT / "cpp" / "v28" / "omni_wire.cpp").read_text()
+        for kind in W.NOT_BUILT_EMBEDS:
+            self.assertIn(f'e == "{kind}"', src, kind)
+        for r in pending:
+            self.assertTrue(r["resource"] == "host" or r["embed"] in W.NOT_BUILT_EMBEDS or "@ds/" in r["key"], r)
+
+    def test_a_setting_its_maker_requires_a_companion_for_stays_native_without_it(self):
+        """v28/wire_needs_v28.csv: every row names a wired muscle; the setting is refused on an object where the companion
+        is not set (the wire never creates it) and read where it is; the C++ twin reads the same table."""
+        import wire_v28 as W
+        with (ROOT / "v28" / "wire_needs_v28.csv").open(newline="") as f:
+            needs = list(csv.DictReader(f))
+        with (ROOT / "v28" / "wires_v28.csv").open(newline="") as f:
+            ids = {r["muscle_id"] for r in csv.DictReader(f)}
+        self.assertTrue(needs)
+        for r in needs:
+            self.assertIn(r["muscle_id"], ids, r)
+            self.assertTrue(r["source"], r)
+        w = {"muscle_id": "V28-0452"}
+        off = {"spec": {"trafficPolicy": {"loadBalancer": {"simple": "LEAST_REQUEST"}}}}
+        on = {"spec": {"trafficPolicy": {"loadBalancer": {"warmup": {"duration": "60s"}}}}}
+        self.assertIn("which the operator has not set", W.needs_unmet(w, off))
+        self.assertEqual(W.needs_unmet(w, on), "")
+        self.assertEqual(W.needs_unmet({"muscle_id": "V28-0451"}, off), "")
+        self.assertIn("wire_needs_v28.csv", (ROOT / "cpp" / "v28" / "omni_wire.cpp").read_text())
+
     def test_a_configuration_file_names_the_deployment_restarted_on_it(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import wire_v28 as W
         for r in rows():
+            if W.not_built(r):
+                continue
             if r["embed"] == "yaml":
                 key, at, dep = r["key"].partition("@")
                 self.assertTrue(key and at and dep, r)
@@ -49,15 +86,22 @@ class ObjectTable(unittest.TestCase):
                 self.assertEqual(r["resource"], "configmaps", r)
 
     def test_a_restart_only_on_a_configuration_file(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import wire_v28 as W
         for r in rows():
+            if W.not_built(r):
+                continue
             if "@" in r["key"]:
-                self.assertIn(r["embed"], ("json", "yaml"), r)
+                # a configuration file in a ConfigMap key, or a ConfigMap whose keys are the options (Cilium's)
+                self.assertTrue(r["embed"] in ("json", "yaml") or (r["embed"] == "" and r["prefix"] == "data."), r)
                 self.assertEqual(r["resource"], "configmaps", r)
+                want = "daemonsets.apps" if "@ds/" in r["key"] else "deployments.apps"
+                self.assertEqual(W.restart_of(r["key"], "ns")["resource"], want, r)
 
-    def test_start_up_lists_live_in_a_deployment(self):
+    def test_start_up_lists_live_in_a_workload(self):
         for r in rows():
             if r["embed"] in ("args", "env"):
-                self.assertEqual(r["resource"], "deployments.apps", r)
+                self.assertIn(r["resource"], ("deployments.apps", "daemonsets.apps"), r)
 
     def test_every_object_a_wire_names_has_a_row(self):
         objs = {r["object"] for r in rows()}

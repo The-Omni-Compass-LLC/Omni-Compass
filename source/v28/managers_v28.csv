@@ -1,9 +1,9 @@
 manager,software,found_by,in_stack_today,muscles
-kube-scheduler,Kubernetes scheduler (kube-scheduler),component:kube-scheduler,yes,18
-hpa-controller,"Kubernetes pod scaler (kube-controller-manager, HPA controller)",component:kube-controller-manager,yes,17
+kube-scheduler,Kubernetes scheduler (kube-scheduler),component:kube-scheduler,yes,21
+hpa-controller,"Kubernetes pod scaler (kube-controller-manager, HPA controller)",component:kube-controller-manager,yes,21
 metrics-server,Kubernetes metrics-server,deploy:metrics-server,yes,1
-vpa,"Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",crd:verticalpodautoscalers.autoscaling.k8s.io,yes,14
-keda,KEDA (v2.21.2),crd:scaledobjects.keda.sh,yes,15
+vpa,"Vertical Pod Autoscaler (kubernetes/autoscaler 1.8.1: recommender, updater, admission controller)",crd:verticalpodautoscalers.autoscaling.k8s.io,yes,28
+keda,KEDA (v2.21.2),crd:scaledobjects.keda.sh,yes,19
 karpenter,Karpenter (v1.16.0; KWOK provider on GitHub; Amazon and Azure on the clouds),crd:nodepools.karpenter.sh,yes,15
 cluster-autoscaler,Kubernetes cluster autoscaler (1.37.0),deploy:cluster-autoscaler,yes,23
 kueue,Kueue (v0.21.2),crd:clusterqueues.kueue.x-k8s.io,yes,12
@@ -28,3 +28,15 @@ cpa,cluster-proportional-autoscaler (v1.11.0),deploy:cluster-proportional-autosc
 linux-cpu,Linux CPU frequency governor (cpufreq),host:/sys/devices/system/cpu/cpu0/cpufreq,no,0
 scheduler-plugins,"kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)",crd:elasticquotas.scheduling.x-k8s.io,no,0
 argo,Argo Workflows (v4.1.8),crd:workflows.argoproj.io,yes,8
+apf,Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4),apiservice:v1.flowcontrol.apiserver.k8s.io,yes,20
+kubelet,"Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)",node:kubelet,no,18
+coredns,"CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)",configmap:kube-system/coredns,no,11
+envoy-gateway,"Envoy Gateway (v1.10.1; the front door, Gateway API)",crd:backendtrafficpolicies.gateway.envoyproxy.io,no,12
+istio,Istio (1.32.2; traffic between services: its DestinationRules and istiod),crd:destinationrules.networking.istio.io,no,14
+cloudnative-pg,CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler),crd:clusters.postgresql.cnpg.io,no,30
+strimzi,"Strimzi (1.4.0) with Apache Kafka 4.4.0, its default",crd:kafkas.kafka.strimzi.io,no,11
+valkey,"Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)",deploy:valkey,no,6
+cilium,"Cilium (v1.20.6; the network and the service load balancer, eBPF)",configmap:kube-system/cilium-config,no,7
+rook-ceph,"Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)",crd:cephclusters.ceph.rook.io,no,5
+linux-host,"Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)",host:/proc/sys,no,9
+openkruise,OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader),crd:imagepulljobs.apps.kruise.io,no,3

@@ -99,6 +99,21 @@ std::string strip(const std::string& s) {
   return a == std::string::npos ? "" : s.substr(a, b - a + 1);
 }
 
+// a plain number written with a decimal point ("1.0", "0.5"), not a multiple of the snapshot's value ("0.5x"):
+// ^-?\d+\.\d+ at the start, and no "x" anywhere (omni_v28.wires._decimal_text)
+bool decimal_text(const std::string& raw) {
+  std::string t = strip(raw);
+  if (t.find('x') != std::string::npos) return false;
+  size_t i = 0;
+  if (i < t.size() && t[i] == '-') ++i;
+  size_t d0 = i;
+  while (i < t.size() && std::isdigit(static_cast<unsigned char>(t[i]))) ++i;
+  if (i == d0 || i >= t.size() || t[i] != '.') return false;
+  size_t f0 = ++i;
+  while (i < t.size() && std::isdigit(static_cast<unsigned char>(t[i]))) ++i;
+  return i > f0;
+}
+
 // ^(-?\d+(?:\.\d+)?)([A-Za-z%]*)$
 bool parse_qty(const std::string& t, double& num, std::string& suffix, bool& has_dot) {
   size_t i = 0;
@@ -284,7 +299,10 @@ std::string plan_move(const Row& w, const Val& value, long long copies, const st
     }
   }
   if (not_set) {
-    bool integral = std::floor(base) == base;
+    // a decimal native default or bound ("1.0", "0.5") keeps it decimal
+    const std::string nd = w.at("native_default");
+    bool integral = std::floor(base) == base && !decimal_text(nd.substr(0, nd.find(' '))) &&
+                    !decimal_text(w.at("low")) && !decimal_text(w.at("high"));
     bool as_string = w.count("write_as") && w.at("write_as") == "string";
     kind = as_string ? (integral ? "str-int" : "str-float") : (integral ? "int" : "float");
     suffix = "";

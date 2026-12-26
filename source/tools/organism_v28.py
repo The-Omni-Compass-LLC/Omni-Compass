@@ -65,10 +65,11 @@ OUT_CANDIDATES = ROOT / "v28" / "candidates_v28.csv"
 OUT_MANAGERS = ROOT / "v28" / "managers_v28.csv"
 OUT_MANIFEST = ROOT / "results" / "organism_v28" / "ORGANISM_V28.json"
 FIRST_SIZE = 1358                                      # the organism as first set (22 to 24 December 2026)
-# the founder's cap, 25 December 2026: "I want no more than 1385 with the whole thing collected ... whatever's the most least
-# valuable benchmark can be deleted". Anything added from here displaces the least valuable pieces by the value rule
-# (docs/ORGANISM_V28.md, section 2), so the organism never passes 1,385
-CAP = 1385
+# the founder's cap of 25 December 2026 ("no more than 1385") lifted late on 25 December: "I don't have no cap. If ... it can
+# still go higher because there's more to show and it can be used and can be benchmarked, well then of course you're gonna
+# do it." Every setting the rule keeps is in the organism; nothing a real stack runs leaves it. The value rule
+# (docs/ORGANISM_V28.md, section 2) still decides what a removal would take first, if one is ever ordered.
+CAP = None
 # every set the organism stood at, pinned: (size, SHA-256 over "muscle_id,muscle" of its first rows); a later set keeps every one
 PINNED = ((1358, "d396b0c3dce09fbf335bac4361341a90bedbbd059085649f72162000faaa7e83"),     # 24 December
           (1366, "2802599f5d15bc3df71a933548856f353b6c8e8900bfa666dcde89c2a570cf7b"),     # 25 December, before the 19
@@ -151,6 +152,19 @@ MANAGERS = [
     # after every manager above in the order, so the first 1,358 keep their numbers; their kept settings take the next numbers
     ("scheduler-plugins", "kubernetes-sigs scheduler-plugins (v0.36.8, Capacity Scheduling)", "crd:elasticquotas.scheduling.x-k8s.io", False, "batch"),
     ("argo", "Argo Workflows (v4.1.8)", "crd:workflows.argoproj.io", True, "batch"),
+    # found and added 25 December 2026, late night (the founder: "you just found more ... and you didn't add them in yet")
+    ("apf", "Kubernetes API server: API Priority and Fairness and its in-flight limits (v1.37.4)", "apiservice:v1.flowcontrol.apiserver.k8s.io", True, "server"),
+    ("kubelet", "Kubernetes kubelet (KubeletConfiguration v1beta1, v1.37.4)", "node:kubelet", False, "node"),
+    ("coredns", "CoreDNS (v1.15.0; the cluster's DNS server, its Corefile)", "configmap:kube-system/coredns", False, "server"),
+    ("envoy-gateway", "Envoy Gateway (v1.10.1; the front door, Gateway API)", "crd:backendtrafficpolicies.gateway.envoyproxy.io", False, "server"),
+    ("istio", "Istio (1.32.2; traffic between services: its DestinationRules and istiod)", "crd:destinationrules.networking.istio.io", False, "server"),
+    ("cloudnative-pg", "CloudNativePG (v1.31.0) with PostgreSQL 19.0 and PgBouncer 1.26.2 (its Pooler)", "crd:clusters.postgresql.cnpg.io", False, "data"),
+    ("strimzi", "Strimzi (1.4.0) with Apache Kafka 4.4.0, its default", "crd:kafkas.kafka.strimzi.io", False, "data"),
+    ("valkey", "Valkey 9.2.2 (the cache; BSD licence, the Linux Foundation's fork of Redis)", "deploy:valkey", False, "data"),
+    ("cilium", "Cilium (v1.20.6; the network and the service load balancer, eBPF)", "configmap:kube-system/cilium-config", False, "node"),
+    ("rook-ceph", "Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)", "crd:cephclusters.ceph.rook.io", False, "data"),
+    ("linux-host", "Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)", "host:/proc/sys", False, "cpu_host"),
+    ("openkruise", "OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader)", "crd:imagepulljobs.apps.kruise.io", False, "server"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -161,6 +175,9 @@ FAIL, NOBODY, SWITCH, COPY, START = "a: failure handling only", "b: no body in o
 # out as a rival of a kept one. It was a muscle; its number is retired, kept and never reused, so no other muscle's moves
 RIVAL = "f: a rival of a kept manager (the 9-best stack)"
 RIVALS = ("volcano", "kai", "koordinator", "crane", "descheduler", "knative", "yunikorn", "scheduler-plugins", "hami", "dynamo")
+# i: it decides what the data survives or what the application may rely on (durability, eviction of stored data, the
+# pool's session mode, a pool's replica count): set down with its reason, never moved by Omni-Compass
+SEMANTIC = "i: it decides what the data or the application may rely on: never moved"
 
 
 def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="", note="", added=""):
@@ -176,6 +193,8 @@ def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="
 # already in the stack, not yet in the organism, each read in the manager's own source (the field and its default)
 DEC25 = "2026-12-25"
 DEC25E = "2026-12-25e"   # the evening refill, numbered after the 19 of the afternoon
+DEC25L = "2026-12-25f"   # late night: 25 settings read in source, in on the founder's order (no cap)
+DEC25M = "2026-12-25g"   # later that night: the departments found and not yet added, each read in source
 
 
 SETTINGS = [
@@ -522,6 +541,268 @@ SETTINGS = [
     S("vpa", "eviction_rate_limit", "vpa-updater flag", "--eviction-rate-limit", "pods/s", "-1 (off)", 0.1, 10, "choice", "capacity", added=DEC25E),
     S("vpa", "eviction_rate_burst", "vpa-updater flag", "--eviction-rate-burst", "pods", 1, 1, 10, "choice", "capacity", added=DEC25E),
     S("vpa", "eviction_lifetime_threshold", "vpa-updater flag", "--in-recommendation-bounds-eviction-lifetime-threshold", "h", 12, 1, 48, "+", "capacity", added=DEC25E),
+    # --- 25 December 2026, late night: 25 more documented settings of the seven managers that run the organism's cluster, each kept by
+    # the rule and acting on the organism's own work, each read in its maker's source at the pinned
+    # version (the field and its default): Kubernetes v1.37.4 (staging/src/k8s.io/kube-scheduler/config/v1/
+    # types_pluginargs.go; staging/src/k8s.io/api/autoscaling/v2/types.go, the per-direction tolerance GA in 1.37 by
+    # pkg/features/kube_features.go; pkg/apis/autoscaling/v2/defaults.go), KEDA v2.21.2 (its ScaledObject carries the same
+    # autoscaling/v2 behavior), VPA 1.8.1 (pkg/recommender/config/config.go, pkg/recommender/model/aggregations_config.go,
+    # pkg/updater/config/config.go). 25 qualify; Karpenter, Kueue, the proportional autoscaler and metrics-server have no
+    # further setting the rule keeps that acts here (MIN_VALUES_POLICY and PREFERENCE_POLICY: the organism sets no
+    # minValues and no preferences; idleReplicaCount: only 0, a scale-to-zero switch). The founder's orders of
+    # 25 December (late night): nothing a real stack runs leaves the organism, and no cap: all 1,385 stay and these 25 go in (1,410).
+    S("kube-scheduler", "balanced_allocation_cpu_weight", "KubeSchedulerConfiguration", "profiles[].pluginConfig[NodeResourcesBalancedAllocation].args.resources[cpu].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", added=DEC25L),
+    S("kube-scheduler", "balanced_allocation_memory_weight", "KubeSchedulerConfiguration", "profiles[].pluginConfig[NodeResourcesBalancedAllocation].args.resources[memory].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", added=DEC25L),
+    S("kube-scheduler", "fit_plugin_weight", "KubeSchedulerConfiguration", "profiles[].plugins.multiPoint.enabled[NodeResourcesFit].weight", "weight", 1, 1, 10, "choice", "setpoint", "scheduler_plugin_weights", note="the plugin's score weight (fit_cpu_weight and fit_memory_weight weigh its resources)", added=DEC25L),
+    S("hpa-controller", "hpa_scale_up_tolerance", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "-", "capacity", "hpa_tolerance", note="GA in Kubernetes 1.37; unset, the controller's one tolerance holds both ways", added=DEC25L),
+    S("hpa-controller", "hpa_scale_down_tolerance", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleDown.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "+", "capacity", "hpa_tolerance", added=DEC25L),
+    S("hpa-controller", "hpa_scale_up_select_policy", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleUp.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", note="which of its policies wins: the largest change or the smallest (Disabled, the switch, never)", added=DEC25L),
+    S("hpa-controller", "hpa_scale_down_select_policy", "HorizontalPodAutoscaler (every scaled service's)", "spec.behavior.scaleDown.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC25L),
+    S("keda", "hpa_behavior_scale_up_tolerance", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "-", "capacity", "hpa_tolerance", added=DEC25L),
+    S("keda", "hpa_behavior_scale_down_tolerance", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.tolerance", "ratio", "0.1 (the controller's)", 0.02, 0.3, "+", "capacity", "hpa_tolerance", added=DEC25L),
+    S("keda", "hpa_behavior_scale_up_select_policy", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleUp.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC25L),
+    S("keda", "hpa_behavior_scale_down_select_policy", "ScaledObject", "spec.advanced.horizontalPodAutoscalerConfig.behavior.scaleDown.selectPolicy", "choice", "Max", "Max", "Min", "choice", "capacity", "hpa_scaling_rate_policies", added=DEC25L),
+    S("vpa", "target_memory_percentile", "vpa-recommender flag", "--target-memory-percentile", "ratio", 0.9, 0.5, 0.99, "+", "capacity", "vpa_minmax_allowed_resources", added=DEC25L),
+    S("vpa", "lower_bound_cpu_percentile", "vpa-recommender flag", "--recommendation-lower-bound-cpu-percentile", "ratio", 0.5, 0.1, 0.9, "+", "capacity", note="below its lower bound a pod is evicted to grow", added=DEC25L),
+    S("vpa", "upper_bound_cpu_percentile", "vpa-recommender flag", "--recommendation-upper-bound-cpu-percentile", "ratio", 0.95, 0.9, 0.99, "+", "capacity", note="above its upper bound a pod is evicted to shrink", added=DEC25L),
+    S("vpa", "confidence_interval_cpu", "vpa-recommender flag", "--confidence-interval-cpu", "h", 24, 1, 72, "choice", "setpoint", added=DEC25L),
+    S("vpa", "lower_bound_memory_percentile", "vpa-recommender flag", "--recommendation-lower-bound-memory-percentile", "ratio", 0.5, 0.1, 0.9, "+", "capacity", added=DEC25L),
+    S("vpa", "upper_bound_memory_percentile", "vpa-recommender flag", "--recommendation-upper-bound-memory-percentile", "ratio", 0.95, 0.9, 0.99, "+", "capacity", added=DEC25L),
+    S("vpa", "confidence_interval_memory", "vpa-recommender flag", "--confidence-interval-memory", "h", 24, 1, 72, "choice", "setpoint", added=DEC25L),
+    S("vpa", "round_cpu_millicores", "vpa-recommender flag", "--round-cpu-millicores", "m", 1, 1, 100, "+", "capacity", note="every recommendation rounded up to a multiple", added=DEC25L),
+    S("vpa", "round_memory_bytes", "vpa-recommender flag", "--round-memory-bytes", "bytes", 1, 1, 67108864, "+", "capacity", added=DEC25L),
+    S("vpa", "max_allowed_cpu", "vpa-recommender flag", "--container-recommendation-max-allowed-cpu", "cores", "none (no cap)", 1, 32, "+", "capacity", "vpa_minmax_allowed_resources", note="a VPA object's own maximum takes precedence", added=DEC25L),
+    S("vpa", "max_allowed_memory", "vpa-recommender flag", "--container-recommendation-max-allowed-memory", "GiB", "none (no cap)", 2, 128, "+", "capacity", "vpa_minmax_allowed_resources", added=DEC25L),
+    S("vpa", "memory_aggregation_interval_count", "vpa-recommender flag", "--memory-aggregation-interval-count", "intervals", 8, 1, 16, "choice", "setpoint", note="the memory peak window is this count of aggregation intervals", added=DEC25L),
+    S("vpa", "update_worker_count", "vpa-recommender flag", "--update-worker-count", "workers", 10, 2, 40, "+", "capacity", added=DEC25L),
+    S("vpa", "updater_min_replicas", "vpa-updater flag", "--min-replicas", "replicas", 2, 1, 5, "choice", "capacity", note="a workload with fewer replicas is never evicted to apply a recommendation", added=DEC25L),
+    # --- 25 December 2026, later that night: the departments found and not yet added (the founder's order), each read in
+    # its maker's source at the pinned version. The API server's own limits (Kubernetes v1.37.4: the suggested priority
+    # levels in staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go; the in-flight limits in
+    # staging/src/k8s.io/apiserver/pkg/server/config.go): the levels that carry the controllers' and the managers' own
+    # requests. The API server keeps its suggested levels as written unless a level carries the annotation
+    # apf.kubernetes.io/autoupdate-spec "false": the wire sets it while the level is away from native and takes it off on
+    # the hand-back. A level is open on the managed clouds (an API object); the in-flight limits only where the operator
+    # runs the API server. On the GitHub cluster the managers run as local processes under its admin identity, which the
+    # levels exempt: there they act on what reaches the API server as a workload. The leader-election, system and
+    # node-high levels are failure and heartbeat traffic (a); exempt and catch-all are fixed by the API server.
+    S("apf", "workload_high_concurrency_shares", "PriorityLevelConfiguration workload-high", "spec.limited.nominalConcurrencyShares", "shares", 40, 20, 80, "+", "admission", note="its share of the server's concurrency", added=DEC25M),
+    S("apf", "workload_high_lendable_percent", "PriorityLevelConfiguration workload-high", "spec.limited.lendablePercent", "%", 50, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
+    S("apf", "workload_high_borrowing_limit_percent", "PriorityLevelConfiguration workload-high", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
+    S("apf", "workload_high_queues", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
+    S("apf", "workload_high_hand_size", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "workload_high_queue_length_limit", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
+    S("apf", "workload_low_concurrency_shares", "PriorityLevelConfiguration workload-low", "spec.limited.nominalConcurrencyShares", "shares", 100, 50, 200, "+", "admission", note="its share of the server's concurrency", added=DEC25M),
+    S("apf", "workload_low_lendable_percent", "PriorityLevelConfiguration workload-low", "spec.limited.lendablePercent", "%", 90, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
+    S("apf", "workload_low_borrowing_limit_percent", "PriorityLevelConfiguration workload-low", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
+    S("apf", "workload_low_queues", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
+    S("apf", "workload_low_hand_size", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "workload_low_queue_length_limit", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
+    S("apf", "global_default_concurrency_shares", "PriorityLevelConfiguration global-default", "spec.limited.nominalConcurrencyShares", "shares", 20, 10, 40, "+", "admission", note="its share of the server's concurrency", added=DEC25M),
+    S("apf", "global_default_lendable_percent", "PriorityLevelConfiguration global-default", "spec.limited.lendablePercent", "%", 50, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
+    S("apf", "global_default_borrowing_limit_percent", "PriorityLevelConfiguration global-default", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
+    S("apf", "global_default_queues", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
+    S("apf", "global_default_hand_size", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "global_default_queue_length_limit", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
+    S("apf", "max_requests_inflight", "kube-apiserver flag", "--max-requests-inflight", "requests", 400, 200, 1600, "+", "capacity", note="with --max-mutating-requests-inflight, the server's whole concurrency under the priority levels; only where the operator runs the API server", added=DEC25M),
+    S("apf", "max_mutating_requests_inflight", "kube-apiserver flag", "--max-mutating-requests-inflight", "requests", 200, 100, 800, "+", "capacity", added=DEC25M),
+    # The kubelet (Kubernetes v1.37.4: staging/src/k8s.io/kubelet/config/v1beta1/types.go, pkg/kubelet/apis/config/v1beta1/
+    # defaults.go): every machine's own manager. On the clouds it is written through the node pool's kubelet settings
+    # (Karpenter's NodeClass kubelet section on AWS and Azure; the node system configuration on Google); on a machine the
+    # operator runs, through its configuration file. The GitHub cluster's KWOK machines have no kubelet. Eviction
+    # thresholds, image clean-up, log size and shutdown grace are failure or housekeeping (a); the CFS quota switch and
+    # serialized pulls are switches (c).
+    S("kubelet", "max_pods", "KubeletConfiguration", "maxPods", "pods", 110, 32, 250, "+", "capacity", added=DEC25M),
+    S("kubelet", "pods_per_core", "KubeletConfiguration", "podsPerCore", "pods", "0 (no limit)", 4, 32, "+", "capacity", added=DEC25M),
+    S("kubelet", "kube_reserved_cpu", "KubeletConfiguration", "kubeReserved.cpu", "cores", "not set", 0.05, 1, "-", "capacity", note="reserved for the node's own daemons; less reserved, more for pods", added=DEC25M),
+    S("kubelet", "kube_reserved_memory", "KubeletConfiguration", "kubeReserved.memory", "GiB", "not set", 0.25, 4, "-", "capacity", added=DEC25M),
+    S("kubelet", "system_reserved_cpu", "KubeletConfiguration", "systemReserved.cpu", "cores", "not set", 0.05, 1, "-", "capacity", added=DEC25M),
+    S("kubelet", "system_reserved_memory", "KubeletConfiguration", "systemReserved.memory", "GiB", "not set", 0.25, 4, "-", "capacity", added=DEC25M),
+    S("kubelet", "cpu_manager_policy", "KubeletConfiguration", "cpuManagerPolicy", "choice", "none", "none", "static", "choice", "placement", note="static gives a guaranteed pod whole cores of its own", added=DEC25M),
+    S("kubelet", "cpu_manager_reconcile_period", "KubeletConfiguration", "cpuManagerReconcilePeriod", "s", 10, 2, 60, "-", "setpoint", added=DEC25M),
+    S("kubelet", "memory_manager_policy", "KubeletConfiguration", "memoryManagerPolicy", "choice", "None", "None", "Static", "choice", "placement", added=DEC25M),
+    S("kubelet", "topology_manager_policy", "KubeletConfiguration", "topologyManagerPolicy", "choice", "none", "none", "single-numa-node", "choice", "placement", note="none, best-effort, restricted or single-numa-node", added=DEC25M),
+    S("kubelet", "topology_manager_scope", "KubeletConfiguration", "topologyManagerScope", "choice", "container", "container", "pod", "choice", "placement", added=DEC25M),
+    S("kubelet", "cpu_cfs_quota_period", "KubeletConfiguration", "cpuCFSQuotaPeriod", "ms", 100, 10, 200, "choice", "capacity", note="the window a container's CPU limit is enforced over", added=DEC25M),
+    S("kubelet", "max_parallel_image_pulls", "KubeletConfiguration", "maxParallelImagePulls", "pulls", "not set (one at a time)", 2, 16, "+", "capacity", note="how fast a new machine takes its pods", added=DEC25M),
+    S("kubelet", "registry_pull_qps", "KubeletConfiguration", "registryPullQPS", "qps", 5, 2, 50, "+", "capacity", added=DEC25M),
+    S("kubelet", "registry_burst", "KubeletConfiguration", "registryBurst", "pulls", 10, 5, 100, "+", "capacity", added=DEC25M),
+    S("kubelet", "kube_api_qps", "KubeletConfiguration", "kubeAPIQPS", "qps", 50, 20, 200, "+", "capacity", added=DEC25M),
+    S("kubelet", "kube_api_burst", "KubeletConfiguration", "kubeAPIBurst", "requests", 100, 40, 400, "+", "capacity", added=DEC25M),
+    S("kubelet", "sync_frequency", "KubeletConfiguration", "syncFrequency", "s", 60, 10, 300, "-", "setpoint", note="how often it brings its pods to their spec", added=DEC25M),
+    # CoreDNS v1.15.0 (plugin/cache, plugin/forward and plugin/kubernetes, their README and setup.go): the cluster's DNS
+    # server; the native values are kubeadm's own Corefile (cache 30, forward with max_concurrent 1000, kubernetes ttl
+    # 30). Every service lookup of every app passes through it. serve_stale, servfail and health_check are failure (a);
+    # loadbalance is a switch (c). Its replicas are the proportional autoscaler's. On real machines (the GitHub
+    # cluster's DNS pods are KWOK's).
+    S("coredns", "cache_ttl", "ConfigMap kube-system/coredns Corefile", "cache [TTL]", "s", 30, 10, 300, "+", "capacity", note="longer cached answers, fewer lookups upstream", added=DEC25M),
+    S("coredns", "cache_success_capacity", "ConfigMap kube-system/coredns Corefile", "cache { success CAPACITY }", "answers", 9984, 2000, 100000, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_denial_capacity", "ConfigMap kube-system/coredns Corefile", "cache { denial CAPACITY }", "answers", 9984, 2000, 100000, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_min_ttl", "ConfigMap kube-system/coredns Corefile", "cache { success CAPACITY TTL MINTTL }", "s", 5, 1, 60, "+", "capacity", added=DEC25M),
+    S("coredns", "prefetch_amount", "ConfigMap kube-system/coredns Corefile", "cache { prefetch AMOUNT }", "queries", "not set (off)", 2, 20, "-", "capacity", note="popular answers refreshed before they expire", added=DEC25M),
+    S("coredns", "prefetch_percentage", "ConfigMap kube-system/coredns Corefile", "cache { prefetch AMOUNT DURATION PERCENTAGE% }", "%", 10, 10, 90, "+", "capacity", added=DEC25M),
+    S("coredns", "forward_max_concurrent", "ConfigMap kube-system/coredns Corefile", "forward { max_concurrent }", "queries", 1000, 250, 5000, "+", "admission", note="above it a query is refused", added=DEC25M),
+    S("coredns", "forward_policy", "ConfigMap kube-system/coredns Corefile", "forward { policy }", "choice", "random", "random", "round_robin", "choice", "placement", note="random, round_robin or sequential", added=DEC25M),
+    S("coredns", "forward_expire", "ConfigMap kube-system/coredns Corefile", "forward { expire }", "s", 10, 5, 60, "+", "capacity", note="how long an upstream connection is kept for reuse", added=DEC25M),
+    S("coredns", "kubernetes_ttl", "ConfigMap kube-system/coredns Corefile", "kubernetes { ttl }", "s", 30, 5, 300, "+", "capacity", note="the plugin's own default is 5; kubeadm writes 30", added=DEC25M),
+    S("coredns", "cache_denial_ttl", "ConfigMap kube-system/coredns Corefile", "cache { denial CAPACITY TTL }", "s", 1800, 60, 3600, "+", "capacity", added=DEC25M),
+    # Envoy Gateway v1.10.1 (api/v1alpha1: circuitbreaker_types.go, loadbalancer_types.go, connection_types.go,
+    # shared_types.go; internal/xds/translator/cluster.go: no load balancer set means LeastRequest): the front door, in
+    # front of the apps. Retries, retry budgets, timeouts and health checks are failure (a). On real machines (no
+    # traffic flows through the GitHub cluster's KWOK machines).
+    S("envoy-gateway", "max_connections", "BackendTrafficPolicy", "spec.circuitBreaker.maxConnections", "connections", 1024, 256, 8192, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "max_pending_requests", "BackendTrafficPolicy", "spec.circuitBreaker.maxPendingRequests", "requests", 1024, 256, 8192, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "max_parallel_requests", "BackendTrafficPolicy", "spec.circuitBreaker.maxParallelRequests", "requests", 1024, 256, 8192, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "max_requests_per_connection", "BackendTrafficPolicy", "spec.circuitBreaker.maxRequestsPerConnection", "requests", "not set (unlimited)", 100, 10000, "choice", "capacity", added=DEC25M),
+    S("envoy-gateway", "per_endpoint_max_connections", "BackendTrafficPolicy", "spec.circuitBreaker.perEndpoint.maxConnections", "connections", 1024, 64, 8192, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "load_balancer_type", "BackendTrafficPolicy", "spec.loadBalancer.type", "choice", "LeastRequest", "LeastRequest", "RoundRobin", "choice", "placement", note="LeastRequest, RoundRobin, Random or ConsistentHash", added=DEC25M),
+    S("envoy-gateway", "slow_start_window", "BackendTrafficPolicy", "spec.loadBalancer.slowStart.window", "s", "not set (off)", 5, 120, "choice", "setpoint", note="a new pod's share of traffic ramped over the window", added=DEC25M),
+    S("envoy-gateway", "local_rate_limit_requests", "BackendTrafficPolicy", "spec.rateLimit.local.rules[].limit.requests", "requests a unit", "not set (no limit)", 100, 100000, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "client_connection_limit", "ClientTrafficPolicy", "spec.connection.connectionLimit.value", "connections", "not set (no limit)", 100, 100000, "+", "admission", added=DEC25M),
+    S("envoy-gateway", "client_buffer_limit", "ClientTrafficPolicy", "spec.connection.bufferLimit", "KiB", "not set (Envoy's 32)", 16, 1024, "+", "capacity", added=DEC25M),
+    S("envoy-gateway", "http2_max_concurrent_streams", "ClientTrafficPolicy", "spec.http2.maxConcurrentStreams", "streams", 100, 50, 1000, "+", "capacity", added=DEC25M),
+    S("envoy-gateway", "proxy_replicas", "EnvoyProxy", "spec.provider.kubernetes.envoyDeployment.replicas", "replicas", 1, 1, 10, "+", "capacity", note="the proxy fleet's size when no autoscaler owns it", added=DEC25M),
+    # Istio 1.32.2 (istio/api networking/v1alpha3/destination_rule.proto at 1.32.2; istio/istio pilot/pkg/features/tuning.go):
+    # traffic between the services. Outlier detection, retries, connect timeouts and TCP keepalive are failure (a); the
+    # EDS debounce is a switch (c); istiod's replicas are its autoscaler's. On real machines (no traffic flows through the
+    # GitHub cluster's KWOK machines).
+    S("istio", "tcp_max_connections", "DestinationRule", "spec.trafficPolicy.connectionPool.tcp.maxConnections", "connections", "not set (2^32-1)", 100, 100000, "+", "admission", added=DEC25M),
+    S("istio", "http1_max_pending_requests", "DestinationRule", "spec.trafficPolicy.connectionPool.http.http1MaxPendingRequests", "requests", "not set (2^32-1)", 100, 100000, "+", "admission", added=DEC25M),
+    S("istio", "http2_max_requests", "DestinationRule", "spec.trafficPolicy.connectionPool.http.http2MaxRequests", "requests", "not set (2^32-1)", 100, 100000, "+", "admission", added=DEC25M),
+    S("istio", "max_requests_per_connection", "DestinationRule", "spec.trafficPolicy.connectionPool.http.maxRequestsPerConnection", "requests", "0 (unlimited)", 10, 10000, "choice", "capacity", added=DEC25M),
+    S("istio", "http_idle_timeout", "DestinationRule", "spec.trafficPolicy.connectionPool.http.idleTimeout", "s", 3600, 60, 7200, "+", "capacity", note="how long an idle connection is kept for reuse", added=DEC25M),
+    S("istio", "h2_upgrade_policy", "DestinationRule", "spec.trafficPolicy.connectionPool.http.h2UpgradePolicy", "choice", "DEFAULT", "DO_NOT_UPGRADE", "UPGRADE", "choice", "capacity", added=DEC25M),
+    S("istio", "max_concurrent_streams", "DestinationRule", "spec.trafficPolicy.connectionPool.http.maxConcurrentStreams", "streams", "not set (2^31-1)", 100, 10000, "+", "capacity", added=DEC25M),
+    S("istio", "load_balancer", "DestinationRule", "spec.trafficPolicy.loadBalancer.simple", "choice", "UNSPECIFIED (Istio picks LEAST_REQUEST)", "LEAST_REQUEST", "ROUND_ROBIN", "choice", "placement", note="LEAST_REQUEST, ROUND_ROBIN or RANDOM", added=DEC25M),
+    S("istio", "warmup_duration", "DestinationRule", "spec.trafficPolicy.loadBalancer.warmup.duration", "s", "not set (off)", 5, 120, "choice", "setpoint", note="a new pod's share of traffic ramped over the span (Istio 1.32: warmupDurationSecs is its deprecated form, never set beside it)", added=DEC25M),
+    S("istio", "warmup_aggression", "DestinationRule", "spec.trafficPolicy.loadBalancer.warmup.aggression", "ratio", 1.0, 0.5, 3.0, "choice", "setpoint", note="moved only where the operator set warmup.duration, which Istio requires beside it (v28/wire_needs_v28.csv)", added=DEC25M),
+    S("istio", "pilot_push_throttle", "istiod env", "PILOT_PUSH_THROTTLE", "pushes", "0 (sized by istiod's cores)", 10, 500, "+", "capacity", note="concurrent configuration pushes to the proxies", added=DEC25M),
+    S("istio", "pilot_max_requests_per_second", "istiod env", "PILOT_MAX_REQUESTS_PER_SECOND", "requests/s", "0 (sized by istiod's cores)", 25, 500, "+", "capacity", added=DEC25M),
+    S("istio", "pilot_debounce_after", "istiod env", "PILOT_DEBOUNCE_AFTER", "ms", 100, 10, 1000, "-", "setpoint", note="the quiet a change waits for before it is pushed", added=DEC25M),
+    S("istio", "pilot_debounce_max", "istiod env", "PILOT_DEBOUNCE_MAX", "s", 10, 1, 30, "-", "setpoint", added=DEC25M),
+    # CloudNativePG v1.31.0 (api/v1/cluster_types.go, api/v1/pooler_types.go, pkg/postgres/configuration.go: it sets
+    # max_parallel_workers and max_worker_processes to 32 and leaves the rest to PostgreSQL), PostgreSQL 19.0, its default
+    # image (src/backend/utils/misc/postgresql.conf.sample at REL_19_0), and PgBouncer 1.26.2 (doc/config.md): the
+    # database, its own manager and its connection pooler, the data stores of the v22 to v26 receipts. Out, with their
+    # reasons: synchronous_commit and the pool mode (they change what the data or the application may rely on: never
+    # moved); huge_pages (a switch, c); timeouts (failure, a). The resources of its pods are VPA's (d). On real machines.
+    S("cloudnative-pg", "instances", "Cluster", "spec.instances", "instances", 1, 1, 5, "+", "capacity", note="a primary and its replicas; the read service spreads over them", added=DEC25M),
+    S("cloudnative-pg", "pg_max_connections", "Cluster spec.postgresql.parameters", "max_connections", "connections", 100, 50, 1000, "+", "admission", note="a change restarts the instances, rolling, by CloudNativePG", added=DEC25M),
+    S("cloudnative-pg", "pg_shared_buffers", "Cluster spec.postgresql.parameters", "shared_buffers", "memory", "128MB", "128MB", "8GB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_work_mem", "Cluster spec.postgresql.parameters", "work_mem", "memory", "4MB", "1MB", "256MB", "+", "capacity", note="per sort or hash, per query", added=DEC25M),
+    S("cloudnative-pg", "pg_maintenance_work_mem", "Cluster spec.postgresql.parameters", "maintenance_work_mem", "memory", "64MB", "16MB", "2GB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_effective_cache_size", "Cluster spec.postgresql.parameters", "effective_cache_size", "memory", "4GB", "1GB", "64GB", "choice", "setpoint", note="the planner's estimate of the cache", added=DEC25M),
+    S("cloudnative-pg", "pg_max_parallel_workers_per_gather", "Cluster spec.postgresql.parameters", "max_parallel_workers_per_gather", "workers", 2, 0, 8, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_max_parallel_workers", "Cluster spec.postgresql.parameters", "max_parallel_workers", "workers", 32, 4, 64, "+", "capacity", note="CloudNativePG's default", added=DEC25M),
+    S("cloudnative-pg", "pg_max_worker_processes", "Cluster spec.postgresql.parameters", "max_worker_processes", "workers", 32, 8, 64, "+", "capacity", note="CloudNativePG's default; a change restarts", added=DEC25M),
+    S("cloudnative-pg", "pg_max_parallel_maintenance_workers", "Cluster spec.postgresql.parameters", "max_parallel_maintenance_workers", "workers", 2, 0, 8, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_random_page_cost", "Cluster spec.postgresql.parameters", "random_page_cost", "cost", 4.0, 1.1, 4.0, "choice", "setpoint", note="the planner's price of a random read", added=DEC25M),
+    S("cloudnative-pg", "pg_effective_io_concurrency", "Cluster spec.postgresql.parameters", "effective_io_concurrency", "requests", 16, 1, 1000, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_checkpoint_completion_target", "Cluster spec.postgresql.parameters", "checkpoint_completion_target", "ratio", 0.9, 0.5, 0.95, "choice", "setpoint", added=DEC25M),
+    S("cloudnative-pg", "pg_max_wal_size", "Cluster spec.postgresql.parameters", "max_wal_size", "size", "1GB", "512MB", "16GB", "+", "capacity", note="fewer checkpoints under write load", added=DEC25M),
+    S("cloudnative-pg", "pg_min_wal_size", "Cluster spec.postgresql.parameters", "min_wal_size", "size", "80MB", "32MB", "4GB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_wal_buffers", "Cluster spec.postgresql.parameters", "wal_buffers", "memory", "-1 (from shared_buffers)", "1MB", "64MB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_autovacuum_max_workers", "Cluster spec.postgresql.parameters", "autovacuum_max_workers", "workers", 3, 1, 10, "choice", "capacity", note="background clean-up competing for the cores", added=DEC25M),
+    S("cloudnative-pg", "pg_autovacuum_naptime", "Cluster spec.postgresql.parameters", "autovacuum_naptime", "s", "1min", "10s", "10min", "choice", "setpoint", added=DEC25M),
+    S("cloudnative-pg", "pg_temp_buffers", "Cluster spec.postgresql.parameters", "temp_buffers", "memory", "8MB", "1MB", "256MB", "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pg_commit_delay", "Cluster spec.postgresql.parameters", "commit_delay", "us", 0, 0, 1000, "choice", "capacity", note="group commit: commits gathered over the delay", added=DEC25M),
+    S("cloudnative-pg", "pooler_instances", "Pooler", "spec.instances", "instances", 1, 1, 10, "+", "capacity", note="the PgBouncer pods in front of the database", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_default_pool_size", "Pooler spec.pgbouncer.parameters", "default_pool_size", "connections", 20, 5, 200, "+", "capacity", note="server connections a database and user pair holds", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_max_client_conn", "Pooler spec.pgbouncer.parameters", "max_client_conn", "connections", 100, 50, 10000, "+", "admission", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_min_pool_size", "Pooler spec.pgbouncer.parameters", "min_pool_size", "connections", "0 (off)", 1, 50, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_reserve_pool_size", "Pooler spec.pgbouncer.parameters", "reserve_pool_size", "connections", "0 (off)", 1, 50, "+", "capacity", note="extra connections for a pool that waits", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_reserve_pool_timeout", "Pooler spec.pgbouncer.parameters", "reserve_pool_timeout", "s", 5.0, 1.0, 30.0, "-", "setpoint", note="how long a client waits before the reserve opens", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_max_db_connections", "Pooler spec.pgbouncer.parameters", "max_db_connections", "connections", "0 (unlimited)", 10, 1000, "+", "admission", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_server_idle_timeout", "Pooler spec.pgbouncer.parameters", "server_idle_timeout", "s", 600.0, 60.0, 3600.0, "+", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_server_lifetime", "Pooler spec.pgbouncer.parameters", "server_lifetime", "s", 3600.0, 600.0, 86400.0, "choice", "capacity", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_max_prepared_statements", "Pooler spec.pgbouncer.parameters", "max_prepared_statements", "statements", 200, 0, 1000, "+", "capacity", added=DEC25M),
+    # Strimzi 1.4.0 (kafka-versions.yaml: Kafka 4.4.0 its default) and Apache Kafka 4.4.0 (server-common ServerConfigs.java
+    # and ServerLogConfigs.java, server SocketServerConfigs.java and ReplicationConfigs.java): the message queue of the
+    # OpenMessaging load, its brokers and their threads. Out, with their reasons: the log flush settings (they decide what
+    # survives a crash: never moved); num.partitions (the workload's own topics); the recovery threads (start-up, e);
+    # socket.request.max.bytes (a refusal limit, a). On real machines.
+    S("strimzi", "kafka_num_io_threads", "Kafka spec.kafka.config", "{num.io.threads}", "threads", 8, 4, 32, "+", "capacity", note="the threads that serve requests from disk", added=DEC25M),
+    S("strimzi", "kafka_num_network_threads", "Kafka spec.kafka.config", "{num.network.threads}", "threads", 3, 2, 16, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_queued_max_requests", "Kafka spec.kafka.config", "{queued.max.requests}", "requests", 500, 250, 5000, "+", "admission", added=DEC25M),
+    S("strimzi", "kafka_num_replica_fetchers", "Kafka spec.kafka.config", "{num.replica.fetchers}", "threads", 1, 1, 8, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_background_threads", "Kafka spec.kafka.config", "{background.threads}", "threads", 10, 4, 32, "choice", "capacity", added=DEC25M),
+    S("strimzi", "kafka_socket_send_buffer_bytes", "Kafka spec.kafka.config", "{socket.send.buffer.bytes}", "bytes", 102400, 65536, 1048576, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_socket_receive_buffer_bytes", "Kafka spec.kafka.config", "{socket.receive.buffer.bytes}", "bytes", 102400, 65536, 1048576, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_replica_fetch_max_bytes", "Kafka spec.kafka.config", "{replica.fetch.max.bytes}", "bytes", 1048576, 524288, 16777216, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_replica_fetch_wait_max_ms", "Kafka spec.kafka.config", "{replica.fetch.wait.max.ms}", "ms", 500, 100, 1000, "choice", "setpoint", added=DEC25M),
+    S("strimzi", "kafka_compression_type", "Kafka spec.kafka.config", "{compression.type}", "choice", "producer", "producer", "zstd", "choice", "capacity", note="producer, lz4 or zstd: disk and network against the cores", added=DEC25M),
+    S("strimzi", "node_pool_replicas", "KafkaNodePool", "spec.replicas", "brokers", "as the operator set it", 3, 9, "+", "capacity", note="the brokers of a node pool; Strimzi moves partitions with Cruise Control when they change", added=DEC25M),
+    # Valkey 9.2.2 (src/config.c: each setting's default and limits; every one below is changed live with CONFIG SET and
+    # handed back the same way): the cache the memtier load drives. Out, with their reasons: maxmemory and
+    # maxmemory-policy (they decide what data survives or whether a write fails: never moved); maxmemory-clients (it
+    # disconnects clients, a); repl-backlog-size (resynchronising after a break, a); tcp-backlog (start-up, e). On real
+    # machines.
+    S("valkey", "io_threads", "valkey CONFIG SET (valkey.conf)", "io-threads", "threads", 1, 1, 8, "+", "capacity", note="single-threaded by default", added=DEC25M),
+    S("valkey", "prefetch_batch_max_size", "valkey CONFIG SET (valkey.conf)", "prefetch-batch-max-size", "keys", 16, 0, 128, "choice", "capacity", added=DEC25M),
+    S("valkey", "hz", "valkey CONFIG SET (valkey.conf)", "hz", "per second", 10, 1, 100, "choice", "setpoint", note="how often its background work runs", added=DEC25M),
+    S("valkey", "active_expire_effort", "valkey CONFIG SET (valkey.conf)", "active-expire-effort", "effort", 1, 1, 10, "choice", "capacity", added=DEC25M),
+    S("valkey", "maxclients", "valkey CONFIG SET (valkey.conf)", "maxclients", "clients", 10000, 1000, 100000, "+", "admission", added=DEC25M),
+    S("valkey", "timeout", "valkey CONFIG SET (valkey.conf)", "timeout", "s", "0 (never)", 60, 3600, "choice", "capacity", note="an idle client's connection closed after it", added=DEC25M),
+    # Cilium v1.20.6 (pkg/option/config.go: the connection-tracking and address-translation tables; pkg/loadbalancer/
+    # config.go: the service load balancer; pkg/defaults/defaults.go: the agent's own API pace): the network. Its agents
+    # read the table sizes when they start: the wire restarts them, rolling, and hands back the same way. Out: the
+    # load-balancer mode (direct return needs the network's own support: a switch, c); the per-pod bandwidth limits (they
+    # act only with the bandwidth manager, which is off: c). On real machines.
+    S("cilium", "ct_global_tcp_max", "ConfigMap kube-system/cilium-config", "bpf-ct-global-tcp-max", "entries", 524288, 262144, 4194304, "+", "capacity", note="the TCP connections every node can track", added=DEC25M),
+    S("cilium", "ct_global_any_max", "ConfigMap kube-system/cilium-config", "bpf-ct-global-any-max", "entries", 262144, 131072, 2097152, "+", "capacity", added=DEC25M),
+    S("cilium", "nat_global_max", "ConfigMap kube-system/cilium-config", "bpf-nat-global-max", "entries", 524288, 262144, 4194304, "+", "capacity", note="two thirds of the two tracking tables, by default", added=DEC25M),
+    S("cilium", "lb_map_max", "ConfigMap kube-system/cilium-config", "bpf-lb-map-max", "entries", 65536, 32768, 1048576, "+", "capacity", added=DEC25M),
+    S("cilium", "lb_algorithm", "ConfigMap kube-system/cilium-config", "bpf-lb-algorithm", "choice", "random", "random", "maglev", "choice", "placement", note="random or maglev (consistent hashing)", added=DEC25M),
+    S("cilium", "k8s_client_qps", "ConfigMap kube-system/cilium-config", "k8s-client-qps", "qps", 10, 5, 100, "+", "capacity", added=DEC25M),
+    S("cilium", "k8s_client_burst", "ConfigMap kube-system/cilium-config", "k8s-client-burst", "requests", 20, 10, 200, "+", "capacity", added=DEC25M),
+    # Rook v1.21.5 (pkg/apis/ceph.rook.io/v1/types.go; deploy/examples/cluster.yaml: its Ceph image v20.2.4) and Ceph
+    # v20.2.4 (src/common/options/osd.yaml.in): storage. The Ceph settings are written through the CephCluster's
+    # cephConfig and handed back the same way. Out: the monitor and manager counts (quorum and standby: failure, a); the
+    # pools' replica counts (they decide what survives a lost disk: never moved); backfill and recovery (a); the cache
+    # autotune switch (c). On real machines.
+    S("rook-ceph", "osd_memory_target", "CephCluster spec.cephConfig.osd", "osd_memory_target", "GiB", 4, 2, 16, "+", "capacity", note="the memory each storage daemon aims to use for its caches", added=DEC25M),
+    S("rook-ceph", "osd_op_num_shards_ssd", "CephCluster spec.cephConfig.osd", "osd_op_num_shards_ssd", "shards", 8, 4, 32, "+", "capacity", note="read when a daemon starts: the wire restarts them, rolling", added=DEC25M),
+    S("rook-ceph", "osd_op_num_threads_per_shard_ssd", "CephCluster spec.cephConfig.osd", "osd_op_num_threads_per_shard_ssd", "threads", 2, 1, 8, "+", "capacity", added=DEC25M),
+    S("rook-ceph", "osd_mclock_profile", "CephCluster spec.cephConfig.osd", "osd_mclock_profile", "choice", "balanced", "high_client_ops", "high_recovery_ops", "choice", "admission", note="the share of each disk the clients get against background work", added=DEC25M),
+    S("rook-ceph", "mds_active_count", "CephFilesystem", "spec.metadataServer.activeCount", "servers", "as the operator set it", 1, 4, "+", "capacity", note="the active metadata servers of a shared file system", added=DEC25M),
+    # Linux 7.4 (include/linux/socket.h SOMAXCONN; net/core/hotdata.c the input backlog; net/ipv4/tcp_ipv4.c the SYN
+    # backlog, sized from the host's memory; mm/vmscan.c swappiness; mm/page-writeback.c the write-back ratios;
+    # kernel/sched/fair.c the scheduler's slice and migration cost): every machine's own kernel, beside the Power Manager's
+    # CPU speed settings (its seven). Written through sysctl and the scheduler's debug files by the node agent the
+    # installer places, read first and written back on the hand-back. On real machines.
+    S("linux-host", "somaxconn", "sysctl", "net.core.somaxconn", "connections", 4096, 1024, 65535, "+", "admission", note="a listening socket's queue", added=DEC25M),
+    S("linux-host", "netdev_max_backlog", "sysctl", "net.core.netdev_max_backlog", "packets", 1000, 1000, 65536, "+", "capacity", added=DEC25M),
+    S("linux-host", "tcp_max_syn_backlog", "sysctl", "net.ipv4.tcp_max_syn_backlog", "connections", "the host's (from its memory)", 1024, 65536, "+", "admission", added=DEC25M),
+    S("linux-host", "swappiness", "sysctl", "vm.swappiness", "weight", 60, 0, 100, "choice", "capacity", added=DEC25M),
+    S("linux-host", "dirty_background_ratio", "sysctl", "vm.dirty_background_ratio", "%", 10, 1, 50, "choice", "setpoint", added=DEC25M),
+    S("linux-host", "dirty_ratio", "sysctl", "vm.dirty_ratio", "%", 20, 5, 80, "choice", "setpoint", added=DEC25M),
+    S("linux-host", "sched_base_slice", "debugfs sched", "base_slice_ns", "us", 700, 100, 3000, "choice", "setpoint", note="the scheduler's time slice: shorter answers sooner, longer wastes less on switching", added=DEC25M),
+    S("linux-host", "sched_migration_cost", "debugfs sched", "migration_cost_ns", "us", 500, 50, 5000, "choice", "placement", note="how readily a task moves to another core", added=DEC25M),
+    S("linux-host", "transparent_hugepage", "sysfs", "/sys/kernel/mm/transparent_hugepage/enabled", "choice", "the host's", "madvise", "always", "choice", "capacity", note="always, madvise or never", added=DEC25M),
+    # OpenKruise v1.9.3 (cmd/daemon/main.go; config/manager/manager.yaml; apis/apps/v1beta1/imagepulljob_types.go;
+    # apis/apps/v1alpha1/workloadspread_types.go), found by the unseen-stack reader (results/organism_v28/unseen_kruise):
+    # the jobs no kept manager does, pulling images onto machines before pods need them and spreading a workload over
+    # groups of machines. Its CloneSet, Advanced StatefulSet and Advanced DaemonSet do the Kubernetes workload controllers'
+    # job (one manager a job): set down as rivals. On real machines (KWOK's machines pull no images).
+    S("openkruise", "daemon_pull_workers", "kruise-daemon flag", "--max-workers-for-pull-image", "workers", "2 (its release's manifest; the code's -1)", 1, 8, "+", "capacity", note="images pulled at once on every machine", added=DEC25M),
+    S("openkruise", "image_pull_parallelism", "ImagePullJob", "spec.parallelism", "machines", 1, 1, 16, "+", "capacity", note="machines pulling a job's images at once", added=DEC25M),
+    S("openkruise", "workload_spread_max_replicas", "WorkloadSpread", "spec.subsets[].maxReplicas", "pods", "as the operator set it", 1, 100, "choice", "placement", note="a group of machines' share of a workload (the on-demand group first, then spot, for one)", added=DEC25M),
+    S("openkruise", "workload_spread_reschedule", "WorkloadSpread", "spec.scheduleStrategy.adaptive.rescheduleCriticalSeconds", "s", "not set", 10, 300, "-", "placement", out=FAIL, note="acts on a pod that failed to schedule", added=DEC25M),
+    S("openkruise", "cloneset_replicas", "CloneSet", "spec.replicas", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_maxunavailable", "CloneSet", "spec.updateStrategy.maxUnavailable", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_maxsurge", "CloneSet", "spec.updateStrategy.maxSurge", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_partition", "CloneSet", "spec.updateStrategy.partition", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_scale_max_unavailable", "CloneSet", "spec.scaleStrategy.maxUnavailable", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    S("openkruise", "cloneset_minreadyseconds", "CloneSet", "spec.minReadySeconds", "as set", "as set", "as set", "as set", "choice", "capacity", out=RIVAL, note="the Kubernetes Deployment controller's job", added=DEC25M),
+    # set down with their reason (i): what the data survives or the application relies on
+    S("cloudnative-pg", "pg_synchronous_commit", "Cluster spec.postgresql.parameters", "synchronous_commit", "choice", "on", "off", "on", "choice", "capacity", out=SEMANTIC, note="off loses the last commits in a crash", added=DEC25M),
+    S("cloudnative-pg", "pgbouncer_pool_mode", "Pooler", "spec.pgbouncer.poolMode", "choice", "session", "session", "transaction", "choice", "capacity", out=SEMANTIC, note="transaction mode breaks what a session relies on", added=DEC25M),
+    S("cloudnative-pg", "pg_huge_pages", "Cluster spec.postgresql.parameters", "huge_pages", "choice", "try", "off", "on", "choice", "capacity", out=SWITCH, added=DEC25M),
+    S("strimzi", "kafka_log_flush_interval_messages", "Kafka spec.kafka.config", "{log.flush.interval.messages}", "messages", "Long.MAX (the OS decides)", 1000, 100000, "choice", "capacity", out=SEMANTIC, note="decides what survives a crash", added=DEC25M),
+    S("valkey", "maxmemory_policy", "valkey CONFIG SET (valkey.conf)", "maxmemory-policy", "choice", "noeviction", "noeviction", "allkeys-lru", "choice", "capacity", out=SEMANTIC, note="decides which stored data is dropped", added=DEC25M),
+    S("valkey", "maxmemory", "valkey CONFIG SET (valkey.conf)", "maxmemory", "bytes", "0 (no limit)", "1GB", "64GB", "+", "capacity", out=SEMANTIC, note="with noeviction, a write past it fails", added=DEC25M),
+    S("rook-ceph", "pool_replicated_size", "CephBlockPool", "spec.replicated.size", "copies", 3, 2, 3, "-", "capacity", out=SEMANTIC, note="decides what survives a lost disk", added=DEC25M),
+    S("rook-ceph", "mon_count", "CephCluster", "spec.mon.count", "monitors", 3, 3, 5, "+", "capacity", out=FAIL, note="quorum", added=DEC25M),
 ]
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
@@ -670,6 +951,8 @@ def write_as(obj, field):
         return "string"
     if obj.endswith(" flag") or obj.endswith(" env"):   # a manager's start-up flag or variable: text, always
         return "string"
+    if obj.endswith(".parameters") or "cephConfig" in obj:   # PostgreSQL's, PgBouncer's and Ceph's settings: text maps
+        return "string"
     return "string" if obj in _flat_configmap_objects() else ""
 
 
@@ -698,7 +981,7 @@ def render_all():
     muscles = [r["muscle"] for r in rows]
     checks = {
         "size": len(rows) == TOWER_SIZE + SERVICES_SIZE + kept,
-        "within the founder's cap of 1,385 (25 December)": len(rows) <= CAP,
+        "no cap (the founder's order of 25 December, late night)": CAP is None,
         "the first 1,358 keep their numbers": len(rows) >= FIRST_SIZE,
         "every earlier set keeps its numbers (1,358, 1,366 and 1,385; retired numbers put back)": all(
             len(full) >= n and hashlib.sha256("".join(f"{r['muscle_id']},{r['muscle']}\n" for r in full[:n]).encode()).hexdigest() == d
@@ -716,7 +999,7 @@ def render_all():
     from collections import Counter
     out_reasons = Counter(c["reason"] for c in cand_rows if c["status"] == "out")
     manifest = {
-        "organism": "omni-v28", "size": len(rows), "cap": CAP, "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
+        "organism": "omni-v28", "size": len(rows), "cap": "none (the founder, 25 December 2026, late night)", "tower": TOWER_SIZE, "scaled_services": SERVICES_SIZE,
         "manager_settings": kept, "candidates": len(cand_rows), "kept_by_rule": kept, "first_size": FIRST_SIZE,
         "retired": [{"muscle_id": m, "muscle": name} for m, name in retired],
         "out_by_reason": dict(sorted(out_reasons.items())),

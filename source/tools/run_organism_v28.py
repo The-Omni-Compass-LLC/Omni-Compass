@@ -4,13 +4,13 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""Run the omni-v28 organism (v28/catalog_v28.csv, 1,385 muscles) in the realm harness as one body.
+"""Run the omni-v28 organism (v28/catalog_v28.csv, every muscle the builder writes) in the realm harness as one body.
 
   python3 tools/run_organism_v28.py                    development seeds 11 12 13 (a look; never reported)
   python3 tools/run_organism_v28.py --seeds 11 --out DIR
 
-Every muscle is a modelled body here (class S): the 1,107 tower muscles on their own plants, and the 251 added muscles
-(the standard stack's 103 scaled services and the managers' 148 settings) on the compute plant their row names. Three arms
+Every muscle is a modelled body here (class S): the 1,107 tower muscles on their own plants, and the added muscles
+(the standard stack's 103 scaled services and the managers' settings) on the compute plant their row names. Three arms
 on each seed, as realms/harness.py runs them: native; Omni-Compass watching (writes nothing, must equal native); the
 compass law on top (the kill switch pulled at 80% of the run, every setting walked back). It proves the organism runs as
 one body and hands every setting back; it is not the campaign (docs/OMNI_V28_PLAN.md section 8) and its numbers are not
@@ -73,9 +73,9 @@ def main():
         raise SystemExit("run_organism_v28: the preregistered seeds 3000-3009 are not for a look")
     rows = catalog(str(CATALOG))
     sys.path.insert(0, str(ROOT / "tools"))
-    from organism_v28 import CAP  # tools/organism_v28.py: the founder's cap, the organism's size
-    if len(rows) != CAP:
-        raise SystemExit(f"run_organism_v28: the catalog has {len(rows)} muscles, not the organism's {CAP:,}")
+    size = json.loads((ROOT / "results" / "organism_v28" / "ORGANISM_V28.json").read_text())["size"]   # the builder's count
+    if len(rows) != size:
+        raise SystemExit(f"run_organism_v28: the catalog has {len(rows)} muscles, not the organism's {size:,}")
     with ProcessPoolExecutor(a.workers) as ex:
         per = list(ex.map(one_seed, a.seeds))
     summary = {}

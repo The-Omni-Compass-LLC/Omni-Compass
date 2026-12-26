@@ -141,12 +141,23 @@ class Api:
             self.proc.terminate()
 
 
+def day_table(traces: dict) -> list:
+    """The day's multipliers in the plant's order. All four recordings or none: a missing one stops the run
+    (docs/STANDARD_ORGANISM_PREREGISTRATION.md, section 5: "A recording that cannot be read stops the run; nothing is
+    substituted"). A flat 1.0 once stood in for a missing recording, so a day without one ran that layer at its peak."""
+    missing = [n for n in TRACE_NAMES if n not in traces]
+    if missing:
+        raise SystemExit(f"recording(s) missing from the day's file: {', '.join(missing)}; the run stops "
+                         f"(nothing is substituted)")
+    return [traces[n]["multiplier"] for n in TRACE_NAMES]
+
+
 class Plant:
     def __init__(self, a):
         self.a = a
         self.out = Path(a.out); self.out.mkdir(parents=True, exist_ok=True)
         tr = json.loads(Path(a.traces).read_text())["traces"]
-        self.mult = [tr[n]["multiplier"] if n in tr else [1.0] * 24 for n in TRACE_NAMES]
+        self.mult = day_table(tr)
         self.t0 = a.t0
         self.api = Api(a.kubectl, a.proxy_port)
         self.stop = threading.Event()
