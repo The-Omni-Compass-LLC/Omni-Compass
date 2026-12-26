@@ -1,8 +1,8 @@
 {
  "release": "Omni-Compass",
- "release_id": "omni-compass-0fbd6d5029a2",
- "written_at_commit": "0fbd6d5029a272e9c734dd1c2c7ddd4a1948328532742ad531a63ed40ddd2208",
- "written_at": "2026-12-26T02:20:53+00:00",
+ "release_id": "omni-compass-18035e2df4ec",
+ "written_at_commit": "18035e2df4ec7466759ae040567434e9be24286436a21d6f5cd8524f3a3a6488",
+ "written_at": "2026-12-26T04:54:38+00:00",
  "canonical_engine": "symmetric_verified (docs/CANONICAL_ENGINE.md)",
  "mechanism_id": "eeb924b0e69a546062bcb877deefa022aa98228c9583fd967889568857a24360",
  "mechanism_configuration": "symmetric_verified",
@@ -29,7 +29,7 @@
   "shield_sha256": "88de572557295e04eb1341e64de16b68d74e4f8fa7c2e8bbe9c1d9c0416ea6f5",
   "gpu_protocol_sha256": "7c4fdbd2262f7256dddb0c9bc7692abd852f10af2f8980b44039515a0d0372ee",
   "preregistration_sha256": "3a51ce12b2cd15e791e64f1b07e2f94b88c5d555bd2bbb4710c216f7cc98d88d",
-  "test_suite_sha256": "053b386f5347e876027fedb18e5a2495c266fc5be69e537a0630f76b2e4ff139"
+  "test_suite_sha256": "6074bd81d6b093f93bda4b2011bc8d34a3a91bf3e8cd13954d691f6521e00e59"
  },
  "files": {
   "benchmark_integrity": {
@@ -55,19 +55,19 @@
    "docs/CITYLEARN_PREREGISTRATION.md": "2c072ecf5c74abd5d55ba789020ba1c0c8c5a7cd9fff0cfa46914c17391d305e"
   },
   "engine_v28": {
-   "OMNI_V28.json": "11c886ba3eed54e50d18a36f188f9c792c0e0dd6c3c966692619010e2e58033b",
+   "OMNI_V28.json": "1336d8e7f8518e052bd14df96ff28da6df7164244f1ea2e482ee324ebb6c168a",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
-   "docs/OMNI_V28.md": "6dff5d8ce0d7f8c7009b2ca5360a868c825d29d10e21ba09e6843f91d86ccea1",
+   "docs/OMNI_V28.md": "d92476fa3287418bb4fc0882dc57ce5142873ce352e8c6da0ad1053cd66201e9",
    "omni_v28/brain.py": "af4bf593767997bca8aa1a1aebfd360d558470d17ade1ba5e9d0ddc168ca6878",
-   "omni_v28/wires.py": "cf676ac07bc3ee0acfc2fa4dde67571c6f4ce4a0a32e07ab70815bcc41987818",
+   "omni_v28/wires.py": "31b39471b38419b690678a3a6a909176d5bae1335a98ac2fff7622a0661f2a47",
    "cpp/v28/brain.hpp": "318a40b0d4b1583020d1dab588d5b4b651480433d8f0b710a35922c1bbf5f219",
-   "cpp/v28/plan.hpp": "81c064907746475b08522c512b9a1dbfd0002b52b6b328c530bf227c43e0333e",
-   "cpp/v28/omni_wire.cpp": "3d32cec9023b2c6e2db283cc6d41d8c607aae04ddaae4a836fb5f0de83746b5f",
-   "tools/govern_v28.py": "d84255c78b570ec37d9be5b76e4caddcecd8a7a8e754de1ddcc311790bc5ce74",
-   "tools/wire_v28.py": "cdd12e44bb050ccf50fb7fc749418c2e562ebde5d51e60c7fcef7acd1f2a472b",
+   "cpp/v28/plan.hpp": "e83e52fec2e0c350973051387a3cca8b2109991bdd453dbe8e68b171f2f8d840",
+   "cpp/v28/omni_wire.cpp": "c820a1c177b1aeca678194e4009b819d545f1f5847c7914303b349b74af67010",
+   "tools/govern_v28.py": "9a37b96af9156f724d0b2d14e816a9fa5641c20eb2cf8d6fcb52f16107ff4dcc",
+   "tools/wire_v28.py": "c8a5aa81b3de02f9894b5224436db57516e9715d12f734ba80d123ec7e6a2174",
    "v28/catalog_v28.csv": "f7d7cc04494c7288afd7856fd1e00f3e3489224e941f2f3f874b1290cbf6e342",
-   "v28/wires_v28.csv": "d2231816ed0bbfec28e172ca1eda8c2e8b9fc1b8d219214b68e5141da8482e66",
-   "v28/wire_objects_v28.csv": "5d48955c2880d5c95a24545f288d177f396153134ccf2b56089db646c6b78728"
+   "v28/wires_v28.csv": "6bfbf00141d0ceffbe4c4ae8a749d4831ce1aa7225d6620a35852b4349835074",
+   "v28/wire_objects_v28.csv": "efdcb8e32ff76e3ae3cb593a6041023d758f128f93cf75b29d4c0301702b2af6"
   },
   "engine_v27": {
    "OMNI_V27.json": "f5de0abda2f24abfe287ea8581f51d746a6044ae1df357dde7c64c353f8707dd",
@@ -239,7 +239,7 @@
    "deploy/grafana/omni-compass.json": "7664a1f61210527c5ca4f939a5a58bfa26b122291f092e057718d48506cccaeb",
    "docs/OBSERVABILITY.md": "ce683819b3d0ddec5818a7a116965585ff2b1874b3ff189b067402d7101f1ce5",
    "docs/engine/build_live_engine.py": "cf74dbcac6c8cc29091e9b56c5ab0056c0c20c8f9f6784a4ce371954cf257788",
-   "docs/CHANGE_CONTROL.md": "4ff4e59c8856490dde045e4a246c609c0c96d0889a94bcb17d1585ccb357520c",
+   "docs/CHANGE_CONTROL.md": "6e74167fca0eb640ebd1596542b6ea2178ea9f58655799513ef41e8242c4abf2",
    "docs/THE_TUNE.md": "d7fb2cb4fbd8cdbbf4a79a9d70ee364a8784d150002c83b7bfd25e3057a2a365",
    "tools/tune_study.py": "8b06c049a5c73c03919b8038d03b8ff3c9aef222950b9dbd5fea956288587266",
    "tests/test_tune_study.py": "c7dbcf023a1771d7e415862183234ab9f6f5704f6e103650060da68c1116f0c5",
@@ -270,7 +270,7 @@
    "scripts/kind_bench.sh": "f452f62a90766301c76da6293719837e185afc004086fcf4e208da716a108281",
    "tools/live_reps.py": "b75de3a6ae36c4bc42bd08ac72ac7b6fd1e5a49732f9de8851b615e780428edf",
    "tools/confirm_abc.py": "bfd506507fc977c4ae67b2ef343bbb22eb00f97562653cfa395c9ec29239b120",
-   "docs/CHANGE_CONTROL.md": "4ff4e59c8856490dde045e4a246c609c0c96d0889a94bcb17d1585ccb357520c",
+   "docs/CHANGE_CONTROL.md": "6e74167fca0eb640ebd1596542b6ea2178ea9f58655799513ef41e8242c4abf2",
    "results/SEAL.json": "6597a2b41f03c01a1176fe2df186e41a04bf92702e0608b512c1750a0cd1b3a9",
    "results/LOCK_AMENDMENTS.json": "367a98f55744af54a4c2cf32d90f37b35081cff58e44e68501d095bf5b9de367"
   },
@@ -293,7 +293,7 @@
    "tools/live_reps.py": "b75de3a6ae36c4bc42bd08ac72ac7b6fd1e5a49732f9de8851b615e780428edf",
    "tests/test_robust.py": "a56bcf8066c358bf5d985a1505f426f66cc7f48d01fc79e3f3bb5c39c0ad3390",
    "docs/ROBUSTNESS_PREREGISTRATION.md": "13336a5be24298ac608450387a17d5d882340c3c4788ea23cc8cce1fb563441d",
-   "docs/CHANGE_CONTROL.md": "4ff4e59c8856490dde045e4a246c609c0c96d0889a94bcb17d1585ccb357520c",
+   "docs/CHANGE_CONTROL.md": "6e74167fca0eb640ebd1596542b6ea2178ea9f58655799513ef41e8242c4abf2",
    "docs/MECHANISM_OF_ACTION.md": "1df52ddc6b41526ffdc6e230447176b78414a0415ef9449a4e943e0ff44a1c24",
    "results/SEAL.json": "6597a2b41f03c01a1176fe2df186e41a04bf92702e0608b512c1750a0cd1b3a9"
   },
@@ -687,7 +687,7 @@
   },
   "index_words": {
    "tools/index_words.py": "1e0d4813e1f4206c43e0da7ef279b636c591fbabd955af53d461643e7fc0d0e1",
-   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "7c92743bbf457beca180c3f3088713720a216d5c1651ac0924406f5466c3119b",
+   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "c00e55e4e195eab352e25c92cfe2f31edf999a606061872a6f47534df6e824b4",
    "docs/AUDIT_2026-11-02.md": "8d599ab9f60d14afc9b142dfb5880b76438cf771d23aea41b5f58b44294bb451"
   },
   "organism_words": {
@@ -695,14 +695,14 @@
   },
   "results_chapter": {
    "tools/results_chapter.py": "f3a4e93bb93c9ed3fa394ed1922c1a30d5b153a1d0d3c045993bfd17369fb610",
-   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "7c92743bbf457beca180c3f3088713720a216d5c1651ac0924406f5466c3119b"
+   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "c00e55e4e195eab352e25c92cfe2f31edf999a606061872a6f47534df6e824b4"
   },
   "book_faces": {
    "tests/test_book_faces.py": "4fbed67f8b67ddca2fd25eed7aad36d8c732d1caf52f94e255edee838050f8c9",
    "docs/book/build_book.py": "8530c311d74e97fbd4d22f27c1e0644918b2f8be9c4ec196a6ed8db56290da86",
    "docs/OMNI_COMPASS_MANUAL.pdf": "71ab25a2e3ca95af7767bb4ed95e943773a6dd15b4a7658ac5ccc4cf49fb3f42",
    "docs/OMNI_COMPASS_OWNERS_MANUAL.pdf": "61f09467591a8569f2043cd12592346ae601f89888e9c231fd14e9809a0bc551",
-   "docs/OMNI_COMPASS_LIVE_ENGINE_MANUAL.pdf": "9f40228d4c8b2341a447aae28dcdfd0009e4401a569f1c66bbfc7b68e64dcc68"
+   "docs/OMNI_COMPASS_LIVE_ENGINE_MANUAL.pdf": "9fcb1c67bbf796297b79ddae3031ac7451e23a9c4f39fa1ddc76b1bcafa511a4"
   },
   "realms": {
    "realms/catalog.csv": "0be0e05cddee6cc88caffb2547e26285d785ab12be96b21170f43a38735d2f92",
@@ -762,7 +762,7 @@
  "physical_meter_results": "NVIDIA A100 SXM4 40 GB on Lambda, 2026-10-24, omni-v18's card governor (commit e3b05dc), one run of 10 paired repetitions (results/gpu/run-20261024T091235Z/GPU_REPS.md): every service gauge STEADY (work per energy up 0.2%, the 95th percentile up 0.2%, requests served the same), the temperature up 1.4% to 1.5% (power given); the governor wrote nothing, both knobs at their top on native (at its limit on native). The NVIDIA A10 run of 2026-10-02 (results/gpu/run-20261002T082232Z, the card controller of commit c908054, replaced since) stays as its own record",
  "verification_receipt": {
   "file": "results/VERIFY_RECEIPT.txt",
-  "sha256": "2e77a583679d80f00c0b14850530419948635dfdaa22cbc2289ea838acebe6b1",
+  "sha256": "91f6325df59707b876903c1b491ca5e58efc76e097e7fc3777ff90240203e7f1",
   "passed": true
  }
 }
