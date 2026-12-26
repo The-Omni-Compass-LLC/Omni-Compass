@@ -46,13 +46,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # What a field's name says it moves (its words joined, lower case), tried in this order; then the maker's description.
+# The words widened on 26 December on the tuning set alone (the data stores, the front door and mesh, storage, OpenKruise
+# and Cilium, results/organism_v28/unseen_blind): what a setting is a count or a size of (connections, requests,
+# instances, threads, buffers, table entries), what paces a control loop (debounce, throttle, a nap), how load is spread
+# (a balancing algorithm or policy); then frozen, and run once on managers it was never tuned on (the held-out set).
 KINDS = [
     ("admission", r"queue|admission|admit|fairshar|preempt|borrow|lend|reclaim|gang|minmember|minavailable"),
-    ("placement", r"weight|priority|spread|skew|topolog|preference|affinity|score|binpack"),
+    ("placement", r"weight|priority|spread|skew|topolog|preference|affinity|score|binpack|balanc|algorithm"),
     ("pace", r"interval|period|window|stabili[sz]ation|cooldown|delay|rate|qps|burst|frequency|batch|resync|"
-             r"duration|seconds|minutes|ttl|concurren|worker"),
+             r"duration|seconds|minutes|ttl|concurren|worker|debounce|throttl|naptime|persecond"),
     ("capacity", r"replica|capacity|quota|maxsurge|maxunavailable|partition|parallelism|completions|size|scale|"
-                 r"limit|budget|threshold|utili[sz]ation|target|percent|cpu|memory|maxpods|pods$"),
+                 r"limit|budget|threshold|utili[sz]ation|target|percent|cpu|memory|maxpods|pods$|^max|^min|"
+                 r"connection|request|instance|count$|thread|pool|buffer|mem$|cache|entries|shard|stream|backlog|"
+                 r"fetcher|process"),
 ]
 # Set aside, with the rule's letter where it has one (docs/ORGANISM_V28.md, section 2).
 FAILURE = re.compile(r"retry|retries|backofflimit|timeout|failure|fail|deadline|restart|liveness|readiness|probe|"
@@ -70,7 +76,7 @@ MORE_UP = re.compile(r"replica|max|capacity|quota|limit|budget|parallelism|compl
                      r"surge|size|pods|share|weight", re.I)
 MORE_DOWN = re.compile(r"interval|period|delay|cooldown|window|stabili[sz]ation|threshold|target|utili[sz]ation", re.I)
 DURATION = re.compile(r"^\d+(\.\d+)?(ns|us|ms|s|m|h)$")
-QUANTITY = re.compile(r"^\d+(\.\d+)?(m|k|M|G|T|Ki|Mi|Gi|Ti)$")
+QUANTITY = re.compile(r"^\d+(\.\d+)?(m|k|M|G|T|Ki|Mi|Gi|Ti|kB|MB|GB|TB|min|d)$")   # PostgreSQL writes kB, MB, min, d
 NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 SYSTEM_NS = re.compile(r"^(kube-system|kube-public|kube-node-lease)$")
 CONTROLLER = re.compile(r"manager|controller|operator|scheduler|autoscaler", re.I)
@@ -83,10 +89,16 @@ def read_csv(name):
         return list(csv.DictReader(f))
 
 
+OPEN_MAPS = True           # keys read inside a map the maker leaves open (--no-open-maps: the reader as first built)
+BLIND = False              # --blind: the organism's tables hidden, so everything is read as unseen (the proof test)
+
+
 def known():
     """The object types and controllers the organism's tables already cover (discovery's signals): discovery wires those;
-    this reports only the rest."""
+    this reports only the rest. Blind, none: the reader must find on its own what the tables hold."""
     crds, names = set(), set()
+    if BLIND:
+        return crds, names
     for r in read_csv("discovery_v28.csv"):
         if r["signal"] == "crd":
             crds.add(r["pattern"].lower())
@@ -138,10 +150,21 @@ def split_words(name):
     return [w for w in re.split(r"[\s_\-]+", s.lower()) if w]
 
 
+SPAN_WORDS = {"duration", "interval", "period", "window"}   # a text field so named holds a span of time ("60s")
+
+
 def kind_of(name, desc=""):
+    if {"max", "min"} & set(split_words(name)):                # "bpf-ct-global-tcp-max": a count or a size
+        return "capacity"
     flat = "".join(split_words(name))
     for kind, pat in KINDS:
         if re.search(pat, flat):
+            return kind
+    # the field's own name says nothing: its parent may ("loadBalancer.type", "circuitBreaker.maxConnections")
+    parent = name.replace("[]", "").rsplit(".", 2)[-2] if name.count(".") >= 1 else ""
+    pflat = "".join(split_words(parent)) if parent else ""
+    for kind, pat in KINDS:
+        if pflat and re.search(pat, pflat):
             return kind
     d = (desc or "").lower()
     for kind, pat in KINDS:
@@ -281,8 +304,10 @@ def type_candidates(crd, objects):
         if typ not in ("integer", "number", "int-or-string", "string", "boolean"):
             continue
         if typ == "string" and not lf["enum"] and lf["format"] != "duration" \
-                and not re.search(r"\bduration\b", lf["description"].lower()):
-            continue                                    # free text: a name, a command, an address
+                and not re.search(r"\bduration\b", lf["description"].lower()) \
+                and not any(DURATION.match(str(v).strip()) for v in present_values(objects, lf["path"])) \
+                and not (set(split_words(lf["path"])) & SPAN_WORDS):
+            continue                                    # free text: a name, a command, an address (a live "3600s" is a span)
         why = set_aside(lf["path"], typ)
         kind = kind_of(lf["path"], lf["description"])
         if not why and not kind:
@@ -303,6 +328,55 @@ def type_candidates(crd, objects):
                       "maker_limits": {k: lf[k] for k in ("minimum", "maximum", "default", "enum") if lf[k] is not None},
                       "live_objects": len(objects), "native": native, "range": rng, "range_from": how,
                       "acts_now": bool(objects), "status": ADVICE})
+    return found, aside
+
+
+def open_maps(schema, path=""):
+    """The paths under spec where the maker leaves the keys open (a map of settings: additionalProperties, or
+    x-kubernetes-preserve-unknown-fields with no properties): PostgreSQL's parameters, Kafka's config, Ceph's config."""
+    props = schema.get("properties") or {}
+    if not props and (schema.get("additionalProperties") or schema.get("x-kubernetes-preserve-unknown-fields")):
+        return [path] if path else []
+    out = []
+    for k in sorted(props):
+        out += open_maps(props[k], f"{path}.{k}" if path else k)
+    return out
+
+
+def map_candidates(crd, objects):
+    """Each key a live object sets inside an open map, read like a flag: its value says what it is (a number, a size, a
+    span of time), its name what it moves. Only what the live objects hold can be read here: a key the operator never set
+    is named in the maker's own manual, not in the cluster."""
+    vers = [v for v in crd["versions"] if v["served"]]
+    if not vers or not objects or not OPEN_MAPS:
+        return [], []
+    v = next((x for x in vers if x["storage"]), vers[0])
+    spec = (v["schema"].get("properties") or {}).get("spec") or {}
+    found, aside, seen = [], [], set()
+
+    def walk(o, keys, mp, ob):
+        if isinstance(o, dict):
+            for k in sorted(o):
+                walk(o[k], keys + [str(k)], mp, ob)
+            return
+        if isinstance(o, (list, bool)) or o is None or not keys:
+            return
+        field = f"spec.{mp}." + ".".join(keys)
+        if field in seen:
+            return
+        seen.add(field)
+        where = f"{crd['kind']} ({crd['name']}, {v['name']}) spec.{mp} key {'.'.join(keys)}"
+        c, a = setting(where, crd["name"], field, o, {"held_by": f"{ob['namespace'] + '/' if ob['namespace'] else ''}{ob['name']}",
+                                                      "read_from": "an open map: the key as the live object sets it"})
+        found.extend([c] if c else [])
+        aside.extend([a] if a else [])
+
+    for mp in open_maps(spec):
+        for ob in objects:
+            node = ob.get("spec", {})
+            for part in mp.split("."):
+                node = node.get(part) if isinstance(node, dict) else None
+            walk(node, [], mp, ob)
     return found, aside
 
 
@@ -392,6 +466,8 @@ def report(facts):
         rep["object_types"]["unseen"] += 1
         objs = facts["objects"].get(crd["name"], [])
         f, a = type_candidates(crd, objs)
+        mf, ma = map_candidates(crd, objs)
+        f, a = f + mf, a + ma
         rep["unseen_types"].append({"type": crd["name"], "kind": crd["kind"], "live_objects": len(objs),
                                     "candidates": len(f), "set_aside": len(a)})
         rep["candidates"] += f
@@ -435,7 +511,11 @@ def main():
     ap.add_argument("--facts", help="report from facts recorded earlier (JSON); no cluster needed")
     ap.add_argument("--record", help="keep the facts read (JSON)")
     ap.add_argument("--json", help="write the report as JSON")
+    ap.add_argument("--blind", action="store_true", help="hide the organism's tables: read everything as unseen")
+    ap.add_argument("--no-open-maps", action="store_true", help="the reader as first built: no keys read inside open maps")
     a = ap.parse_args()
+    global BLIND, OPEN_MAPS
+    BLIND, OPEN_MAPS = a.blind, not a.no_open_maps
     facts = json.loads(Path(a.facts).read_text()) if a.facts else collect(a.kubectl)
     if a.record:
         Path(a.record).write_text(json.dumps(facts, indent=1, sort_keys=True) + "\n")
