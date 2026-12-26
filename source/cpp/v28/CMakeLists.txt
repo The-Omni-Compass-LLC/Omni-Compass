@@ -21,4 +21,5 @@ target_compile_options(omni_wire PRIVATE -O2 -Wall -Wextra -ffp-contract=off)
 # the brain (cpp/v28/brain.hpp, the twin of omni_v28/brain.py) as a filter for the parity proof
 add_executable(omni_brain brain_main.cpp)
 add_executable(omni_guard guard_main.cpp)   # the guard's checks, for the twin check and the operator
+add_executable(omni_feed feed.cpp)        # the gauges from a company's own Prometheus (twin of tools/feed_prom_v28.py)
 target_compile_options(omni_brain PRIVATE -O2 -Wall -Wextra -ffp-contract=off)
