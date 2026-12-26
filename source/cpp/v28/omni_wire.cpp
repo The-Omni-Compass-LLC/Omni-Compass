@@ -30,6 +30,7 @@
 // again. If it dies, tools/omni_switch.py watchdog runs its registered commands. watch and recommend print the same lines
 // as the Python.
 #include <csignal>
+#include <ctime>
 #include <deque>
 #include <cstring>
 #include <memory>
@@ -1239,7 +1240,7 @@ int main(int argc, char** argv) {
               kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
   double until_s = INFINITY, stale_s = 60.0, rediscover_s = 300.0;
   bool from_start = false;
-  std::string embed_test, organs = "on", guard_on = "on", arm_key, arm_token_file, cluster_name = "omni";
+  std::string embed_test, organs = "on", guard_on = "on", arm_key, arm_token_file, cluster_name = "omni", sensed_dir;
   int steps = 1;
   double step = 0.1, hold = 10.0;
   for (int k = 1; k < argc; ++k) {
@@ -1259,6 +1260,7 @@ int main(int argc, char** argv) {
     else if (a == "--organs") organs = next();
     else if (a == "--guard") guard_on = next(); else if (a == "--arm-key") arm_key = next();
     else if (a == "--arm-token-file") arm_token_file = next(); else if (a == "--cluster") cluster_name = next();
+    else if (a == "--sensed") sensed_dir = next();     // the wires self-wiring sensed on this body (tools/selfwire_v28.py)
     else { std::cerr << "omni_wire: unknown argument " << a << "\n"; return 2; }
   }
   if (from_start && mode == "govern") {
@@ -1323,6 +1325,7 @@ int main(int argc, char** argv) {
     std::string list;
     for (auto& m : want) list += (list.empty() ? "" : ", ") + m;
     std::cout << "self-wire (C++): wiring " << (list.empty() ? "nothing yet" : list) << std::endl;
+    if (!sensed_dir.empty()) want.insert("sensed");      // and the wires self-wiring sensed on this body, if signed
   } else {
     std::stringstream ss(managers); std::string m; while (std::getline(ss, m, ',')) want.insert(m);
   }
@@ -1339,6 +1342,11 @@ int main(int argc, char** argv) {
   for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "list_defaults_v28.csv"))
     DEFAULT_ROWS.push_back(r);
   if (OBJECT_ROWS.empty()) { std::cerr << "omni_wire: no object table at " << objects_path << "\n"; return 2; }
+  if (!sensed_dir.empty()) {                // the wires and objects self-wiring sensed, beside the release's sealed tables
+    for (auto& r : read_csv(sensed_dir + "/SENSED_OBJECTS.csv")) OBJECT_ROWS.push_back(r);
+    auto sensed_rows = read_csv(sensed_dir + "/SENSED_WIRES.csv");
+    all_rows.insert(all_rows.end(), sensed_rows.begin(), sensed_rows.end());
+  }
   // a knob the wires table gives to one of the engine's proven governors (its column engine_wire_today, "yes (omni-v27
   // replicas wire)" or "yes (omni-v27 chip wire)") is that governor's, run unchanged as an organ (omni_v28/organs.py, the
   // same code as the Python governor's), never this brain's
@@ -1346,10 +1354,57 @@ int main(int argc, char** argv) {
     const std::string& t = w["engine_wire_today"];
     return organs == "on" && (t.rfind("yes (omni-v27 replicas wire)", 0) == 0 || t.rfind("yes (omni-v27 chip wire)", 0) == 0);
   };
+  // a sensed wire is governed only where the operator signed it (tools/selfwire_v28.py signed_muscles, word for word): the
+  // signature checked with the arming key, the sensed tables byte for byte as signed, this cluster, in date. In a mode
+  // that can write, now or after the live switch turns it to AUTO (auto, govern, govern-watch), an unsigned one never
+  // enters the governed set, at the start or at any re-wiring; watch, recommend and commission read them all
+  const bool may_write = mode == "auto" || mode == "govern" || mode == "govern-watch";
+  std::set<std::string> sensed_ok;
+  std::string sensed_why;
+  size_t sensed_all = 0;
+  for (auto& w : all_rows) if (w["group"] == "sensed setting") ++sensed_all;
+  if (may_write && sensed_all) {
+    auto slurp = [](const std::string& path) { std::ifstream f(path, std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
+    if (arm_key.empty()) {
+      sensed_why = "no arming key given: the sensed wires are watched, never written";
+    } else if (!std::ifstream(sensed_dir + "/SENSED_SIGNED.json").good()) {
+      sensed_why = "no signature: the sensed wires are watched, never written";
+    } else {
+      std::string key = guard::strip(slurp(arm_key));
+      J sg = parse(slurp(sensed_dir + "/SENSED_SIGNED.json"));
+      const J* c = sg.get("cluster"); const J* na = sg.get("not_after"); const J* sh = sg.get("tables_sha256");
+      const J* ms = sg.get("muscles"); const J* mc = sg.get("mac");
+      long long not_after = na ? (na->t == J::INT ? na->i : static_cast<long long>(na->d)) : 0;
+      std::string tables = std::string("SENSED_WIRES.csv") + '\0' + slurp(sensed_dir + "/SENSED_WIRES.csv") + '\0' +
+                           "SENSED_OBJECTS.csv" + '\0' + slurp(sensed_dir + "/SENSED_OBJECTS.csv") + '\0';
+      std::vector<std::string> signed_list;
+      if (ms && ms->t == J::ARR) for (auto& x : *ms->a) if (x.t == J::STR) signed_list.push_back(x.s);
+      std::sort(signed_list.begin(), signed_list.end());
+      std::string joined;
+      for (auto& m : signed_list) joined += (joined.empty() ? "" : ",") + m;
+      if (!c || c->t != J::STR || c->s != cluster_name) sensed_why = "signed for another cluster (" + (c && c->t == J::STR ? c->s : std::string()) + ")";
+      else if (static_cast<double>(std::time(nullptr)) > static_cast<double>(not_after)) sensed_why = "the signature has expired";
+      else if (!sh || sh->t != J::STR || sh->s != sha256_hex(tables)) sensed_why = "the sensed tables differ from what was signed";
+      else if (!mc || mc->t != J::STR || key.size() < 32 ||
+               !guard::same_digest(guard::hmac_hex(key, "omni-v28-sensed:v1:" + cluster_name + ":" + std::to_string(not_after) +
+                                                        ":" + sh->s + ":" + joined), mc->s))
+        sensed_why = "the signature does not verify with the arming key";
+      else sensed_ok.insert(signed_list.begin(), signed_list.end());
+    }
+    size_t n_ok = 0;
+    for (auto& w : all_rows) if (w["group"] == "sensed setting" && sensed_ok.count(w["muscle_id"])) ++n_ok;
+    if (n_ok < sensed_all)
+      std::cout << "sensed wires: " << n_ok << " signed and written, " << sensed_all - n_ok << " watched only"
+                << (sensed_why.empty() ? std::string(" (not among those signed)") : " (" + sensed_why + ")") << std::endl;
+  }
   auto wires_for = [&](const std::set<std::string>& ms) {
     std::vector<Row> out;
     for (auto& w : all_rows) {
       if (organ_of(w)) continue;
+      if (w["group"] == "sensed setting") {
+        if (ms.count("sensed") && where(w) && (!may_write || sensed_ok.count(w["muscle_id"]))) out.push_back(w);
+        continue;
+      }
       std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
       if (w["object"].rfind("HorizontalPodAutoscaler", 0) == 0) key = "hpa";   // every wire on the HPA objects: the pod scaler's
       if (ms.count(key) && where(w)) out.push_back(w);
@@ -1790,6 +1845,7 @@ int main(int argc, char** argv) {
           std::chrono::duration<double>(std::chrono::steady_clock::now() - last_disc).count() >= rediscover_s) {
         last_disc = std::chrono::steady_clock::now();
         std::set<std::string> now_want = selfwire();
+        if (!sensed_dir.empty()) now_want.insert("sensed");
         if (now_want != want) {
           std::string add, gone;
           for (auto& m : now_want) if (!want.count(m)) add += (add.empty() ? "" : ", ") + m;

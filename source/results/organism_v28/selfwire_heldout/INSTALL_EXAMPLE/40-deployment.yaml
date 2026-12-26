@@ -1,0 +1,162 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only;
+# any commercialization or monetization requires a signed, paid Omni-Compass Enterprise License or, for a
+# pilot, a signed, paid pilot agreement. All patents, copyrights and trademarks filed in the USA.
+# www.omni-compass.com
+# Written by tools/install_v28.py for managers auto; read before applying.
+# one governor (Recreate, never two), the reader beside it; 120 s to hand everything back on a stop
+---
+apiVersion: "apps/v1"
+kind: "Deployment"
+metadata:
+  name: "omni-v28"
+  namespace: "omni-compass"
+  labels:
+    app.kubernetes.io/name: "omni-v28"
+    app.kubernetes.io/part-of: "omni-compass"
+spec:
+  replicas: 1
+  strategy:
+    type: "Recreate"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "omni-v28"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: "omni-v28"
+        app.kubernetes.io/part-of: "omni-compass"
+    spec:
+      serviceAccountName: "omni-v28"
+      terminationGracePeriodSeconds: 120
+      hostNetwork: false
+      hostPID: false
+      hostIPC: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: "RuntimeDefault"
+      containers:
+        - name: "reader"
+          image: "example/omni-v28:test"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "python3"
+            - "/opt/omni/tools/feed_prom_v28.py"
+            - "--prometheus"
+            - "auto"
+            - "--out"
+            - "/feed"
+            - "--queries"
+            - "/etc/omni-feed/queries.json"
+          env:
+            - name: "HOME"
+              value: "/tmp"
+            - name: "PYTHONDONTWRITEBYTECODE"
+              value: "1"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              memory: "256Mi"
+          volumeMounts:
+            - name: "feed"
+              mountPath: "/feed"
+            - name: "tmp"
+              mountPath: "/tmp"
+            - name: "queries"
+              mountPath: "/etc/omni-feed"
+              readOnly: true
+        - name: "governor"
+          image: "example/omni-v28:test"
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - "/opt/omni/deploy/v28/entrypoint.sh"
+          env:
+            - name: "HOME"
+              value: "/tmp"
+            - name: "PYTHONDONTWRITEBYTECODE"
+              value: "1"
+            - name: "OMNI_ENGINE"
+              value: "cpp"
+            - name: "OMNI_MANAGERS"
+              value: "auto"
+            - name: "OMNI_READ_ONLY"
+              value: "0"
+            - name: "OMNI_MASTER_OFF"
+              value: "/state/switch/OFF"
+            - name: "OMNI_CLUSTER"
+              value: "heldout"
+            - name: "OMNI_SENSED"
+              value: "/etc/omni-sensed"
+            - name: "OMNI_REGISTRY"
+              value: "/state/switch/running"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities:
+              drop:
+                - "ALL"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              memory: "256Mi"
+          volumeMounts:
+            - name: "feed"
+              mountPath: "/feed"
+              readOnly: true
+            - name: "state"
+              mountPath: "/state"
+            - name: "tmp"
+              mountPath: "/tmp"
+            - name: "mode"
+              mountPath: "/etc/omni-mode"
+              readOnly: true
+            - name: "arming"
+              mountPath: "/etc/omni-arming"
+              readOnly: true
+            - name: "sensed"
+              mountPath: "/etc/omni-sensed"
+              readOnly: true
+      volumes:
+        - name: "feed"
+          emptyDir: {}
+        - name: "tmp"
+          emptyDir: {}
+        - name: "queries"
+          configMap:
+            name: "omni-v28-feed"
+        - name: "state"
+          persistentVolumeClaim:
+            claimName: "omni-v28-state"
+        - name: "mode"
+          configMap:
+            name: "omni-v28-mode"
+            optional: true
+        - name: "arming"
+          secret:
+            secretName: "omni-v28-arming"
+            optional: true
+            defaultMode: 256
+        - name: "sensed"
+          configMap:
+            name: "omni-v28-sensed"
+            optional: true

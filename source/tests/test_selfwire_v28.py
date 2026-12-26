@@ -104,6 +104,7 @@ class SelfWire(unittest.TestCase):
     def test_the_wire_layer_writes_a_found_wire_only_through_the_signature(self):
         src = (ROOT / "tools" / "wire_v28.py").read_text()
         self.assertIn("selfwire_v28.signed_muscles(SENSED", src)
+        self.assertIn("SENSED_SIGNED is None or w[\"muscle_id\"] in SENSED_SIGNED", src)
         self.assertIn('"sensed" in managers', src)
 
 

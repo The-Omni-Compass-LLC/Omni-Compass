@@ -17,7 +17,7 @@ receipt named.
 | 5 | Energy and carbon standards: a 10% to 100% load curve (SPECpower's method), ISO/IEC 21031 SCI, ISO/IEC 30134 PUE, MLPerf Power | The numbers the industry compares | not yet |
 | 6 | Worst-case response: p99 and p99.9 for every service | Tails decide service levels | partly (p95 and the share over 500 ms) |
 | 7 | Scale: 1, 10, 100 and 1,000 copies, and real cluster sizes on the clouds | Does it hold at size? | partly (10 copies in v28) |
-| 8 | Never-tuned tests: unseen days, recordings, clouds and chips | No tuning on the test | partly (unseen days; the self-wiring reader held out, `results/organism_v28/unseen_blind_heldout`) |
+| 8 | Never-tuned tests: unseen days, recordings, clouds and chips | No tuning on the test | partly (unseen days; self-wiring on managers it was never tuned on, `results/organism_v28/unseen_blind_heldout`, `results/organism_v28/selfwire_heldout`) |
 | 9 | Faults inside the day: machine loss, spot loss, a metrics outage, a slow API server, a governor crash; the time to hand back | Safety under failure | partly (kill switch and watchdog live-tested; no faults inside a day yet) |
 | 10 | A formal proof of the safety rules (Z3 or TLA+): never outside the safe range, always hands back | Safety by proof, not by test | partly (Z3: the compass law, the verdict and the card decision, 16 proved; the guard's rules not yet) |
 | 11 | Omni's own cost: CPU, memory, API calls a minute and decision time at 1,000 copies | The governor must be cheap | partly (a one-million-decision soak) |

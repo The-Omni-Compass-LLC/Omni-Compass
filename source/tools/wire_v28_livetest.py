@@ -36,6 +36,7 @@ PY = sys.executable
 
 
 EXTRA = []                           # --sensed DIR --key KEY --cluster NAME, passed to every wire_v28.py run
+EXTRA_CPP = []                       # the same for the C++ executor (its key option is --arm-key)
 
 
 def wire(args, env, **kw):
@@ -47,7 +48,7 @@ def auto_cmd(a, state, direction):
     common = ["--managers", a.managers, "--mode", "auto", "--state", str(state), "--kubectl", a.kubectl,
               "--direction", direction, "--steps", str(a.steps), "--hold", str(a.hold)]
     if a.cpp:
-        return [a.cpp, "--wires", str(ROOT / "v28/wires_v28.csv"), *common]
+        return [a.cpp, "--wires", str(ROOT / "v28/wires_v28.csv"), *common, *EXTRA_CPP]
     return [PY, str(ROOT / "tools/wire_v28.py"), *common, *EXTRA]
 
 
@@ -108,6 +109,7 @@ def main():
     a = ap.parse_args()
     if a.sensed:
         EXTRA.extend(["--sensed", a.sensed] + (["--key", a.key] if a.key else []) + ["--cluster", a.cluster])
+        EXTRA_CPP.extend(["--sensed", a.sensed] + (["--arm-key", a.key] if a.key else []) + ["--cluster", a.cluster])
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, OMNI_MASTER_OFF=str(out / "switch" / "OFF"), OMNI_REGISTRY=str(out / "switch" / "running"))
@@ -136,7 +138,7 @@ def main():
                            "--kubectl", a.kubectl, "--direction", d], env).stdout
             cpp_out = subprocess.run([a.cpp, "--wires", str(ROOT / "v28/wires_v28.csv"), "--managers", a.managers,
                                       "--mode", "recommend", "--state", str(out / f"rec-cpp-{d}"), "--kubectl", a.kubectl,
-                                      "--direction", d], env=env, capture_output=True, text=True).stdout
+                                      "--direction", d, *EXTRA_CPP], env=env, capture_output=True, text=True).stdout
             pl, cl = py_out.splitlines(), cpp_out.splitlines()
             report["2 recommend"][f"C++ against Python, {d}"] = {
                 "lines": len(pl), "identical": pl == cl,

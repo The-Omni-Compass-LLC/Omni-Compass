@@ -410,6 +410,8 @@ def main():
     ap.add_argument("--arm-key", default="", help="the operator's arming key, a file only the governor may read")
     ap.add_argument("--arm-token-file", default="", help="the arming token the operator issued for this cluster")
     ap.add_argument("--cluster", default="omni", help="the cluster's name, as the arming token names it")
+    ap.add_argument("--sensed", default="", help="the wires self-wiring sensed on this body (tools/selfwire_v28.py): "
+                    "governed only where the operator signed them with the arming key")
     ap.add_argument("--organs", choices=["on", "off"], default="on", help="the engine's proven governors take the knobs "
                     "the wires table gives them (omni_v28/organs.py); off: the ladder brain takes every knob")
     a = ap.parse_args()
@@ -428,6 +430,10 @@ def main():
               f"{len(rep['selfwire']['native'])} found and left native", flush=True)
     else:
         managers = a.managers.split(",")
+    if a.sensed:                                      # the wires self-wiring sensed: only those the operator signed
+        W.SENSED = Path(a.sensed)
+        W.set_sensed_signed(a.arm_key, a.cluster)
+        managers = list(managers) + ["sensed"]
     wires = W.wires_for(set(managers))
     g = Governor(a, cluster, wires, state)
     print(f"organs: {', '.join(f'{k} {len(v)} wires' for k, v in g.organ_sets.items()) or 'none'}", flush=True)
@@ -491,6 +497,8 @@ def main():
             if auto and a.rediscover_s > 0 and time.time() - last_disc >= a.rediscover_s:
                 last_disc = time.time()
                 new, rep = selfwire(a.kubectl, state)
+                if a.sensed:
+                    new = list(new) + ["sensed"]
                 if new != managers:
                     added, gone = sorted(set(new) - set(managers)), sorted(set(managers) - set(new))
                     why = f"re-wired: + {', '.join(added) or 'none'}, - {', '.join(gone) or 'none'}"
