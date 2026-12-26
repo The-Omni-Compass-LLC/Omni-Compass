@@ -1325,6 +1325,7 @@ int main(int argc, char** argv) {
     std::string list;
     for (auto& m : want) list += (list.empty() ? "" : ", ") + m;
     std::cout << "self-wire (C++): wiring " << (list.empty() ? "nothing yet" : list) << std::endl;
+    if (!sensed_dir.empty()) want.insert("sensed");      // and the wires self-wiring sensed on this body, if signed
   } else {
     std::stringstream ss(managers); std::string m; while (std::getline(ss, m, ',')) want.insert(m);
   }
@@ -1353,11 +1354,57 @@ int main(int argc, char** argv) {
     const std::string& t = w["engine_wire_today"];
     return organs == "on" && (t.rfind("yes (omni-v27 replicas wire)", 0) == 0 || t.rfind("yes (omni-v27 chip wire)", 0) == 0);
   };
+  // a sensed wire is governed only where the operator signed it (tools/selfwire_v28.py signed_muscles, word for word): the
+  // signature checked with the arming key, the sensed tables byte for byte as signed, this cluster, in date. In a mode
+  // that can write, now or after the live switch turns it to AUTO (auto, govern, govern-watch), an unsigned one never
+  // enters the governed set, at the start or at any re-wiring; watch, recommend and commission read them all
+  const bool may_write = mode == "auto" || mode == "govern" || mode == "govern-watch";
+  std::set<std::string> sensed_ok;
+  std::string sensed_why;
+  size_t sensed_all = 0;
+  for (auto& w : all_rows) if (w["group"] == "sensed setting") ++sensed_all;
+  if (may_write && sensed_all) {
+    auto slurp = [](const std::string& path) { std::ifstream f(path, std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
+    if (arm_key.empty()) {
+      sensed_why = "no arming key given: the sensed wires are watched, never written";
+    } else if (!std::ifstream(sensed_dir + "/SENSED_SIGNED.json").good()) {
+      sensed_why = "no signature: the sensed wires are watched, never written";
+    } else {
+      std::string key = guard::strip(slurp(arm_key));
+      J sg = parse(slurp(sensed_dir + "/SENSED_SIGNED.json"));
+      const J* c = sg.get("cluster"); const J* na = sg.get("not_after"); const J* sh = sg.get("tables_sha256");
+      const J* ms = sg.get("muscles"); const J* mc = sg.get("mac");
+      long long not_after = na ? (na->t == J::INT ? na->i : static_cast<long long>(na->d)) : 0;
+      std::string tables = std::string("SENSED_WIRES.csv") + '\0' + slurp(sensed_dir + "/SENSED_WIRES.csv") + '\0' +
+                           "SENSED_OBJECTS.csv" + '\0' + slurp(sensed_dir + "/SENSED_OBJECTS.csv") + '\0';
+      std::vector<std::string> signed_list;
+      if (ms && ms->t == J::ARR) for (auto& x : *ms->a) if (x.t == J::STR) signed_list.push_back(x.s);
+      std::sort(signed_list.begin(), signed_list.end());
+      std::string joined;
+      for (auto& m : signed_list) joined += (joined.empty() ? "" : ",") + m;
+      if (!c || c->t != J::STR || c->s != cluster_name) sensed_why = "signed for another cluster (" + (c && c->t == J::STR ? c->s : std::string()) + ")";
+      else if (static_cast<double>(std::time(nullptr)) > static_cast<double>(not_after)) sensed_why = "the signature has expired";
+      else if (!sh || sh->t != J::STR || sh->s != sha256_hex(tables)) sensed_why = "the sensed tables differ from what was signed";
+      else if (!mc || mc->t != J::STR || key.size() < 32 ||
+               !guard::same_digest(guard::hmac_hex(key, "omni-v28-sensed:v1:" + cluster_name + ":" + std::to_string(not_after) +
+                                                        ":" + sh->s + ":" + joined), mc->s))
+        sensed_why = "the signature does not verify with the arming key";
+      else sensed_ok.insert(signed_list.begin(), signed_list.end());
+    }
+    size_t n_ok = 0;
+    for (auto& w : all_rows) if (w["group"] == "sensed setting" && sensed_ok.count(w["muscle_id"])) ++n_ok;
+    if (n_ok < sensed_all)
+      std::cout << "sensed wires: " << n_ok << " signed and written, " << sensed_all - n_ok << " watched only"
+                << (sensed_why.empty() ? std::string(" (not among those signed)") : " (" + sensed_why + ")") << std::endl;
+  }
   auto wires_for = [&](const std::set<std::string>& ms) {
     std::vector<Row> out;
     for (auto& w : all_rows) {
       if (organ_of(w)) continue;
-      if (w["group"] == "sensed setting") { if (ms.count("sensed") && where(w)) out.push_back(w); continue; }
+      if (w["group"] == "sensed setting") {
+        if (ms.count("sensed") && where(w) && (!may_write || sensed_ok.count(w["muscle_id"]))) out.push_back(w);
+        continue;
+      }
       std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
       if (w["object"].rfind("HorizontalPodAutoscaler", 0) == 0) key = "hpa";   // every wire on the HPA objects: the pod scaler's
       if (ms.count(key) && where(w)) out.push_back(w);
@@ -1421,51 +1468,6 @@ int main(int argc, char** argv) {
   // auto, and the governor
   const bool governing = mode == "govern" || mode == "govern-watch";
   const bool writing = mode == "auto" || mode == "govern";
-  // a sensed wire is written only where the operator signed it (tools/selfwire_v28.py signed_muscles, word for word): the
-  // signature checked with the arming key, the sensed tables byte for byte as signed, this cluster, in date
-  if (writing && std::any_of(wires.begin(), wires.end(), [](Row& w) { return w["group"] == "sensed setting"; })) {
-    std::set<std::string> ok, sensed_ids;
-    for (auto& w : wires) if (w["group"] == "sensed setting") sensed_ids.insert(w["muscle_id"]);
-    std::string why;
-    auto slurp = [](const std::string& path) { std::ifstream f(path, std::ios::binary); std::stringstream ss; ss << f.rdbuf(); return ss.str(); };
-    if (arm_key.empty()) {
-      why = "no arming key given: the sensed wires are watched, never written";
-    } else if (!std::ifstream(sensed_dir + "/SENSED_SIGNED.json").good()) {
-      why = "no signature: the sensed wires are watched, never written";
-    } else {
-      std::string key = guard::strip(slurp(arm_key));
-      J sg = parse(slurp(sensed_dir + "/SENSED_SIGNED.json"));
-      const J* c = sg.get("cluster"); const J* na = sg.get("not_after"); const J* sh = sg.get("tables_sha256");
-      const J* ms = sg.get("muscles"); const J* mc = sg.get("mac");
-      long long not_after = na ? (na->t == J::INT ? na->i : static_cast<long long>(na->d)) : 0;
-      std::string tables = std::string("SENSED_WIRES.csv") + '\0' + slurp(sensed_dir + "/SENSED_WIRES.csv") + '\0' +
-                           "SENSED_OBJECTS.csv" + '\0' + slurp(sensed_dir + "/SENSED_OBJECTS.csv") + '\0';
-      std::vector<std::string> signed_list;
-      if (ms && ms->t == J::ARR) for (auto& x : *ms->a) if (x.t == J::STR) signed_list.push_back(x.s);
-      std::sort(signed_list.begin(), signed_list.end());
-      std::string joined;
-      for (auto& m : signed_list) joined += (joined.empty() ? "" : ",") + m;
-      if (!c || c->t != J::STR || c->s != cluster_name) why = "signed for another cluster (" + (c && c->t == J::STR ? c->s : std::string()) + ")";
-      else if (static_cast<double>(std::time(nullptr)) > static_cast<double>(not_after)) why = "the signature has expired";
-      else if (!sh || sh->t != J::STR || sh->s != sha256_hex(tables)) why = "the sensed tables differ from what was signed";
-      else if (!mc || mc->t != J::STR || key.size() < 32 ||
-               !guard::same_digest(guard::hmac_hex(key, "omni-v28-sensed:v1:" + cluster_name + ":" + std::to_string(not_after) +
-                                                        ":" + sh->s + ":" + joined), mc->s))
-        why = "the signature does not verify with the arming key";
-      else ok.insert(signed_list.begin(), signed_list.end());
-    }
-    size_t unsigned_n = 0;
-    for (auto& m : sensed_ids) if (!ok.count(m)) ++unsigned_n;
-    if (unsigned_n) {
-      std::cout << "sensed wires: " << sensed_ids.size() - unsigned_n << " signed and written, " << unsigned_n << " watched only"
-                << (why.empty() ? std::string(" (not among those signed)") : " (" + why + ")") << std::endl;
-      std::vector<Entry> kept;
-      for (auto& e : sn.entries) if (!sensed_ids.count(e.muscle_id) || ok.count(e.muscle_id)) kept.push_back(e);
-      sn.entries = kept;
-      current.clear();                         // the present values again, one a setting, in the entries' new order
-      for (auto& e : sn.entries) current.push_back(e.original);
-    }
-  }
   if (!governing && mode != "auto") { std::cerr << "omni_wire: unknown mode " << mode << "\n"; return 2; }
   const std::string me = governing ? "omni-v28 governor (C++)" : "omni-v28 wire (C++)";
   std::vector<std::vector<std::string>> restore;
@@ -1843,6 +1845,7 @@ int main(int argc, char** argv) {
           std::chrono::duration<double>(std::chrono::steady_clock::now() - last_disc).count() >= rediscover_s) {
         last_disc = std::chrono::steady_clock::now();
         std::set<std::string> now_want = selfwire();
+        if (!sensed_dir.empty()) now_want.insert("sensed");
         if (now_want != want) {
           std::string add, gone;
           for (auto& m : now_want) if (!want.count(m)) add += (add.empty() ? "" : ", ") + m;

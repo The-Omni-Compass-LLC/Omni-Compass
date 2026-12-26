@@ -1,0 +1,315 @@
+{
+ "managers": [
+  "auto"
+ ],
+ "read_only": false,
+ "wires": 374,
+ "objects written": [
+  "BackendTrafficPolicy",
+  "CephCluster spec.cephConfig.osd",
+  "CephFilesystem",
+  "ClientTrafficPolicy",
+  "Cluster",
+  "Cluster spec.postgresql.parameters",
+  "ClusterQueue",
+  "ClusterQueue ray",
+  "ConfigMap dns-autoscaler",
+  "ConfigMap kube-system/cilium-config",
+  "DestinationRule",
+  "EnvoyProxy",
+  "HorizontalPodAutoscaler",
+  "HorizontalPodAutoscaler (every scaled service's)",
+  "ImagePullJob",
+  "JobSet",
+  "JobSet Configuration",
+  "Kafka spec.kafka.config",
+  "KafkaNodePool",
+  "KubeSchedulerConfiguration",
+  "Kueue Configuration",
+  "LeaderWorkerSet",
+  "LeaderWorkerSet Configuration",
+  "NodePool",
+  "Pooler",
+  "Pooler spec.pgbouncer.parameters",
+  "RayCluster",
+  "ScaledObject",
+  "WorkloadSpread",
+  "cluster-proportional-autoscaler ConfigMap",
+  "cluster-proportional-autoscaler flag",
+  "istiod env",
+  "karpenter controller env",
+  "karpenter env",
+  "keda-operator env",
+  "keda-operator flag",
+  "kruise-daemon flag",
+  "kube-controller-manager flag",
+  "kuberay-operator flag",
+  "sensed cronworkflows.argoproj.io",
+  "sensed deployments.apps argo/workflow-controller args:workflow-controller",
+  "sensed deployments.apps jobset-system/jobset-controller-manager args:manager",
+  "sensed deployments.apps karpenter/karpenter env:controller",
+  "sensed deployments.apps lws-system/lws-controller-manager args:manager",
+  "sensed deployments.apps ray-system/kuberay-operator args:kuberay-operator",
+  "sensed jobsets.jobset.x-k8s.io",
+  "sensed leaderworkersets.leaderworkerset.x-k8s.io",
+  "sensed nodepools.karpenter.sh",
+  "sensed rayclusters.ray.io",
+  "sensed workflows.argoproj.io",
+  "vpa-recommender flag",
+  "vpa-updater flag",
+  "workflow-controller flag",
+  "workflow-controller-configmap",
+  "workflow-controller-configmap resourceRateLimit"
+ ],
+ "cluster read (get, list)": [
+  "apiextensions.k8s.io/customresourcedefinitions",
+  "apiregistration.k8s.io/apiservices",
+  "apps.kruise.io/imagepulljobs",
+  "apps.kruise.io/workloadspreads",
+  "apps/daemonsets",
+  "apps/deployments",
+  "argoproj.io/cronworkflows",
+  "argoproj.io/workflows",
+  "autoscaling/horizontalpodautoscalers",
+  "ceph.rook.io/cephclusters",
+  "ceph.rook.io/cephfilesystems",
+  "coordination.k8s.io/leases",
+  "core/services",
+  "discovery.k8s.io/endpointslices",
+  "gateway.envoyproxy.io/backendtrafficpolicies",
+  "gateway.envoyproxy.io/clienttrafficpolicies",
+  "gateway.envoyproxy.io/envoyproxies",
+  "jobset.x-k8s.io/jobsets",
+  "kafka.strimzi.io/kafkanodepools",
+  "kafka.strimzi.io/kafkas",
+  "karpenter.sh/nodepools",
+  "keda.sh/scaledobjects",
+  "kueue.x-k8s.io/clusterqueues",
+  "leaderworkerset.x-k8s.io/leaderworkersets",
+  "networking.istio.io/destinationrules",
+  "postgresql.cnpg.io/clusters",
+  "postgresql.cnpg.io/poolers",
+  "ray.io/rayclusters"
+ ],
+ "kube-system read (get, list)": [
+  "core/pods"
+ ],
+ "configmaps (get, by name)": [
+  "cilium-config",
+  "cluster-autoscaler-status",
+  "config-autoscaler",
+  "dns-autoscaler",
+  "jobset-manager-config",
+  "kube-scheduler-config",
+  "kueue-manager-config",
+  "lws-manager-config",
+  "workflow-controller-configmap",
+  "yunikorn-configs"
+ ],
+ "patch": [
+  "apps.kruise.io/imagepulljobs",
+  "apps.kruise.io/workloadspreads",
+  "argoproj.io/cronworkflows",
+  "argoproj.io/workflows",
+  "autoscaling/horizontalpodautoscalers",
+  "ceph.rook.io/cephclusters",
+  "ceph.rook.io/cephfilesystems",
+  "gateway.envoyproxy.io/backendtrafficpolicies",
+  "gateway.envoyproxy.io/clienttrafficpolicies",
+  "gateway.envoyproxy.io/envoyproxies",
+  "jobset.x-k8s.io/jobsets",
+  "kafka.strimzi.io/kafkanodepools",
+  "kafka.strimzi.io/kafkas",
+  "karpenter.sh/nodepools",
+  "keda.sh/scaledobjects",
+  "kueue.x-k8s.io/clusterqueues",
+  "leaderworkerset.x-k8s.io/leaderworkersets",
+  "networking.istio.io/destinationrules",
+  "postgresql.cnpg.io/clusters",
+  "postgresql.cnpg.io/poolers",
+  "ray.io/rayclusters"
+ ],
+ "configmaps (patch, by name)": [
+  "cilium-config",
+  "dns-autoscaler",
+  "jobset-manager-config",
+  "kube-scheduler-config",
+  "kueue-manager-config",
+  "lws-manager-config",
+  "workflow-controller-configmap"
+ ],
+ "why each": {
+  "apiregistration.k8s.io/apiservices": [
+   "discovery lists apiservice"
+  ],
+  "apiextensions.k8s.io/customresourcedefinitions": [
+   "discovery lists crd"
+  ],
+  "apps/deployments": [
+   "discovery lists deploy"
+  ],
+  "apps/daemonsets": [
+   "discovery lists ds"
+  ],
+  "autoscaling/horizontalpodautoscalers": [
+   "discovery lists hpa",
+   "99 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch HorizontalPodAutoscaler",
+   "10 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch HorizontalPodAutoscaler (every scaled service's)"
+  ],
+  "coordination.k8s.io/leases": [
+   "discovery lists lease"
+  ],
+  "core/pods": [
+   "discovery lists pod"
+  ],
+  "keda.sh/scaledobjects": [
+   "discovery lists scaledobject",
+   "20 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch ScaledObject"
+  ],
+  "gateway.envoyproxy.io/backendtrafficpolicies": [
+   "8 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch BackendTrafficPolicy"
+  ],
+  "ceph.rook.io/cephclusters": [
+   "4 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch CephCluster spec.cephConfig.osd"
+  ],
+  "ceph.rook.io/cephfilesystems": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch CephFilesystem"
+  ],
+  "gateway.envoyproxy.io/clienttrafficpolicies": [
+   "3 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch ClientTrafficPolicy"
+  ],
+  "postgresql.cnpg.io/clusters": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch Cluster",
+   "19 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch Cluster spec.postgresql.parameters"
+  ],
+  "kueue.x-k8s.io/clusterqueues": [
+   "4 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch ClusterQueue",
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch ClusterQueue ray"
+  ],
+  "core/configmaps/dns-autoscaler": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch ConfigMap dns-autoscaler",
+   "4 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch cluster-proportional-autoscaler ConfigMap"
+  ],
+  "core/configmaps/cilium-config": [
+   "7 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch ConfigMap kube-system/cilium-config"
+  ],
+  "apps/deployments/ds/cilium": [
+   "ConfigMap kube-system/cilium-config: its manager restarted on its new file"
+  ],
+  "networking.istio.io/destinationrules": [
+   "10 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch DestinationRule"
+  ],
+  "gateway.envoyproxy.io/envoyproxies": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch EnvoyProxy"
+  ],
+  "apps.kruise.io/imagepulljobs": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch ImagePullJob"
+  ],
+  "jobset.x-k8s.io/jobsets": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch JobSet",
+   "3 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed jobsets.jobset.x-k8s.io"
+  ],
+  "core/configmaps/jobset-manager-config": [
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch JobSet Configuration"
+  ],
+  "apps/deployments/jobset-controller-manager": [
+   "JobSet Configuration: its manager restarted on its new file",
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed deployments.apps jobset-system/jobset-controller-manager args:manager"
+  ],
+  "kafka.strimzi.io/kafkas": [
+   "10 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch Kafka spec.kafka.config"
+  ],
+  "kafka.strimzi.io/kafkanodepools": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch KafkaNodePool"
+  ],
+  "core/configmaps/kube-scheduler-config": [
+   "21 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch KubeSchedulerConfiguration"
+  ],
+  "apps/deployments/kube-scheduler": [
+   "KubeSchedulerConfiguration: its manager restarted on its new file"
+  ],
+  "core/configmaps/kueue-manager-config": [
+   "6 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch Kueue Configuration"
+  ],
+  "apps/deployments/kueue-controller-manager": [
+   "Kueue Configuration: its manager restarted on its new file"
+  ],
+  "leaderworkerset.x-k8s.io/leaderworkersets": [
+   "5 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch LeaderWorkerSet",
+   "8 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed leaderworkersets.leaderworkerset.x-k8s.io"
+  ],
+  "core/configmaps/lws-manager-config": [
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch LeaderWorkerSet Configuration"
+  ],
+  "apps/deployments/lws-controller-manager": [
+   "LeaderWorkerSet Configuration: its manager restarted on its new file",
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed deployments.apps lws-system/lws-controller-manager args:manager"
+  ],
+  "karpenter.sh/nodepools": [
+   "11 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch NodePool",
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed nodepools.karpenter.sh"
+  ],
+  "postgresql.cnpg.io/poolers": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch Pooler",
+   "9 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch Pooler spec.pgbouncer.parameters"
+  ],
+  "ray.io/rayclusters": [
+   "4 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch RayCluster",
+   "6 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed rayclusters.ray.io"
+  ],
+  "apps.kruise.io/workloadspreads": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch WorkloadSpread"
+  ],
+  "apps/deployments/dns-autoscaler": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch cluster-proportional-autoscaler flag"
+  ],
+  "apps/deployments/istiod": [
+   "4 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch istiod env"
+  ],
+  "apps/deployments/karpenter": [
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch karpenter controller env",
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch karpenter env",
+   "5 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed deployments.apps karpenter/karpenter env:controller"
+  ],
+  "apps/deployments/keda-operator": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch keda-operator env",
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch keda-operator flag"
+  ],
+  "apps/deployments/kruise-daemon": [
+   "1 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch kruise-daemon flag"
+  ],
+  "apps/deployments/kube-controller-manager": [
+   "11 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch kube-controller-manager flag"
+  ],
+  "apps/deployments/kuberay-operator": [
+   "3 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch kuberay-operator flag",
+   "3 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed deployments.apps ray-system/kuberay-operator args:kuberay-operator"
+  ],
+  "argoproj.io/cronworkflows": [
+   "3 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed cronworkflows.argoproj.io"
+  ],
+  "apps/deployments/workflow-controller": [
+   "7 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed deployments.apps argo/workflow-controller args:workflow-controller",
+   "4 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch workflow-controller flag"
+  ],
+  "argoproj.io/workflows": [
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch sensed workflows.argoproj.io"
+  ],
+  "apps/deployments/vpa-recommender": [
+   "21 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch vpa-recommender flag"
+  ],
+  "apps/deployments/vpa-updater": [
+   "7 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch vpa-updater flag"
+  ],
+  "core/configmaps/workflow-controller-configmap": [
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch workflow-controller-configmap",
+   "2 wires of argo,cilium,cloudnative-pg,cpa,envoy-gateway,hpa,hpa-controller,istio,jobset,karpenter,keda,knative,koordinator,kube-scheduler,kuberay,kueue,openkruise,rook-ceph,scheduler-plugins,sensed,strimzi,volcano,vpa touch workflow-controller-configmap resourceRateLimit"
+  ],
+  "core/services": [
+   "the reader finds the cluster's Prometheus (tools/feed_prom_v28.py --prometheus auto)"
+  ],
+  "discovery.k8s.io/endpointslices": [
+   "the reader finds the cluster's Prometheus (tools/feed_prom_v28.py --prometheus auto)"
+  ]
+ }
+}

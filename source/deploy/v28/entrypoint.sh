@@ -29,11 +29,18 @@ if ls "$OMNI_REGISTRY"/*.json >/dev/null 2>&1; then
   exit 1
 fi
 if [ "${OMNI_READ_ONLY:-0}" = 1 ]; then SWITCH=""; else SWITCH="--mode-file $MODE_FILE"; fi
+CLUSTER=${OMNI_CLUSTER:-omni}
+ARM=""                            # the operator's arming key and token (the Secret omni-v28-arming), when the operator made it
+if [ -s /etc/omni-arming/key ] && [ -s /etc/omni-arming/token ]; then
+  ARM="--arm-key /etc/omni-arming/key --arm-token-file /etc/omni-arming/token"
+fi
+SENSED=""                         # the wires self-wiring sensed on this body; governed only where the operator signed them
+if [ -n "${OMNI_SENSED:-}" ] && [ -s "$OMNI_SENSED/SENSED_WIRES.csv" ]; then SENSED="--sensed $OMNI_SENSED"; fi
 if [ "${OMNI_ENGINE:-cpp}" = cpp ]; then
   # shellcheck disable=SC2086
   exec "$WIRE" --wires "$ROOT/v28/wires_v28.csv" --managers "$MANAGERS" --mode govern-watch $SWITCH \
-       --feed "$FEED" --state "$STATE/gov" --params "$PARAMS" --kubectl "$KUBECTL"
+       --feed "$FEED" --state "$STATE/gov" --params "$PARAMS" --kubectl "$KUBECTL" --cluster "$CLUSTER" $ARM $SENSED
 fi
 # shellcheck disable=SC2086
 exec python3 "$ROOT/tools/govern_v28.py" --managers "$MANAGERS" --mode watch $SWITCH --feed "$FEED" \
-     --state "$STATE/gov" --params "$PARAMS" --kubectl "$KUBECTL"
+     --state "$STATE/gov" --params "$PARAMS" --kubectl "$KUBECTL" --cluster "$CLUSTER" $ARM $SENSED

@@ -48,6 +48,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from discover_v28 import QUERIES  # noqa: E402
 from wire_v28 import where, wires_for  # noqa: E402
+import wire_v28 as WV  # noqa: E402
+
+SENSED_DIR = None      # --sensed DIR: the wires self-wiring sensed on this body and the operator signed (tools/selfwire_v28.py)
+CLUSTER = "omni"       # --cluster: this cluster's name, as the arming token and the sensed wires' signature name it
+SENSED_FILES = ("SENSED_WIRES.csv", "SENSED_OBJECTS.csv", "SENSED_TRIED.json", "SENSED_SIGNED.json")
 
 NAME = "omni-v28"
 # each kind discovery lists -> (API group, resource, where); "kube-system" is read there only
@@ -138,6 +143,10 @@ def permissions(managers, read_only, find_prometheus=False):
             if r["signal"] == "configmap" and "/" in r["pattern"]:
                 names.append(r["pattern"].split("/", 1)[1])
     names = sorted(set(names))
+    if SENSED_DIR:     # the sensed wires the operator signed, and only those: patch on their objects, nothing wider
+        WV.SENSED = SENSED_DIR
+        WV.SENSED_SIGNED = set(json.loads((SENSED_DIR / "SENSED_SIGNED.json").read_text())["muscles"])
+        managers = list(managers) + ["sensed"]
     wires = wires_for(set(managers))
     objects = sorted({w["object"] for w in wires})
     patch, named_patch, deploy_patch = [], [], []
@@ -248,6 +257,9 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
     if helm or not read_only:
         files["20-config.yaml"].append(({"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta(f"{NAME}-mode"),
                                          "data": {"mode": "WATCH"}}, "rw"))
+    if SENSED_DIR and not helm:    # the sensed tables and the operator's signature, read by the governor at its start
+        files["20-config.yaml"].append(({"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta(f"{NAME}-sensed"),
+                                         "data": {f: (SENSED_DIR / f).read_text() for f in SENSED_FILES}}, None))
     if helm or state == "pvc":
         files["30-state.yaml"] = [({"apiVersion": "v1", "kind": "PersistentVolumeClaim", "metadata": meta(f"{NAME}-state"),
                                     "spec": {"accessModes": ["ReadWriteOnce"],
@@ -259,16 +271,25 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
         {"name": "OMNI_MANAGERS", "value": ",".join(managers)},
         {"name": "OMNI_READ_ONLY", "value": "__READONLY__" if helm else ("1" if read_only else "0")},
         {"name": "OMNI_MASTER_OFF", "value": "/state/switch/OFF"},
+        {"name": "OMNI_CLUSTER", "value": CLUSTER},
+        {"name": "OMNI_SENSED", "value": "/etc/omni-sensed" if SENSED_DIR and not helm else ""},
         {"name": "OMNI_REGISTRY", "value": "/state/switch/running"}]
     # the mode ConfigMap is mounted as optional: a read-only install has none, and its governor never reads the switch
     mounts_gov = [{"name": "feed", "mountPath": "/feed", "readOnly": True}, {"name": "state", "mountPath": "/state"},
-                  {"name": "tmp", "mountPath": "/tmp"}, {"name": "mode", "mountPath": "/etc/omni-mode", "readOnly": True}]
+                  {"name": "tmp", "mountPath": "/tmp"}, {"name": "mode", "mountPath": "/etc/omni-mode", "readOnly": True},
+                  # the operator's arming key and token: a Secret the operator makes (kubectl -n NS create secret generic
+                  # omni-v28-arming --from-file=key=KEY --from-file=token=TOKEN), mounted by the kubelet, readable by the
+                  # governor's user alone; no rule lets the governor read any Secret through the API
+                  {"name": "arming", "mountPath": "/etc/omni-arming", "readOnly": True},
+                  {"name": "sensed", "mountPath": "/etc/omni-sensed", "readOnly": True}]
     state_vol = ({"name": "state", "__STATE__": True} if helm else
                  {"name": "state", "persistentVolumeClaim": {"claimName": f"{NAME}-state"}} if state == "pvc"
                  else {"name": "state", "emptyDir": {}})
     volumes = [{"name": "feed", "emptyDir": {}}, {"name": "tmp", "emptyDir": {}},
                {"name": "queries", "configMap": {"name": f"{NAME}-feed"}}, state_vol,
-               {"name": "mode", "configMap": {"name": f"{NAME}-mode", "optional": True}}]
+               {"name": "mode", "configMap": {"name": f"{NAME}-mode", "optional": True}},
+               {"name": "arming", "secret": {"secretName": f"{NAME}-arming", "optional": True, "defaultMode": 0o400}},
+               {"name": "sensed", "configMap": {"name": f"{NAME}-sensed", "optional": True}}]
     resources = {"requests": {"cpu": "50m", "memory": "64Mi"}, "limits": {"memory": "256Mi"}}
     img = "__IMAGE__" if helm else image
     deploy = {
@@ -382,8 +403,13 @@ def main():
     ap.add_argument("--state", choices=["emptydir", "pvc"], default="pvc",
                     help="where the hand-back records live: a volume claim survives the pod (the default)")
     ap.add_argument("--state-size", default="1Gi")
+    ap.add_argument("--sensed", help="the sensed wires the operator signed (tools/selfwire_v28.py sense, try, sign): patch "
+                    "on their objects only, the tables mounted into the governor")
+    ap.add_argument("--cluster", default="omni", help="this cluster's name, as the arming token and the signature name it")
     ap.add_argument("--helm", default="", help="also write a Helm chart of the same objects into this directory")
     a = ap.parse_args()
+    global SENSED_DIR, CLUSTER
+    SENSED_DIR, CLUSTER = (Path(a.sensed) if a.sensed else None), a.cluster
     managers = [m for m in a.managers.split(",") if m]
     queries = json.dumps(json.loads(Path(a.queries).read_text()), indent=1)
     files, p = build(managers, a.namespace, a.image, a.prometheus, queries, a.engine, a.read_only, a.state, a.state_size)

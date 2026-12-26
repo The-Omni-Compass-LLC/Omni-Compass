@@ -89,8 +89,16 @@ failure paths, odd inputs and its twin. Two faults found, both fixed in both twi
   (the node agent for a machine's own files), CoreDNS (11, the Corefile editor), Valkey (6, its live command channel),
   the cluster autoscaler's node groups (2) and llm-d's scheduler configuration (5).
 - The 1,107 tower muscles are wired and benchmarked in our own models (class S); their real software comes next.
-- The C++ twin of the unseen-stack reader, the AI reader in its locked box, the signed proposals and the 25 jobs the
-  organism does not do yet (`CLAUDE.md`).
+- Self-wiring is built end to end since this audit was first written, in both twins: Omni-Compass sits on a body,
+  senses it (the managers our tables know and everything else, with each program's own manual), turns each setting it
+  senses into a wire, dry-runs it on the API server, and writes it only where the operator signed it
+  (`tools/selfwire_v28.py`, `tools/wire_v28.py --sensed`, `omni_wire --sensed`; live on five managers with our tables
+  hidden: 83 wires sensed, 42 passed and signed, moved and handed back, all held, the C++ plan the Python's; with no
+  key, 0 writes: `results/organism_v28/selfwire_heldout/`). Its proof test, the tables hidden: 45 of the 46 settings
+  the cluster shows on the tuning set, 17 of 23 held out on the reader as first frozen, 30 of 30 the cluster or the
+  programs' manuals show once the reader read the manuals (`results/organism_v28/unseen_blind*`). Still to build:
+  the reading of the makers' own manuals for settings no cluster shows (the AI reader, in its locked box, advising only)
+  and the 25 jobs the organism does not do yet (`CLAUDE.md`).
 - The card governor's trial clip (section 2): proved, waiting on the founder's word.
 - The archive repository is over GitHub's size limit and refuses every push, its own front page job's included; that
   job fails on its timer (its disk runs out first). The organism lives in the working repository.

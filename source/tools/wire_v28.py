@@ -44,6 +44,7 @@ from omni_v28.wires import (ARGS, ENV, ITEM, YAML, duration_unit, jstr, restart_
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
 _ROWS = []
 SENSED = None                          # --sensed DIR: the wires self-wiring sensed on this body (tools/selfwire_v28.py)
+SENSED_SIGNED = None                   # in a mode that can write: the sensed muscles the operator signed (None: all read)
 NEEDS = "wire_needs_v28.csv"         # a setting its maker lets be set only beside another field (the companion's path)
 _NEEDS = {}
 
@@ -149,7 +150,8 @@ def wires_for(managers):
     out = []
     for w in rows:
         if w["group"] == "sensed setting":
-            if "sensed" in managers and where(w) is not None:
+            if ("sensed" in managers and where(w) is not None
+                    and (SENSED_SIGNED is None or w["muscle_id"] in SENSED_SIGNED)):
                 out.append(w)
             continue
         key = w["body"] if w["group"] == "manager setting" else ("hpa" if w["object"] == "HorizontalPodAutoscaler" else "keda")
@@ -239,6 +241,23 @@ def not_built(wh):
     if wh.get("embed") in NOT_BUILT_EMBEDS:
         return f"its kind of wiring ({wh['embed']}) is built next; left native"
     return ""
+
+
+def set_sensed_signed(key_path, cluster):
+    """In a mode that can write (now, or after the live switch turns it to AUTO): only the sensed muscles the operator
+    signed are governed, the signature checked with the arming key, for this cluster, in date, on the sensed tables
+    exactly as signed (tools/selfwire_v28.py signed_muscles); an unsigned one never enters the governed set."""
+    global SENSED_SIGNED
+    import selfwire_v28
+    from omni_v28 import guard
+    ok, why = (selfwire_v28.signed_muscles(SENSED, guard.read_key(key_path), cluster) if key_path
+               else (set(), "no arming key given: the sensed wires are watched, never written"))
+    SENSED_SIGNED = ok
+    total = sum(1 for _ in csv.DictReader((SENSED / "SENSED_WIRES.csv").open()))
+    if len(ok) < total:
+        print(f"sensed wires: {len(ok)} signed and written, {total - len(ok)} watched only"
+              + (f" ({why})" if why else " (not among those signed)"))
+    return ok
 
 
 def restart_of(key, ns):
@@ -657,6 +676,8 @@ def main():
 
     state = Path(a.state)
     state.mkdir(parents=True, exist_ok=True)
+    if a.mode == "auto" and SENSED:
+        set_sensed_signed(a.key, a.cluster)
     wires = wires_for(set(a.managers.split(",")))
     snap = snapshot(cluster, wires)
     (state / "snapshot.json").write_text(json.dumps(snap, indent=1) + "\n")
@@ -673,20 +694,6 @@ def main():
         print(f"commission: {len(recs)} muscles, {n['passed']} passed, {n['refused']} refused, {n['read only']} read only; "
               "nothing written")
         return
-
-    if a.mode == "auto" and any(w["group"] == "sensed setting" for w in wires):
-        # a sensed wire is written only where the operator signed it: the signature checked with the arming key, the sensed
-        # tables byte for byte as signed, this cluster, in date (tools/selfwire_v28.py signed_muscles)
-        import selfwire_v28
-        from omni_v28 import guard
-        ok, why = (selfwire_v28.signed_muscles(SENSED, guard.read_key(a.key), a.cluster) if a.key
-                   else (set(), "no arming key given: the sensed wires are watched, never written"))
-        sensed_ids = {w["muscle_id"] for w in wires if w["group"] == "sensed setting"}
-        unsigned = sensed_ids - ok
-        if unsigned:
-            print(f"sensed wires: {len(sensed_ids - unsigned)} signed and written, {len(unsigned)} watched only"
-                  + (f" ({why})" if why else " (not among those signed)"))
-        snap["entries"] = [e for e in snap["entries"] if e["muscle_id"] not in unsigned]
 
     wmap = {w["muscle_id"]: w for w in wires}
     current = {i: e["original"] for i, e in enumerate(snap["entries"])}
