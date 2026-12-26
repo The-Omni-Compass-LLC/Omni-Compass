@@ -115,15 +115,14 @@ std::string run(const std::vector<std::string>& argv, int& rc, std::string* err 
 // object its namespace and name; the Python twin reads the same table (tools/wire_v28.py where)
 std::vector<std::map<std::string, std::string>> OBJECT_ROWS;
 const std::string HPA = "horizontalpodautoscalers.autoscaling";
-// kinds of wiring the table names that are built next (tools/wire_v28.py not_built, word for word): refused before any
+// kinds of wiring not built yet, none today (tools/wire_v28.py not_built, word for word): refused before any
 // read and left native, never written by a path that does not fit them
 std::string not_built(const std::map<std::string, std::string>& wh) {
   auto get = [&](const char* k) { auto it = wh.find(k); return it == wh.end() ? std::string() : it->second; };
   if (get("resource") == "host")
-    return "its setting lives in the machine's own files: the node agent that writes them is built next; left native";
+    return "its setting lives in the machine's own files, reached only through the node agent (omni-node); left native";
   const std::string e = get("embed");
-  if (e == "sysctl" || e == "file")
-    return "its kind of wiring (" + e + ") is built next; left native";
+  (void)e;                              // every kind the table names is built (tools/wire_v28.py NOT_BUILT_EMBEDS)
   return "";
 }
 
@@ -197,8 +196,10 @@ struct Cluster {
 
 // a server's own commands, by its command line tool: its GET and its SET (tools/wire_v28.py EXEC_DIALECTS; -e: a
 // refusal exits non-zero)
-const std::map<std::string, std::pair<std::vector<std::string>, std::vector<std::string>>> EXEC_DIALECTS{
-    {"valkey-cli", {{"-e", "CONFIG", "GET"}, {"-e", "CONFIG", "SET"}}}};
+// omni-node is the node agent (cpp/v28/node.cpp), its kind after the verb, and it can take a setting out again
+const std::map<std::string, std::map<std::string, std::vector<std::string>>> EXEC_DIALECTS{
+    {"valkey-cli", {{"get", {"-e", "CONFIG", "GET"}}, {"set", {"-e", "CONFIG", "SET"}}}},
+    {"omni-node", {{"get", {"get"}}, {"set", {"set"}}, {"unset", {"unset"}}}}};
 
 std::string meta(const J& o, const char* k) {
   const J* m = o.get("metadata");
@@ -399,19 +400,27 @@ struct Entry {
   std::string apf_orig;
   bool yaml_absent = false;
   // a server's live setting (list_kind "exec"): its command line tool and the container it runs in
-  std::string exec_cli, exec_container;
+  std::string exec_cli, exec_kind, exec_container;
 };
+
+// the tool's own command for a verb: the tool, the verb's words, its kind, the setting, then the value (tools/wire_v28.py
+// exec_argv)
+std::vector<std::string> exec_argv(const Entry& e, const std::string& verb, const std::vector<std::string>& rest = {}) {
+  std::vector<std::string> a{e.exec_cli};
+  for (auto& x : EXEC_DIALECTS.at(e.exec_cli).at(verb)) a.push_back(x);
+  if (!e.exec_kind.empty()) a.push_back(e.exec_kind);
+  a.push_back(e.field);
+  for (auto& x : rest) a.push_back(x);
+  return a;
+}
 
 std::string refusal_text(const std::string& err, const std::string& so);
 
 // a setting read live from its server through its own command (tools/wire_v28.py exec_read): the value, or nullopt
 // with why it could not be read ("" when the server does not know the setting)
 std::optional<std::string> exec_read(const Cluster& cl, const Entry& e, std::string& why) {
-  std::vector<std::string> argv{e.exec_cli};
-  for (auto& a : EXEC_DIALECTS.at(e.exec_cli).first) argv.push_back(a);
-  argv.push_back(e.field);
   int rc = 0; std::string err;
-  std::string out = run(cl.exec_cmd(e.ns, e.name, e.exec_container, argv), rc, &err);
+  std::string out = run(cl.exec_cmd(e.ns, e.name, e.exec_container, exec_argv(e, "get")), rc, &err);
   why.clear();
   if (rc != 0) { why = refusal_text(err, out); return std::nullopt; }
   return exec_value(out, e.field);
@@ -688,26 +697,39 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
       for (auto* o : objs) {
         const J* d = o->get("data"); const J* tx = d ? d->get(key) : nullptr;
         std::string text = tx && tx->t == J::STR ? tx->s : "";
-        auto g = yaml_get(text, yaml_keys(w.at("field")));
-        Entry e;
-        e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
-        e.field = w.at("field"); e.path = key + ":" + w.at("field"); e.list_kind = "yaml";
-        e.yaml_key = key; e.yaml_text = text; e.yaml_absent = !(tx && tx->t == J::STR);
-        e.list_unit = duration_unit(w.at("field"), w.at("unit"));
-        set_restart(e, kk);
-        e.original.t = Val::STR; e.original.s = g ? *g : NOT_SET;
-        sn.objects[res + "/" + e.ns + "/" + e.name] = d ? *d : J{};
-        for (auto& dd : cl.items(e.restart_resource))       // the manager's workload, read again after the hand-back
-          if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
-            const J* sp = dd.get("spec");
-            sn.objects[e.restart_resource + "/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
+        auto places = yaml_locate(text, w.at("field"));   // one place, or each list item the field reaches
+        if (places.empty()) {
+          sn.refused.emplace_back(w.at("muscle_id"), "no list item in the file fits it (or the file cannot be read here); left native");
+          continue;
+        }
+        for (auto& [field, g] : places) {
+          const std::string nd = w.at("native_default");
+          const std::string probe = g ? *g : nd.substr(0, nd.find(' '));
+          if (!yaml_set_opt(text, yaml_keys(field), probe)) {
+            sn.refused.emplace_back(w.at("muscle_id"), field + " cannot be written in the file without changing anything else; left native");
+            continue;
           }
-        sn.entries.push_back(e);
+          Entry e;
+          e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
+          e.field = field; e.path = key + ":" + field; e.list_kind = "yaml";
+          e.yaml_key = key; e.yaml_text = text; e.yaml_absent = !(tx && tx->t == J::STR);
+          e.list_unit = duration_unit(w.at("field"), w.at("unit"));
+          set_restart(e, kk);
+          e.original.t = Val::STR; e.original.s = g ? *g : NOT_SET;
+          sn.objects[res + "/" + e.ns + "/" + e.name] = d ? *d : J{};
+          for (auto& dd : cl.items(e.restart_resource))       // the manager's workload, read again after the hand-back
+            if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
+              const J* sp = dd.get("spec");
+              sn.objects[e.restart_resource + "/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
+            }
+          sn.entries.push_back(e);
+        }
       }
       continue;
     }
     if (emb == "exec") {                 // a setting a server takes live by its own command, inside its pod
-      const std::string cli = wh.count("key") ? wh.at("key") : "";
+      const std::string kk = wh.count("key") ? wh.at("key") : "";   // "omni-node:kubelet": the node agent, its kind
+      const std::string cli = kk.substr(0, kk.find(':')), kind = kk.find(':') == std::string::npos ? "" : kk.substr(kk.find(':') + 1);
       for (auto* o : objs) {
         if (!EXEC_DIALECTS.count(cli)) { sn.refused.emplace_back(w.at("muscle_id"), "no command dialect for '" + cli + "'; left native"); continue; }
         const J* st = o->get("status"); const J* ph = st ? st->get("phase") : nullptr;
@@ -715,10 +737,12 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         Entry e;
         e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
         e.field = w.at("field"); e.path = "exec:" + w.at("field"); e.list_kind = "exec";
-        e.exec_cli = cli; e.exec_container = exec_container(*o, w.at("body"));
+        e.exec_cli = cli; e.exec_kind = kind; e.exec_container = exec_container(*o, w.at("body"));
+        e.list_unit = kind == "kubelet" ? duration_unit(w.at("field"), w.at("unit")) : "";   // the kubelet's durations
         std::string why;
         auto v = exec_read(cl, e, why);
-        if (!v) {
+        if (!v && why.empty() && EXEC_DIALECTS.at(cli).count("unset")) v = std::string(NOT_SET);   // not written, and
+        if (!v) {                                                     // the tool can take it out again: written from native
           sn.refused.emplace_back(w.at("muscle_id"), why.empty() ? "its server does not know this setting; left native"
                                                                   : "its server did not answer: " + why + "; left native");
           continue;
@@ -869,7 +893,7 @@ void write_snapshot(const Snapshot& sn, const std::string& path) {
            ",\"item_sel\":" + jstr(e.item_sel) + ",\"item_field\":" + jstr(e.item_field) : std::string()) +
           (e.list_kind == "yaml" || e.list_kind == "corefile" ? ",\"yaml_key\":" + jstr(e.yaml_key) + ",\"yaml_text\":" +
            (e.yaml_absent ? std::string("null") : jstr(e.yaml_text)) : std::string()) +
-          (e.list_kind == "exec" ? ",\"exec_cli\":" + jstr(e.exec_cli) + ",\"exec_container\":" + jstr(e.exec_container)
+          (e.list_kind == "exec" ? ",\"exec_cli\":" + jstr(e.exec_cli) + ",\"exec_kind\":" + jstr(e.exec_kind) + ",\"exec_container\":" + jstr(e.exec_container)
                                  : std::string())) +
          (e.apf ? ",\"apf_annotation\":" + jstr(e.apf_absent ? NOT_SET : e.apf_orig) : std::string()) +
          (e.restart_name.empty() ? std::string() : ",\"restart\":{\"resource\":" + jstr(e.restart_resource) + ",\"namespace\":" +
@@ -901,7 +925,7 @@ Snapshot read_snapshot(const std::string& path) {
     e.list_kind = S("list_kind"); e.list_pointer = S("list_pointer"); e.list_container = S("list_container");
     e.list_unit = S("list_unit"); e.item_sel = S("item_sel"); e.item_field = S("item_field");
     e.yaml_key = S("yaml_key"); e.yaml_text = S("yaml_text");
-    e.exec_cli = S("exec_cli"); e.exec_container = S("exec_container");
+    e.exec_cli = S("exec_cli"); e.exec_kind = S("exec_kind"); e.exec_container = S("exec_container");
     e.yaml_absent = (e.list_kind == "yaml" || e.list_kind == "corefile") && (!x.get("yaml_text") || x.get("yaml_text")->t != J::STR);
     if (const J* ap = x.get("apf_annotation"); ap && ap->t == J::STR) {
       e.apf = true;
@@ -955,10 +979,7 @@ std::pair<const J*, bool> item_now(Cluster& cl, const Entry& e, bool fresh = fal
 
 std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set, const Val& nv) {
   if (e.list_kind == "exec") {         // the server's own SET (a refusal exits non-zero and nothing changes)
-    std::vector<std::string> argv{e.exec_cli};
-    for (auto& a : EXEC_DIALECTS.at(e.exec_cli).second) argv.push_back(a);
-    argv.push_back(e.field); argv.push_back(list_text(nv, ""));
-    return cl.exec_cmd(e.ns, e.name, e.exec_container, argv);
+    return cl.exec_cmd(e.ns, e.name, e.exec_container, exec_argv(e, "set", {list_text(nv, e.list_unit)}));
   }
   if (e.list_kind == "yaml") {         // the document read fresh, the one line set, written on condition it is unchanged
     cl.cache.erase(e.resource + "/" + e.ns + "/" + e.name);
@@ -969,9 +990,11 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
       if (tx && tx->t == J::STR) text = tx->s;
       rv = meta(items[0], "resourceVersion");
     }
-    std::string nt = yaml_set(text, yaml_keys(e.field), list_text(nv, e.list_unit));
+    auto nt = yaml_set_opt(text, yaml_keys(e.field), list_text(nv, e.list_unit));
+    if (!nt)                           // changed since it was read so the setting no longer fits: a test that fails
+      return cl.patch_cmd(e.resource, e.ns, e.name, "json", "[{\"op\":\"test\",\"path\":\"/metadata/resourceVersion\",\"value\":\"\"}]");
     std::string m = rv.empty() ? "" : "\"metadata\":{\"resourceVersion\":" + jstr(rv) + "},";
-    return cl.patch_cmd(e.resource, e.ns, e.name, "merge", "{" + m + "\"data\":{" + jstr(e.yaml_key) + ":" + jstr(nt) + "}}");
+    return cl.patch_cmd(e.resource, e.ns, e.name, "merge", "{" + m + "\"data\":{" + jstr(e.yaml_key) + ":" + jstr(*nt) + "}}");
   }
   if (e.list_kind == "corefile") {     // the Corefile read fresh, the one word set, written on condition it is unchanged
     cl.cache.erase(e.resource + "/" + e.ns + "/" + e.name);
@@ -1022,10 +1045,7 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
 
 std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
   if (e.list_kind == "exec") {         // the server's own SET at the snapshot's value
-    std::vector<std::string> argv{e.exec_cli};
-    for (auto& a : EXEC_DIALECTS.at(e.exec_cli).second) argv.push_back(a);
-    argv.push_back(e.field); argv.push_back(e.original.s);
-    return cl.exec_cmd(e.ns, e.name, e.exec_container, argv);
+    return cl.exec_cmd(e.ns, e.name, e.exec_container, e.original.s == NOT_SET ? exec_argv(e, "unset") : exec_argv(e, "set", {e.original.s}));
   }
   if (e.list_kind == "yaml" || e.list_kind == "corefile")   // the configuration file or Corefile put back whole, as snapshotted
     return cl.patch_cmd(e.resource, e.ns, e.name, "merge", embed_handback(e.yaml_key, e.yaml_text, e.yaml_absent));

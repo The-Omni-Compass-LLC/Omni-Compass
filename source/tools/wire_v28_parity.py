@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from omni_v28.wires import (NOT_SET, _dump, _merge_doc, jstr, key_of, ptr_key, exec_container, exec_value, corefile_get, corefile_set, corefile_why, yaml_get, yaml_keys, yaml_set, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
+from omni_v28.wires import (NOT_SET, _dump, _merge_doc, _ytree_parse, jstr, yaml_locate, key_of, ptr_key, exec_container, exec_value, corefile_get, corefile_set, corefile_why, yaml_get, yaml_keys, yaml_set, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
                              patch_for, plan_handback, plan_move)
 
 VALUES = [50, 30, 0, 15, 300, 1000, 0.5, 0.15, 1.2, 0.9, "16", "500", "64Gi", "8Gi", "2.5", "10m", "LeastAllocated",
@@ -235,6 +235,134 @@ def exec_cases(rng):
     return out
 
 
+def ytree_line(text, field, new):
+    out = []
+    for cf, v in yaml_locate(text, field):
+        t = yaml_set(text, yaml_keys(cf), new)
+        out.append("[" + jstr(cf) + "," + ("null" if v == NOT_SET else jstr(v)) + "," + ("null" if t is None else jstr(t)) + "]")
+    return "[" + ",".join(out) + "]"
+
+
+LLMD_CONFIG = """apiVersion: llm-d.ai/v1
+kind: EndpointPickerConfig
+plugins:
+- type: queue-scorer
+- type: kv-cache-utilization-scorer
+- type: prefix-cache-scorer
+- name: strict-affinity-filter
+  type: prefix-cache-affinity-filter
+  parameters:
+    affinityThreshold: 0.99
+    ttftSource: latencyPredictor
+    maxTTFTPenaltyMs: 5000
+- name: loose-affinity-filter
+  type: prefix-cache-affinity-filter
+  parameters:
+    affinityThreshold: 0.80
+    ttftSource: latencyPredictor
+    maxTTFTPenaltyMs: 5000
+schedulingProfiles:
+- name: default
+  plugins:
+  - pluginRef: queue-scorer
+    weight: 2
+  - pluginRef: kv-cache-utilization-scorer
+    weight: 2
+  - pluginRef: prefix-cache-scorer
+    weight: 3
+"""
+
+
+def ytree_cases(rng):
+    """llm-d's own scheduler configuration (its chart's two default profiles, joined) with every field; and YAML of
+    every shape lists take: items begun on their dash line or under it, lists indented under their key or level with
+    it, nested lists, scalar items, missing keys and maps, quoted values and keys, comments whole and trailing, flow
+    values, block scalars, tabs and document markers (unreadable), duplicate items; selectors by key, every item, an
+    index with and without a key."""
+    fields = ["plugins[type=prefix-cache-affinity-filter].parameters.affinityThreshold",
+              "plugins[type=prefix-cache-affinity-filter].parameters.maxTTFTPenaltyMs",
+              "schedulingProfiles[].plugins[pluginRef=prefix-cache-scorer].weight",
+              "schedulingProfiles[].plugins[pluginRef=kv-cache-utilization-scorer].weight",
+              "schedulingProfiles[].plugins[pluginRef=queue-scorer].weight",
+              "schedulingProfiles[name=default].plugins[pluginRef=queue-scorer].weight", "plugins[].type",
+              "plugins[#3;type=prefix-cache-affinity-filter].parameters.affinityThreshold", "plugins[#9].type",
+              "a[k=v].b", "a[].b.c", "a[#0].b", "x.y[k=1].z"]
+    cases = [[LLMD_CONFIG, f, n] for f in fields for n in ("7", "0.5")]
+    keys = ["a", "b", "c", "k", "x", "y", "z", "type", "name", "weight", "parameters"]
+    vals = ["v", "1", "'v'", '"1"', "2 # note", "{a: 1}", "[1, 2]", "|", "x:y", ""]
+
+    def node(depth, ind, out):
+        r = rng.random()
+        if depth < 3 and r < 0.4:                       # a list
+            lind = ind + rng.choice([0, 2]) if out and out[-1].rstrip().endswith(":") else ind
+            for _ in range(rng.randint(1, 3)):
+                if rng.random() < 0.7:                   # a map item, begun on its dash line
+                    first = True
+                    for _ in range(rng.randint(1, 3)):
+                        pre = " " * lind + ("- " if first else "  ")
+                        k = rng.choice(keys)
+                        if depth < 2 and rng.random() < 0.3:
+                            out.append(pre + k + ":")
+                            node(depth + 1, lind + 4, out)
+                        else:
+                            v = rng.choice(vals)
+                            out.append(pre + k + ":" + (" " + v if v else ""))
+                            if v == "|":
+                                out.append(" " * (lind + 4) + "block text: a")
+                        first = False
+                elif rng.random() < 0.5:
+                    out.append(" " * lind + "- " + rng.choice(vals[:4]))
+                else:
+                    out.append(" " * lind + "-")
+                    node(depth + 1, lind + 2, out)
+        else:                                            # a map
+            for _ in range(rng.randint(1, 3)):
+                k = rng.choice(keys)
+                if depth < 3 and rng.random() < 0.45:
+                    out.append(" " * ind + k + ":" + rng.choice(["", "", " # c"]))
+                    node(depth + 1, ind + rng.choice([2, 2, 4]), out)
+                else:
+                    v = rng.choice(vals)
+                    out.append(" " * ind + k + ":" + (" " + v if v else ""))
+        if rng.random() < 0.08:
+            out.append(rng.choice(["", "# whole comment", "\tbad", "---"]))
+
+    for _ in range(3000):
+        out = []
+        node(0, 0, out)
+        text = "\n".join(out) + rng.choice(["", "\n"])
+        path = []
+        tree = _ytree_parse(text)
+        if tree and rng.random() < 0.6:                  # a path the file holds (or nearly: its last key new at times)
+            cur, parts = tree, []
+            while cur and cur[0] in ("map", "seq") and cur[2] and len(parts) < 5:
+                if cur[0] == "map":
+                    key, _, nxt_ = rng.choice(cur[2])
+                    parts.append(key if "." not in key and "[" not in key else "[" + key + "]")
+                    cur = nxt_
+                else:
+                    i = rng.randrange(len(cur[2]))
+                    item = cur[2][i][1]
+                    sel = rng.choice(["[]", f"[#{i}]"])
+                    if item and item[0] == "map" and item[2] and item[2][0][2] and item[2][0][2][0] == "val" and rng.random() < 0.6:
+                        sel = f"[{item[2][0][0]}={item[2][0][2][3]}]" if rng.random() < 0.6 else f"[#{i};{item[2][0][0]}={item[2][0][2][3]}]"
+                    parts[-1:] = [(parts[-1] if parts else "") + sel] if parts else []
+                    if not parts:
+                        break
+                    cur = item
+            if parts and rng.random() < 0.25:
+                parts.append(rng.choice(keys))
+            path = parts
+        if not path or any("]" in x and "=" not in x and "#" not in x and x[-2:] != "[]" and x.count("[") > 1 for x in path):
+            path = []
+            for _ in range(rng.randint(1, 4)):
+                kk = rng.choice(keys)
+                path.append(kk + rng.choice(["", "", f"[{rng.choice(keys)}={rng.choice(['v', '1'])}]", "[]",
+                                             f"[#{rng.randint(0, 2)}]", f"[#{rng.randint(0, 2)};k=v]"]))
+        cases.append([text, ".".join(path), rng.choice(["7", "0.5", "x"])])
+    return cases
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--binary")
@@ -346,6 +474,20 @@ def main():
                            "first_differences": [{"key": keys[i], "python": pwant[i], "cpp": pgot[i] if i < len(pgot) else None}
                                                  for i in pdiff[:5]]}
     print(f"pointer parity: {doc['pointer_keys']['identical']} of {len(keys)} keys identical, round trip {doc['pointer_keys']['round_trip']}")
+    # a setting through a YAML file's lists (llm-d's scheduler configuration)
+    tcases = ytree_cases(rng)
+    tr = subprocess.run([binary, "--ytree"], input="".join(json.dumps(c, ensure_ascii=False) + "\n" for c in tcases),
+                        capture_output=True, text=True, check=True)
+    tgot = tr.stdout.splitlines()
+    twant = [ytree_line(*c) for c in tcases]
+    tdiff = [i for i, (x, y) in enumerate(zip(twant, tgot)) if x != y] + list(range(len(tgot), len(twant)))
+    doc["yaml_lists"] = {"cases": len(tcases), "identical": len(tcases) - len(tdiff),
+                         "places_found": sum(x.count('",') and x.count("[[") + x.count("],[") for x in twant),
+                         "first_differences": [{"case": tcases[i], "python": twant[i], "cpp": tgot[i] if i < len(tgot) else None}
+                                               for i in tdiff[:5]],
+                         "sha256_of_python_lines": hashlib.sha256("\n".join(twant).encode()).hexdigest()}
+    print(f"yaml list parity: {doc['yaml_lists']['identical']} of {len(tcases)} cases identical")
+    diff = diff + [f"ytree {i}" for i in tdiff]
     diff = diff + [f"ptr {i}" for i in pdiff] + ([] if doc["pointer_keys"]["round_trip"] else ["ptr round trip"])
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, indent=2) + "\n")

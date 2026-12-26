@@ -22,4 +22,6 @@ target_compile_options(omni_wire PRIVATE -O2 -Wall -Wextra -ffp-contract=off)
 add_executable(omni_brain brain_main.cpp)
 add_executable(omni_guard guard_main.cpp)   # the guard's checks, for the twin check and the operator
 add_executable(omni_feed feed.cpp)        # the gauges from a company's own Prometheus (twin of tools/feed_prom_v28.py)
+add_executable(omni_node node.cpp)        # the node agent: a machine's own settings, only those its table names
+target_compile_options(omni_node PRIVATE -O2 -Wall -Wextra)
 target_compile_options(omni_brain PRIVATE -O2 -Wall -Wextra -ffp-contract=off)

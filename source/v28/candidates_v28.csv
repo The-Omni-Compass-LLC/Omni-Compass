@@ -169,9 +169,9 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 168,vllm,swap_space,vLLM engine argument,--swap-space,in,kept by the rule,V28-0230,kv_cache_swap_space
 169,vllm,scheduling_policy,vLLM engine argument,--scheduling-policy,in,kept by the rule,V28-0231,request_priority_levels
 170,vllm,max_model_len,vLLM engine argument,--max-model-len,in,kept by the rule,V28-0232,inference_max_tokens
-171,llm-d,prefix_cache_scorer_weight,inference scheduler plugins config,prefix-cache-scorer weight,in,kept by the rule,V28-0233,model_route_weight
-172,llm-d,kv_cache_utilization_scorer_weight,inference scheduler plugins config,kv-cache-utilization-scorer weight,in,kept by the rule,V28-0234,
-173,llm-d,queue_scorer_weight,inference scheduler plugins config,queue-scorer weight,in,kept by the rule,V28-0235,
+171,llm-d,prefix_cache_scorer_weight,inference scheduler plugins config,schedulingProfiles[].plugins[pluginRef=prefix-cache-scorer].weight,in,kept by the rule,V28-0233,model_route_weight
+172,llm-d,kv_cache_utilization_scorer_weight,inference scheduler plugins config,schedulingProfiles[].plugins[pluginRef=kv-cache-utilization-scorer].weight,in,kept by the rule,V28-0234,
+173,llm-d,queue_scorer_weight,inference scheduler plugins config,schedulingProfiles[].plugins[pluginRef=queue-scorer].weight,in,kept by the rule,V28-0235,
 174,dynamo,adjustment_interval,Dynamo planner argument,--adjustment-interval,out,f: a rival of a kept manager (the 9-best stack),V28-0236,
 175,dynamo,ttft_target,Dynamo planner argument,--ttft,out,f: a rival of a kept manager (the 9-best stack),V28-0237,inference_slo_gate
 176,dynamo,itl_target,Dynamo planner argument,--itl,out,f: a rival of a kept manager (the 9-best stack),V28-0238,inference_slo_gate
@@ -295,8 +295,8 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 294,vllm,prefill_schedule_interval,vllm flag,--prefill-schedule-interval,in,kept by the rule,V28-0346,
 295,vllm,cache_aware_admission_window,vllm flag,--cache-aware-admission-window,in,kept by the rule,V28-0347,
 296,vllm,stream_interval,vllm flag,--stream-interval,in,kept by the rule,V28-0348,
-297,llm-d,prefix_affinity_threshold,EndpointPickerConfig prefix-cache affinity filter,affinityThreshold,in,kept by the rule,V28-0349,
-298,llm-d,prefix_max_ttft_penalty_ms,EndpointPickerConfig prefix-cache affinity filter,maxTTFTPenaltyMs,in,kept by the rule,V28-0350,
+297,llm-d,prefix_affinity_threshold,EndpointPickerConfig prefix-cache affinity filter,plugins[type=prefix-cache-affinity-filter].parameters.affinityThreshold,in,kept by the rule,V28-0349,
+298,llm-d,prefix_max_ttft_penalty_ms,EndpointPickerConfig prefix-cache affinity filter,plugins[type=prefix-cache-affinity-filter].parameters.maxTTFTPenaltyMs,in,kept by the rule,V28-0350,
 299,cpa,poll_period_seconds,cluster-proportional-autoscaler flag,--poll-period-seconds,in,kept by the rule,V28-0351,
 300,cpa,include_unschedulable_nodes,ConfigMap dns-autoscaler,linear.includeUnschedulableNodes,in,kept by the rule,V28-0352,
 301,argo,workflow_workers,workflow-controller flag,--workflow-workers,in,kept by the rule,V28-0353,
@@ -476,8 +476,8 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 475,linux-host,swappiness,sysctl,vm.swappiness,in,kept by the rule,V28-0519,
 476,linux-host,dirty_background_ratio,sysctl,vm.dirty_background_ratio,in,kept by the rule,V28-0520,
 477,linux-host,dirty_ratio,sysctl,vm.dirty_ratio,in,kept by the rule,V28-0521,
-478,linux-host,sched_base_slice,debugfs sched,base_slice_ns,in,kept by the rule,V28-0522,
-479,linux-host,sched_migration_cost,debugfs sched,migration_cost_ns,in,kept by the rule,V28-0523,
+478,linux-host,sched_base_slice,debugfs sched,/sys/kernel/debug/sched/base_slice_ns,in,kept by the rule,V28-0522,
+479,linux-host,sched_migration_cost,debugfs sched,/sys/kernel/debug/sched/migration_cost_ns,in,kept by the rule,V28-0523,
 480,linux-host,transparent_hugepage,sysfs,/sys/kernel/mm/transparent_hugepage/enabled,in,kept by the rule,V28-0524,
 481,openkruise,daemon_pull_workers,kruise-daemon flag,--max-workers-for-pull-image,in,kept by the rule,V28-0525,
 482,openkruise,image_pull_parallelism,ImagePullJob,spec.parallelism,in,kept by the rule,V28-0526,

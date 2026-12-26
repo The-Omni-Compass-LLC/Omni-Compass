@@ -53,6 +53,7 @@ import wire_v28 as WV  # noqa: E402
 SENSED_DIR = None      # --sensed DIR: the wires self-wiring sensed on this body and the operator signed (tools/selfwire_v28.py)
 CLUSTER = "omni"       # --cluster: this cluster's name, as the arming token and the sensed wires' signature name it
 EXEC_NAMESPACES = []   # --exec-namespaces: where a server's live settings may be read and written through its own command
+NODE_AGENT = ""        # --node-agent IMAGE: the node agent's DaemonSet (a machine's own settings), opt in
 SENSED_FILES = ("SENSED_WIRES.csv", "SENSED_OBJECTS.csv", "SENSED_TRIED.json", "SENSED_SIGNED.json")
 
 NAME = "omni-v28"
@@ -220,7 +221,32 @@ WHAT = {"00-namespace.yaml": "# the governor's own namespace\n",
                           "at first\n",
         "30-state.yaml": "# the hand-back records and the governor's logs, kept across pods\n",
         "40-deployment.yaml": "# one governor (Recreate, never two), the reader beside it; 120 s to hand everything back "
-                              "on a stop\n"}
+                              "on a stop\n",
+        "50-node-agent.yaml": "# the node agent on every machine (--node-agent, opt in): privileged, no port, no shell; "
+                              "it does nothing on its own and is run only by the governor, through kubectl exec, on the "
+                              "settings its table names (v28/node_fields_v28.csv): the kubelet's file, sysctls, /sys "
+                              "files\n"}
+
+
+def node_agent(ns, image, labels):
+    """The node agent's DaemonSet: one pod a machine, privileged (it writes the machine's /proc/sys, /sys and the
+    kubelet's file, and restarts the kubelet through the host's PID 1), its host's network (a sysctl under net. is the
+    host's own), idle until the governor runs its one command in it; tolerates every taint so every machine has one."""
+    sel = {"app.kubernetes.io/name": "omni-v28-node"}
+    return {"apiVersion": "apps/v1", "kind": "DaemonSet",
+            "metadata": {"name": "omni-v28-node", "namespace": ns, "labels": dict(labels, **sel)},
+            "spec": {"selector": {"matchLabels": sel},
+                     "template": {"metadata": {"labels": dict(labels, **sel)},
+                                  "spec": {"hostNetwork": True, "hostPID": True, "automountServiceAccountToken": False,
+                                           "tolerations": [{"operator": "Exists"}],
+                                           "containers": [{"name": "omni-node", "image": image,
+                                                           "command": ["sleep", "infinity"],
+                                                           "securityContext": {"privileged": True},
+                                                           "resources": {"requests": {"cpu": "5m", "memory": "8Mi"},
+                                                                         "limits": {"memory": "32Mi"}},
+                                                           "volumeMounts": [{"name": "kubelet", "mountPath": "/var/lib/kubelet"}]}],
+                                           "volumes": [{"name": "kubelet", "hostPath": {"path": "/var/lib/kubelet",
+                                                                                        "type": "Directory"}}]}}}}
 
 
 def build(managers, ns, image, prometheus, queries, engine, read_only, state, state_size, helm=False):
@@ -266,8 +292,9 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
                                "name": f"{ns}-{NAME}-patch"}, "subjects": [sa]}, "rw")]
     # a server's live settings (Valkey's CONFIG SET through valkey-cli): exec into pods only in the namespaces the operator
     # names (--exec-namespaces), a Role in each; the governor runs there the one command its tables name, nothing else
+    exec_ns = list(EXEC_NAMESPACES) + ([ns] if NODE_AGENT and ns not in EXEC_NAMESPACES else [])
     if p["exec"] and not helm:
-        for xns in EXEC_NAMESPACES:
+        for xns in exec_ns:
             rbac += [({"apiVersion": rbac_api, "kind": "Role",
                        "metadata": {"name": f"{ns}-{NAME}-exec", "namespace": xns, "labels": labels},
                        "rules": [{"apiGroups": [""], "resources": ["pods/exec"], "verbs": ["create", "get"]}]}, "rw"),
@@ -341,6 +368,8 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
                          "securityContext": HARDENED, "resources": resources, "volumeMounts": mounts_gov}],
                     "volumes": volumes}}}}
     files["40-deployment.yaml"] = [(deploy, None)]
+    if NODE_AGENT and not helm and not read_only:   # the node agent, only where the operator asks for it
+        files["50-node-agent.yaml"] = [(node_agent(ns, NODE_AGENT, labels), "rw")]
     return files, p
 
 
@@ -431,20 +460,24 @@ def main():
                     "on their objects only, the tables mounted into the governor")
     ap.add_argument("--cluster", default="omni", help="this cluster's name, as the arming token and the signature name it")
     ap.add_argument("--helm", default="", help="also write a Helm chart of the same objects into this directory")
+    ap.add_argument("--node-agent", default="", help="the node agent's image (deploy/v28/Dockerfile.node): its DaemonSet "
+                    "on every machine, for the kubelet's and the Linux host's settings; without it those stay native")
     ap.add_argument("--exec-namespaces", default="", help="namespaces where a server's live settings (Valkey's CONFIG SET) "
                     "may be read and written through its own command in its pod (pods/exec there, nowhere else); "
                     "without it those settings stay native")
     a = ap.parse_args()
-    global SENSED_DIR, CLUSTER, EXEC_NAMESPACES
+    global SENSED_DIR, CLUSTER, EXEC_NAMESPACES, NODE_AGENT
     SENSED_DIR, CLUSTER = (Path(a.sensed) if a.sensed else None), a.cluster
     EXEC_NAMESPACES = [n for n in a.exec_namespaces.split(",") if n]
+    NODE_AGENT = a.node_agent
     managers = [m for m in a.managers.split(",") if m]
     queries = json.dumps(json.loads(Path(a.queries).read_text()), indent=1)
     files, p = build(managers, a.namespace, a.image, a.prometheus, queries, a.engine, a.read_only, a.state, a.state_size)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     head = HEAD.format(managers=",".join(managers))
-    for name in ("00-namespace.yaml", "10-rbac.yaml", "20-config.yaml", "30-state.yaml", "40-deployment.yaml"):
+    for name in ("00-namespace.yaml", "10-rbac.yaml", "20-config.yaml", "30-state.yaml", "40-deployment.yaml",
+                 "50-node-agent.yaml"):
         objs = [o for o, _ in files.get(name, [])]
         if objs:
             (out / name).write_text(head + WHAT[name] + docs(*objs))

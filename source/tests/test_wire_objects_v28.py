@@ -40,18 +40,31 @@ class ObjectTable(unittest.TestCase):
             key = r["key"].split("@", 1)[0].split("#", 1)[0]
             self.assertNotIn(".", key, f"{r['object']}: a dot in the key cuts the wire's path ({r['key']})")
 
-    def test_a_kind_built_next_is_refused_by_both_governors(self):
-        """A row whose kind of wiring is not built yet (a machine's own file, a command in a pod) is refused before any
-        read, in both twins, and stays native."""
+    def test_every_kind_the_table_names_is_built(self):
+        """Every row's kind of wiring is built and live-tested: none is refused as not built, in either twin; a row on a
+        machine's own files reaches them through the node agent (omni-node), never as a bare host path."""
         sys.path.insert(0, str(ROOT / "tools"))
         import wire_v28 as W
-        pending = [r for r in rows() if W.not_built(r)]
-        self.assertTrue(pending)
-        src = (ROOT / "cpp" / "v28" / "omni_wire.cpp").read_text()
-        for kind in W.NOT_BUILT_EMBEDS:
-            self.assertIn(f'e == "{kind}"', src, kind)
-        for r in pending:
-            self.assertTrue(r["resource"] == "host" or r["embed"] in W.NOT_BUILT_EMBEDS or "@ds/" in r["key"], r)
+        self.assertEqual(W.NOT_BUILT_EMBEDS, ())
+        self.assertEqual([r for r in rows() if W.not_built(r)], [])
+        self.assertFalse([r for r in rows() if r["resource"] == "host"])
+        for r in rows():
+            if r["embed"] == "exec":
+                self.assertEqual(r["resource"], "pods", r)
+                self.assertIn(r["key"].partition(":")[0], W.EXEC_DIALECTS, r)
+
+    def test_the_node_agent_touches_only_its_table(self):
+        """v28/node_fields_v28.csv names exactly the node agent's wires (kind, field), and the agent refuses anything
+        else (cpp/v28/node.cpp allowed())."""
+        with (ROOT / "v28" / "node_fields_v28.csv").open(newline="") as f:
+            table = {(r["kind"], r["field"]) for r in csv.DictReader(f)}
+        with (ROOT / "v28" / "wires_v28.csv").open(newline="") as f:
+            wires = [w for w in csv.DictReader(f) if w["body"] in ("kubelet", "linux-host")]
+        objs = {r["object"]: r for r in rows()}
+        want = {(objs[w["object"]]["key"].partition(":")[2], w["field"]) for w in wires}
+        self.assertEqual(table, want)
+        src = (ROOT / "cpp" / "v28" / "node.cpp").read_text()
+        self.assertIn("not a setting this agent's table names", src)
 
     def test_a_setting_its_maker_requires_a_companion_for_stays_native_without_it(self):
         """v28/wire_needs_v28.csv: every row names a wired muscle; the setting is refused on an object where the companion
@@ -137,6 +150,14 @@ class DurationUnit(unittest.TestCase):
         self.assertEqual(key_of(ptr_key("cluster-autoscaler.kwok.nodegroup/max-count")),
                          "cluster-autoscaler.kwok.nodegroup/max-count")
         self.assertEqual(ptr_key("a/b~c"), "a~1b~0c")
+
+    def test_the_value_the_operator_runs_is_inside_the_range(self):
+        from omni_v28.wires import plan_move
+        w = {"more_capacity": "+", "native_default": "10", "low": "10", "high": "50", "unit": "replicas", "field": "x"}
+        self.assertEqual(plan_move(w, 5, 1, "less", 0.1)["value"], 5)       # never up to 10 on a step toward less
+        self.assertEqual(plan_move(w, 5, 1, "more", 0.1)["value"], 10)      # 5 + a tenth of 5..50
+        c = {"more_capacity": "choice", "native_default": "0.80", "low": "0.5", "high": "0.95", "unit": "score", "field": "x"}
+        self.assertEqual(plan_move(c, "0.99", 1, "more", 0.1)["value"], "0.99")   # never down on a step toward more
 
     def test_other_units_carry_none(self):
         self.assertEqual(duration_unit("--kube-api-qps", "qps"), "")

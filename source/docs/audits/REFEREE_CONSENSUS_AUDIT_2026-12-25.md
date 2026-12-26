@@ -84,7 +84,8 @@ failure paths, odd inputs and its twin. Two faults found, both fixed in both twi
 
 ## 6. What is not built yet (the honest list)
 
-- Of the 449 settings in real software, 412 are wired and live-tested and the card's 5 are the card governor's. Since
+- Of the 449 settings in real software, all 444 outside the card are wired, 442 of them live-tested, and the card's 5 are
+  the card governor's. Since
   this audit was first written: the API server's priority levels (18, each write carrying the keep-as-written
   annotation, `results/organism_v28/live_wire_apf/`) and CoreDNS (11, the Corefile editor in both twins, the root
   zone's server block read as CoreDNS reads it, one word of one line written, what the file does not write taken at
@@ -98,18 +99,32 @@ failure paths, odd inputs and its twin. Two faults found, both fixed in both twi
   and handed back by both twins, the idle timeout native where it is off, one step Valkey refused at the machine's
   open-file limit left nothing changed and was never asked again: `results/organism_v28/live_wire_valkey/`) and the
   cluster autoscaler's node group sizes (2, inside its node templates' JSON in their ConfigMap, the autoscaler
-  restarted on them: `results/organism_v28/live_wire_ca_nodegroup/`). 32 wait on wiring not built yet, each left
-  native, never written by a path that does not fit it: the kubelet (18) and the Linux host (9) (the node agent for a
-  machine's own files) and llm-d's scheduler configuration (5, its YAML lists).
-- Three faults the live runs of 26 December found, fixed in both twins before the sixth stamp ((1) and (2) each with a
-  unit test that fails without the fix, (3) with the live test's check that a refused setting is never stepped again):
+  restarted on them: `results/organism_v28/live_wire_ca_nodegroup/`) and llm-d's scheduler (5, through its
+  configuration file's YAML lists, each list item a setting of its own; both twins; every file written loads in a full
+  YAML reader, equals the original but for the governed values and holds them inside llm-d's own limits, 11 of 11:
+  `results/organism_v28/live_wire_llmd/`) and a machine's own settings through the node agent (27: the kubelet's 18 keys,
+  6 sysctls, transparent huge pages and the scheduler's 2 debugfs files; `cpp/v28/node.cpp`, reached only through its own
+  command in its pod, touching only what its table names; live on this machine's own Linux kernel, both twins, the
+  machine and the kubelet's file back as they were, every kubelet file written read and checked by the real kubelet
+  1.37.4, 122 taken: `results/organism_v28/live_wire_node/`). The 2 debugfs files are written the same way as the /sys
+  files but were not live-tested: debugfs is not mounted on the test machine, and the agent leaves a file it cannot
+  read native.
+- Six faults the live runs of 26 December found, fixed in both twins ((1) to (3) before the sixth stamp, (4) to (6)
+  after it; (1), (2) and (4) each with a unit test that fails without the fix, (3), (5) and (6) with the live test's
+  checks):
   (1) a duration written in another unit than its wire's ("2m" on a setting in seconds) was
   read as 2 of the wire's unit, so a step wrote "60m" for "60s"; it is now read in the wire's unit (120 s) and written
   in it. Every build before the sixth stamp carried it; on the standard stack it touched the cluster autoscaler's two
   scale-down times ("2m"), so the GitHub organism run of 26 December on build 995ef69 is not used and is run again on
   the sixth stamp. (2) A JSON pointer did not escape a key holding "/" (RFC 6901); no wired key held one before the
   node group sizes, which do. (3) A step the server itself refuses (Valkey's open-file limit) is now the end of that
-  setting's steps that way, in both governors; before, the next step asked again (nothing changed either way).
+  setting's steps that way, in both governors; before, the next step asked again (nothing changed either way). (4) A
+  value the operator runs outside a setting's range (llm-d's strict affinity filter at 0.99 under a range to 0.95) was
+  clamped into the range, so a step toward more moved it down; the range now reaches to the value the operator runs.
+  (5) A setting measured in milliseconds that is a Go duration (the kubelet's cpuCFSQuotaPeriod, Istio's
+  PILOT_DEBOUNCE_AFTER) was written as a bare number, which its reader refuses; it is now written with its unit, unless
+  it is named as a count (maxTTFTPenaltyMs, replica.fetch.wait.max.ms). (6) A named choice whose native value is a
+  description ("the host's") offered the description as a choice; it no longer does.
 - The 1,107 tower muscles are wired and benchmarked in our own models (class S); their real software comes next.
 - Self-wiring is built end to end since this audit was first written, in both twins: Omni-Compass sits on a body,
   senses it (the managers our tables know and everything else, with each program's own manual), turns each setting it

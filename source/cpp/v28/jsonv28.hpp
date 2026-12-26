@@ -225,7 +225,7 @@ inline J list_set(ListKind k, const J* items, const std::string& name, const std
 // (omni_v28/wires.py list_text)
 inline std::string list_text(const Val& v, const std::string& unit) {
   std::string t = v.t == Val::INT ? std::to_string(v.i) : v.t == Val::FLOAT ? fmt_number(v.f) : v.s;
-  if (unit == "s" || unit == "h") {
+  if (unit == "s" || unit == "h" || unit == "ms") {
     double num; std::string suf; bool dot;
     if (parse_qty(t, num, suf, dot) && suf.empty()) t += unit;
   }
@@ -248,6 +248,11 @@ inline std::string list_handback(const std::string& pointer, const J* original) 
 // a setting in a manager's configuration file in a ConfigMap key: the one line holding it found by its indented key path
 // and rewritten (or inserted under its parent); every other byte as it was (omni_v28/wires.py yaml_keys, yaml_get,
 // yaml_set: the same lines, the same way)
+// a bracket that selects list items ("[]", "[k=v]", "[#3;k=v]"), not a key holding dots (omni_v28/wires.py _is_sel)
+inline bool yaml_is_sel(const std::string& inner) {
+  return inner.empty() || inner.find('=') != std::string::npos || (!inner.empty() && inner[0] == '#');
+}
+
 inline std::vector<std::string> yaml_keys(const std::string& field) {
   std::vector<std::string> out; std::string cur;
   for (size_t i = 0; i < field.size(); ++i) {
@@ -255,7 +260,8 @@ inline std::vector<std::string> yaml_keys(const std::string& field) {
     if (ch == '[') {
       size_t j = field.find(']', i);
       if (!cur.empty()) { out.push_back(cur); cur.clear(); }
-      out.push_back(field.substr(i + 1, j - i - 1));
+      std::string inner = field.substr(i + 1, j - i - 1);
+      out.push_back(yaml_is_sel(inner) ? "[" + inner + "]" : inner);
       i = j;
       continue;
     }
@@ -337,11 +343,27 @@ inline std::vector<YLine> yaml_scan(const std::vector<std::string>& lines) {
   return out;
 }
 
+inline bool yaml_has_sel(const std::vector<std::string>& keys) {
+  for (auto& k : keys) if (!k.empty() && k[0] == '[') return true;
+  return false;
+}
+inline std::vector<std::pair<std::string, std::optional<std::string>>> ytree_find(const std::string& text,
+                                                                                  const std::vector<std::string>& keys);
+inline std::optional<std::string> ytree_set(const std::string& text, const std::vector<std::string>& keys, const std::string& nv);
+
 // the setting's value as written; nullopt when the key is not in the document
 inline std::optional<std::string> yaml_get(const std::string& text, const std::vector<std::string>& keys) {
+  if (yaml_has_sel(keys)) {
+    auto hits = ytree_find(text, keys);
+    return hits.size() == 1 ? hits[0].second : std::nullopt;
+  }
   for (auto& y : yaml_scan(split_lines(text))) if (y.path == keys && y.has_val) return y.val;
   return std::nullopt;
 }
+
+// a path through a list (a selector in it) is written by ytree_set: nullopt where it cannot be placed; any other path
+// always places
+inline std::optional<std::string> yaml_set_opt(const std::string& text, const std::vector<std::string>& keys, const std::string& nv);
 
 inline std::string yaml_set(const std::string& text, const std::vector<std::string>& keys, const std::string& nv) {
   auto lines = split_lines(text);
@@ -392,6 +414,286 @@ inline std::string yaml_set(const std::string& text, const std::vector<std::stri
   return join_lines(lines);
 }
 
+
+// ---------------------------------------------------------------------------------------------------------------
+// a setting inside a YAML configuration file reached through lists (omni_v28/wires.py _ytree_*: the same lines read the
+// same way, the same places found, the same bytes written)
+struct YNode;
+using YP = std::shared_ptr<YNode>;
+struct YEnt { std::string key; size_t line; YP node; };
+struct YItem { size_t line; YP node; };
+struct YNode {
+  enum K { MAP, SEQ, VAL, BLOCK } k = VAL;
+  long long ind = 0, last = -1;
+  size_t line = 0, col = 0;
+  std::string w, bare;
+  std::vector<YEnt> ents;
+  std::vector<YItem> items;
+};
+struct YRow { bool blank = true; size_t ind = 0; std::string body; };
+struct YBad {};
+
+inline bool yws(char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == '\v'; }
+inline std::string yrstrip(const std::string& s) { size_t e = s.size(); while (e && yws(s[e - 1])) --e; return s.substr(0, e); }
+inline std::string ystrip(const std::string& s) { size_t b = 0; while (b < s.size() && yws(s[b])) ++b; return yrstrip(s.substr(b)); }
+inline bool ydash(const std::string& b) { return b == "-" || b.rfind("- ", 0) == 0; }
+
+inline bool ytree_rows(const std::string& text, std::vector<YRow>& rows) {
+  for (auto& ln : split_lines(text)) {
+    size_t i = 0; while (i < ln.size() && ln[i] == ' ') ++i;
+    std::string body = ln.substr(i);
+    if (!body.empty() && body[0] == '\t') return false;
+    std::string b = yrstrip(body);
+    if (b == "---" || b == "..." || body.rfind("--- ", 0) == 0 || body.rfind("%", 0) == 0) return false;
+    YRow r;
+    if (!b.empty() && b[0] != '#') { r.blank = false; r.ind = i; r.body = b; }
+    rows.push_back(r);
+  }
+  return true;
+}
+
+inline void yscalar(const std::string& rest, std::string& w, std::string& bare) {
+  std::string v = rest;
+  if (!(v.rfind("\"", 0) == 0 || v.rfind("'", 0) == 0)) { size_t h = v.find(" #"); if (h != std::string::npos) v = v.substr(0, h); }
+  v = ystrip(v);
+  bare = (v.size() >= 2 && v.front() == v.back() && (v.front() == '"' || v.front() == '\'')) ? v.substr(1, v.size() - 2) : v;
+  w = v;
+}
+
+// the key line grammar of the Python twin's _YKEY (yaml_key_line), the key stripped as _ytree_key strips it
+inline bool ykey(const std::string& body, std::string& key, bool& has_rest, std::string& rest) {
+  if (!yaml_key_line(body, key, has_rest, rest)) return false;
+  if (!body.empty() && body[0] != '"' && body[0] != '\'') key = ystrip(key);
+  return true;
+}
+
+struct YParser {
+  std::vector<YRow> rows;
+  std::map<size_t, std::string> first_body;
+  size_t n = 0;
+  size_t nxt(size_t i) const { while (i < n && rows[i].blank) ++i; return i; }
+  std::pair<YP, size_t> block(size_t i, size_t ind) { return ydash(rows[i].body) ? seq(i, ind) : mapping(i, ind, n + 1, ""); }
+  std::pair<YP, size_t> value(size_t i, bool has_rest, const std::string& rest, size_t key_col) {
+    if (!has_rest || rest.empty() || rest[0] == '#') {
+      size_t j = nxt(i + 1);
+      if (j < n && rows[j].ind > key_col) return block(j, rows[j].ind);
+      if (j < n && rows[j].ind == key_col && ydash(rows[j].body)) return seq(j, key_col);
+      return {nullptr, j};
+    }
+    if (rest[0] == '|' || rest[0] == '>') {
+      size_t j = i + 1;
+      while (j < n && (rows[j].blank || rows[j].ind > key_col)) ++j;
+      auto b = std::make_shared<YNode>(); b->k = YNode::BLOCK; b->line = i;
+      return {b, j};
+    }
+    auto v = std::make_shared<YNode>(); v->k = YNode::VAL; v->line = i;
+    yscalar(rest, v->w, v->bare);
+    auto it = first_body.find(i);
+    const std::string& body = it != first_body.end() ? it->second : rows[i].body;
+    v->col = key_col + body.size() - rest.size();
+    return {v, nxt(i + 1)};
+  }
+  std::pair<YP, size_t> mapping(size_t i, size_t ind, size_t first, const std::string& content) {
+    auto m = std::make_shared<YNode>(); m->k = YNode::MAP; m->ind = static_cast<long long>(ind); m->last = static_cast<long long>(i);
+    while (i < n) {
+      std::string body; size_t col;
+      if (i == first) { body = content; col = ind; first_body[i] = body; }
+      else {
+        if (rows[i].blank) { ++i; continue; }
+        col = rows[i].ind; body = rows[i].body;
+        if (col < ind || (col == ind && ydash(body))) break;
+        if (col > ind) throw YBad{};
+      }
+      std::string key, rest; bool has_rest = false;
+      if (!ykey(body, key, has_rest, rest)) throw YBad{};
+      auto [node, j] = value(i, has_rest, rest, col);
+      m->ents.push_back({key, i, node});
+      m->last = std::max(m->last, static_cast<long long>(j) - 1);
+      i = j;
+    }
+    return {m, i};
+  }
+  std::pair<YP, size_t> seq(size_t i, size_t ind) {
+    auto s = std::make_shared<YNode>(); s->k = YNode::SEQ; s->ind = static_cast<long long>(ind); s->last = static_cast<long long>(i);
+    while (i < n) {
+      if (rows[i].blank) { ++i; continue; }
+      size_t col = rows[i].ind; const std::string& body = rows[i].body;
+      if (col != ind || !ydash(body)) { if (col > ind) throw YBad{}; break; }
+      size_t c = 1; while (c < body.size() && body[c] == ' ') ++c;
+      std::string content = body.substr(c);
+      size_t ccol = ind + c;
+      YP node; size_t j;
+      std::string key, rest; bool has_rest = false;
+      if (content.empty() || content[0] == '#') {
+        j = nxt(i + 1);
+        if (j < n && rows[j].ind > ind) { auto r = block(j, rows[j].ind); node = r.first; j = r.second; }
+      } else if (ykey(content, key, has_rest, rest) && content[0] != '{' && content[0] != '[') {
+        auto r = mapping(i, ccol, i, content); node = r.first; j = r.second;
+      } else {
+        node = std::make_shared<YNode>(); node->k = YNode::VAL; node->line = i; node->col = ccol;
+        yscalar(content, node->w, node->bare);
+        j = nxt(i + 1);
+      }
+      s->items.push_back({i, node});
+      s->last = std::max(s->last, static_cast<long long>(j) - 1);
+      i = j;
+    }
+    return {s, i};
+  }
+};
+
+// the file as a tree; nullptr with ok false when unreadable here
+inline YP ytree_parse(const std::string& text, bool& ok) {
+  YParser p;
+  ok = ytree_rows(text, p.rows);
+  if (!ok) return nullptr;
+  p.n = p.rows.size();
+  try {
+    size_t i = p.nxt(0);
+    if (i >= p.n) { auto m = std::make_shared<YNode>(); m->k = YNode::MAP; m->ind = 0; m->last = -1; return m; }
+    auto [root, j] = p.block(i, p.rows[i].ind);
+    if (p.nxt(j) < p.n) throw YBad{};
+    return root;
+  } catch (const YBad&) { ok = false; return nullptr; }
+}
+
+struct YSel { bool has_idx = false; long long idx = 0; bool has_key = false; std::string k, v; };
+inline YSel ytree_sel(const std::string& sel) {
+  YSel o; std::string inner = sel.substr(1, sel.size() - 2);
+  if (!inner.empty() && inner[0] == '#') {
+    size_t semi = inner.find(';');
+    std::string head = inner.substr(1, semi == std::string::npos ? std::string::npos : semi - 1);
+    inner = semi == std::string::npos ? "" : inner.substr(semi + 1);
+    bool dig = !head.empty() && head.size() <= 9;
+    for (char c : head) if (c < '0' || c > '9') dig = false;
+    o.has_idx = true; o.idx = dig ? std::stoll(head) : -1;
+  }
+  if (!inner.empty()) { o.has_key = true; size_t e = inner.find('='); o.k = inner.substr(0, e); o.v = e == std::string::npos ? "" : inner.substr(e + 1); }
+  return o;
+}
+inline bool ytree_item_ok(size_t i, const YP& item, const YSel& s) {
+  if (s.has_idx && static_cast<long long>(i) != s.idx) return false;
+  if (!s.has_key) return true;
+  if (!item || item->k != YNode::MAP) return false;
+  for (auto& e : item->ents) if (e.key == s.k) return e.node && e.node->k == YNode::VAL && e.node->bare == s.v;
+  return false;
+}
+inline std::string ytree_join(const std::vector<std::string>& path) {
+  std::string out;
+  for (auto& e : path) {
+    if (!e.empty() && e[0] == '[') out += e;
+    else if (e.find('.') != std::string::npos || e.find('[') != std::string::npos) out += "[" + e + "]";
+    else out += (out.empty() ? "" : ".") + e;
+  }
+  return out;
+}
+struct YHit { std::vector<std::string> path; YP node; YP parent; std::string key; bool has_key = false; };
+inline void ytree_walk(const YP& node, const std::vector<std::string>& keys, size_t k, std::vector<std::string> path,
+                       std::vector<YHit>& out) {
+  if (k == keys.size()) { out.push_back({path, node, nullptr, "", false}); return; }
+  const std::string& key = keys[k];
+  if (!key.empty() && key[0] == '[') {
+    if (!node || node->k != YNode::SEQ) return;
+    YSel s = ytree_sel(key);
+    for (size_t i = 0; i < node->items.size(); ++i)
+      if (ytree_item_ok(i, node->items[i].node, s)) {
+        auto p = path;
+        p.push_back(s.has_key ? "[#" + std::to_string(i) + ";" + s.k + "=" + s.v + "]" : "[#" + std::to_string(i) + "]");
+        ytree_walk(node->items[i].node, keys, k + 1, p, out);
+      }
+    return;
+  }
+  if (!node || node->k != YNode::MAP) return;
+  for (auto& e : node->ents)
+    if (e.key == key) {
+      auto p = path; p.push_back(key);
+      if (k + 1 == keys.size()) out.push_back({p, e.node, node, key, true});
+      else ytree_walk(e.node, keys, k + 1, p, out);
+      return;
+    }
+  auto p = path;
+  if (k + 1 == keys.size()) { p.push_back(key); out.push_back({p, nullptr, node, key, true}); }
+  else { for (size_t j = k; j < keys.size(); ++j) p.push_back(keys[j]); out.push_back({p, nullptr, nullptr, "", false}); }
+}
+
+inline std::vector<std::pair<std::string, std::optional<std::string>>> ytree_find(const std::string& text,
+                                                                                  const std::vector<std::string>& keys) {
+  std::vector<std::pair<std::string, std::optional<std::string>>> out;
+  bool ok = true; YP root = ytree_parse(text, ok);
+  if (!ok) return out;
+  std::vector<YHit> hits; ytree_walk(root, keys, 0, {}, hits);
+  for (auto& h : hits) {
+    if (!h.node) out.push_back({ytree_join(h.path), std::nullopt});
+    else if (h.node->k == YNode::VAL) out.push_back({ytree_join(h.path), h.node->w});
+  }
+  return out;
+}
+
+// every value a field reaches through the file's lists (omni_v28/wires.py yaml_locate)
+inline std::vector<std::pair<std::string, std::optional<std::string>>> yaml_locate(const std::string& text, const std::string& field) {
+  auto keys = yaml_keys(field);
+  if (!yaml_has_sel(keys)) return {{field, yaml_get(text, keys)}};
+  return ytree_find(text, keys);
+}
+
+inline size_t ytree_back(const std::vector<std::string>& lines, size_t at) {
+  while (at > 0 && ystrip(lines[at - 1]).empty()) --at;
+  return at;
+}
+
+inline std::optional<std::string> ytree_set(const std::string& text, const std::vector<std::string>& keys, const std::string& nv) {
+  bool ok = true; YP root = ytree_parse(text, ok);
+  if (!ok) return std::nullopt;
+  std::vector<YHit> hits; ytree_walk(root, keys, 0, {}, hits);
+  if (hits.size() != 1) return std::nullopt;
+  auto& h = hits[0];
+  auto lines = split_lines(text);
+  if (h.node) {
+    if (h.node->k != YNode::VAL) return std::nullopt;
+    std::string& ln = lines[h.node->line];
+    if (h.node->col > ln.size() || ln.compare(h.node->col, h.node->w.size(), h.node->w) != 0) return std::nullopt;
+    ln = ln.substr(0, h.node->col) + nv + ln.substr(h.node->col + h.node->w.size());
+    return join_lines(lines);
+  }
+  if (h.parent) {
+    size_t at = ytree_back(lines, static_cast<size_t>(h.parent->last + 1));
+    lines.insert(lines.begin() + static_cast<long>(at), std::string(static_cast<size_t>(h.parent->ind), ' ') + h.key + ": " + nv);
+    return join_lines(lines);
+  }
+  YP node = root; size_t k = 0;
+  while (k < keys.size()) {
+    const std::string& key = keys[k];
+    if (!key.empty() && key[0] == '[') {
+      if (!node || node->k != YNode::SEQ) return std::nullopt;
+      YSel s = ytree_sel(key);
+      std::vector<YP> items;
+      for (size_t i = 0; i < node->items.size(); ++i) if (ytree_item_ok(i, node->items[i].node, s)) items.push_back(node->items[i].node);
+      if (items.size() != 1) return std::nullopt;
+      node = items[0]; ++k;
+      continue;
+    }
+    if (!node || node->k != YNode::MAP) return std::nullopt;
+    YP next; bool found = false;
+    for (auto& e : node->ents) if (e.key == key) { next = e.node; found = true; break; }
+    if (!found) break;
+    node = next; ++k;
+  }
+  std::vector<std::string> rest(keys.begin() + static_cast<long>(k), keys.end());
+  if (rest.empty() || !node || node->k != YNode::MAP) return std::nullopt;
+  for (auto& x : rest) if (!x.empty() && x[0] == '[') return std::nullopt;
+  size_t at = ytree_back(lines, static_cast<size_t>(node->last + 1));
+  std::vector<std::string> add;
+  for (size_t j = 0; j < rest.size(); ++j)
+    add.push_back(std::string(static_cast<size_t>(node->ind + 2 * static_cast<long long>(j)), ' ') + rest[j] +
+                  (j + 1 == rest.size() ? ": " + nv : ":"));
+  lines.insert(lines.begin() + static_cast<long>(at), add.begin(), add.end());
+  return join_lines(lines);
+}
+
+inline std::optional<std::string> yaml_set_opt(const std::string& text, const std::vector<std::string>& keys, const std::string& nv) {
+  if (yaml_has_sel(keys)) return ytree_set(text, keys, nv);
+  return yaml_set(text, keys, nv);
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // a setting a server takes live by its own command inside its pod (Valkey's CONFIG SET through valkey-cli; omni_v28/

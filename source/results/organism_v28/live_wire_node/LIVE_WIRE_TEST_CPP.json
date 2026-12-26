@@ -1,0 +1,99 @@
+{
+ "managers": "kubelet,linux-host",
+ "1 watch": {
+  "settings read": 25,
+  "objects": 1,
+  "copies": 1,
+  "left native": 2,
+  "left native, why": [
+   "its server did not answer: error: Internal error occurred: Internal error occurred: error executing command in container: cmd wait: omni-node get file /sys/kernel/debug/sched/base_slice_ns: exit status 2; left native",
+   "its server did not answer: error: Internal error occurred: Internal error occurred: error executing command in container: cmd wait: omni-node get file /sys/kernel/debug/sched/migration_cost_ns: exit status 2; left native"
+  ]
+ },
+ "2 recommend": {
+  "moves planned": 18,
+  "examples": [
+   "  V28-0402 omni-compass/omni-v28-node-kwok-node-0 maxPods: 110 -> 132 (range 32..250)",
+   "  V28-0403 omni-compass/omni-v28-node-kwok-node-0 podsPerCore: not set -> 3 (range 0..32)",
+   "  V28-0408 omni-compass/omni-v28-node-kwok-node-0 cpuManagerPolicy: not set -> static (range none..static)",
+   "  V28-0410 omni-compass/omni-v28-node-kwok-node-0 memoryManagerPolicy: not set -> Static (range None..Static)",
+   "  V28-0411 omni-compass/omni-v28-node-kwok-node-0 topologyManagerPolicy: not set -> single-numa-node (range none..single-numa-node)",
+   "  V28-0412 omni-compass/omni-v28-node-kwok-node-0 topologyManagerScope: not set -> pod (range container..pod)"
+  ],
+  "C++ against Python, more": {
+   "lines": 20,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 19,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 25,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 31,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 18,
+  "objects changed while running": 0,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "switch off took s": 4.1,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 25,
+   "written": 18,
+   "hand-back commands": 18,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "after": {
+   "settings": 25,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 27 wires, 25 settings read in 1 copies, 2 left native (['its server did not answer: error: Internal error occurred: Internal error occurred: error executing command in container: cmd wait: omni-node get file /sys/kernel/debug/sched/base_slice_ns: exit status 2; left native', 'its server did not answer: error: Internal error occurred: Internal error occurred: error executing command in container: cmd wait: omni-node get file /sys/kernel/debug/sched/migration_cost_ns: exit status 2; left native'])",
+   "auto step 1: 18 writes",
+   "auto step 2: 13 writes",
+   "handback (signal 15): 25 settings, 18 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 26,
+  "settings moved while running": 17,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 28817, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"set\", \"kubelet\", \"maxPods\", \"110\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"podsPerCore\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"cpuManagerPolicy\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"set\", \"kubelet\", \"cpuManagerReconcilePeriod\", \"0s\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"memoryManagerPolicy\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"topologyManagerPolicy\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"topologyManagerScope\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"cpuCFSQuotaPeriod\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"registryPullQPS\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"registryBurst\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"kubeAPIQPS\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"unset\", \"kubelet\", \"kubeAPIBurst\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"set\", \"kubelet\", \"syncFrequency\", \"0s\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"set\", \"sysctl\", \"net.core.somaxconn\", \"4096\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"set\", \"sysctl\", \"vm.swappiness\", \"60\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"set\", \"sysctl\", \"vm.dirty_background_ratio\", \"10\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"omni-compass\", \"omni-v28-node-kwok-node-0\", \"-c\", \"omni-node\", \"--\", \"omni-node\", \"set\", \"sysctl\", \"vm.dirty_ratio\", \"20\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798262729.4646077}"
+  ],
+  "after": {
+   "settings": 25,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

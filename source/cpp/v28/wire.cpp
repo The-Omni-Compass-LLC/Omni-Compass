@@ -113,7 +113,27 @@ int ptr_mode() {
   return 0;
 }
 
+// --ytree: a setting through a YAML file's lists (jsonv28.hpp yaml_locate, yaml_get, yaml_set_opt) against omni_v28/
+// wires.py: one case a line, JSON [document, field, new value]; out: [[concrete field, value or null, the document with
+// it at the new value or null], ...]
+int ytree_mode() {
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    J c = parse(line);
+    const std::string& doc = (*c.a)[0].s; const std::string& field = (*c.a)[1].s; const std::string& nv = (*c.a)[2].s;
+    std::string o = "[";
+    size_t k = 0;
+    for (auto& [cf, v] : yaml_locate(doc, field)) {
+      auto t = yaml_set_opt(doc, yaml_keys(cf), nv);
+      o += std::string(k++ ? "," : "") + "[" + jstr(cf) + "," + (v ? jstr(*v) : "null") + "," + (t ? jstr(*t) : "null") + "]";
+    }
+    std::cout << o << "]\n";
+  }
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--ytree") return ytree_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--ptr") return ptr_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--exec") return exec_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--corefile") return corefile_mode();

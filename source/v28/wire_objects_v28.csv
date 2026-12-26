@@ -37,7 +37,7 @@ PriorityLevelConfiguration workload-high,apf,prioritylevelconfigurations.flowcon
 PriorityLevelConfiguration workload-low,apf,prioritylevelconfigurations.flowcontrol.apiserver.k8s.io,,workload-low,,apf,
 PriorityLevelConfiguration global-default,apf,prioritylevelconfigurations.flowcontrol.apiserver.k8s.io,,global-default,,apf,
 kube-apiserver flag,apf,deployments.apps,kube-system,kube-apiserver,,args,kube-apiserver
-KubeletConfiguration,kubelet,host,,/var/lib/kubelet/config.yaml,,yaml,@kubelet
+KubeletConfiguration,kubelet,pods,*,~omni-v28-node,,exec,omni-node:kubelet
 ConfigMap kube-system/coredns Corefile,coredns,configmaps,kube-system,coredns,data.,corefile,Corefile
 BackendTrafficPolicy,envoy-gateway,backendtrafficpolicies.gateway.envoyproxy.io,,,,,
 ClientTrafficPolicy,envoy-gateway,clienttrafficpolicies.gateway.envoyproxy.io,,,,,
@@ -54,9 +54,9 @@ valkey CONFIG SET (valkey.conf),valkey,pods,*,~valkey,,exec,valkey-cli
 ConfigMap kube-system/cilium-config,cilium,configmaps,kube-system,cilium-config,data.,,@ds/cilium
 CephCluster spec.cephConfig.osd,rook-ceph,cephclusters.ceph.rook.io,,,spec.cephConfig.osd.,,
 CephFilesystem,rook-ceph,cephfilesystems.ceph.rook.io,,,,,
-sysctl,linux-host,host,,/proc/sys,,sysctl,
-debugfs sched,linux-host,host,,/sys/kernel/debug/sched,,file,
-sysfs,linux-host,host,,/sys,,file,
+sysctl,linux-host,pods,*,~omni-v28-node,,exec,omni-node:sysctl
+debugfs sched,linux-host,pods,*,~omni-v28-node,,exec,omni-node:file
+sysfs,linux-host,pods,*,~omni-v28-node,,exec,omni-node:file
 kruise-daemon flag,openkruise,daemonsets.apps,*,kruise-daemon,,args,kruise-daemon
 ImagePullJob,openkruise,imagepulljobs.apps.kruise.io,,,,,
 WorkloadSpread,openkruise,workloadspreads.apps.kruise.io,,,,,
@@ -68,3 +68,5 @@ ClusterQueue ray,kueue,clusterqueues.kueue.x-k8s.io,,ray,,,
 ConfigMap dns-autoscaler,cpa,configmaps,kube-system,dns-autoscaler,data.,json,
 vLLM engine argument,vllm,deployments.apps,*,~vllm,,args,
 "node group (kwok template annotation, cloud node pool)",cluster-autoscaler,configmaps,kube-system,kwok-provider-templates,data.,json,templates#items[kind=Node].metadata.annotations@cluster-autoscaler
+inference scheduler plugins config,llm-d,configmaps,llm-d,llm-d-epp,,yaml,default-plugins.yaml@llm-d-epp
+EndpointPickerConfig prefix-cache affinity filter,llm-d,configmaps,llm-d,llm-d-epp,,yaml,default-plugins.yaml@llm-d-epp

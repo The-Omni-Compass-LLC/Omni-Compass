@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from omnicompass import master  # noqa: E402
-from omni_v28.wires import (ptr_key, key_of, ARGS, ENV, ITEM, YAML, COREFILE, EXEC, EXEC_DIALECTS, exec_container, exec_value, corefile_get, corefile_set, corefile_why, duration_unit, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
+from omni_v28.wires import (ptr_key, key_of, yaml_locate, ARGS, ENV, ITEM, YAML, COREFILE, EXEC, EXEC_DIALECTS, exec_argv, exec_container, exec_value, corefile_get, corefile_set, corefile_why, duration_unit, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
                              list_set, list_text, list_value, locate, split_item_field, item_list, item_value, item_set, plan_handback, plan_move, patch_for)  # noqa: E402
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
@@ -123,6 +123,8 @@ def entry_patch(cluster, e, old, new):
         o = objs[0] if objs else {"metadata": {}, "data": {}}
         text = (o.get("data") or {}).get(e["yaml_key"], "")
         new_text = yaml_set(text, yaml_keys(e["field"]), list_text(new, e.get("list_unit", "")))
+        if new_text is None:                  # changed since it was read so the setting no longer fits: a test that
+            return "json", '[{"op":"test","path":"/metadata/resourceVersion","value":""}]'   # fails; nothing written
         rv = o["metadata"].get("resourceVersion", "")
         meta = '"metadata":{"resourceVersion":' + jstr(rv) + "}," if rv else ""
         return "merge", "{" + meta + '"data":{' + jstr(e["yaml_key"]) + ":" + jstr(new_text) + "}}"
@@ -221,8 +223,7 @@ class Cluster:
 
 def exec_read(cluster, e):
     """A setting read live from its server through its own command: (value or NOT_SET, why it could not be read or "")."""
-    get = EXEC_DIALECTS[e["exec_cli"]][0]
-    r = subprocess.run(cluster.exec_cmd(e["namespace"], e["name"], e["exec_container"], [e["exec_cli"], *get, e["field"]]),
+    r = subprocess.run(cluster.exec_cmd(e["namespace"], e["name"], e["exec_container"], exec_argv(e, "get")),
                        capture_output=True, text=True, timeout=60)
     if r.returncode != 0:
         return NOT_SET, _refusal(r)
@@ -261,9 +262,10 @@ def kept_by(o):
     return ""
 
 
-# kinds of wiring the table names that are built next (the node agent for a machine's own files): until each is built and
-# live-tested, its wires are refused before any read and stay native, never written by a path that does not fit them
-NOT_BUILT_EMBEDS = ("sysctl", "file")
+# kinds of wiring not built yet: none the table names today (every kind is built and live-tested); a kind added before
+# it is built goes here, and its wires are refused before any read and stay native, never written by a path that does
+# not fit them
+NOT_BUILT_EMBEDS = ()
 # the API server rewrites its suggested priority levels to its own defaults unless they carry this annotation "false"
 # (k8s.io/apiserver flowcontrol bootstrap: autoupdate-spec): every write to such a level carries it, and the hand-back
 # puts the operator's own value back (or removes it, if the level had none)
@@ -283,7 +285,7 @@ def not_built(wh):
     if wh is None:
         return ""
     if wh.get("resource") == "host":
-        return "its setting lives in the machine's own files: the node agent that writes them is built next; left native"
+        return "its setting lives in the machine's own files, reached only through the node agent (omni-node); left native"
     if wh.get("embed") in NOT_BUILT_EMBEDS:
         return f"its kind of wiring ({wh['embed']}) is built next; left native"
     return ""
@@ -349,22 +351,32 @@ def snapshot(cluster, wires):
             key = wh["key"].partition("@")[0]
             for o in objs:
                 text = (o.get("data") or {}).get(key)
-                val = yaml_get(text or "", yaml_keys(w["field"]))
                 md = o["metadata"]
-                objects[f"{wh['resource']}/{md.get('namespace', '')}/{md['name']}"] = o.get("data", {})
-                entries.append({"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
-                                "name": md["name"], "field": w["field"], "path": f"{key}:{w['field']}", "list_kind": YAML,
-                                "yaml_key": key, "yaml_text": text if text is not None else NOT_SET,
-                                "list_unit": duration_unit(w["field"], w["unit"]),
-                                "restart": restart_of(wh["key"], md.get("namespace", "")),
-                                "original": val, "in_list": False, "pointer": "", "guard": None})
+                places = yaml_locate(text or "", w["field"])    # one place, or each list item the field reaches
+                if not places:
+                    refused.append({"muscle_id": w["muscle_id"], "object": md["name"],
+                                    "why": "no list item in the file fits it (or the file cannot be read here); left native"})
+                    continue
+                for field, val in places:
+                    probe = val if val != NOT_SET else w["native_default"].split(" ")[0]
+                    if yaml_set(text or "", yaml_keys(field), probe) is None:
+                        refused.append({"muscle_id": w["muscle_id"], "object": md["name"],
+                                        "why": f"{field} cannot be written in the file without changing anything else; left native"})
+                        continue
+                    objects[f"{wh['resource']}/{md.get('namespace', '')}/{md['name']}"] = o.get("data", {})
+                    entries.append({"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
+                                    "name": md["name"], "field": field, "path": f"{key}:{field}", "list_kind": YAML,
+                                    "yaml_key": key, "yaml_text": text if text is not None else NOT_SET,
+                                    "list_unit": duration_unit(w["field"], w["unit"]),
+                                    "restart": restart_of(wh["key"], md.get("namespace", "")),
+                                    "original": val, "in_list": False, "pointer": "", "guard": None})
                 r = entries[-1]["restart"] or {"resource": "deployments.apps", "namespace": "", "name": ""}
                 for d in cluster.items(r["resource"]):        # the manager's workload, read again after the hand-back
                     if d["metadata"]["name"] == r["name"] and d["metadata"].get("namespace", "") == r["namespace"]:
                         objects[f"{r['resource']}/{r['namespace']}/{r['name']}"] = d.get("spec", {})
             continue
         if wh.get("embed") == EXEC:          # a setting a server takes live by its own command, inside its pod
-            cli = wh.get("key", "")
+            cli, _, kind = wh.get("key", "").partition(":")     # "omni-node:kubelet": the node agent, its kind
             for o in objs:
                 md = o["metadata"]
                 if cli not in EXEC_DIALECTS:
@@ -376,11 +388,13 @@ def snapshot(cluster, wires):
                     continue
                 e = {"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
                      "name": md["name"], "field": w["field"], "path": f"exec:{w['field']}", "list_kind": EXEC,
-                     "exec_cli": cli, "exec_container": exec_container(o, w["body"]), "restart": None,
+                     "exec_cli": cli, "exec_kind": kind, "exec_container": exec_container(o, w["body"]), "restart": None,
+                     # the kubelet's file holds Go durations ("10s", "100ms"); a server's own number never takes a unit
+                     "list_unit": duration_unit(w["field"], w["unit"]) if kind == "kubelet" else "",
                      "in_list": False, "pointer": "", "guard": None}
                 val, why = exec_read(cluster, e)
-                if why or val == NOT_SET:
-                    refused.append({"muscle_id": w["muscle_id"], "object": md["name"],
+                if why or (val == NOT_SET and "unset" not in EXEC_DIALECTS[cli]):   # not written: only a tool that
+                    refused.append({"muscle_id": w["muscle_id"], "object": md["name"],  # can take it out again writes it
                                     "why": f"its server did not answer: {why}; left native" if why else
                                     "its server does not know this setting; left native"})
                     continue
@@ -573,7 +587,7 @@ def handback_cmds(cluster, e):
     annotation removed (the manager restarts on its own file); a server's live setting: its own SET at the snapshot's."""
     if e.get("list_kind") == EXEC:
         return [cluster.exec_cmd(e["namespace"], e["name"], e["exec_container"],
-                                 [e["exec_cli"], *EXEC_DIALECTS[e["exec_cli"]][1], e["field"], e["original"]])]
+                                 exec_argv(e, "unset") if e["original"] == NOT_SET else exec_argv(e, "set", e["original"]))]
     ptype, body = plan_handback(e)
     if "apf_annotation" in e:                  # the level's annotation back as it stood, in the same patch
         body = with_apf(body, e["apf_annotation"])
@@ -589,7 +603,7 @@ def write_cmds(cluster, e, old, new):
     live setting: its own SET (a refusal exits non-zero and nothing changes)."""
     if e.get("list_kind") == EXEC:
         return [cluster.exec_cmd(e["namespace"], e["name"], e["exec_container"],
-                                 [e["exec_cli"], *EXEC_DIALECTS[e["exec_cli"]][1], e["field"], list_text(new)])]
+                                 exec_argv(e, "set", list_text(new, e.get("list_unit", ""))))]
     ptype, body = entry_patch(cluster, e, old, new)
     if "apf_annotation" in e:                  # never written without the keep-as-written annotation
         body = with_apf(body, "false")
