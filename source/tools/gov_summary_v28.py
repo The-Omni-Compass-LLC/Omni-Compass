@@ -71,7 +71,111 @@ def main():
     refused = collections.Counter(w.get("error", "")[:120] for w in writes if not w.get("ok"))
     for why, n in refused.most_common(5):
         print(f"[governor] refused {n}x: {why}")
+    t0 = None
+    run = st.parent / "RUN.json"
+    if run.exists():
+        try:
+            t0 = float(json.loads(run.read_text()).get("t0"))
+        except (ValueError, TypeError):
+            t0 = None
+    if writes and t0 is not None:
+        ts = [float(w["t"]) for w in writes if isinstance(w.get("t"), (int, float))]
+        if ts:
+            print(f"[governor] the brain's writes from {mmss(min(ts) - t0)} to {mmss(max(ts) - t0)} of the day")
+    for organ in sorted(st.glob("organ_*")):
+        organ_digest(organ, t0)
+    log = st.parent / "omni.log"
+    if log.exists():
+        tail = [x for x in log.read_text(encoding="utf-8", errors="replace").splitlines()
+                if any(k in x for k in ("handback", "organs", "guard", "error", "stopped", "killed"))]
+        for x in tail[-6:]:
+            print(f"[governor] log: {x[:200]}")
     return 0
+
+
+def mmss(s):
+    s = int(round(s))
+    return f"{'-' if s < 0 else ''}{abs(s) // 60}:{abs(s) % 60:02d}"
+
+
+def organ_digest(d, t0):
+    """The proven governors run inside (omni_v28/organs.py): the replica organ's own audit (omni_controller/controller.py),
+    digested: its decisions, the response time it read, the machines it asked for, its HPA targets and how long they
+    stood below the operator's own."""
+    recs = load_jsonl(d / "audit.jsonl")
+    name = d.name.replace("organ_", "")
+    if not recs:
+        print(f"[organ {name}] no audit")
+        return
+    times = [float(r["time"]) for r in recs if isinstance(r.get("time"), (int, float))]
+    t_ref = t0 if t0 is not None else (min(times) if times else 0.0)
+    t_end = max(times) if times else t_ref
+    dec = [r for r in recs if isinstance(r.get("decision"), dict)]
+    if dec:
+        dd = [r["decision"] for r in dec]
+        breach = sum(1 for x in dd if x.get("slo_clean") is False)
+        obs = [int(x.get("nodes_observed", 0) or 0) for x in dd]
+        rec = [int(x.get("nodes_recommended", 0) or 0) for x in dd]
+        above = sum(1 for o, r in zip(obs, rec) if r > o)
+        p95 = [float(x["latency_p95_ms"]) for x in dd if isinstance(x.get("latency_p95_ms"), (int, float))]
+        first_breach = next((float(r["time"]) for r in dec if r["decision"].get("slo_clean") is False), None)
+        print(f"[organ {name}] {len(dd)} decisions; the response-time line breached in {breach} "
+              f"(first at {mmss(first_breach - t_ref) if first_breach else '-'}); response time read "
+              f"{min(p95, default=0):.0f}-{max(p95, default=0):.0f} ms; machines seen {min(obs)}-{max(obs)}, asked "
+              f"{min(rec)}-{max(rec)}, more than seen in {above} decisions")
+    # every HPA's target through the day: the operator's own (recorded before the first write) and each write after
+    orig, cur, since, below_s, writes = {}, {}, {}, collections.Counter(), collections.Counter()
+    first_last = {}
+    machines = collections.defaultdict(list)
+    for r in recs:
+        w, t = r.get("write"), float(r.get("time", t_ref) or t_ref)
+        if not isinstance(w, list):
+            continue
+        why = str(r.get("why", ""))
+        if any("node_lever" in str(x) for x in w):
+            try:
+                machines[why[:60]].append(int(w[-1]))
+            except ValueError:
+                pass
+            continue
+        if len(w) > 6 and w[1] == "annotate" and w[2] == "hpa":
+            key = f"{w[5]}/{w[3]}" if w[4] == "-n" else w[3]
+            for x in w:
+                if "=" in x and not x.startswith("-"):
+                    try:
+                        orig.setdefault(key, int(x.split("=", 1)[1]))
+                    except ValueError:
+                        pass
+        if len(w) > 8 and w[1] == "patch" and w[2] == "hpa" and "averageUtilization" in w[-1]:
+            key = f"{w[5]}/{w[3]}" if w[4] == "-n" else w[3]
+            try:
+                val = int(json.loads(w[-1])[0]["value"])
+            except (ValueError, KeyError, IndexError, TypeError):
+                continue
+            o = orig.get(key)
+            if key in cur and o is not None and cur[key] < o:
+                below_s[key] += t - since[key]
+            cur[key], since[key] = val, t
+            label = f"{val}% ({why[:60]})"
+            writes[label] += 1
+            fl = first_last.setdefault(label, [t, t])
+            fl[0], fl[1] = min(fl[0], t), max(fl[1], t)
+    for key, val in cur.items():
+        o = orig.get(key)
+        if o is not None and val < o:
+            below_s[key] += t_end - since[key]
+    for label, n in writes.most_common(8):
+        a, b = first_last[label]
+        print(f"[organ {name}] HPA target {label}: {n} writes, {mmss(a - t_ref)} to {mmss(b - t_ref)}")
+    if below_s:
+        span = max(1.0, t_end - t_ref)
+        tot = sum(below_s.values())
+        print(f"[organ {name}] HPAs held below their own target: {len(below_s)}; on average {tot / len(below_s) / 60:.1f} "
+              f"min each ({tot / (len(orig) or 1) / span:.0%} of the day across all {len(orig)} written)")
+    for why, v in machines.items():
+        print(f"[organ {name}] machines '{why}': {len(v)} writes, {min(v)}-{max(v)}")
+    kinds = collections.Counter(k for r in recs for k in r if k not in ("time", "write", "why", "dry_run", "decision"))
+    print(f"[organ {name}] other records {dict(kinds.most_common(10))}")
 
 
 if __name__ == "__main__":
