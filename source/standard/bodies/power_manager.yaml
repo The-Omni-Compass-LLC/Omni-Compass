@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# Intel Kubernetes Power Manager v2.5.0's objects as its README writes them, in its own namespace (intel-power), on the
+# object definitions of its release (config/crd/bases at v2.5.0): its three shared profiles, the shared pool on one of them. The frequencies and the C-states are the host's own:
+# where the object leaves them to the host, or writes a frequency whose safe range is the host's, Omni-Compass does not
+# step them (it cannot size the host's range from the object). NODE is the agent's machine (standard/bodies_local.py).
+apiVersion: v1
+kind: Namespace
+metadata: {name: intel-power}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: controller-manager, namespace: intel-power, labels: {control-plane: controller-manager}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {control-plane: controller-manager}}
+  template:
+    metadata: {labels: {control-plane: controller-manager}}
+    spec:
+      nodeSelector: {type: kwok}
+      tolerations:
+      - {key: kwok.x-k8s.io/node, operator: Exists, effect: NoSchedule}
+      containers:
+      - name: manager
+        image: intel/power-operator:v2.5.0
+        resources: {requests: {cpu: 100m, memory: 64Mi}}
+---
+apiVersion: power.intel.com/v1
+kind: PowerProfile
+metadata: {name: balance-performance, namespace: intel-power}
+spec:
+  name: balance-performance
+  epp: balance_performance
+  shared: true
+---
+apiVersion: power.intel.com/v1
+kind: PowerProfile
+metadata: {name: performance, namespace: intel-power}
+spec:
+  name: performance
+  epp: performance
+  shared: true
+---
+apiVersion: power.intel.com/v1
+kind: PowerProfile
+metadata: {name: balance-power, namespace: intel-power}
+spec:
+  name: balance-power
+  epp: balance_power
+  shared: true
+---
+apiVersion: power.intel.com/v1
+kind: PowerWorkload
+metadata: {name: shared-NODE-workload, namespace: intel-power}
+spec:
+  name: shared-NODE-workload
+  allCores: true
+  powerNodeSelector: {kubernetes.io/hostname: NODE}
+  powerProfile: balance-performance
+---
+apiVersion: power.intel.com/v1
+kind: Uncore
+metadata: {name: NODE, namespace: intel-power}
+spec:
+  sysMax: 2400000
+  sysMin: 1200000
+---
+apiVersion: power.intel.com/v1
+kind: CStates
+metadata: {name: NODE, namespace: intel-power}
+spec:
+  sharedPoolCStates: {C1: true, C6: true}

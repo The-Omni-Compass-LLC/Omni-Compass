@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: dns-autoscaler, namespace: kube-system}
+data:
+  linear: '{"coresPerReplica":256,"nodesPerReplica":16,"min":1,"max":20,"preventSinglePointFailure":true}'
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: dns-autoscaler, namespace: kube-system}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: dns-autoscaler}}
+  template:
+    metadata: {labels: {app: dns-autoscaler}}
+    spec:
+      nodeSelector: {type: kwok}
+      tolerations:
+      - {key: kwok.x-k8s.io/node, operator: Exists, effect: NoSchedule}
+      containers:
+      - name: autoscaler
+        image: registry.k8s.io/cpa/cluster-proportional-autoscaler:v1.11.0
+        args: ["--namespace=kube-system", "--configmap=dns-autoscaler", "--target=deployment/dns-backend",
+               "--poll-period-seconds=10", "--logtostderr=true", "--v=1"]

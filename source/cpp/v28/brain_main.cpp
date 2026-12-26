@@ -8,6 +8,7 @@
 // command line and the same lines as python3 -m omni_v28.brain (tools/brain_v28_parity.py compares them).
 //
 //   omni_brain --config CONFIG.json < SENSES.jsonl > DECISIONS.jsonl
+#include "notice.hpp"
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -18,6 +19,7 @@
 using namespace omniv28;
 
 int main(int argc, char** argv) {
+  if (omninotice::wanted(argc, argv)) return omninotice::print();
   std::string config;
   for (int k = 1; k < argc; ++k) {
     std::string a = argv[k];

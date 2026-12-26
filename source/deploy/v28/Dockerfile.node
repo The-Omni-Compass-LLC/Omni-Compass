@@ -16,5 +16,16 @@ FROM debian:bookworm-slim
 COPY --from=build /build/omni_node /usr/local/bin/omni-node
 COPY v28/node_fields_v28.csv /opt/omni/v28/node_fields_v28.csv
 COPY LICENSE NOTICE DISCLOSURES.md /opt/omni/
+# whose image this is and on what terms, in the labels every registry, scanner and inventory reads (OCI image spec)
+LABEL org.opencontainers.image.title="Omni-Compass omni-v28 node agent" \
+      org.opencontainers.image.description="The omni-v28 node agent: a machine's own settings, only those its table names. Evaluation and Simulation use only; any commercial use requires a signed, paid Omni-Compass Enterprise License." \
+      org.opencontainers.image.vendor="Dubra Software Inc. / The Omni-Compass LLC" \
+      org.opencontainers.image.authors="Dubra Software Inc. / The Omni-Compass LLC" \
+      org.opencontainers.image.licenses="LicenseRef-OmniCompass-Evaluation-1.0" \
+      org.opencontainers.image.url="https://www.omni-compass.com" \
+      org.opencontainers.image.source="https://github.com/The-Omni-Compass-LLC/Omni-Compass" \
+      org.opencontainers.image.version="omni-v28" \
+      com.omni-compass.rights="All rights reserved. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com" \
+      com.omni-compass.notice-files="/opt/omni/LICENSE /opt/omni/NOTICE /opt/omni/DISCLOSURES.md"
 ENV OMNI_NODE_FIELDS=/opt/omni/v28/node_fields_v28.csv
 CMD ["sleep", "infinity"]

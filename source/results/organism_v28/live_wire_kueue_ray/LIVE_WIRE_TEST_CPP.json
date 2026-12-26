@@ -1,0 +1,93 @@
+{
+ "managers": "kueue",
+ "1 watch": {
+  "settings read": 4,
+  "objects": 1,
+  "copies": 1,
+  "left native": 8,
+  "left native, why": [
+   "object absent"
+  ]
+ },
+ "2 recommend": {
+  "moves planned": 2,
+  "examples": [
+   "  V28-0157 /ray spec.preemption.withinClusterQueue: Never -> LowerPriority (range Never..LowerPriority)",
+   "  V28-0158 /ray spec.queueingStrategy: BestEffortFIFO -> StrictFIFO (range BestEffortFIFO..StrictFIFO)"
+  ],
+  "C++ against Python, more": {
+   "lines": 4,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 4,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 4,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 2,
+  "write steps": [
+   1
+  ],
+  "settings moved while running": 2,
+  "objects changed while running": 1,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "switch off took s": 0.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 4,
+   "written": 2,
+   "hand-back commands": 2,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "after": {
+   "settings": 4,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 12 wires, 4 settings read in 1 copies, 8 left native (['object absent'])",
+   "auto step 1: 2 writes",
+   "auto step 2: 0 writes",
+   "handback (signal 15): 4 settings, 2 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 4,
+  "settings moved while running": 2,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 22595, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusterqueues.kueue.x-k8s.io\", \"ray\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/resourceGroups/0/flavors/0/resources/0/name\\\",\\\"value\\\":\\\"cpu\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/resourceGroups/0/flavors/0/resources/0/nominalQuota\\\",\\\"value\\\":\\\"17\\\"}]\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusterqueues.kueue.x-k8s.io\", \"ray\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/resourceGroups/0/flavors/0/resources/1/name\\\",\\\"value\\\":\\\"memory\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/resourceGroups/0/flavors/0/resources/1/nominalQuota\\\",\\\"value\\\":\\\"68Gi\\\"}]\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798291769.1319888}"
+  ],
+  "after": {
+   "settings": 4,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

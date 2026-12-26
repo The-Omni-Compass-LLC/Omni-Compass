@@ -16,7 +16,8 @@ right, and that signed agreement controls over this page in every respect.
 | **Hosted service** | The licensee offers Omni-Compass's function to its own customers as a hosted, managed or software-as-a-service offering, under a hosted-service rider (per customer, per managed unit or revenue share) |
 | **OEM and embedded** | The licensee ships Omni-Compass inside its own product, appliance, firmware or platform, under an OEM rider (per unit or per installed base) |
 | **Managed service provider** | The licensee operates Omni-Compass for named third parties under a managed-service rider |
-| **Pilot** | The licensee runs Omni-Compass on top of its own named systems for the named dates only, under a pilot agreement signed and paid before day one (`LICENSE`, 5.4; `docs/PILOT_PROTOCOL.md`); it grants nothing it does not name, and any use past it needs one of the licenses above |
+| **Evaluation Trial (no charge)** | Anyone may let the published engine act on its own systems, production included, for up to 14 consecutive days for its whole organization, once, solely to see that it works, every setting handed back at the end and nothing kept in operations (`LICENSE`, 1.15); it is not a license to keep running |
+| **Paid Pilot** | The licensee runs Omni-Compass on top of its own named systems for the named dates only, up to 90 days, under a pilot agreement signed and paid before day one (`LICENSE`, 1.16 and 5.4; `docs/PILOT_PROTOCOL.md`); production use, its savings and its receipts are the licensee's for those systems and dates; it grants nothing it does not name, and any use past it needs one of the licenses above |
 | **Research** | A university or public laboratory uses Omni-Compass beyond evaluation for non-commercial research and publication, under a research rider |
 
 **Scope** is set in each order form: the licensed systems and their size (machines, cores, cards, sites, muscles or

@@ -32,6 +32,26 @@ class ObjectTable(unittest.TestCase):
         for r in rows():
             self.assertTrue(r["resource"], r)
 
+    def test_no_setting_is_reached_by_two_muscles(self):
+        """26 December 2026: Kueue's Ray queue had its own quota wires and the general ClusterQueue wires on the same two
+        fields. A wire that names its object owns that field of it; a general wire of the same kind leaves it."""
+        import wire_v28 as W  # noqa: PLC0415
+        with (ROOT / "v28" / "wires_v28.csv").open(newline="") as f:
+            wires = list(csv.DictReader(f))
+        named, general = {}, {}
+        for w in wires:
+            wh = W.where(w)
+            if not wh or wh["namespace"] == "*" or wh["name"].startswith("~"):
+                continue
+            (named if wh["name"] else general).setdefault((wh["resource"], w["field"]), []).append((wh, w))
+        clash = 0
+        for key, rows_named in named.items():
+            if key in general:
+                for wh, w in rows_named:
+                    clash += 1
+                    self.assertIn((wh["resource"], wh["namespace"], wh["name"], w["field"]), W.claimed(), w["muscle_id"])
+        self.assertGreaterEqual(clash, 2)                 # the Ray queue's two quotas, at least
+
     def test_a_json_document_is_read_inside_data_under_a_key_without_a_dot(self):
         for r in rows():
             if r["embed"] != "json":

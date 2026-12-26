@@ -391,6 +391,10 @@ def selfwire(kubectl, state):
 
 
 def main():
+    from omni_v28 import notice as N  # noqa: PLC0415  (the owners' notice, built in)
+    if N.notice_wanted():
+        print(N.NOTICE)
+        return 0
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--managers", default="auto", help="auto (self-wiring: discovery decides) or a comma list")
     ap.add_argument("--rediscover-s", type=float, default=300.0, help="with --managers auto, read the cluster again this "
@@ -422,6 +426,7 @@ def main():
         ap.error("--from-start replays readings already taken: watch only")
     state = Path(a.state)
     state.mkdir(parents=True, exist_ok=True)
+    N.announce("omni-v28 governor", state)               # the owners' notice on the log and in STATE/NOTICE.txt
     cluster = W.Cluster(a.kubectl)
     wires_path = ROOT / "v28" / "wires_v28.csv"
     sealed = file_sha(wires_path)                   # the wires table the governor started with; any change stops it

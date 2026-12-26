@@ -5,7 +5,7 @@
   "tower": 1107,
   "scaled_services": 103,
   "manager_settings": 346,
-  "candidates": 490,
+  "candidates": 491,
   "kept_by_rule": 346,
   "first_size": 1358,
   "retired": [
@@ -222,6 +222,10 @@
       "muscle": "yunikorn.preemption_delay"
     },
     {
+      "muscle_id": "V28-0230",
+      "muscle": "vllm.swap_space"
+    },
+    {
       "muscle_id": "V28-0236",
       "muscle": "dynamo.adjustment_interval"
     },
@@ -329,6 +333,7 @@
     "d: a second copy": 6,
     "e: start-up only": 4,
     "f: a rival of a kept manager (the 9-best stack)": 84,
+    "g: gone from the release the stack pins": 1,
     "i: it decides what the data or the application may rely on: never moved": 6,
     "the workload's own spec": 1
   },
@@ -614,9 +619,9 @@
     "transparent_hugepages"
   ],
   "sha256": {
-    "catalog_v28.csv": "f7d7cc04494c7288afd7856fd1e00f3e3489224e941f2f3f874b1290cbf6e342",
-    "wires_v28.csv": "ccba69e30838dd6112d284e18bae5b4a60986c6b1f216559d976589c3df5c463",
-    "candidates_v28.csv": "65c8843a2a440db10b44d836ec5e6776da47b890388b1905a9933af4c755725d",
+    "catalog_v28.csv": "1cb03bb2bea10bd0d94428a1bd19db6b7720eecd5b5cdef29f23a74cc8f4fff3",
+    "wires_v28.csv": "027f880d5c22c43837f2854f957d72845cfb8d520dee33c042779485da24eaed",
+    "candidates_v28.csv": "2a28106e2443a0f59e431908456d71f7c635d7b9179923ef65020df1e32403a0",
     "managers_v28.csv": "8ccea75df09680ac5d445b1ead477b1fb0b1c41f1f9e86d7c899ce3ce3e101ac",
     "catalog_v5.csv (the tower)": "34d51681c16817f3180508f4e5fd24fee24cdad738d2101da6014b6f983c552f"
   },

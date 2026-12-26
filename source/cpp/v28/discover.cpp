@@ -11,6 +11,7 @@
 // Read only: it lists and gets through kubectl and never writes to the cluster. It reads the same data as the Python
 // (v28/managers_v28.csv, wires_v28.csv, discovery_v28.csv, catalog_v28.csv) and writes the same report, byte for byte
 // (tools/discover_v28_parity.py proves it on recorded and generated facts).
+#include "notice.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -172,15 +173,16 @@ std::string run_capture(const std::vector<std::string>& argv, int& rc) {
   return out;
 }
 
-// a Deployment is a running sign only with a ready replica; a lease only while its holder renews it (renewed within twice
-// its duration, at least 60 s): a crashed controller leaves its lease and its Deployment behind (the twin of live_fact)
+// a Deployment or a StatefulSet is a running sign only with a ready replica; a lease only while its holder renews it
+// (renewed within twice its duration, at least 60 s): a crashed controller leaves its lease and its Deployment behind
+// (the twin of live_fact)
 std::string live_fact(const std::string& line, long long now) {
   std::vector<std::string> p;
   { std::istringstream is(line); std::string w; while (is >> w) p.push_back(w); }
   if (p.empty()) return "";
   auto digits = [](const std::string& x) { return !x.empty() && std::all_of(x.begin(), x.end(), ::isdigit); };
-  if (p[0] == "deploy") {
-    return p.size() > 2 && digits(p[2]) && std::stoll(p[2]) >= 1 ? "deploy " + p[1] : "";
+  if (p[0] == "deploy" || p[0] == "sts") {
+    return p.size() > 2 && digits(p[2]) && std::stoll(p[2]) >= 1 ? p[0] + " " + p[1] : "";
   }
   if (p[0] == "lease") {
     if (p.size() < 3) return "";
@@ -204,6 +206,8 @@ std::set<std::string> collect(const std::string& kubectl, const std::string& rea
                       "{.status.conditions[?(@.type==\"Available\")].status}" + nl}},
       {"deploy", {"get", "deployments", "-A", "-o",
                   "jsonpath={range .items[*]}deploy {.metadata.namespace}/{.metadata.name} {.status.readyReplicas}" + nl}},
+      {"sts", {"get", "statefulsets", "-A", "-o",
+               "jsonpath={range .items[*]}sts {.metadata.namespace}/{.metadata.name} {.status.readyReplicas}" + nl}},
       {"ds", {"get", "daemonsets", "-A", "-o", "jsonpath={range .items[*]}ds {.metadata.namespace}/{.metadata.name}" + nl}},
       {"lease", {"get", "leases", "-A", "-o",
                  "jsonpath={range .items[*]}lease {.metadata.namespace}/{.metadata.name} {.spec.renewTime} "
@@ -228,7 +232,7 @@ std::set<std::string> collect(const std::string& kubectl, const std::string& rea
     const long long now = static_cast<long long>(std::time(nullptr));
     while (std::getline(is, line)) {
       line = strip(line);
-      if (!line.empty() && (kind == "deploy" || kind == "lease")) line = live_fact(line, now);
+      if (!line.empty() && (kind == "deploy" || kind == "sts" || kind == "lease")) line = live_fact(line, now);
       if (line.empty()) continue;
       facts.insert(line);
       if (kind == "crd") crds.insert(line.substr(line.find(' ') + 1));
@@ -449,6 +453,8 @@ std::string report(const std::set<std::string>& facts, const std::string& realms
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (omninotice::wanted(argc, argv)) return omninotice::print();
+  omninotice::announce("omni_discover");
   std::string realms = "v28", facts_path, record, json_out, kubectl = "kubectl";
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];

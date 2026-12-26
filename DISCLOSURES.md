@@ -13,11 +13,21 @@ and every report point here. Where any other page seems to say more than this pa
    All patents, copyrights and trademarks covering them have been filed in the
    United States by Dubra Software Inc. / The Omni-Compass LLC. No filing number is stated here, and no grant, registration or approval is
    claimed.
-2. The software is licensed for evaluation and simulation only (`LICENSE`). Running it in production, on any system
-   beyond evaluation, or in any product or service, and every commercialization or monetization of it, requires a
-   signed, paid Omni-Compass Enterprise License (`LICENSE`, 5.1), or, for a pilot, a signed, paid pilot agreement that
-   permits only the systems, the dates and the uses it names (`LICENSE`, 5.4; `docs/PILOT_PROTOCOL.md`). There is no
-   other way past evaluation and simulation.
+2. The software is licensed for evaluation and simulation only (`LICENSE`), with one Evaluation Trial at no charge: up to 14
+   consecutive days for each organization, acting on its own systems, production included, solely to see that it works,
+   every setting handed back at its end and nothing of it kept in operations (`LICENSE`, 1.15). Every use beyond that,
+   running it in production, in any product or service, and every commercialization or monetization of it, requires a
+   signed, paid Omni-Compass Enterprise License (`LICENSE`, 5.1), or, for a pilot, a Paid Pilot of up to 90 days, signed
+   and paid, that permits only the systems, the dates and the uses it names (`LICENSE`, 1.16 and 5.4;
+   `docs/PILOT_PROTOCOL.md`). There is no other way past evaluation and simulation. The four tiers, one engine in all:
+
+   | | What it is | What it allows | What it costs |
+   | --- | --- | --- | --- |
+   | **Evaluation and Simulation** | the whole engine, from the public repository | read it, run its tests, benchmarks and simulations, run it watching, in shadow or in a test environment on your own systems, publish your results with every row | no charge |
+   | **Evaluation Trial** | the same engine, acting on your own systems, production included | up to 14 consecutive days for each organization, once, to see that it works; never on a safety-critical system; at the end every setting goes back to native and it is set to watch or removed; nothing of it kept in operations | no charge |
+   | **Paid Pilot** | the same engine, under a pilot agreement | up to 90 days on the systems and dates it names: production use, its savings and its receipts are yours | signed and paid before day one |
+   | **Omni-Compass Enterprise License** | the same engine, licensed | production, commercial use, hosting, embedding, as the license names; updates and support as it states | signed and paid |
+
 3. Names of other companies and products (NVIDIA, Kubernetes, Red Hat OpenShift, Amazon EKS, Google GKE, Microsoft
    AKS, Karpenter, Lambda and others) are the property of their owners. They identify the systems Omni-Compass was
    tested with or connects to. No affiliation, endorsement or certification by any of them is stated or implied.
@@ -47,6 +57,13 @@ and every report point here. Where any other page seems to say more than this pa
    (`results/gpu/run-20261002T082232Z/GPU_REPS.md`, `docs/EVIDENCE_LEDGER.md`).
 6. No result is a promise of a saving on any other system. No dollar figure in this repository is a measured result.
    Nothing here is a vendor certification, a safety certification, legal advice or investment advice.
+7. The load in the benchmarks on GitHub's machines is drawn by the jump generator (`standard/montecarlo.py`): random
+   workload, sudden jumps in demand up to twice the recorded peak and each hour's own wobble, pushed into four public
+   traffic recordings, one seed a day, the same day for native and for Omni-Compass on top. It is a theoretical
+   workload (class S): it shows how the governor behaves against random, bursting demand, and it is not any company's
+   traffic or a receipt from any company's system. The jump generator is a seeded random number generator (Monte Carlo):
+   random noise injected on purpose, the standard way to test a system against variation it cannot predict, every draw
+   reproducible from its seed.
 
 ## 3. Do no harm, and the rule Omni-Compass keeps on every muscle
 
@@ -169,6 +186,18 @@ Therefore:
    promises. Where a result has not yet been measured, the documents say so (`docs/STATE_OF_PLAY.md`,
    `docs/DOSSIER.md`, section 8).
 3. A signed Omni-Compass Enterprise License governs its own terms for its own term.
+4. The work is an early release: its source is published now so that it can be evaluated, reproduced, audited and studied
+   in simulation, and it is not open source (`LICENSE`, section 9A). Publishing it now gives no one a right to keep seeing
+   it: the source may stop being published, the repository may be made private, and later versions may be offered only
+   in compiled form or only to licensees, at any time. A copy already obtained stays under the license it came with and
+   may never be used commercially without an Omni-Compass Enterprise License.
+5. Later versions will come, as with any software: they may add, change or remove features, settings, wiring, results and
+   terms. Each copy names its version by its engine fingerprint (`python3 tools/omni_version.py`); a result belongs to
+   the version it ran on and is never read as another's.
+6. Under the evaluation license there is no obligation to provide updates, support, security fixes or compatibility;
+   those come only with a signed Enterprise License or pilot agreement.
+7. The engine published for evaluation and the engine licensed are one engine, the same code at the same version; the
+   license decides what may be done with it.
 
 ## 7. Privacy and data
 

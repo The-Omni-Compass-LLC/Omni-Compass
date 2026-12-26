@@ -13,12 +13,16 @@ receipts and the service gauges, read by the one key.
 
 ## Before day one: the agreement and the license
 
-- The evaluation license covers evaluation and simulation: test and staging systems, the models and `verify.py`.
-- Governing live, customer-facing traffic is production use, and production use needs the signed, paid Omni-Compass
-  Enterprise License first.
-- A pilot on a production system, the read-only shadow included, runs only under a pilot agreement signed with
-  Dubra Software Inc. / The Omni-Compass LLC and paid before day one (`LICENSE`, 5.4). The agreement names the systems, the
-  dates, the rules on this page and who receives the readings, and permits nothing it does not name.
+- The evaluation license covers evaluation and simulation: test and staging systems, the models and `verify.py`, and one
+  Evaluation Trial at no charge: the engine acting on the evaluator's own systems, production included, for up to 14 consecutive
+  days for the whole organization, solely to see that it works, every setting handed back at its end and nothing of it
+  kept in operations (`LICENSE`, 1.15).
+- Past the trial, governing live, customer-facing traffic is production use, and production use needs a Paid Pilot or
+  the signed, paid Omni-Compass Enterprise License first.
+- A Paid Pilot (this protocol) runs for up to 90 days on a production system only under a pilot agreement signed with
+  Dubra Software Inc. / The Omni-Compass LLC and paid before day one (`LICENSE`, 1.16 and 5.4). The agreement names the
+  systems, the dates, the rules on this page and who receives the readings, and permits nothing it does not name; the
+  pilot's savings and its receipts are the licensee's for those systems and dates.
 
 ## What runs, and what does not
 

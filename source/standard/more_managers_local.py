@@ -293,16 +293,19 @@ CPA_LINEAR = '{"coresPerReplica":256,"nodesPerReplica":16,"min":1,"max":20,"prev
 
 def start_cpa(arm):
     """The Kubernetes project's cluster-proportional-autoscaler (kubernetes-sigs v1.11.0), as clusters run it for their DNS:
-    it sizes a Deployment (kube-system/dns-backend, a DNS-like service of small pods) by the cluster's cores and machines,
-    by its "linear" parameters, a JSON document in the ConfigMap kube-system/dns-autoscaler (the v28 wires write inside
-    it: v28/wire_objects_v28.csv, embed json)."""
+    it sizes the cluster's DNS server, CoreDNS's Deployment kube-system/coredns, as kubeadm's and the clouds' clusters run
+    it, by the cluster's cores and machines, by its "linear" parameters, a JSON document in the ConfigMap
+    kube-system/dns-autoscaler (the v28 wires write inside it: v28/wire_objects_v28.csv, embed json). One DNS service, one
+    manager of its size (26 December 2026: a second, stand-alone DNS service beside CoreDNS was two doing one job; CoreDNS's
+    Corefile is standard/bodies_local.py's)."""
     dep = {"apiVersion": "apps/v1", "kind": "Deployment",
-           "metadata": {"name": "dns-backend", "namespace": "kube-system", "labels": {"omni.io/part": "dns"}},
-           "spec": {"replicas": 1, "selector": {"matchLabels": {"app": "dns-backend"}},
-                    "template": {"metadata": {"labels": {"app": "dns-backend"}},
-                                 "spec": dict(KWOK, containers=[{"name": "dns", "image": "coredns:standard",
+           "metadata": {"name": "coredns", "namespace": "kube-system", "labels": {"k8s-app": "kube-dns", "omni.io/part": "dns"}},
+           "spec": {"replicas": 1, "selector": {"matchLabels": {"k8s-app": "kube-dns"}},
+                    "template": {"metadata": {"labels": {"k8s-app": "kube-dns"}},
+                                 "spec": dict(KWOK, containers=[{"name": "coredns", "image": "coredns/coredns:1.15.0",
+                                                                 "args": ["-conf", "/etc/coredns/Corefile"],
                                                                  "resources": {"requests": {"cpu": "100m",
-                                                                                            "memory": "128Mi"}}}])}}}
+                                                                                            "memory": "70Mi"}}}])}}}
     cm = {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "dns-autoscaler", "namespace": "kube-system"},
           "data": {"linear": CPA_LINEAR}}
     _apply_list(arm, "cpa-objects", [dep, cm])
@@ -311,10 +314,10 @@ def start_cpa(arm):
     import podnet_local  # standard/podnet_local.py
     podnet_local.spawn(arm, "cluster-proportional-autoscaler",
                        [str(arm.bin / "cluster-proportional-autoscaler"), f"--kubeconfig={arm.kubeconfig}",
-                        "--namespace=kube-system", "--configmap=dns-autoscaler", "--target=deployment/dns-backend",
+                        "--namespace=kube-system", "--configmap=dns-autoscaler", "--target=deployment/coredns",
                         "--poll-period-seconds=10", "--logtostderr=true", "--v=1"], api_port(arm),
                        deploy=("kube-system", "dns-autoscaler", "autoscaler"))
-    arm.ran["cpa"] = ("kubernetes-sigs/cluster-proportional-autoscaler v1.11.0 (sizing kube-system/dns-backend by the "
+    arm.ran["cpa"] = ("kubernetes-sigs/cluster-proportional-autoscaler v1.11.0 (sizing CoreDNS, kube-system/coredns, by the "
                       "cluster's cores and machines; its linear parameters a JSON document in kube-system/dns-autoscaler)")
 
 

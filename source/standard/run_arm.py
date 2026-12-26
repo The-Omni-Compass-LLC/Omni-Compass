@@ -25,6 +25,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -101,6 +102,71 @@ def fetch(url: str, dest: Path) -> Path:
     return dest
 
 
+class Static:
+    """The static every process of the arm adds, in plain sight in both arms and never credited to Omni-Compass (the
+    founder's order of 25 December: managers stacked on one another burn their own resources, and a saving on that is a
+    saving on waste): each process's processor seconds over the measured day (its own and its waited children's, from
+    /proc), by name, the managers, the plant and, in the Omni arm, the governor; and the API server's requests over the day
+    (apiserver_request_total)."""
+
+    def __init__(self, arm):
+        self.arm, self.cpu, self.last, self.started = arm, {}, {}, False
+        self.stop, self.api0 = threading.Event(), None
+        self.tck = os.sysconf("SC_CLK_TCK")
+
+    def _procs(self):
+        out = list(self.arm.procs)
+        mh = getattr(self.arm, "manager_host", None)
+        if mh is not None:
+            out += [(m.name, m.proc) for m in list(mh.managed.values()) if getattr(m, "proc", None) is not None]
+        return out
+
+    def sample(self):
+        for name, p in self._procs():
+            try:
+                f = Path(f"/proc/{p.pid}/stat").read_text().rsplit(")", 1)[1].split()
+                t = (int(f[11]) + int(f[12]) + int(f[13]) + int(f[14])) / self.tck
+            except (OSError, IndexError, ValueError):
+                continue
+            key = (name, p.pid)
+            prev = self.last.get(key, None if not self.started else 0.0)   # a process born in the day counts from 0
+            if prev is not None:
+                self.cpu[name] = self.cpu.get(name, 0.0) + max(0.0, t - prev)
+            self.last[key] = t
+        self.started = True
+
+    def api_requests(self):
+        r = subprocess.run([self.arm.kubectl, "get", "--raw", "/metrics"], env=self.arm.env, capture_output=True, text=True,
+                           timeout=60)
+        if r.returncode != 0:
+            return None
+        return sum(float(x.rsplit(" ", 1)[1]) for x in r.stdout.splitlines()
+                   if x.startswith("apiserver_request_total{"))
+
+    def run(self, t0):
+        time.sleep(max(0.0, t0 - time.time()))
+        self.api0 = self.api_requests()
+        self.sample()
+        while not self.stop.wait(15):
+            self.sample()
+
+    def finish(self):
+        self.stop.set()
+        self.sample()
+        api1 = self.api_requests()
+        doc = {"processor_s": {k: round(v, 1) for k, v in sorted(self.cpu.items(), key=lambda kv: -kv[1])},
+               "processor_s_total": round(sum(self.cpu.values()), 1),
+               "processor_s_managers": round(sum(v for k, v in self.cpu.items() if k not in ("omni", "plant")
+                                                 and not k.startswith(("valkey-", "coredns-watch"))), 1),
+               "processor_s_omni": round(self.cpu.get("omni", 0.0), 1),
+               "api_requests": None if self.api0 is None or api1 is None else round(api1 - self.api0)}
+        (self.arm.out / "static.json").write_text(json.dumps(doc, indent=1) + "\n")
+        top = ", ".join(f"{k} {v:.0f}" for k, v in list(doc["processor_s"].items())[:6])
+        print(f"static: processor seconds over the day {doc['processor_s_total']:.0f} (managers {doc['processor_s_managers']:.0f}, "
+              f"Omni {doc['processor_s_omni']:.0f}; {top}); API server requests {doc['api_requests']}", flush=True)
+        return doc
+
+
 class Arm:
     def __init__(self, a):
         self.a = a
@@ -127,6 +193,12 @@ class Arm:
         self.procs = []
         self.ran = {}
         self.port_off = 0 if a.arm == "native" else 1    # each arm's managers on their own ports
+        if a.bodies:
+            # every other software the v28 wires reach (standard/bodies_local.py): the commands KWOK's Exec objects run
+            # are on the PATH KWOK starts with
+            sys.path.insert(0, str(HERE))
+            import bodies_local  # standard/bodies_local.py
+            self.env["PATH"] = f"{bodies_local.exec_tools(self)}:{self.env.get('PATH', '')}"
 
     @property
     def kubectl(self):
@@ -167,7 +239,7 @@ class Arm:
             fetch(f"{base}/{d}/{n}.yaml", src / f"{n}.yaml")
         sh([sys.executable, str(HERE / "usage.py"), "stages", "--kwok-src", str(src), "--out", str(self.work / "kwok-config.yaml")])
         cmd = [self.kwokctl, "create", "cluster", "--name", self.name, "--runtime", "binary", "--enable-metrics-server",
-               "--enable-crds=Metric,ClusterResourceUsage,ResourceUsage", "--config", str(self.work / "kwok-config.yaml"),
+               "--enable-crds=Metric,ClusterResourceUsage,ResourceUsage" + (",Exec" if self.a.bodies else ""), "--config", str(self.work / "kwok-config.yaml"),
                "--kubeconfig", str(self.kubeconfig), "--wait", "5m"]
         for x in CM_TUNING:
             cmd += ["--extra-args", x]
@@ -453,6 +525,10 @@ class Arm:
                 mm.start_koordinator(self, want["koordinator"][1])
             if "argo" in want:
                 mm.start_argo(self, want["argo"][1])
+        if self.a.bodies:
+            import bodies_local  # standard/bodies_local.py
+            self.ran["bodies"] = bodies_local.start(self, fetch)
+            print(f"bodies: {', '.join(self.ran['bodies'])}", flush=True)
         plant_cmd = [sys.executable, str(HERE / "plant.py"), "--traces", self.a.traces, "--out", str(self.out),
                      "--t0", f"{t0:.1f}", "--copies", str(self.a.copies), "--kubectl", self.kubectl,
                      "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else []) + \
@@ -506,7 +582,13 @@ class Arm:
                        OMNI_REGISTRY=str(self.out / "switch" / "running"))
             omni = self.spawn("omni", ctl, env=env)
         print(f"bin 0 at {time.strftime('%H:%M:%S', time.localtime(t0))}", flush=True)
+        static = Static(self)
+        threading.Thread(target=static.run, args=(t0,), daemon=True).start()
         plant.wait()
+        try:
+            self.static = static.finish()                 # the day's static, before the governor's hand-back adds its own
+        except Exception as e:  # noqa: BLE001  (a meter that fails is written down, never read as no static)
+            self.static = {"error": str(e)}
         if omni is not None:
             omni.send_signal(signal.SIGTERM)          # the end of the measured day: every written setting handed back
             # the hand-back is given the time it takes: the organs' own stop may take up to 15 minutes (omni_wire waits
@@ -522,6 +604,13 @@ class Arm:
         self.collect(man, t0, t_start)
 
     def collect(self, man, t0, t_start):
+        if self.a.bodies:
+            import bodies_local  # standard/bodies_local.py
+            try:
+                self.ran["corefiles"] = bodies_local.check_corefiles(self)
+            except Exception as e:  # noqa: BLE001  (a check that fails is written down, never a passed one)
+                self.ran["corefiles"] = f"CoreDNS check failed to run: {e}"
+            print(self.ran["corefiles"], flush=True)
         try:
             for what in ("nodes", "hpa -A", "pods -A"):
                 with open(self.out / f"final_{what.split()[0]}.txt", "w") as f:
@@ -534,7 +623,8 @@ class Arm:
             "step_s": float(os.environ.get("STD_STEP_S", "108")),
             "kwok": KWOK_TAG, "managers_ran": self.ran, "organism": man, "wall_s": round(time.time() - t_start, 1),
             "omni_interval": self.a.omni_interval or "factory beat", "owners": getattr(self, "owners", None),
-            "scheduler_file": getattr(self, "scheduler_file_check", None), "montecarlo": self.montecarlo}, indent=1))
+            "scheduler_file": getattr(self, "scheduler_file_check", None), "montecarlo": self.montecarlo,
+            "static": getattr(self, "static", None)}, indent=1))
 
     def stop(self):
         if getattr(self, "manager_host", None) is not None:
@@ -556,6 +646,9 @@ class Arm:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--arm", choices=["native", "omni"], required=True)
+    ap.add_argument("--bodies", action="store_true", help="every other software the v28 wires reach, the same in both arms "
+                    "(standard/bodies_local.py: CoreDNS, Cilium, Valkey, the node agent, the data, mesh and storage "
+                    "operators' objects, llm-d, vLLM, the Power Manager)")
     ap.add_argument("--copies", type=int, required=True)
     ap.add_argument("--sources", required=True)
     ap.add_argument("--traces", required=True)

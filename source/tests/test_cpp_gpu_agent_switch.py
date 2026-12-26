@@ -98,6 +98,17 @@ def main(exe):
     assert not (r.d / "b.jsonl").exists() or "snapshot" not in (r.d / "b.jsonl").read_text()
     print("refuse: with the switch OFF the agent refused at start and read nothing from the card")
     assert r.switch("on").returncode == 0
+    # refuse: a switch in a directory every user can write (another user could take it away or fake it) reads as OFF
+    # (26 December 2026; the twin of omnicompass/master.py untrusted_dir)
+    shared = r.d / "shared"; shared.mkdir(); os.chmod(shared, 0o777)
+    env_ok = r.env
+    r.env = {**env_ok, "OMNI_MASTER_OFF": str(shared / "OFF"), "OMNI_REGISTRY": str(r.d / "sw" / "running")}
+    p3 = r.start(audit="c.jsonl")
+    rc3 = p3.wait(timeout=30)
+    err3 = p3.stderr.read()
+    assert rc3 == 1 and "master switch is OFF" in err3 and "written by every user" in err3, (rc3, err3)
+    r.env = env_ok
+    print("refuse: a switch in a directory every user can write read as OFF; the agent refused at start")
     # watchdog: an agent killed outright is put back by its registered restore commands
     r2 = Rig(exe)
     p3 = r2.start()

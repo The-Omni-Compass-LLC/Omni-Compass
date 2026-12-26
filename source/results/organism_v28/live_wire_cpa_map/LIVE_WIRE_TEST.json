@@ -1,0 +1,81 @@
+{
+ "managers": "cpa",
+ "1 watch": {
+  "settings read": 6,
+  "objects": 2,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 5,
+  "examples": [
+   "  V28-0250 kube-system/dns-autoscaler linear.coresPerReplica: 256 -> 208 (range 32..512)",
+   "  V28-0251 kube-system/dns-autoscaler linear.nodesPerReplica: 16 -> 10 (range 2..64)",
+   "  V28-0253 kube-system/dns-autoscaler linear.max: 20 -> 25 (range 2..50)",
+   "  V28-0351 kube-system/dns-autoscaler --poll-period-seconds: 10 -> 5 (range 5..60)",
+   "  V28-0352 kube-system/dns-autoscaler linear.includeUnschedulableNodes: not set -> true (range false..true)"
+  ],
+  "cluster unchanged": {
+   "settings": 6,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 8,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 5,
+  "objects changed while running": 2,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "switch off took s": 0.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 6,
+   "written": 5,
+   "hand-back commands": 2,
+   "failed_writes": 0,
+   "not_back": [],
+   "not_back_at_first_read": []
+  },
+  "after": {
+   "settings": 6,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 6 wires, 6 settings read in 1 copies, 0 left native ([])",
+   "auto step 1: 5 writes",
+   "auto step 2: 3 writes",
+   "handback (signal 15): 6 settings, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 8,
+  "settings moved while running": 4,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire\", \"pid\": 10020, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"dns-autoscaler\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"linear\\\":\\\"{\\\\\\\"coresPerReplica\\\\\\\":256,\\\\\\\"nodesPerReplica\\\\\\\":16,\\\\\\\"min\\\\\\\":1,\\\\\\\"max\\\\\\\":20,\\\\\\\"preventSinglePointFailure\\\\\\\":true}\\\"}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"dns-autoscaler\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"add\\\",\\\"path\\\":\\\"/spec/template/spec/containers/0/args\\\",\\\"value\\\":[\\\"--namespace=kube-system\\\",\\\"--configmap=dns-autoscaler\\\",\\\"--target=deployment/dns-backend\\\",\\\"--poll-period-seconds=10\\\",\\\"--logtostderr=true\\\",\\\"--v=1\\\"]}]\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798291289.8496745}"
+  ],
+  "after": {
+   "settings": 6,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "Python (tools/wire_v28.py)",
+ "all held": true
+}

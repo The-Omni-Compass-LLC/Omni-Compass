@@ -82,6 +82,7 @@ def main():
         ts = [float(w["t"]) for w in writes if isinstance(w.get("t"), (int, float))]
         if ts:
             print(f"[governor] the brain's writes from {mmss(min(ts) - t0)} to {mmss(max(ts) - t0)} of the day")
+    software_digest(st, com, writes)
     for organ in sorted(st.glob("organ_*")):
         organ_digest(organ, t0)
     log = st.parent / "omni.log"
@@ -91,6 +92,42 @@ def main():
         for x in tail[-6:]:
             print(f"[governor] log: {x[:200]}")
     return 0
+
+
+def software_digest(st, com, writes):
+    """Per software the governor found by itself: the settings it read, its muscles' commissioning, the settings left
+    native and why, and the writes it made (v28/wires_v28.csv names each muscle's software)."""
+    import csv  # noqa: PLC0415
+    root = Path(__file__).resolve().parents[1]
+    soft = {}
+    with (root / "v28" / "wires_v28.csv").open(newline="") as f:
+        for w in csv.DictReader(f):
+            soft[w["muscle_id"]] = w["body"] if w["group"] == "manager setting" else (
+                "hpa" if w["object"].startswith("HorizontalPodAutoscaler") else "keda")
+    snap = json.loads((st / "snapshot.json").read_text()) if (st / "snapshot.json").exists() else {}
+    rows = collections.defaultdict(lambda: {"settings": 0, "muscles": set(), "passed": 0, "refused": 0, "read only": 0,
+                                            "native": 0, "writes": 0})
+    for e in snap.get("entries", []):
+        r = rows[soft.get(e["muscle_id"], "?")]
+        r["settings"] += 1
+        r["muscles"].add(e["muscle_id"])
+    for m, _why in snap.get("refused", []) if isinstance(snap.get("refused"), list) and snap.get("refused") and \
+            isinstance(snap["refused"][0], list) else [(x.get("muscle_id"), x.get("why")) for x in snap.get("refused", [])]:
+        rows[soft.get(m, "?")]["native"] += 1
+    for c in com:
+        rows[soft.get(c.get("muscle_id"), "?")][c.get("result", "?") if c.get("result") in ("passed", "refused", "read only")
+                                                 else "refused"] += 1
+    for w in writes:
+        if w.get("ok"):
+            rows[soft.get(w.get("muscle_id"), "?")]["writes"] += 1
+    if not rows:
+        return
+    print(f"[governor] found by itself and wired, {len(rows)} software (settings read, muscles; commissioning passed / "
+          f"refused / read only; left native; writes):")
+    for k in sorted(rows, key=lambda x: (-rows[x]["settings"], x)):
+        r = rows[k]
+        print(f"[governor]   {k}: {r['settings']} settings, {len(r['muscles'])} muscles; {r['passed']} / {r['refused']} / "
+              f"{r['read only']}; {r['native']} native; {r['writes']} writes")
 
 
 def mmss(s):

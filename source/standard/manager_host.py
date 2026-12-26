@@ -11,9 +11,11 @@ env, its configuration file a ConfigMap mounted into the pod; a change to the po
 manager starts again on the new flags, environment and file. On the KWOK stack the managers run as processes beside
 the API server (KWOK's pods run no programs), so this module plays the kubelet's part for them:
 
-* it writes the manager's Deployment (replicas 0: the manager's process runs here, not on a KWOK node, so it takes no
-  machine from the workload) with the process's own arguments and the environment variables the stack sets, and its
-  configuration file into a ConfigMap, the key named in v28/wire_objects_v28.csv;
+* it writes the manager's Deployment with the process's own arguments and the environment variables the stack sets, and
+  its configuration file into a ConfigMap, the key named in v28/wire_objects_v28.csv; one replica, as in a cluster, a
+  KWOK pod that asks for nothing (the manager's process runs here, so it takes no machine's room from the workload) and
+  shows the manager running to whoever reads the cluster (26 December: the DNS autoscaler, which holds no lease, was
+  seen only through its Deployment's ready replica, and a record of none hid it from self-wiring);
 * every two seconds it reads the managers' Deployments; when one's pod template changed (its args, its env, or an
   annotation the governor sets after it writes a configuration file), it writes the file again from the ConfigMap and
   restarts the process with the new arguments and environment (SIGTERM, ten seconds, then SIGKILL);
@@ -82,14 +84,16 @@ class Host:
             objs.append({"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": cm, "namespace": m.ns},
                          "data": {key: path.read_text()}})
             c["volumeMounts"] = [{"name": "config", "mountPath": str(path.parent)}]
-        tmpl = {"metadata": {"labels": {"app": m.deploy}}, "spec": {"containers": [c]}}
+        tmpl = {"metadata": {"labels": {"app": m.deploy}},
+                "spec": {"containers": [c], "nodeSelector": {"type": "kwok"},
+                         "tolerations": [{"key": "kwok.x-k8s.io/node", "operator": "Exists", "effect": "NoSchedule"}]}}
         if m.config:
             tmpl["spec"]["volumes"] = [{"name": "config", "configMap": {"name": m.config[1]}}]
         objs.append({"apiVersion": "apps/v1", "kind": "Deployment",
                      "metadata": {"name": m.deploy, "namespace": m.ns, "labels": {LABEL: "true"},
                                   "annotations": {LABEL: "the manager's process runs beside the API server; the host "
                                                          "restarts it on a change to this pod template, as the kubelet does"}},
-                     "spec": {"replicas": 0, "selector": {"matchLabels": {"app": m.deploy}}, "template": tmpl}})
+                     "spec": {"replicas": 1, "selector": {"matchLabels": {"app": m.deploy}}, "template": tmpl}})
         return objs
 
     # ---- processes ----

@@ -887,6 +887,7 @@ OPERATOR_OUTLINE = [
     ("Appendix R. The Enterprise License: Standard Terms", ("F", "ENTERPRISE_LICENSE.md")),
     ("Appendix S. Patents and Trademarks", ("FS", ["PATENTS.md", "TRADEMARKS.md"])),
     ("Appendix T. Security Policy", ("F", "SECURITY.md")),
+    ("Appendix U. The omni-v28 Operator's Manual: for the Board, the CTO and the Engineers", ("F", "docs/OMNI_V28_OPERATOR_MANUAL.md")),
     ("Index", ("X", "index")),
     ("Contact", ("X", "contact")),
 ]

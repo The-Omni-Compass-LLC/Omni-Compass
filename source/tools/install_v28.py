@@ -57,11 +57,22 @@ NODE_AGENT = ""        # --node-agent IMAGE: the node agent's DaemonSet (a machi
 SENSED_FILES = ("SENSED_WIRES.csv", "SENSED_OBJECTS.csv", "SENSED_TRIED.json", "SENSED_SIGNED.json")
 
 NAME = "omni-v28"
+# the owners' annotations on every object the installer writes (omni_v28/notice.py holds the words)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from omni_v28 import notice as _N  # noqa: E402
+OWNERSHIP = {"omni-compass.com/owner": _N.OWNER, "omni-compass.com/license": _N.LICENSE_ID,
+             "omni-compass.com/terms": "Evaluation and Simulation use only; any commercial use requires a signed, paid "
+                                       "Omni-Compass Enterprise License (or, for a pilot, a signed, paid pilot agreement)",
+             "omni-compass.com/rights": "All rights reserved. All patents, copyrights and trademarks filed in the USA. "
+                                        "www.omni-compass.com",
+             "omni-compass.com/notice-files": "LICENSE, NOTICE and DISCLOSURES.md (in the image under /opt/omni)",
+             "omni-compass.com/website": "https://www.omni-compass.com"}
 # each kind discovery lists -> (API group, resource, where); "kube-system" is read there only
 DISCOVERY_RBAC = {
     "crd": ("apiextensions.k8s.io", "customresourcedefinitions", "cluster"),
     "apiservice": ("apiregistration.k8s.io", "apiservices", "cluster"),
     "deploy": ("apps", "deployments", "cluster"),
+    "sts": ("apps", "statefulsets", "cluster"),
     "ds": ("apps", "daemonsets", "cluster"),
     "lease": ("coordination.k8s.io", "leases", "cluster"),
     "pod": ("", "pods", "kube-system"),
@@ -370,6 +381,15 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
     files["40-deployment.yaml"] = [(deploy, None)]
     if NODE_AGENT and not helm and not read_only:   # the node agent, only where the operator asks for it
         files["50-node-agent.yaml"] = [(node_agent(ns, NODE_AGENT, labels), "rw")]
+    # every object, and every pod it starts, says whose it is and on what terms, where a cluster's own inventory, a
+    # license scanner or anyone reading the cluster finds it (26 December 2026: the founder's order that whatever reads
+    # a stack learns who owns this software, its license and its terms)
+    for objs in files.values():
+        for obj, _c in objs:
+            obj.setdefault("metadata", {}).setdefault("annotations", {}).update(OWNERSHIP)
+            tmpl = (obj.get("spec") or {}).get("template")
+            if isinstance(tmpl, dict):
+                tmpl.setdefault("metadata", {}).setdefault("annotations", {}).update(OWNERSHIP)
     return files, p
 
 
@@ -413,7 +433,10 @@ def write_helm(d, managers, queries, prometheus, engine, state_size):
         (d / "templates" / name).write_text(body)
     (d / "Chart.yaml").write_text(head + yaml({
         "apiVersion": "v2", "name": NAME, "type": "application", "version": "0.28.0", "appVersion": "omni-v28",
-        "description": "The omni-v28 governor on top of the cluster's own managers: watch first, the least permissions"})
+        "description": "The omni-v28 governor on top of the cluster's own managers: watch first, the least permissions",
+        "home": "https://www.omni-compass.com", "sources": ["https://github.com/The-Omni-Compass-LLC/Omni-Compass"],
+        "maintainers": [{"name": _N.OWNER, "url": "https://www.omni-compass.com"}],
+        "annotations": dict(OWNERSHIP, **{"artifacthub.io/license": _N.LICENSE_ID})})
         + "\n")
     qblock = "\n".join("  " + ln for ln in queries.splitlines())
     (d / "values.yaml").write_text(

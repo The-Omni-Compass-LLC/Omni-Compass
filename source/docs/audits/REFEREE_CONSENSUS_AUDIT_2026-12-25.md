@@ -9,7 +9,7 @@ readings were possible they were both made, and a result stands only where they 
 C++ twin decide alike, the solver proves what the code claims, the live API server accepts what the wire writes,
 and a second reader of every changed line finds nothing left. What did not agree is listed with what was done.
 
-Engine audited: omni-v28, `OMNI_V28.json`, digest `86b0f3655db530f3`, 97 files (the fourth stamp). Stamped again since: a fifth time with self-wiring in both twins (`3cae913f9acc25f2`), on which the wire parity and the live self-wiring runs of both twins were repeated and the release check passed; a sixth time (`70812156f44807dd`, 98 files) with the API server's priority levels, CoreDNS, Valkey and the autoscaler's node groups wired and three faults fixed, whose release check passed; a seventh time (`baa967dc36df150f`, 100 files, `docs/CHANGE_CONTROL.md`) with llm-d and the node agent wired and three more faults fixed (section 6), on which the wire parity (444,816 of 444,816, and the Corefile, server-answer, pointer and YAML-list checks) and every live run of 26 December, both twins, were repeated; the other checks in this audit were run on the fourth stamp, and the release check of the seventh follows.
+Engine audited: omni-v28, `OMNI_V28.json`, digest `86b0f3655db530f3`, 97 files (the fourth stamp). Stamped again since: a fifth time with self-wiring in both twins (`3cae913f9acc25f2`), on which the wire parity and the live self-wiring runs of both twins were repeated and the release check passed; a sixth time (`70812156f44807dd`, 98 files) with the API server's priority levels, CoreDNS, Valkey and the autoscaler's node groups wired and three faults fixed, whose release check passed; a seventh time (`baa967dc36df150f`, 100 files, `docs/CHANGE_CONTROL.md`) with llm-d and the node agent wired and three more faults fixed (section 6), on which the wire parity (444,816 of 444,816, and the Corefile, server-answer, pointer and YAML-list checks) and every live run of 26 December, both twins, were repeated; its release check passed; an eighth time (`c0d311b9b6b8fe7c`, never released) with self-wiring sensing every software the wires reach and three more faults fixed (section 6), on which the wire parity (444,816 of 444,816), the discovery parity (502 of 502) and the new live runs, both twins, were run; and a ninth (`41a3edb48c9055ea`, 102 files) with the owners' notice built into every engine program and the kill switch's two fixes (`docs/THREAT_MODEL.md`, T18); the other checks in this audit were run on the fourth stamp, and the release check of the ninth follows.
 Organism: 1,556 muscles = 1,107 tower + 103 scaled services + 346 settings of 28 managers doing 26 jobs
 (`results/organism_v28/ORGANISM_V28.json`).
 
@@ -85,8 +85,19 @@ failure paths, odd inputs and its twin. Two faults found, both fixed in both twi
 
 ## 6. What is not built yet (the honest list)
 
-- Of the 449 settings in real software, all 444 outside the card are wired, 442 of them live-tested, and the card's 5 are
-  the card governor's. Since
+- Of the 449 settings in real software, all 444 outside the card are wired, 440 of them live-tested, and the card's 5 are
+  the card governor's. A correction (26 December, evening): the count written here before, 442 live-tested, was 21 too
+  high: vLLM's 12 engine arguments and the Power Manager's 7 objects were wired but had no live run, and the API
+  server's own 2 flags still have none. vLLM and the Power Manager were then run live in both twins
+  (`results/organism_v28/live_wire_vllm_power/`), as were the two settings added after their managers' first runs, the
+  DNS autoscaler's includeUnschedulableNodes (`live_wire_cpa_map/`) and Kueue's Ray queue (`live_wire_kueue_ray/`); the
+  4 not live-tested are the API server's 2 flags (they restart the API server itself, which the test stack does not hold
+  under the manager host) and the scheduler's 2 debugfs files (below). Those runs found three faults, fixed in both twins:
+  vLLM v0.36.0 has no --swap-space (retired under its number, V28-0230; --kv-offloading-size, the job it had, takes
+  V28-0528; vLLM would refuse to start with the old one); in the mode where the operator names the direction, a setting
+  at the end of its range was written again at the same number, which restarts a server reading it at launch for
+  nothing; and Kueue's Ray queue had its quotas reached by two muscles (its own and the general queue's), now one: a
+  wire that names its object owns that field of it. Since
   this audit was first written: the API server's priority levels (18, each write carrying the keep-as-written
   annotation, `results/organism_v28/live_wire_apf/`) and CoreDNS (11, the Corefile editor in both twins, the root
   zone's server block read as CoreDNS reads it, one word of one line written, what the file does not write taken at

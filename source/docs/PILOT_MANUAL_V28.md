@@ -6,6 +6,15 @@ For the people who install it, run it and stop it. The pilot's contract and its 
 `docs/PILOT_PROTOCOL.md`; this manual is the machinery. Every command here was run on the test stack (a real Kubernetes
 control plane, its managers, KWOK nodes, modelled load, class S); what was not run is said in section 9.
 
+> **The current manual for the whole engine is [`docs/OMNI_V28_OPERATOR_MANUAL.md`](OMNI_V28_OPERATOR_MANUAL.md)**: self-wiring
+> on every software the wires reach, the arming, the kill switch, the security model and the license terms. This page
+> keeps the pilot's steps; where the two differ, the operator's manual is current.
+
+> **Which pilot this is.** The Evaluation Trial, at no charge, lets the engine act on your own systems for up to 14 days, once, to
+> see that it works, every setting handed back at its end (`LICENSE`, 1.15). Running it longer, or keeping its savings in
+> production, is a Paid Pilot of up to 90 days, signed and paid before day one (`LICENSE`, 1.16 and 5.4), then the
+> Enterprise License. The steps below are the same for both; the paper decides how long it may run.
+
 ## 1. What it is
 
 The governor sits on top of the cluster's own managers (the pod scaler, KEDA, Kueue, Karpenter, scheduler-plugins'

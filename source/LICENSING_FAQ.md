@@ -9,12 +9,48 @@ this page and `LICENSE` differ, `LICENSE` governs. Every declaration is in `DISC
 licensed under the Omni-Compass Evaluation License 1.0 (`LicenseRef-OmniCompass-Evaluation-1.0`), which permits
 evaluation and simulation only.
 
+**Is the engine I evaluate the same engine that is licensed?** Yes. There is one engine: the copy published for evaluation
+and the copy licensed under an Enterprise License are the same code at the same version. Nothing in the code is switched
+on or off by the license; the license decides what may be done with it (`LICENSE`, section 9A.7). Check which engine a
+copy carries with `python3 tools/omni_version.py`: it prints the version and its fingerprint, and a single changed file
+breaks the match.
+
+**Will the source always be public?** No. This is an early release, published for review now (`LICENSE`, section 9A).
+The source may stop being published, the repository may be made private, and later versions may be offered only in
+compiled form or only to licensees, at any time and without notice. A copy you already have stays under the license it
+came with, and may never be used commercially without an Enterprise License.
+
+**Will there be later versions?** As with any software, yes: later versions may add, change or remove features, settings,
+wiring, results and terms, and each is governed by the license published with it. Plans are expectations, not
+commitments, and are not a basis for a purchase or an investment. Updates, support and service levels come only with a
+signed Enterprise License or pilot agreement (`LICENSE`, sections 9A.4 and 9A.5).
+
 **What may I do without a commercial license?** Evaluation and simulation, free of charge (`LICENSE`, sections 1.4,
 1.5 and 2): read the code; run `verify.py`, the simulations and the benchmarks; reproduce the published results and
 publish your own, every row included (`LICENSE`, section 4); run Omni-Compass in watch, dry-run or shadow mode, or in a test
-environment, on systems you own or control, where it writes to nothing that serves production traffic or real users and
-to no physical process outside a test bench. A limited patent license comes with it, for evaluation only (`LICENSE`,
-section 2.2).
+environment, on systems you own or control; and one Evaluation Trial at no charge (below). A limited patent license comes with it,
+for evaluation only (`LICENSE`, section 2.2).
+
+**May I let it act on my real systems to see that it works?** Yes, once: the Evaluation Trial (`LICENSE`, 1.15). Up to 14
+consecutive days for your whole organization, counted from its first write to any of your systems, on systems you own or
+control, production included, never on a safety-critical system, at your own risk. At the end, every setting goes back to
+native (the governor's own hand-back does it) and it is set to watch or removed; nothing of it is kept in operations. It
+cannot be restarted by reinstalling, renaming or moving systems.
+
+**And after two weeks?** A Paid Pilot (`LICENSE`, 1.16 and 5.4): up to 90 days on the systems and dates it names, signed
+and paid before day one; production use, its savings and its receipts are yours for those systems and dates. Or the
+Enterprise License. Running past the trial, or keeping its benefits in operations, without one of them is a breach of the
+license.
+
+**The four tiers, one engine in all:**
+
+| | What it is | What it allows | What it costs |
+| --- | --- | --- | --- |
+| **Evaluation and Simulation** | the whole engine, from the public repository | read it, run its tests, benchmarks and simulations, run it watching, in shadow or in a test environment on your own systems, publish your results with every row | no charge |
+| **Evaluation Trial** | the same engine, acting on your own systems, production included | up to 14 consecutive days for each organization, once, to see that it works; never on a safety-critical system; at the end every setting goes back to native and it is set to watch or removed; nothing of it kept in operations | no charge |
+| **Paid Pilot** | the same engine, under a pilot agreement | up to 90 days on the systems and dates it names: production use, its savings and its receipts are yours | signed and paid before day one |
+| **Omni-Compass Enterprise License** | the same engine, licensed | production, commercial use, hosting, embedding, as the license names; updates and support as it states | signed and paid |
+
 
 **What needs the Omni-Compass Enterprise License?** Every commercialization or monetization of any kind; production
 use; operating any system beyond evaluation; offering it, or its function, as a hosted, managed or software-as-a-service
@@ -23,10 +59,12 @@ firmware; using it or its results to build or train a competing product (`LICENS
 License is a written agreement signed by Dubra Software Inc. / The Omni-Compass LLC and paid for; its standard terms are summarized in
 `ENTERPRISE_LICENSE.md` (production, hosted service, OEM and embedded, managed service provider, research).
 
-**May I run a pilot on my own production systems first?** Yes, under a pilot agreement signed with
-Dubra Software Inc. / The Omni-Compass LLC and paid before the pilot's first day (`LICENSE`, section 5.4; the pilot's steps are
-`docs/PILOT_PROTOCOL.md`). A pilot agreement permits only the systems, the dates and the uses it names. It is not an
-Enterprise License: every other production use, commercialization or monetization still needs one.
+**May I run a pilot on my own production systems first?** Two ways. To see that it works: the Evaluation Trial at no charge,
+up to 14 days, once, every setting handed back at its end (`LICENSE`, 1.15). To run it in production and keep its
+savings: a Paid Pilot of up to 90 days, under a pilot agreement signed with Dubra Software Inc. / The Omni-Compass LLC and
+paid before the pilot's first day (`LICENSE`, sections 1.16 and 5.4; the pilot's steps are `docs/PILOT_PROTOCOL.md`). A
+Paid Pilot permits only the systems, the dates and the uses it names. It is not an Enterprise License: every other
+production use, commercialization or monetization still needs one.
 
 **Who stands behind the disclaimers?** Dubra Software Inc. / The Omni-Compass LLC and all of their entities (`LICENSE`, 1.1):
 the no-warranty, limitation-of-liability and indemnity sections (`LICENSE`, 15 to 17) are made by and for each of them.

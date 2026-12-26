@@ -3676,12 +3676,48 @@ this page and `LICENSE` differ, `LICENSE` governs. Every declaration is in `DISC
 licensed under the Omni-Compass Evaluation License 1.0 (`LicenseRef-OmniCompass-Evaluation-1.0`), which permits
 evaluation and simulation only.
 
+**Is the engine I evaluate the same engine that is licensed?** Yes. There is one engine: the copy published for evaluation
+and the copy licensed under an Enterprise License are the same code at the same version. Nothing in the code is switched
+on or off by the license; the license decides what may be done with it (`LICENSE`, section 9A.7). Check which engine a
+copy carries with `python3 tools/omni_version.py`: it prints the version and its fingerprint, and a single changed file
+breaks the match.
+
+**Will the source always be public?** No. This is an early release, published for review now (`LICENSE`, section 9A).
+The source may stop being published, the repository may be made private, and later versions may be offered only in
+compiled form or only to licensees, at any time and without notice. A copy you already have stays under the license it
+came with, and may never be used commercially without an Enterprise License.
+
+**Will there be later versions?** As with any software, yes: later versions may add, change or remove features, settings,
+wiring, results and terms, and each is governed by the license published with it. Plans are expectations, not
+commitments, and are not a basis for a purchase or an investment. Updates, support and service levels come only with a
+signed Enterprise License or pilot agreement (`LICENSE`, sections 9A.4 and 9A.5).
+
 **What may I do without a commercial license?** Evaluation and simulation, free of charge (`LICENSE`, sections 1.4,
 1.5 and 2): read the code; run `verify.py`, the simulations and the benchmarks; reproduce the published results and
 publish your own, every row included (`LICENSE`, section 4); run Omni-Compass in watch, dry-run or shadow mode, or in a test
-environment, on systems you own or control, where it writes to nothing that serves production traffic or real users and
-to no physical process outside a test bench. A limited patent license comes with it, for evaluation only (`LICENSE`,
-section 2.2).
+environment, on systems you own or control; and one Evaluation Trial at no charge (below). A limited patent license comes with it,
+for evaluation only (`LICENSE`, section 2.2).
+
+**May I let it act on my real systems to see that it works?** Yes, once: the Evaluation Trial (`LICENSE`, 1.15). Up to 14
+consecutive days for your whole organization, counted from its first write to any of your systems, on systems you own or
+control, production included, never on a safety-critical system, at your own risk. At the end, every setting goes back to
+native (the governor's own hand-back does it) and it is set to watch or removed; nothing of it is kept in operations. It
+cannot be restarted by reinstalling, renaming or moving systems.
+
+**And after two weeks?** A Paid Pilot (`LICENSE`, 1.16 and 5.4): up to 90 days on the systems and dates it names, signed
+and paid before day one; production use, its savings and its receipts are yours for those systems and dates. Or the
+Enterprise License. Running past the trial, or keeping its benefits in operations, without one of them is a breach of the
+license.
+
+**The four tiers, one engine in all:**
+
+| | What it is | What it allows | What it costs |
+| --- | --- | --- | --- |
+| **Evaluation and Simulation** | the whole engine, from the public repository | read it, run its tests, benchmarks and simulations, run it watching, in shadow or in a test environment on your own systems, publish your results with every row | no charge |
+| **Evaluation Trial** | the same engine, acting on your own systems, production included | up to 14 consecutive days for each organization, once, to see that it works; never on a safety-critical system; at the end every setting goes back to native and it is set to watch or removed; nothing of it kept in operations | no charge |
+| **Paid Pilot** | the same engine, under a pilot agreement | up to 90 days on the systems and dates it names: production use, its savings and its receipts are yours | signed and paid before day one |
+| **Omni-Compass Enterprise License** | the same engine, licensed | production, commercial use, hosting, embedding, as the license names; updates and support as it states | signed and paid |
+
 
 **What needs the Omni-Compass Enterprise License?** Every commercialization or monetization of any kind; production
 use; operating any system beyond evaluation; offering it, or its function, as a hosted, managed or software-as-a-service
@@ -3690,10 +3726,12 @@ firmware; using it or its results to build or train a competing product (`LICENS
 License is a written agreement signed by Dubra Software Inc. / The Omni-Compass LLC and paid for; its standard terms are summarized in
 `ENTERPRISE_LICENSE.md` (production, hosted service, OEM and embedded, managed service provider, research).
 
-**May I run a pilot on my own production systems first?** Yes, under a pilot agreement signed with
-Dubra Software Inc. / The Omni-Compass LLC and paid before the pilot's first day (`LICENSE`, section 5.4; the pilot's steps are
-`docs/PILOT_PROTOCOL.md`). A pilot agreement permits only the systems, the dates and the uses it names. It is not an
-Enterprise License: every other production use, commercialization or monetization still needs one.
+**May I run a pilot on my own production systems first?** Two ways. To see that it works: the Evaluation Trial at no charge,
+up to 14 days, once, every setting handed back at its end (`LICENSE`, 1.15). To run it in production and keep its
+savings: a Paid Pilot of up to 90 days, under a pilot agreement signed with Dubra Software Inc. / The Omni-Compass LLC and
+paid before the pilot's first day (`LICENSE`, sections 1.16 and 5.4; the pilot's steps are `docs/PILOT_PROTOCOL.md`). A
+Paid Pilot permits only the systems, the dates and the uses it names. It is not an Enterprise License: every other
+production use, commercialization or monetization still needs one.
 
 **Who stands behind the disclaimers?** Dubra Software Inc. / The Omni-Compass LLC and all of their entities (`LICENSE`, 1.1):
 the no-warranty, limitation-of-liability and indemnity sections (`LICENSE`, 15 to 17) are made by and for each of them.
@@ -3778,7 +3816,8 @@ right, and that signed agreement controls over this page in every respect.
 | **Hosted service** | The licensee offers Omni-Compass's function to its own customers as a hosted, managed or software-as-a-service offering, under a hosted-service rider (per customer, per managed unit or revenue share) |
 | **OEM and embedded** | The licensee ships Omni-Compass inside its own product, appliance, firmware or platform, under an OEM rider (per unit or per installed base) |
 | **Managed service provider** | The licensee operates Omni-Compass for named third parties under a managed-service rider |
-| **Pilot** | The licensee runs Omni-Compass on top of its own named systems for the named dates only, under a pilot agreement signed and paid before day one (`LICENSE`, 5.4; `docs/PILOT_PROTOCOL.md`); it grants nothing it does not name, and any use past it needs one of the licenses above |
+| **Evaluation Trial (no charge)** | Anyone may let the published engine act on its own systems, production included, for up to 14 consecutive days for its whole organization, once, solely to see that it works, every setting handed back at the end and nothing kept in operations (`LICENSE`, 1.15); it is not a license to keep running |
+| **Paid Pilot** | The licensee runs Omni-Compass on top of its own named systems for the named dates only, up to 90 days, under a pilot agreement signed and paid before day one (`LICENSE`, 1.16 and 5.4; `docs/PILOT_PROTOCOL.md`); production use, its savings and its receipts are the licensee's for those systems and dates; it grants nothing it does not name, and any use past it needs one of the licenses above |
 | **Research** | A university or public laboratory uses Omni-Compass beyond evaluation for non-commercial research and publication, under a research rider |
 
 **Scope** is set in each order form: the licensed systems and their size (machines, cores, cards, sites, muscles or
@@ -3990,7 +4029,7 @@ reported to its own maintainers.
 
 
 
-This appendix is the live benchmark engine page itself, written from `docs/engine/OMNI_COMPASS_LIVE_ENGINE.html` at every build of this book (`docs/book/build_live_manual.py`): every section in the page's own order with its number, title, summary and controls line; every monitor under the number its badge carries, with its evidence class, its state, the open-source feed that would carry it on a running system and its knobs; every knob; and every LOSS row with whose it is, its cause and the knob that answers it. Nothing here is typed twice: what the page says, this appendix says, so the book and the page read each other both ways. This edition was written from the page built 2026-12-26 05:55 UTC on omni-v28 (digest baa967dc36df150f) from commit d20851ca8224.
+This appendix is the live benchmark engine page itself, written from `docs/engine/OMNI_COMPASS_LIVE_ENGINE.html` at every build of this book (`docs/book/build_live_manual.py`): every section in the page's own order with its number, title, summary and controls line; every monitor under the number its badge carries, with its evidence class, its state, the open-source feed that would carry it on a running system and its knobs; every knob; and every LOSS row with whose it is, its cause and the knob that answers it. Nothing here is typed twice: what the page says, this appendix says, so the book and the page read each other both ways. This edition was written from the page built 2026-12-26 14:19 UTC on omni-v28 (digest 41a3edb48c9055ea) from commit 633429f03326.
 
 
 Each part below is one section of the page, in the page's order and under its number: what the page says it is, its controls, its panels, and every monitor in it under its own number, with what it shows, its evidence and state, the feed that would carry it live, its knobs, how to read it and what to do with it.

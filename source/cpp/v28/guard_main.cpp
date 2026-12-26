@@ -12,13 +12,15 @@
 //   {"op":"sane","tick":[[k,v],..]}                                         ->  {"why":..}
 //   {"op":"chain_verify","path":..,"key":..|null}                           ->  {"ok":..,"line":..,"why":..}
 //   {"op":"seal","root":..,"fingerprint":..}                                ->  {"bad":[[path,why],..]}
+#include "notice.hpp"
 #include <iostream>
 
 #include "guard.hpp"
 
 using namespace omniv28;
 
-int main() {
+int main(int argc, char** argv) {
+  if (omninotice::wanted(argc, argv)) return omninotice::print();
   std::string line;
   while (std::getline(std::cin, line)) {
     if (line.empty()) continue;

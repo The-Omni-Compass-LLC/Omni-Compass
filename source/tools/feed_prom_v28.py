@@ -121,6 +121,12 @@ def scalar(prom, q):
 
 
 def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from omni_v28 import notice as N  # noqa: PLC0415  (the owners' notice, built in)
+    if N.notice_wanted():
+        print(N.NOTICE)
+        return 0
+    N.announce("omni-v28 feed")
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--prometheus", default="auto", help="auto (find the cluster's own Prometheus) or its address")
     ap.add_argument("--kubectl", default="kubectl")
