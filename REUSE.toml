@@ -15,6 +15,14 @@ precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com"
 SPDX-License-Identifier = "LicenseRef-OmniCompass-Evaluation-1.0"
 
+# the installer writes the SPDX header into the files it generates; its own header is on line 1, so the scanner reads
+# this file's terms from here and not from the template text inside it
+[[annotations]]
+path = "source/tools/install_v28.py"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com"
+SPDX-License-Identifier = "LicenseRef-OmniCompass-Evaluation-1.0"
+
 [[annotations]]
 path = "source/tests/third_party/**"
 precedence = "override"
