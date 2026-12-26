@@ -1,0 +1,95 @@
+{
+ "managers": "cilium",
+ "1 watch": {
+  "settings read": 7,
+  "objects": 2,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 7,
+  "examples": [
+   "  V28-0504 kube-system/cilium-config bpf-ct-global-tcp-max: 524288 -> 917504 (range 262144..4194304)",
+   "  V28-0505 kube-system/cilium-config bpf-ct-global-any-max: 262144 -> 458752 (range 131072..2097152)",
+   "  V28-0506 kube-system/cilium-config bpf-nat-global-max: not set -> 917504 (range 262144..4194304)",
+   "  V28-0507 kube-system/cilium-config bpf-lb-map-max: 65536 -> 167117 (range 32768..1048576)",
+   "  V28-0508 kube-system/cilium-config bpf-lb-algorithm: random -> maglev (range random..maglev)",
+   "  V28-0509 kube-system/cilium-config k8s-client-qps: 10 -> 20 (range 5..100)"
+  ],
+  "C++ against Python, more": {
+   "lines": 9,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 8,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 7,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 19,
+  "write steps": [
+   1,
+   2,
+   3
+  ],
+  "settings moved while running": 7,
+  "objects changed while running": 2,
+  "writes outside range, the wrong way or refused": [],
+  "switch off took s": 2.1,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 7,
+   "written": 7,
+   "hand-back commands": 14,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "after": {
+   "settings": 7,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto step 1: 7 writes",
+   "auto step 2: 6 writes",
+   "auto step 3: 6 writes",
+   "handback (signal 15): 7 settings, 7 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 6,
+  "settings moved while running": 6,
+  "writes outside range, the wrong way or refused": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 29727, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"cilium-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"bpf-ct-global-tcp-max\\\":\\\"524288\\\"}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"daemonsets.apps\", \"cilium\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0504\\\":null}}}}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"cilium-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"bpf-ct-global-any-max\\\":\\\"262144\\\"}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"daemonsets.apps\", \"cilium\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0505\\\":null}}}}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"cilium-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"bpf-nat-global-max\\\":null}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"daemonsets.apps\", \"cilium\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0506\\\":null}}}}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"cilium-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"bpf-lb-map-max\\\":\\\"65536\\\"}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"daemonsets.apps\", \"cilium\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0507\\\":null}}}}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"cilium-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"k8s-client-qps\\\":\\\"10\\\"}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"daemonsets.apps\", \"cilium\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0509\\\":null}}}}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"cilium-config\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"k8s-client-burst\\\":null}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"daemonsets.apps\", \"cilium\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0510\\\":null}}}}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798244900.111749}"
+  ],
+  "after": {
+   "settings": 7,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

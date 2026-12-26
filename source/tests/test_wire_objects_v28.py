@@ -92,8 +92,11 @@ class ObjectTable(unittest.TestCase):
             if W.not_built(r):
                 continue
             if "@" in r["key"]:
-                self.assertIn(r["embed"], ("json", "yaml"), r)
+                # a configuration file in a ConfigMap key, or a ConfigMap whose keys are the options (Cilium's)
+                self.assertTrue(r["embed"] in ("json", "yaml") or (r["embed"] == "" and r["prefix"] == "data."), r)
                 self.assertEqual(r["resource"], "configmaps", r)
+                want = "daemonsets.apps" if "@ds/" in r["key"] else "deployments.apps"
+                self.assertEqual(W.restart_of(r["key"], "ns")["resource"], want, r)
 
     def test_start_up_lists_live_in_a_workload(self):
         for r in rows():

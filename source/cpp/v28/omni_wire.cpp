@@ -123,8 +123,6 @@ std::string not_built(const std::map<std::string, std::string>& wh) {
   const std::string e = get("embed");
   if (e == "corefile" || e == "exec" || e == "sysctl" || e == "file" || e == "apf")
     return "its kind of wiring (" + e + ") is built next; left native";
-  if (get("key").find("@ds/") != std::string::npos)
-    return "it takes effect when its DaemonSet restarts, and that restart is built next; left native";
   return "";
 }
 
@@ -378,6 +376,7 @@ struct Entry {
   std::string item_sel, item_field;
   // a setting in a manager's configuration file (list_kind "yaml"): the ConfigMap key, its text, the Deployment restarted
   std::string yaml_key, yaml_text, restart_ns, restart_name;
+  std::string restart_resource = "deployments.apps";   // "@name" a Deployment, "@ds/name" a DaemonSet
   bool yaml_absent = false;
 };
 
@@ -407,6 +406,17 @@ ListKind list_kind_of(const std::string& k) { return k == "env" ? ListKind::ENV 
 std::string restart_patch(const std::string& muscle_id, const std::string* value) {
   return "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{" + jstr("omni-compass.io/" + muscle_id) + ":" +
          (value ? jstr(*value) : std::string("null")) + "}}}}}";
+}
+
+// the workload restarted on a setting read at start only (tools/wire_v28.py restart_of): "@name" a Deployment,
+// "@ds/name" a DaemonSet, each restarted by an annotation on its pod template and that annotation removed on the hand-back
+void set_restart(Entry& e, const std::string& key) {
+  auto at = key.find('@');
+  if (at == std::string::npos) return;
+  std::string t = key.substr(at + 1);
+  e.restart_ns = e.ns;
+  if (t.rfind("ds/", 0) == 0) { e.restart_resource = "daemonsets.apps"; e.restart_name = t.substr(3); }
+  else { e.restart_resource = "deployments.apps"; e.restart_name = t; }
 }
 
 // ---- a list item that may not be there yet (omni_v28/wires.py split_item_field, item_list, item_value, item_set)
@@ -628,7 +638,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
     const std::string emb = wh.count("embed") ? wh.at("embed") : "";
     if (emb == "yaml") {                 // a setting in a manager's configuration file, in a ConfigMap key
       const std::string kk = wh.count("key") ? wh.at("key") : "";
-      const std::string key = kk.substr(0, kk.find('@')), dep = kk.find('@') == std::string::npos ? "" : kk.substr(kk.find('@') + 1);
+      const std::string key = kk.substr(0, kk.find('@'));
       for (auto* o : objs) {
         const J* d = o->get("data"); const J* tx = d ? d->get(key) : nullptr;
         std::string text = tx && tx->t == J::STR ? tx->s : "";
@@ -638,13 +648,13 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         e.field = w.at("field"); e.path = key + ":" + w.at("field"); e.list_kind = "yaml";
         e.yaml_key = key; e.yaml_text = text; e.yaml_absent = !(tx && tx->t == J::STR);
         e.list_unit = duration_unit(w.at("field"), w.at("unit"));
-        e.restart_ns = e.ns; e.restart_name = dep;
+        set_restart(e, kk);
         e.original.t = Val::STR; e.original.s = g ? *g : NOT_SET;
         sn.objects[res + "/" + e.ns + "/" + e.name] = d ? *d : J{};
-        for (auto& dd : cl.items("deployments.apps"))       // the manager's Deployment, read again after the hand-back
-          if (meta(dd, "name") == dep && meta(dd, "namespace") == e.ns) {
+        for (auto& dd : cl.items(e.restart_resource))       // the manager's workload, read again after the hand-back
+          if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
             const J* sp = dd.get("spec");
-            sn.objects["deployments.apps/" + e.ns + "/" + dep] = sp ? *sp : J{};
+            sn.objects[e.restart_resource + "/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
           }
         sn.entries.push_back(e);
       }
@@ -724,15 +734,14 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         const J* d = o->get("data");
         const J* tx = d ? d->get(ekey) : nullptr;
         if (tx && tx->t == J::STR) e.embed_text = tx->s; else e.embed_absent = true;
-        const std::string kk = wh.count("key") ? wh.at("key") : "";
-        if (kk.find('@') != std::string::npos) {          // a manager's configuration file: its Deployment restarted on it
-          e.restart_ns = e.ns; e.restart_name = kk.substr(kk.find('@') + 1);
-          for (auto& dd : cl.items("deployments.apps"))
-            if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
-              const J* sp = dd.get("spec");
-              sn.objects["deployments.apps/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
-            }
-        }
+      }
+      if (const std::string kk = wh.count("key") ? wh.at("key") : ""; kk.find('@') != std::string::npos) {
+        set_restart(e, kk);                               // read at start only: its Deployment or DaemonSet restarted on it
+        for (auto& dd : cl.items(e.restart_resource))
+          if (meta(dd, "name") == e.restart_name && meta(dd, "namespace") == e.ns) {
+            const J* sp = dd.get("spec");
+            sn.objects[e.restart_resource + "/" + e.ns + "/" + e.restart_name] = sp ? *sp : J{};
+          }
       }
       const J* spec = o->get(content_of(res));
       sn.objects[res + "/" + e.ns + "/" + e.name] = spec ? *spec : J{};
@@ -763,7 +772,7 @@ void write_snapshot(const Snapshot& sn, const std::string& path) {
            ",\"item_sel\":" + jstr(e.item_sel) + ",\"item_field\":" + jstr(e.item_field) : std::string()) +
           (e.list_kind == "yaml" ? ",\"yaml_key\":" + jstr(e.yaml_key) + ",\"yaml_text\":" +
            (e.yaml_absent ? std::string("null") : jstr(e.yaml_text)) : std::string())) +
-         (e.restart_name.empty() ? std::string() : ",\"restart\":{\"resource\":\"deployments.apps\",\"namespace\":" +
+         (e.restart_name.empty() ? std::string() : ",\"restart\":{\"resource\":" + jstr(e.restart_resource) + ",\"namespace\":" +
           jstr(e.restart_ns) + ",\"name\":" + jstr(e.restart_name) + "}") + "}";
   }
   o += "],\"refused\":[";
@@ -794,6 +803,7 @@ Snapshot read_snapshot(const std::string& path) {
     e.yaml_key = S("yaml_key"); e.yaml_text = S("yaml_text");
     e.yaml_absent = e.list_kind == "yaml" && (!x.get("yaml_text") || x.get("yaml_text")->t != J::STR);
     if (const J* r = x.get("restart"); r && r->t == J::OBJ) {
+      if (const J* rr = r->get("resource"); rr && rr->t == J::STR) e.restart_resource = rr->s;
       if (const J* rn = r->get("namespace")) e.restart_ns = rn->s;
       if (const J* rm = r->get("name")) e.restart_name = rm->s;
     }
@@ -910,7 +920,7 @@ std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
 // a configuration-file setting's restart (value) or the restart's removal (nullptr); empty for any other setting
 std::vector<std::string> restart_cmd(const Cluster& cl, const Entry& e, const std::string* value) {
   if (e.restart_name.empty()) return {};
-  return cl.patch_cmd("deployments.apps", e.restart_ns, e.restart_name, "merge", restart_patch(e.muscle_id, value));
+  return cl.patch_cmd(e.restart_resource, e.restart_ns, e.restart_name, "merge", restart_patch(e.muscle_id, value));
 }
 
 // commissioning, before any write on a live system (tools/wire_v28.py commission): for each muscle, its first object's

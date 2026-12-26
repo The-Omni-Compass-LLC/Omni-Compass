@@ -215,8 +215,7 @@ def kept_by(o):
 
 
 # kinds of wiring the table names that are built next (the node agent for a machine's own files, the Corefile editor,
-# the command channel into a pod, the API server's levels with their keep-as-written annotation, a DaemonSet restarted
-# on its ConfigMap): until each is built and live-tested, its wires are refused before any read and stay native, never
+# the command channel into a pod, the API server's levels with their keep-as-written annotation): until each is built and live-tested, its wires are refused before any read and stay native, never
 # written by a path that does not fit them
 NOT_BUILT_EMBEDS = ("corefile", "exec", "sysctl", "file", "apf")
 
@@ -229,9 +228,18 @@ def not_built(wh):
         return "its setting lives in the machine's own files: the node agent that writes them is built next; left native"
     if wh.get("embed") in NOT_BUILT_EMBEDS:
         return f"its kind of wiring ({wh['embed']}) is built next; left native"
-    if "@ds/" in wh.get("key", ""):
-        return "it takes effect when its DaemonSet restarts, and that restart is built next; left native"
     return ""
+
+
+def restart_of(key, ns):
+    """The workload restarted on a setting that takes effect only at start: "@name" a Deployment, "@ds/name" a DaemonSet
+    (each restarted by an annotation on its pod template, removed again on the hand-back), or None."""
+    if "@" not in (key or ""):
+        return None
+    t = key.split("@", 1)[1]
+    if t.startswith("ds/"):
+        return {"resource": "daemonsets.apps", "namespace": ns, "name": t[3:]}
+    return {"resource": "deployments.apps", "namespace": ns, "name": t}
 
 
 def snapshot(cluster, wires):
@@ -262,7 +270,7 @@ def snapshot(cluster, wires):
             continue
         wh = where(w)
         if wh.get("embed") == YAML:          # a setting in a manager's configuration file, in a ConfigMap key
-            key, _, dep = wh["key"].partition("@")
+            key = wh["key"].partition("@")[0]
             for o in objs:
                 text = (o.get("data") or {}).get(key)
                 val = yaml_get(text or "", yaml_keys(w["field"]))
@@ -272,11 +280,12 @@ def snapshot(cluster, wires):
                                 "name": md["name"], "field": w["field"], "path": f"{key}:{w['field']}", "list_kind": YAML,
                                 "yaml_key": key, "yaml_text": text if text is not None else NOT_SET,
                                 "list_unit": duration_unit(w["field"], w["unit"]),
-                                "restart": {"resource": "deployments.apps", "namespace": md.get("namespace", ""), "name": dep},
+                                "restart": restart_of(wh["key"], md.get("namespace", "")),
                                 "original": val, "in_list": False, "pointer": "", "guard": None})
-                for d in cluster.items("deployments.apps"):   # the manager's Deployment, read again after the hand-back
-                    if d["metadata"]["name"] == dep and d["metadata"].get("namespace", "") == md.get("namespace", ""):
-                        objects[f"deployments.apps/{md.get('namespace', '')}/{dep}"] = d.get("spec", {})
+                r = entries[-1]["restart"] or {"resource": "deployments.apps", "namespace": "", "name": ""}
+                for d in cluster.items(r["resource"]):        # the manager's workload, read again after the hand-back
+                    if d["metadata"]["name"] == r["name"] and d["metadata"].get("namespace", "") == r["namespace"]:
+                        objects[f"{r['resource']}/{r['namespace']}/{r['name']}"] = d.get("spec", {})
             continue
         if wh.get("embed") in (ARGS, ENV):
             for o in objs:
@@ -318,12 +327,12 @@ def snapshot(cluster, wires):
                 entries[-1].update({"embed_key": emb[0], "embed_pointer": ptr[len(f"/data/{emb[0]}"):],
                                     "embed_text": (o.get("data") or {}).get(emb[0], NOT_SET),
                                     "absent_from": None, "guard": None})
-                if "@" in wh.get("key", ""):     # a manager's configuration file: its Deployment restarted on it
-                    dep, ns = wh["key"].split("@", 1)[1], o["metadata"].get("namespace", "")
-                    entries[-1]["restart"] = {"resource": "deployments.apps", "namespace": ns, "name": dep}
-                    for d in cluster.items("deployments.apps"):
-                        if d["metadata"]["name"] == dep and d["metadata"].get("namespace", "") == ns:
-                            objects[f"deployments.apps/{ns}/{dep}"] = d.get("spec", {})
+            r = restart_of(wh.get("key", ""), o["metadata"].get("namespace", ""))
+            if r:                                # read at start only: its Deployment or DaemonSet restarted on it
+                entries[-1]["restart"] = r
+                for d in cluster.items(r["resource"]):
+                    if d["metadata"]["name"] == r["name"] and d["metadata"].get("namespace", "") == r["namespace"]:
+                        objects[f"{r['resource']}/{r['namespace']}/{r['name']}"] = d.get("spec", {})
     return {"copies": copies, "entries": entries, "refused": refused, "objects": objects}
 
 
