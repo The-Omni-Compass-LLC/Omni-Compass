@@ -336,6 +336,22 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
   managers' own static is visible in both arms and never read as Omni-Compass's saving. The scorecard (6), the sizes (7)
   and the readings are unchanged; a result of this organism is never read against one of 6j's.
 
+## 6n. Amendment of 26 December 2026 (late night), written before any run that carries it
+
+The founder's order of 26 December, night: "run version 26 ... on the same ... organism ... and tell me what happens", and
+"I have to do what everybody else does. Gain with the smallest". Two choices of the workflow, the same rules otherwise:
+
+- **The engine on top** (`omni_engine`): `cpp` or `python` (omni-v28), or `v26`: version 26's own replica governor, run
+  unchanged from the saved copy (`versions/v26`, `OMNI_V26.json`), on every autoscaler in the body and on the machines,
+  reading the plant's one response time at the same line (500 ms), law, dial and closure as the organ inside omni-v28. It
+  moves only what version 26 moved; every other manager stays native in both arms.
+- **The stack** (`stack`): `small` (the scheduler, the copy autoscaler and the machines, Karpenter: what version 26's
+  Azure receipt had), `typical` (about ten: those, KEDA, the memory autoscaler, the batch queue, the DNS autoscaler and
+  DNS), or `full` (every kind once, as in 6k). The same stack runs in both arms of a run.
+
+Each pairing (engine × stack) is its own three-run table against its own native arm on the same jump-generator days; a
+gain is read only within a table, and tables are set side by side, never pooled.
+
 ## 6m. Amendment of 26 December 2026 (night), written before any run that carries it
 
 The engine's tenth v28 stamp (`95fda77df42a96e9`, `docs/CHANGE_CONTROL.md`): the replica governor inside the organs answers a
