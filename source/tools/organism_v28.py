@@ -267,8 +267,8 @@ SETTINGS = [
     S("cluster-autoscaler", "expander", "cluster-autoscaler flag", "--expander", "choice", "random", "random", "least-waste", "choice", "capacity", "expander"),
     S("cluster-autoscaler", "max_nodes_per_scaleup", "cluster-autoscaler flag", "--max-nodes-per-scaleup", "count", 1000, 1, 1000, "+", "capacity"),
     S("cluster-autoscaler", "max_nodes_total", "cluster-autoscaler flag", "--max-nodes-total", "count", "0 (none)", "stack", "stack x 2", "+", "capacity", "node_pool_max", out=COPY, note="the node group's own maximum below holds the same limit"),
-    S("cluster-autoscaler", "node_group_max", "node group (kwok template annotation, cloud node pool)", "cluster-autoscaler.kwok.nodegroup/max-count", "count", "stack", "stack", "stack x 2", "+", "capacity", "node_pool_max"),
-    S("cluster-autoscaler", "node_group_min", "node group (kwok template annotation, cloud node pool)", "cluster-autoscaler.kwok.nodegroup/min-count", "count", "stack", 2, "stack", "+", "capacity", "node_pool_min", note="never below the floor of 2 machines"),
+    S("cluster-autoscaler", "node_group_max", "node group (kwok template annotation, cloud node pool)", "{cluster-autoscaler.kwok.nodegroup/max-count}", "count", "stack", "stack", "stack x 2", "+", "capacity", "node_pool_max"),
+    S("cluster-autoscaler", "node_group_min", "node group (kwok template annotation, cloud node pool)", "{cluster-autoscaler.kwok.nodegroup/min-count}", "count", "stack", 2, "stack", "+", "capacity", "node_pool_min", note="never below the floor of 2 machines"),
     # --- Kueue (ClusterQueue, Configuration)
     S("kueue", "nominal_quota_cpu", "ClusterQueue", "spec.resourceGroups[].flavors[].resources[cpu].nominalQuota", "cores", "16 a copy", "8 a copy", "32 a copy", "+", "admission", "cluster_quota"),
     S("kueue", "nominal_quota_memory", "ClusterQueue", "spec.resourceGroups[].flavors[].resources[memory].nominalQuota", "GiB", "64 a copy", "32 a copy", "128 a copy", "+", "admission", "cluster_quota"),
@@ -590,19 +590,19 @@ SETTINGS = [
     S("apf", "workload_high_lendable_percent", "PriorityLevelConfiguration workload-high", "spec.limited.lendablePercent", "%", 50, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
     S("apf", "workload_high_borrowing_limit_percent", "PriorityLevelConfiguration workload-high", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
     S("apf", "workload_high_queues", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
-    S("apf", "workload_high_hand_size", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "workload_high_hand_size", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 7, "choice", "placement", note="shuffle sharding: how many queues a flow may land in; at most 7, so that with up to 256 queues ceil(log2(queues) x handSize) stays within the API server's 60 bits (staging/src/k8s.io/apiserver/pkg/util/shufflesharding, MaxHashBits; pkg/apis/flowcontrol/validation)", added=DEC25M),
     S("apf", "workload_high_queue_length_limit", "PriorityLevelConfiguration workload-high", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
     S("apf", "workload_low_concurrency_shares", "PriorityLevelConfiguration workload-low", "spec.limited.nominalConcurrencyShares", "shares", 100, 50, 200, "+", "admission", note="its share of the server's concurrency", added=DEC25M),
     S("apf", "workload_low_lendable_percent", "PriorityLevelConfiguration workload-low", "spec.limited.lendablePercent", "%", 90, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
     S("apf", "workload_low_borrowing_limit_percent", "PriorityLevelConfiguration workload-low", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
     S("apf", "workload_low_queues", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
-    S("apf", "workload_low_hand_size", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "workload_low_hand_size", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 7, "choice", "placement", note="shuffle sharding: how many queues a flow may land in; at most 7, so that with up to 256 queues ceil(log2(queues) x handSize) stays within the API server's 60 bits (staging/src/k8s.io/apiserver/pkg/util/shufflesharding, MaxHashBits; pkg/apis/flowcontrol/validation)", added=DEC25M),
     S("apf", "workload_low_queue_length_limit", "PriorityLevelConfiguration workload-low", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
     S("apf", "global_default_concurrency_shares", "PriorityLevelConfiguration global-default", "spec.limited.nominalConcurrencyShares", "shares", 20, 10, 40, "+", "admission", note="its share of the server's concurrency", added=DEC25M),
     S("apf", "global_default_lendable_percent", "PriorityLevelConfiguration global-default", "spec.limited.lendablePercent", "%", 50, 0, 100, "choice", "admission", note="the share of its seats other levels may borrow", added=DEC25M),
     S("apf", "global_default_borrowing_limit_percent", "PriorityLevelConfiguration global-default", "spec.limited.borrowingLimitPercent", "%", "not set (no limit)", 0, 200, "+", "admission", added=DEC25M),
     S("apf", "global_default_queues", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.queues", "queues", 128, 64, 256, "+", "admission", added=DEC25M),
-    S("apf", "global_default_hand_size", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 12, "choice", "placement", note="shuffle sharding: how many queues a flow may land in", added=DEC25M),
+    S("apf", "global_default_hand_size", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.handSize", "queues", 6, 2, 7, "choice", "placement", note="shuffle sharding: how many queues a flow may land in; at most 7, so that with up to 256 queues ceil(log2(queues) x handSize) stays within the API server's 60 bits (staging/src/k8s.io/apiserver/pkg/util/shufflesharding, MaxHashBits; pkg/apis/flowcontrol/validation)", added=DEC25M),
     S("apf", "global_default_queue_length_limit", "PriorityLevelConfiguration global-default", "spec.limited.limitResponse.queuing.queueLengthLimit", "requests", 50, 25, 200, "+", "admission", added=DEC25M),
     S("apf", "max_requests_inflight", "kube-apiserver flag", "--max-requests-inflight", "requests", 400, 200, 1600, "+", "capacity", note="with --max-mutating-requests-inflight, the server's whole concurrency under the priority levels; only where the operator runs the API server", added=DEC25M),
     S("apf", "max_mutating_requests_inflight", "kube-apiserver flag", "--max-mutating-requests-inflight", "requests", 200, 100, 800, "+", "capacity", added=DEC25M),
@@ -632,20 +632,24 @@ SETTINGS = [
     S("kubelet", "sync_frequency", "KubeletConfiguration", "syncFrequency", "s", 60, 10, 300, "-", "setpoint", note="how often it brings its pods to their spec", added=DEC25M),
     # CoreDNS v1.15.0 (plugin/cache, plugin/forward and plugin/kubernetes, their README and setup.go): the cluster's DNS
     # server; the native values are kubeadm's own Corefile (cache 30, forward with max_concurrent 1000, kubernetes ttl
-    # 30). Every service lookup of every app passes through it. serve_stale, servfail and health_check are failure (a);
+    # 30). Each setting is named plugin[.directive]#position in the Corefile (omni_v28/wires.py corefile_*): "cache.denial#1"
+    # is the second argument of the denial line in the cache block; what the Corefile does not write is CoreDNS's own value
+    # (v28/corefile_defaults_v28.csv); kubeadm's cache block keeps cluster names out of the cache (disable success and
+    # denial cluster.local), so its sizes and TTLs govern answers from outside the cluster. Every service lookup of every
+    # app passes through it. serve_stale, servfail and health_check are failure (a);
     # loadbalance is a switch (c). Its replicas are the proportional autoscaler's. On real machines (the GitHub
     # cluster's DNS pods are KWOK's).
-    S("coredns", "cache_ttl", "ConfigMap kube-system/coredns Corefile", "cache [TTL]", "s", 30, 10, 300, "+", "capacity", note="longer cached answers, fewer lookups upstream", added=DEC25M),
-    S("coredns", "cache_success_capacity", "ConfigMap kube-system/coredns Corefile", "cache { success CAPACITY }", "answers", 9984, 2000, 100000, "+", "capacity", added=DEC25M),
-    S("coredns", "cache_denial_capacity", "ConfigMap kube-system/coredns Corefile", "cache { denial CAPACITY }", "answers", 9984, 2000, 100000, "+", "capacity", added=DEC25M),
-    S("coredns", "cache_min_ttl", "ConfigMap kube-system/coredns Corefile", "cache { success CAPACITY TTL MINTTL }", "s", 5, 1, 60, "+", "capacity", added=DEC25M),
-    S("coredns", "prefetch_amount", "ConfigMap kube-system/coredns Corefile", "cache { prefetch AMOUNT }", "queries", "not set (off)", 2, 20, "-", "capacity", note="popular answers refreshed before they expire", added=DEC25M),
-    S("coredns", "prefetch_percentage", "ConfigMap kube-system/coredns Corefile", "cache { prefetch AMOUNT DURATION PERCENTAGE% }", "%", 10, 10, 90, "+", "capacity", added=DEC25M),
-    S("coredns", "forward_max_concurrent", "ConfigMap kube-system/coredns Corefile", "forward { max_concurrent }", "queries", 1000, 250, 5000, "+", "admission", note="above it a query is refused", added=DEC25M),
-    S("coredns", "forward_policy", "ConfigMap kube-system/coredns Corefile", "forward { policy }", "choice", "random", "random", "round_robin", "choice", "placement", note="random, round_robin or sequential", added=DEC25M),
-    S("coredns", "forward_expire", "ConfigMap kube-system/coredns Corefile", "forward { expire }", "s", 10, 5, 60, "+", "capacity", note="how long an upstream connection is kept for reuse", added=DEC25M),
-    S("coredns", "kubernetes_ttl", "ConfigMap kube-system/coredns Corefile", "kubernetes { ttl }", "s", 30, 5, 300, "+", "capacity", note="the plugin's own default is 5; kubeadm writes 30", added=DEC25M),
-    S("coredns", "cache_denial_ttl", "ConfigMap kube-system/coredns Corefile", "cache { denial CAPACITY TTL }", "s", 1800, 60, 3600, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_ttl", "ConfigMap kube-system/coredns Corefile", "cache#0", "s", 30, 10, 300, "+", "capacity", note="longer cached answers, fewer lookups upstream", added=DEC25M),
+    S("coredns", "cache_success_capacity", "ConfigMap kube-system/coredns Corefile", "cache.success#0", "answers", 10000, 2000, 100000, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_denial_capacity", "ConfigMap kube-system/coredns Corefile", "cache.denial#0", "answers", 10000, 2000, 100000, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_min_ttl", "ConfigMap kube-system/coredns Corefile", "cache.success#2", "s", 5, 1, 60, "+", "capacity", added=DEC25M),
+    S("coredns", "prefetch_amount", "ConfigMap kube-system/coredns Corefile", "cache.prefetch#0", "queries", "not set (off)", 2, 20, "-", "capacity", note="popular answers refreshed before they expire", added=DEC25M),
+    S("coredns", "prefetch_percentage", "ConfigMap kube-system/coredns Corefile", "cache.prefetch#2", "%", 10, 10, 90, "+", "capacity", added=DEC25M),
+    S("coredns", "forward_max_concurrent", "ConfigMap kube-system/coredns Corefile", "forward.max_concurrent#0", "queries", 1000, 250, 5000, "+", "admission", note="above it a query is refused", added=DEC25M),
+    S("coredns", "forward_policy", "ConfigMap kube-system/coredns Corefile", "forward.policy#0", "choice", "random", "random", "round_robin", "choice", "placement", note="random, round_robin or sequential", added=DEC25M),
+    S("coredns", "forward_expire", "ConfigMap kube-system/coredns Corefile", "forward.expire#0", "s", 10, 5, 60, "+", "capacity", note="how long an upstream connection is kept for reuse", added=DEC25M),
+    S("coredns", "kubernetes_ttl", "ConfigMap kube-system/coredns Corefile", "kubernetes.ttl#0", "s", 30, 5, 300, "+", "capacity", note="the plugin's own default is 5; kubeadm writes 30", added=DEC25M),
+    S("coredns", "cache_denial_ttl", "ConfigMap kube-system/coredns Corefile", "cache.denial#1", "s", 30, 10, 3600, "+", "capacity", note="the cache line's TTL where no denial line gives one (kubeadm writes cache 30), else 1800", added=DEC25M),
     # Envoy Gateway v1.10.1 (api/v1alpha1: circuitbreaker_types.go, loadbalancer_types.go, connection_types.go,
     # shared_types.go; internal/xds/translator/cluster.go: no load balancer set means LeastRequest): the front door, in
     # front of the apps. Retries, retry budgets, timeouts and health checks are failure (a). On real machines (no
@@ -742,7 +746,7 @@ SETTINGS = [
     S("valkey", "hz", "valkey CONFIG SET (valkey.conf)", "hz", "per second", 10, 1, 100, "choice", "setpoint", note="how often its background work runs", added=DEC25M),
     S("valkey", "active_expire_effort", "valkey CONFIG SET (valkey.conf)", "active-expire-effort", "effort", 1, 1, 10, "choice", "capacity", added=DEC25M),
     S("valkey", "maxclients", "valkey CONFIG SET (valkey.conf)", "maxclients", "clients", 10000, 1000, 100000, "+", "admission", added=DEC25M),
-    S("valkey", "timeout", "valkey CONFIG SET (valkey.conf)", "timeout", "s", "0 (never)", 60, 3600, "choice", "capacity", note="an idle client's connection closed after it", added=DEC25M),
+    S("valkey", "timeout", "valkey CONFIG SET (valkey.conf)", "timeout", "s", "0 (none)", 60, 3600, "choice", "capacity", note="an idle client's connection closed after it; 0 (Valkey's own) never closes one, and a step from it would start closing them, so it moves only where the operator set a timeout", added=DEC25M),
     # Cilium v1.20.6 (pkg/option/config.go: the connection-tracking and address-translation tables; pkg/loadbalancer/
     # config.go: the service load balancer; pkg/defaults/defaults.go: the agent's own API pace): the network. Its agents
     # read the table sizes when they start: the wire restarts them, rolling, and hands back the same way. Out: the

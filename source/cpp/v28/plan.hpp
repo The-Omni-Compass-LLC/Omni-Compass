@@ -138,6 +138,45 @@ bool parse_qty(const std::string& t, double& num, std::string& suffix, bool& has
 
 struct Qty { double n; std::string suffix; std::string kind; };
 
+// a setting measured in time takes a Go duration ("2m", "1h30m", "500ms"): read in the wire's own unit, whatever unit the
+// operator wrote it in, and written back in that unit (omni_v28/wires.py go_in_unit: the same parts, the same sums)
+inline double time_unit(const std::string& u) {
+  if (u == "ns") return 1e-9;
+  if (u == "us") return 1e-6;
+  if (u == "ms") return 1e-3;
+  if (u == "s") return 1.0;
+  if (u == "h") return 3600.0;
+  return 0.0;
+}
+inline std::optional<double> go_in_unit(const std::string& text, const std::string& unit) {
+  if (time_unit(unit) == 0.0) return std::nullopt;
+  std::string t = text;
+  size_t b = t.find_first_not_of(" \t\r\n\f\v"), e = t.find_last_not_of(" \t\r\n\f\v");
+  t = b == std::string::npos ? "" : t.substr(b, e - b + 1);
+  if (t.empty()) return std::nullopt;
+  std::vector<std::pair<std::string, std::string>> parts;
+  size_t i = 0;
+  while (i < t.size()) {
+    size_t s = i;
+    while (i < t.size() && t[i] >= '0' && t[i] <= '9') ++i;
+    if (i == s) return std::nullopt;
+    if (i < t.size() && t[i] == '.') {
+      size_t d = ++i;
+      while (i < t.size() && t[i] >= '0' && t[i] <= '9') ++i;
+      if (i == d) return std::nullopt;
+    }
+    std::string num = t.substr(s, i - s), u;
+    if (t.compare(i, 2, "ns") == 0 || t.compare(i, 2, "us") == 0 || t.compare(i, 2, "ms") == 0) { u = t.substr(i, 2); i += 2; }
+    else if (i < t.size() && (t[i] == 's' || t[i] == 'm' || t[i] == 'h')) { u = t.substr(i, 1); i += 1; }
+    else return std::nullopt;
+    parts.emplace_back(num, u);
+  }
+  if (parts.size() == 1 && parts[0].second == unit) return std::stod(parts[0].first);
+  double secs = 0.0;
+  for (auto& [n, u] : parts) secs += std::stod(n) * (u == "m" ? 60.0 : time_unit(u));
+  return secs / time_unit(unit);
+}
+
 std::optional<Qty> quantity(const Val& v) {
   if (v.t == Val::INT) return Qty{static_cast<double>(v.i), "", "int"};
   if (v.t == Val::FLOAT) return Qty{v.f, "", "float"};
@@ -290,6 +329,10 @@ std::string plan_move(const Row& w, const Val& value, long long copies, const st
   if (!q) return "{\"refused\":" + jstr("the present value is not a number this wire can move") + "}";
   double base = q->n;
   std::string suffix = q->suffix, kind = q->kind;
+  if (!not_set && value.t == Val::STR) {   // a duration, read in the wire's own unit
+    const std::string u = w.count("unit") ? w.at("unit") : "";
+    if (auto g = go_in_unit(value.s, u)) { base = *g; suffix = u; kind = std::floor(base) == base ? "str-int" : "str-float"; }
+  }
   {   // a documented "no limit" value: a step from it would set a limit
     const std::string nd = w.at("native_default"), tag = " (none)";
     if (nd.size() > tag.size() && nd.compare(nd.size() - tag.size(), tag.size(), tag) == 0) {
@@ -320,6 +363,22 @@ std::string plan_move(const Row& w, const Val& value, long long copies, const st
          json(like(kind, suffix, h)) + "}";
 }
 
+// a key as a JSON pointer writes it (RFC 6901: "~" as "~0", "/" as "~1"), and back (omni_v28/wires.py ptr_key, key_of)
+inline std::string ptr_key(const std::string& k) {
+  std::string o;
+  for (char c : k) { if (c == '~') o += "~0"; else if (c == '/') o += "~1"; else o += c; }
+  return o;
+}
+inline std::string key_of(const std::string& p) {
+  std::string o;
+  for (size_t i = 0; i < p.size(); ++i) {
+    if (p[i] == '~' && i + 1 < p.size() && p[i + 1] == '1') { o += '/'; ++i; }
+    else if (p[i] == '~' && i + 1 < p.size() && p[i + 1] == '0') { o += '~'; ++i; }
+    else o += p[i];
+  }
+  return o;
+}
+
 std::string merge_doc(const std::string& pointer, const std::string& value_json) {
   std::vector<std::string> keys;
   std::string k;
@@ -327,7 +386,7 @@ std::string merge_doc(const std::string& pointer, const std::string& value_json)
     if (c == '/') { if (!k.empty()) keys.push_back(k); k.clear(); } else k += c;
   }
   std::string doc = value_json;
-  for (auto it = keys.rbegin(); it != keys.rend(); ++it) doc = "{" + jstr(*it) + ":" + doc + "}";
+  for (auto it = keys.rbegin(); it != keys.rend(); ++it) doc = "{" + jstr(key_of(*it)) + ":" + doc + "}";
   return doc;
 }
 

@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from omni_v28.wires import (NOT_SET, _dump, jstr, yaml_get, yaml_keys, yaml_set, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
+from omni_v28.wires import (NOT_SET, _dump, _merge_doc, jstr, key_of, ptr_key, exec_container, exec_value, corefile_get, corefile_set, corefile_why, yaml_get, yaml_keys, yaml_set, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
                              patch_for, plan_handback, plan_move)
 
 VALUES = [50, 30, 0, 15, 300, 1000, 0.5, 0.15, 1.2, 0.9, "16", "500", "64Gi", "8Gi", "2.5", "10m", "LeastAllocated",
@@ -132,6 +132,109 @@ def yaml_cases(rng):
     return cases
 
 
+
+def corefile_line(text, field, new, defaults):
+    g = corefile_get(text, field, defaults)
+    t = corefile_set(text, field, new, defaults)
+    return "[" + ("null" if g == NOT_SET else jstr(g)) + "," + ("null" if t is None else jstr(t)) + "," + \
+        jstr(corefile_why(text, field, defaults)) + "]"
+
+
+KUBEADM_COREFILE = """.:53 {
+    errors
+    health {
+       lameduck 5s
+    }
+    ready
+    kubernetes cluster.local in-addr.arpa ip6.arpa {
+       pods insecure
+       fallthrough in-addr.arpa ip6.arpa
+       ttl 30
+    }
+    prometheus :9153
+    forward . /etc/resolv.conf {
+       max_concurrent 1000
+    }
+    cache 30 {
+       disable success cluster.local
+       disable denial cluster.local
+    }
+    loop
+    reload
+    loadbalance
+}
+"""
+
+
+def corefile_cases(rng):
+    """kubeadm's own Corefile (Kubernetes 1.37.4, cmd/kubeadm/app/phases/addons/dns/manifests.go) with every CoreDNS
+    setting, and Corefiles of every shape: server blocks of the root zone written every way and of other zones, plugins
+    with and without braces, arguments that are numbers and names, lines written and not, repeated, commented, quoted
+    (closed and left open), braces inside a line, tabs, CRs, blank lines; with CoreDNS's own defaults, none, and others."""
+    with (ROOT / "v28" / "corefile_defaults_v28.csv").open(newline="") as f:
+        real = {r["field"]: r["default"] for r in csv.DictReader(f)}
+    fields = list(real) + ["cache.success#5", "forward#1", "cache#1", "kubernetes#0", "log.class#0", "Cache#0", "cache.#0",
+                           "cache.success#", "cache.success#9999999999", "errors#0", "health.lameduck#0"]
+    news = ["33", "16s", "18%", "round_robin", "0", "x"]
+    tables = [real, real, {}, {"cache#0": "300", "cache.success#0": "cache#0|7", "cache.success#1": "cache.denial#0|8",
+                                "health.lameduck#0": "5s", "forward#1": "1.1.1.1"}]
+    cases = [[KUBEADM_COREFILE, f, n, real] for f in fields for n in news]
+    keys = [".:53", ".", "dns://.:53", ":53", "example.org:53", "cluster.local", ".:5353,", "tls://.:853", "a.b:x", "(snip)"]
+    plugins = ["cache", "forward", "kubernetes", "errors", "health", "log", "prefetch", "reload"]
+    words = ["30", "+5", "-3", "example.org", ".", "/etc/resolv.conf", "1m", "10%", "1000", '"quoted word"', '"open',
+             "`tick`", "{$UPSTREAM}", "a#b", "{", "}"]
+    dirs = ["success", "denial", "prefetch", "max_concurrent", "policy", "expire", "ttl", "disable", "lameduck", "pods"]
+
+    def line(ind, head, opens=False):
+        out = ind + head
+        for _ in range(rng.randint(0, 3)):
+            out += rng.choice([" ", "  ", "\t"]) + rng.choice(words if rng.random() < 0.04 else words[:10])
+        return out + (" {" if opens else "") + rng.choice(["", "", " # note", "\r", "  "])
+
+    for _ in range(4000):
+        out = []
+        for _ in range(rng.randint(1, 3)):
+            ks = " ".join(rng.choice(keys[:4] if rng.random() < 0.6 else keys) for _ in range(rng.randint(1, 2)))
+            out.append(ks + " {")
+            for _ in range(rng.randint(0, 6)):
+                ind = rng.choice(["    ", "  ", "\t"])
+                r = rng.random()
+                pl = line(ind, rng.choice(plugins[:3] if rng.random() < 0.7 else plugins), r < 0.45)
+                if r < 0.45:
+                    out.append(pl)
+                    for _ in range(rng.randint(0, 4)):
+                        out.append(line(ind + rng.choice(["   ", "    "]), rng.choice(dirs[:7] if rng.random() < 0.7 else dirs)))
+                    out.append(ind + "}")
+                else:
+                    out.append(pl)
+                if rng.random() < 0.1:
+                    out.append(rng.choice(["", "    # a comment", "\t"]))
+            out.append("}" if rng.random() > 0.02 else "")
+        fld = rng.choice(fields[:14] if rng.random() < 0.8 else fields)
+        cases.append(["\n".join(out) + rng.choice(["", "\n"]), fld, rng.choice(news), rng.choice(tables)])
+    return cases
+
+def exec_line(out, field, pod, body):
+    v = exec_value(out, field)
+    return "[" + ("null" if v == NOT_SET else jstr(v)) + "," + jstr(exec_container(pod, body)) + "]"
+
+
+def exec_cases(rng):
+    """A server's answers of every shape (a value, an empty answer, an error, CR line ends, a value with spaces, another
+    setting's name) and pods of every shape (the body's name in a container's name, in its image, in neither, none)."""
+    fields = ["hz", "maxclients", "io-threads", "timeout"]
+    outs = ["{f}\n10\n", "{f}\r\n10\r\n", "", "\n", "ERR unknown\n", "{f}\n\n", "other\n5\n", "{f}\nyes no\n", "{f}", "{f}\n0"]
+    pods = [{"spec": {"containers": [{"name": "valkey", "image": "valkey/valkey:9.2.2"}]}},
+            {"spec": {"containers": [{"name": "sidecar", "image": "x"}, {"name": "main", "image": "valkey/valkey:9"}]}},
+            {"spec": {"containers": [{"name": "a", "image": "b"}, {"name": "c", "image": "d"}]}},
+            {"spec": {"containers": []}}, {"spec": {}}, {}]
+    out = []
+    for _ in range(600):
+        f = rng.choice(fields)
+        out.append([rng.choice(outs).format(f=f), f, rng.choice(pods), rng.choice(["valkey", "", "redis"])])
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--binary")
@@ -160,7 +263,8 @@ def main():
     for _ in range(3000):                               # random present values inside and outside the ranges
         w = rng.choice(wires)
         v = rng.choice([rng.randint(-50, 2000), round(rng.uniform(0, 50), rng.randint(0, 4)),
-                        f"{rng.randint(1, 500)}{rng.choice(['', 'Gi', 'Mi', 'm'])}", NOT_SET])
+                        f"{rng.randint(1, 500)}{rng.choice(['', 'Gi', 'Mi', 'm'])}", NOT_SET,
+                        rng.choice(["2m", "1h30m", "500ms", "720h0m0s", "1.5m", "90s", "10s", "100ms", "36h", "3m20s", "0s"])])
         cases.append((w, v, rng.choice([1, 10, 100]), rng.choice(["more", "less"]), rng.choice([0.05, 0.1, 0.33, 1.0])))
     lines = "".join(f"{w['muscle_id']}\t{json.dumps(v)}\t{c}\t{d}\t{s!r}\n" for w, v, c, d, s in cases)
     r = subprocess.run([binary, "--wires", str(ROOT / "v28" / "wires_v28.csv")], input=lines, capture_output=True,
@@ -201,6 +305,48 @@ def main():
                    "sha256_of_python_lines": hashlib.sha256("\n".join(ywant).encode()).hexdigest()}
     print(f"yaml parity: {doc['yaml']['identical']} of {len(ycases)} configuration-file cases identical")
     diff = diff + [f"yaml {i}" for i in ydiff]
+    # the Corefile wire (a setting inside CoreDNS's Corefile, in its ConfigMap)
+    ccases = corefile_cases(rng)
+    cr = subprocess.run([binary, "--corefile"], input="".join(json.dumps(c, ensure_ascii=False) + "\n" for c in ccases),
+                        capture_output=True, text=True, check=True)
+    cgot = cr.stdout.splitlines()
+    cwant = [corefile_line(*c) for c in ccases]
+    cdiff = [i for i, (x, y) in enumerate(zip(cwant, cgot)) if x != y] + list(range(len(cgot), len(cwant)))
+    doc["corefile"] = {"cases": len(ccases), "identical": len(ccases) - len(cdiff),
+                       "placed": sum(1 for x in cwant if not x.split(",", 2)[1].startswith("null")),
+                       "first_differences": [{"case": ccases[i], "python": cwant[i], "cpp": cgot[i] if i < len(cgot) else None}
+                                             for i in cdiff[:5]],
+                       "sha256_of_python_lines": hashlib.sha256("\n".join(cwant).encode()).hexdigest()}
+    print(f"corefile parity: {doc['corefile']['identical']} of {len(ccases)} Corefile cases identical")
+    diff = diff + [f"corefile {i}" for i in cdiff]
+    # a server's answer to its own command (Valkey's CONFIG GET) and the container it runs in
+    xcases = exec_cases(rng)
+    xr = subprocess.run([binary, "--exec"], input="".join(json.dumps(c, ensure_ascii=False) + "\n" for c in xcases),
+                        capture_output=True, text=True, check=True)
+    xgot = xr.stdout.splitlines()
+    xwant = [exec_line(*c) for c in xcases]
+    xdiff = [i for i, (x, y) in enumerate(zip(xwant, xgot)) if x != y] + list(range(len(xgot), len(xwant)))
+    doc["exec"] = {"cases": len(xcases), "identical": len(xcases) - len(xdiff),
+                   "first_differences": [{"case": xcases[i], "python": xwant[i], "cpp": xgot[i] if i < len(xgot) else None}
+                                         for i in xdiff[:5]],
+                   "sha256_of_python_lines": hashlib.sha256("\n".join(xwant).encode()).hexdigest()}
+    print(f"exec parity: {doc['exec']['identical']} of {len(xcases)} server-answer cases identical")
+    diff = diff + [f"exec {i}" for i in xdiff]
+    # keys as a JSON pointer writes them (RFC 6901), and the merge document made from such a pointer
+    keys = ["cluster-autoscaler.kwok.nodegroup/max-count", "a~b", "a/~1b", "~", "/", "~01", "plain", "x.y/z~w", "é/ü"]
+    keys += ["".join(rng.choice("ab/~01.") for _ in range(rng.randint(1, 8))) for _ in range(400)]
+    pr = subprocess.run([binary, "--ptr"], input="".join(json.dumps(k, ensure_ascii=False) + "\n" for k in keys),
+                        capture_output=True, text=True, check=True)
+    pwant = ["[" + jstr(ptr_key(k)) + "," + jstr(key_of(ptr_key(k))) + "," +
+             jstr(json.dumps(_merge_doc("/metadata/annotations/" + ptr_key(k), "7"), separators=(",", ":"),
+                             ensure_ascii=False)) + "]" for k in keys]
+    pgot = pr.stdout.splitlines()
+    pdiff = [i for i, (x, y) in enumerate(zip(pwant, pgot)) if x != y] + list(range(len(pgot), len(pwant)))
+    doc["pointer_keys"] = {"cases": len(keys), "identical": len(keys) - len(pdiff), "round_trip": all(key_of(ptr_key(k)) == k for k in keys),
+                           "first_differences": [{"key": keys[i], "python": pwant[i], "cpp": pgot[i] if i < len(pgot) else None}
+                                                 for i in pdiff[:5]]}
+    print(f"pointer parity: {doc['pointer_keys']['identical']} of {len(keys)} keys identical, round trip {doc['pointer_keys']['round_trip']}")
+    diff = diff + [f"ptr {i}" for i in pdiff] + ([] if doc["pointer_keys"]["round_trip"] else ["ptr round trip"])
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, indent=2) + "\n")
     print(f"wire parity: {doc['identical']} of {doc['cases']} cases identical ({moves} moves, {doc['refused']} refused)")

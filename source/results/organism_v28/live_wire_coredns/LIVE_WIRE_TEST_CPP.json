@@ -1,0 +1,99 @@
+{
+ "managers": "coredns",
+ "1 watch": {
+  "settings read": 8,
+  "objects": 1,
+  "copies": 1,
+  "left native": 3,
+  "left native, why": [
+   "an argument before it is not written and has no fixed value in CoreDNS (it follows another setting, or has none); nothing is added; left native",
+   "no prefetch line in the cache block, and its absence means off or no limit; nothing is added; left native"
+  ]
+ },
+ "2 recommend": {
+  "moves planned": 8,
+  "examples": [
+   "  V28-0420 kube-system/coredns cache#0: 30 -> 59 (range 10..300)",
+   "  V28-0421 kube-system/coredns cache.success#0: 10000 -> 19800 (range 2000..100000)",
+   "  V28-0422 kube-system/coredns cache.denial#0: 10000 -> 19800 (range 2000..100000)",
+   "  V28-0426 kube-system/coredns forward.max_concurrent#0: 1000 -> 1475 (range 250..5000)",
+   "  V28-0427 kube-system/coredns forward.policy#0: random -> round_robin (range random..round_robin)",
+   "  V28-0428 kube-system/coredns forward.expire#0: 10s -> 16s (range 5s..60s)"
+  ],
+  "C++ against Python, more": {
+   "lines": 10,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 9,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 8,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 15,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 8,
+  "objects changed while running": 1,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "switch off took s": 1.1,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 8,
+   "written": 8,
+   "hand-back commands": 1,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "after": {
+   "settings": 8,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 11 wires, 8 settings read in 1 copies, 3 left native (['an argument before it is not written and has no fixed value in CoreDNS (it follows another setting, or has none); nothing is added; left native', 'no prefetch line in the cache block, and its absence means off or no limit; nothing is added; left native'])",
+   "auto step 1: 8 writes",
+   "auto step 2: 7 writes",
+   "handback (signal 15): 8 settings, 8 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 8,
+  "settings moved while running": 7,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 3883, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"coredns\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"Corefile\\\":\\\".:53 {\\\\n    errors\\\\n    health {\\\\n       lameduck 5s\\\\n    }\\\\n    ready\\\\n    kubernetes cluster.local in-addr.arpa ip6.arpa {\\\\n       pods insecure\\\\n       fallthrough in-addr.arpa ip6.arpa\\\\n       ttl 30\\\\n    }\\\\n    prometheus :9153\\\\n    forward . /etc/resolv.conf {\\\\n       max_concurrent 1000\\\\n    }\\\\n    cache 30 {\\\\n       disable success cluster.local\\\\n       disable denial cluster.local\\\\n    }\\\\n    loop\\\\n    reload\\\\n    loadbalance\\\\n}\\\\n\\\"}}\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798259473.7189887}"
+  ],
+  "after": {
+   "settings": 8,
+   "objects": 1,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

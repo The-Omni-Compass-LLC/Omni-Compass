@@ -46,3 +46,9 @@ ImagePullJob,openkruise,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.
 WorkloadSpread,openkruise,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
 kruise-daemon flag,openkruise,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
 ConfigMap kube-system/cilium-config,cilium,results/organism_v28/live_wire_cilium/LIVE_WIRE_TEST.json
+PriorityLevelConfiguration workload-high,apf,results/organism_v28/live_wire_apf/LIVE_WIRE_TEST.json
+PriorityLevelConfiguration workload-low,apf,results/organism_v28/live_wire_apf/LIVE_WIRE_TEST.json
+PriorityLevelConfiguration global-default,apf,results/organism_v28/live_wire_apf/LIVE_WIRE_TEST.json
+ConfigMap kube-system/coredns Corefile,coredns,results/organism_v28/live_wire_coredns/LIVE_WIRE_TEST.json
+valkey CONFIG SET (valkey.conf),valkey,results/organism_v28/live_wire_valkey/LIVE_WIRE_TEST.json
+"node group (kwok template annotation, cloud node pool)",cluster-autoscaler,results/organism_v28/live_wire_ca_nodegroup/LIVE_WIRE_TEST.json

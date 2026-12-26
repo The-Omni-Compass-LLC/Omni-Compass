@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -389,6 +390,309 @@ inline std::string yaml_set(const std::string& text, const std::vector<std::stri
   }
   lines.insert(lines.begin() + static_cast<long>(at), add.begin(), add.end());
   return join_lines(lines);
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// a setting a server takes live by its own command inside its pod (Valkey's CONFIG SET through valkey-cli; omni_v28/
+// wires.py exec_value, exec_container: the same answer read the same way, the same container chosen)
+inline std::optional<std::string> exec_value(const std::string& out, const std::string& field) {
+  auto lines = split_lines(out);
+  for (auto& l : lines) while (!l.empty() && l.back() == '\r') l.pop_back();
+  if (lines.size() >= 2 && lines[0] == field) return lines[1];
+  return std::nullopt;
+}
+
+inline std::string exec_container(const J& pod, const std::string& body) {
+  const J* sp = pod.get("spec"); const J* cs = sp ? sp->get("containers") : nullptr;
+  if (!cs || cs->t != J::ARR || cs->a->empty()) return "";
+  auto str = [](const J& c, const char* k) { const J* v = c.get(k); return v && v->t == J::STR ? v->s : std::string(); };
+  for (auto& c : *cs->a) if (!body.empty() && str(c, "name").find(body) != std::string::npos) return str(c, "name");
+  for (auto& c : *cs->a) if (!body.empty() && str(c, "image").find(body) != std::string::npos) return str(c, "name");
+  return str((*cs->a)[0], "name");
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// a setting inside CoreDNS's Corefile, named plugin[.directive]#position ("cache#0", "cache.success#2"): the root zone's
+// server block read as CoreDNS's reader takes it apart, the one word of the one line rewritten, or an argument or line
+// CoreDNS's own default stands for written in at that default (v28/corefile_defaults_v28.csv); every other byte as it
+// was (omni_v28/wires.py corefile_field, corefile_get, corefile_why, corefile_set: the same lines, words and reasons)
+struct CfField { std::string plugin, directive; size_t pos = 0; };
+
+inline bool cf_word_char(char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; }
+inline bool cf_digit(char c) { return c >= '0' && c <= '9'; }
+
+inline bool corefile_field(const std::string& f, CfField& out) {
+  size_t i = 0, n = f.size();
+  while (i < n && cf_word_char(f[i])) ++i;
+  if (i == 0) return false;
+  out.plugin = f.substr(0, i); out.directive.clear();
+  if (i < n && f[i] == '.') {
+    size_t b = ++i;
+    while (i < n && cf_word_char(f[i])) ++i;
+    if (i == b) return false;
+    out.directive = f.substr(b, i - b);
+  }
+  if (i >= n || f[i] != '#') return false;
+  size_t c = ++i;
+  while (i < n && cf_digit(f[i])) ++i;
+  if (i == c || i != n || i - c > 9) return false;
+  out.pos = static_cast<size_t>(std::stoul(f.substr(c)));
+  return true;
+}
+
+struct CfRow { std::string indent; std::vector<std::string> words; std::string comment; };
+
+inline bool cf_blank(char c) { return c == ' ' || c == '\t' || c == '\r'; }
+
+// one line taken apart: words split on blanks, a word that starts with a quote run to its closing quote (\" inside a
+// "..." word), a "#" outside a quote the comment; false when a quote does not close on its line
+inline bool cf_split(const std::string& line, CfRow& r) {
+  size_t i = 0, n = line.size();
+  while (i < n && cf_blank(line[i])) ++i;
+  r.indent = line.substr(0, i); r.words.clear(); r.comment.clear();
+  while (i < n) {
+    char c = line[i];
+    if (cf_blank(c)) { ++i; continue; }
+    if (c == '#') {
+      size_t e = n;
+      while (e > i && cf_blank(line[e - 1])) --e;
+      r.comment = line.substr(i, e - i);
+      break;
+    }
+    size_t j = i + 1;
+    if (c == '"' || c == '`') {
+      while (j < n && line[j] != c) j += (c == '"' && line[j] == '\\') ? 2 : 1;
+      if (j >= n) return false;
+      ++j;
+    } else {
+      while (j < n && !cf_blank(line[j]) && line[j] != '#') ++j;
+    }
+    r.words.push_back(line.substr(i, j - i));
+    i = j;
+  }
+  return true;
+}
+
+inline std::string cf_zone(const std::string& key) {
+  std::string k = key;
+  size_t s = k.find("://");
+  if (s != std::string::npos) k = k.substr(s + 3);
+  size_t c = k.rfind(':');
+  if (c != std::string::npos && c + 1 < k.size()) {
+    bool digits = true;
+    for (size_t i = c + 1; i < k.size(); ++i) if (!cf_digit(k[i])) digits = false;
+    if (digits) k = k.substr(0, c);
+  }
+  return k.empty() ? "." : k;
+}
+
+struct CfLoc {
+  std::string why;                       // "" when found
+  std::vector<std::string> lines;
+  std::vector<CfRow> rows;
+  std::vector<long> close;               // the line that closes the block a line opens (-1: none)
+  std::vector<size_t> depth;
+  long j = -1, k = -1;                   // the plugin's line, the directive's (-1: not written)
+};
+
+inline CfLoc corefile_locate(const std::string& text, const std::string& field) {
+  CfLoc L; CfField f;
+  if (!corefile_field(field, f)) { L.why = "not the name of a Corefile setting (plugin[.directive]#position); left native"; return L; }
+  L.lines = split_lines(text);
+  L.close.assign(L.lines.size(), -1);
+  std::vector<size_t> stack;
+  for (size_t i = 0; i < L.lines.size(); ++i) {
+    CfRow r;
+    if (!cf_split(L.lines[i], r)) { L.why = "the Corefile cannot be read here (a quote left open on its line); left native"; return L; }
+    L.rows.push_back(r);
+    L.depth.push_back(stack.size());
+    const auto& w = L.rows.back().words;
+    if (w.size() == 1 && w[0] == "}") {
+      if (stack.empty()) { L.why = "the braces of the Corefile do not match; left native"; return L; }
+      L.close[stack.back()] = static_cast<long>(i); stack.pop_back();
+      continue;
+    }
+    for (size_t k = 0; k < w.size(); ++k)
+      if (w[k] == "}" || (w[k] == "{" && k != w.size() - 1)) { L.why = "the Corefile writes a brace inside a line; left native"; return L; }
+    if (!w.empty() && w.back() == "{") stack.push_back(i);
+  }
+  if (!stack.empty()) { L.why = "the braces of the Corefile do not match; left native"; return L; }
+  long server = -1;
+  for (size_t i = 0; i < L.rows.size() && server < 0; ++i) {
+    const auto& w = L.rows[i].words;
+    if (L.depth[i] != 0 || w.empty() || w.back() != "{") continue;
+    for (size_t q = 0; q + 1 < w.size() && server < 0; ++q) {
+      std::string cur;
+      for (size_t c = 0; c <= w[q].size(); ++c) {
+        if (c == w[q].size() || w[q][c] == ',') {
+          if (!cur.empty() && cf_zone(cur) == ".") { server = static_cast<long>(i); break; }
+          cur.clear();
+        } else cur += w[q][c];
+      }
+    }
+  }
+  if (server < 0) { L.why = "no server block for the root zone (.) in the Corefile; left native"; return L; }
+  std::vector<size_t> found;
+  for (long i = server + 1; i < L.close[static_cast<size_t>(server)]; ++i)
+    if (L.depth[static_cast<size_t>(i)] == 1 && !L.rows[static_cast<size_t>(i)].words.empty() &&
+        L.rows[static_cast<size_t>(i)].words[0] == f.plugin) found.push_back(static_cast<size_t>(i));
+  if (found.empty()) { L.why = "no " + f.plugin + " plugin in the root server block; a plugin is never added; left native"; return L; }
+  if (found.size() > 1) { L.why = "the " + f.plugin + " plugin is written more than once in the root server block; left native"; return L; }
+  L.j = static_cast<long>(found[0]);
+  if (!f.directive.empty() && L.rows[found[0]].words.back() == "{") {
+    std::vector<size_t> hits;
+    for (long i = L.j + 1; i < L.close[found[0]]; ++i)
+      if (L.depth[static_cast<size_t>(i)] == 2 && !L.rows[static_cast<size_t>(i)].words.empty() &&
+          L.rows[static_cast<size_t>(i)].words[0] == f.directive) hits.push_back(static_cast<size_t>(i));
+    if (hits.size() > 1) { L.why = "the " + f.directive + " line is written more than once in the " + f.plugin + " block; left native"; return L; }
+    L.k = hits.empty() ? -1 : static_cast<long>(hits[0]);
+  }
+  return L;
+}
+
+inline std::vector<std::string> cf_args(const std::vector<std::string>& w) {
+  if (w.empty()) return {};
+  size_t end = w.back() == "{" ? w.size() - 1 : w.size();
+  return std::vector<std::string>(w.begin() + 1, w.begin() + static_cast<long>(std::max<size_t>(end, 1)));
+}
+
+inline bool cf_whole(const std::string& s) {
+  size_t i = (!s.empty() && (s[0] == '+' || s[0] == '-')) ? 1 : 0;
+  if (i == s.size()) return false;
+  for (; i < s.size(); ++i) if (!cf_digit(s[i])) return false;
+  return true;
+}
+
+inline size_t cf_lead(const std::vector<std::string>& args) {
+  size_t n = 0;
+  while (n < args.size() && cf_whole(args[n])) ++n;
+  return n;
+}
+
+using CfDefaults = std::map<std::string, std::string>;
+inline std::optional<std::string> corefile_get(const std::string& text, const std::string& field, const CfDefaults& d);
+
+// CoreDNS's own value for a setting the Corefile does not write: the table's plain value; "other#n|value" that other
+// setting as written, else the value; nullopt where the table has none
+inline std::optional<std::string> cf_default(const std::string& text, const std::string& field, const CfDefaults& d) {
+  auto it = d.find(field);
+  if (it == d.end() || it->second.empty()) return std::nullopt;
+  size_t bar = it->second.find('|');
+  if (bar == std::string::npos) return it->second;
+  auto v = corefile_get(text, it->second.substr(0, bar), CfDefaults{});
+  return v ? v : std::optional<std::string>(it->second.substr(bar + 1));
+}
+
+inline std::optional<std::string> corefile_get(const std::string& text, const std::string& field, const CfDefaults& d) {
+  CfLoc L = corefile_locate(text, field);
+  if (!L.why.empty()) return std::nullopt;
+  CfField f; corefile_field(field, f);
+  if (f.directive.empty()) {
+    auto args = cf_args(L.rows[static_cast<size_t>(L.j)].words);
+    return f.pos < cf_lead(args) ? std::optional<std::string>(args[f.pos]) : cf_default(text, field, d);
+  }
+  if (L.k < 0) {
+    if (!cf_default(text, f.plugin + "." + f.directive + "#0", d)) return std::nullopt;
+    return cf_default(text, field, d);
+  }
+  auto args = cf_args(L.rows[static_cast<size_t>(L.k)].words);
+  return f.pos < args.size() ? std::optional<std::string>(args[f.pos]) : cf_default(text, field, d);
+}
+
+inline std::optional<std::string> corefile_set(const std::string& text, const std::string& field, const std::string& nv,
+                                               const CfDefaults& d);
+
+// why a setting is left native ("" when it can be moved: its value known and a new one placeable)
+inline std::string corefile_why(const std::string& text, const std::string& field, const CfDefaults& d) {
+  CfLoc L = corefile_locate(text, field);
+  if (!L.why.empty()) return L.why;
+  if (auto v = corefile_get(text, field, d)) {
+    if (!corefile_set(text, field, *v, d))
+      return "an argument before it is not written and has no fixed value in CoreDNS (it follows another setting, or has none); nothing is added; left native";
+    return "";
+  }
+  CfField f; corefile_field(field, f);
+  if (!f.directive.empty() && L.k < 0)
+    return "no " + f.directive + " line in the " + f.plugin + " block, and its absence means off or no limit; nothing is added; left native";
+  return "not written in the Corefile, and CoreDNS runs no one value for it; nothing is added; left native";
+}
+
+inline std::string cf_line(const CfRow& r, const std::vector<std::string>& words) {
+  std::string o = r.indent;
+  for (size_t i = 0; i < words.size(); ++i) o += (i ? " " : "") + words[i];
+  return r.comment.empty() ? o : o + " " + r.comment;
+}
+
+// the Corefile with the setting at nv; nullopt where it cannot be placed without changing anything else
+inline std::optional<std::string> corefile_set(const std::string& text, const std::string& field, const std::string& nv,
+                                               const CfDefaults& d) {
+  CfLoc L = corefile_locate(text, field);
+  if (!L.why.empty()) return std::nullopt;
+  CfField f; corefile_field(field, f);
+  auto fill = [&](const std::string& name, size_t have, size_t upto, std::vector<std::string>& out) {
+    for (size_t p = have; p < upto; ++p) {       // CoreDNS's own fixed values; one that follows another setting never
+      auto it = d.find(name + "#" + std::to_string(p));                 // written in (written, it would stop following)
+      if (it != d.end() && it->second.find('|') != std::string::npos) return false;
+      auto v = cf_default(text, name + "#" + std::to_string(p), d);
+      if (!v) return false;
+      out.push_back(*v);
+    }
+    return true;
+  };
+  const size_t j = static_cast<size_t>(L.j);
+  const auto& words = L.rows[j].words;
+  const bool opens = words.back() == "{";
+  if (f.directive.empty()) {
+    auto args = cf_args(words);
+    size_t lead = cf_lead(args);
+    if (f.pos < lead) args[f.pos] = nv;
+    else {
+      std::vector<std::string> more;
+      if (!fill(f.plugin, lead, f.pos, more)) return std::nullopt;
+      more.push_back(nv);
+      args.insert(args.begin() + static_cast<long>(lead), more.begin(), more.end());
+    }
+    std::vector<std::string> nw{words[0]};
+    nw.insert(nw.end(), args.begin(), args.end());
+    if (opens) nw.push_back("{");
+    L.lines[j] = cf_line(L.rows[j], nw);
+    return join_lines(L.lines);
+  }
+  const std::string name = f.plugin + "." + f.directive;
+  if (L.k >= 0) {
+    const size_t k = static_cast<size_t>(L.k);
+    const auto& dw = L.rows[k].words;
+    auto args = cf_args(dw);
+    if (f.pos < args.size()) args[f.pos] = nv;
+    else {
+      if (!fill(name, args.size(), f.pos, args)) return std::nullopt;
+      args.push_back(nv);
+    }
+    std::vector<std::string> nw{dw[0]};
+    nw.insert(nw.end(), args.begin(), args.end());
+    if (dw.back() == "{") nw.push_back("{");
+    L.lines[k] = cf_line(L.rows[k], nw);
+    return join_lines(L.lines);
+  }
+  if (!cf_default(text, name + "#0", d)) return std::nullopt;
+  std::vector<std::string> more;
+  if (!fill(name, 0, f.pos, more)) return std::nullopt;
+  std::string line = f.directive;
+  for (auto& m : more) line += " " + m;
+  line += " " + nv;
+  if (opens) {
+    std::string indent = L.rows[j].indent + "    ";
+    for (long i = L.j + 1; i < L.close[j]; ++i)
+      if (L.depth[static_cast<size_t>(i)] == 2 && !L.rows[static_cast<size_t>(i)].words.empty()) { indent = L.rows[static_cast<size_t>(i)].indent; break; }
+    L.lines.insert(L.lines.begin() + L.close[j], indent + line);
+  } else {
+    std::vector<std::string> nw = words; nw.push_back("{");
+    L.lines[j] = cf_line(L.rows[j], nw);
+    std::vector<std::string> add{L.rows[j].indent + "    " + line, L.rows[j].indent + "}"};
+    L.lines.insert(L.lines.begin() + static_cast<long>(j) + 1, add.begin(), add.end());
+  }
+  return join_lines(L.lines);
 }
 
 }  // namespace omniv28

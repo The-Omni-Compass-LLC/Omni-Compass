@@ -321,6 +321,9 @@ class Governor:
                 rec["error"] = r.stderr.strip()[:200] if r.returncode else ""
                 if rec["ok"]:
                     self.current[k] = new
+                elif depth != 0:            # the server itself refused this step (its own limit; nothing changed): the
+                    d = "more" if depth > 0 else "less"   # steps from it on are taken away, and the setting stays at
+                    self.ladders[k][d] = self.ladders[k][d][:abs(depth) - 1]   # the last one it took
             self.counts["writes_ok" if rec["ok"] else "writes_failed"] += 1
             oks.append(rec["ok"])
             wlog.write(json.dumps(rec) + "\n")

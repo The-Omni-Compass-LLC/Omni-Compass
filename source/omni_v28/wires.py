@@ -26,6 +26,27 @@ import re
 NOT_SET = "not set"
 QTY = re.compile(r"^(-?\d+(?:\.\d+)?)([A-Za-z%]*)$")
 SIDE = {"+": 1, "-": -1}
+# a setting measured in time takes a Go duration ("2m", "1h30m", "500ms"): it is read in the wire's own unit (s, ms, us,
+# ns, h), whatever unit the operator wrote it in, and written back in that unit ("2m" on a setting in seconds is 120 s;
+# a step writes "294s"), never its number read against the wrong unit
+TIME_UNITS = {"ns": 1e-9, "us": 1e-6, "ms": 1e-3, "s": 1.0, "h": 3600.0}
+_GO_UNITS = {"ns": 1e-9, "us": 1e-6, "ms": 1e-3, "s": 1.0, "m": 60.0, "h": 3600.0}
+_GO_PART = re.compile(r"([0-9]+(?:\.[0-9]+)?)(ns|us|ms|s|m|h)")
+_GO_DUR = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?(?:ns|us|ms|s|m|h))+")
+
+
+def go_in_unit(text, unit):
+    """A Go duration read in a time unit (a number); None when the text is not one (a plain number is not)."""
+    t = text.strip() if isinstance(text, str) else ""
+    if unit not in TIME_UNITS or not _GO_DUR.fullmatch(t):
+        return None
+    parts = _GO_PART.findall(t)
+    if len(parts) == 1 and parts[0][1] == unit:          # written in the wire's own unit: its number as written
+        return float(parts[0][0])
+    secs = 0.0
+    for n, u in parts:
+        secs += float(n) * _GO_UNITS[u]
+    return secs / TIME_UNITS[unit]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -83,6 +104,17 @@ def _item_matches(item, sel):
     return sel in (item.get("name"), item.get("type"), (item.get("resource") or {}).get("name"))
 
 
+def ptr_key(k):
+    """A key as a JSON pointer writes it (RFC 6901): "~" as "~0", "/" as "~1" (an annotation such as
+    "cluster-autoscaler.kwok.nodegroup/max-count" is one key, never two)."""
+    return k.replace("~", "~0").replace("/", "~1")
+
+
+def key_of(p):
+    """A JSON pointer's part back to its key."""
+    return p.replace("~1", "/").replace("~0", "~")
+
+
 def locate(obj, field):
     """Where the field lives in obj: a list of (JSON pointer, value, in_list). A field missing on a path of plain keys
     comes back once with value NOT_SET and its would-be pointer (it can be set with a merge); missing under a list
@@ -93,19 +125,19 @@ def locate(obj, field):
         for ptr, cur, inl in found:
             if cur == NOT_SET:
                 if sel is None:
-                    nxt.append((ptr + "/" + key, NOT_SET, inl))
+                    nxt.append((ptr + "/" + ptr_key(key), NOT_SET, inl))
                 continue
             v = cur.get(key) if isinstance(cur, dict) else None
             if v is None:
                 if sel is None and isinstance(cur, dict):
-                    nxt.append((ptr + "/" + key, NOT_SET, inl))
+                    nxt.append((ptr + "/" + ptr_key(key), NOT_SET, inl))
                 continue
             if sel is None:
-                nxt.append((ptr + "/" + key, v, inl))
+                nxt.append((ptr + "/" + ptr_key(key), v, inl))
             elif isinstance(v, list):
                 for i, item in enumerate(v):
                     if _item_matches(item, sel):
-                        nxt.append((f"{ptr}/{key}/{i}", item, True))
+                        nxt.append((f"{ptr}/{ptr_key(key)}/{i}", item, True))
         found = nxt
     return found
 
@@ -218,6 +250,9 @@ def plan_move(wire, value, copies, direction, step):
     if base_q is None:
         return {"refused": "the present value is not a number this wire can move"}
     base, suffix, kind = base_q
+    if value != NOT_SET and go_in_unit(value, wire.get("unit", "")) is not None:   # a duration, in the wire's unit
+        base = go_in_unit(value, wire["unit"])
+        suffix, kind = wire["unit"], ("str-int" if float(base).is_integer() else "str-float")
     nd = wire["native_default"]
     if nd.endswith(" (none)"):                # a documented "no limit" value: a step from it would set a limit
         sq = quantity(nd.split(" ")[0])
@@ -246,7 +281,7 @@ def plan_move(wire, value, copies, direction, step):
 # ---------------------------------------------------------------------------------------------------------------
 # the patches (steps 4 and 5)
 def _merge_doc(pointer, value):
-    keys = [k for k in pointer.split("/") if k]
+    keys = [key_of(k) for k in pointer.split("/") if k]
     doc = value
     for k in reversed(keys):
         doc = {k: doc}
@@ -278,7 +313,7 @@ def guard_for(obj, pointer):
             item_ptr = "/".join(parts[: i + 1])
             cur = obj
             for k in [p for p in item_ptr.split("/") if p]:
-                cur = cur[int(k)] if isinstance(cur, list) else cur.get(k)
+                cur = cur[int(k)] if isinstance(cur, list) else cur.get(key_of(k))
             if isinstance(cur, dict) and "name" in cur:
                 return (item_ptr + "/name", cur["name"])
             if isinstance(cur, dict) and isinstance(cur.get("resource"), dict) and "name" in cur["resource"]:
@@ -297,8 +332,8 @@ def absent_from(obj, pointer):
         path += "/" + k
         if isinstance(cur, list) and k.isdigit() and int(k) < len(cur):
             cur = cur[int(k)]
-        elif isinstance(cur, dict) and k in cur:
-            cur = cur[k]
+        elif isinstance(cur, dict) and key_of(k) in cur:
+            cur = cur[key_of(k)]
         else:
             return path
     return pointer
@@ -310,7 +345,7 @@ def plan_handback(entry):
     as snapshotted."""
     if entry.get("embed_key"):
         return "merge", embed_handback(entry["embed_key"], entry["embed_text"])
-    if entry.get("list_kind") == YAML:          # the configuration file put back whole, as snapshotted
+    if entry.get("list_kind") in (YAML, COREFILE):   # the configuration file or Corefile put back whole, as snapshotted
         return "merge", embed_handback(entry["yaml_key"], entry["yaml_text"])
     if entry.get("list_kind") == "item" and entry.get("list_original") is None:   # the list the write made: removed
         return patch_for(entry.get("absent_from") or entry["list_pointer"], False, "present", NOT_SET)
@@ -396,7 +431,7 @@ def _value_text(v):
 def embed_set(text, pointer, new):
     """The document's text with one field set (new) or removed (NOT_SET); missing parents made, as a merge makes them."""
     doc = embed_doc(text)
-    keys = [k for k in pointer.split("/") if k]
+    keys = [key_of(k) for k in pointer.split("/") if k]
     cur = doc
     for k in keys[:-1]:
         if isinstance(cur, list):
@@ -660,6 +695,287 @@ def yaml_set(text, keys, new):
         add.append(" " * ind + key + ":" + (" " + new if last else ""))
     lines[at:at] = add
     return "\n".join(lines)
+
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting inside CoreDNS's Corefile (the founder's order of 25 December: every manager applies, every setting wired).
+# The Corefile is not YAML: server blocks ("zone:port {"), a plugin a line ("cache 30 {"), its own lines inside its braces
+# ("success 10000 3600 5"). A setting is named in machine form, plugin[.directive]#position: "cache#0" is the cache line's
+# first argument, "cache.success#2" the third argument of the success line inside the cache block. Only the server block
+# of the root zone (".") is read and written; only the one word of the one line changes, every other byte as it was.
+# A line or argument the Corefile does not write is CoreDNS's own default (v28/corefile_defaults_v28.csv, from each
+# plugin's setup.go and README): where that default is one plain value, it is the value stepped from and the line or
+# argument is written in at it; where there is none (a plugin or a line whose absence means off or no limit, a cache
+# with no TTL of its own), the setting is left native and nothing is added. CoreDNS's reload plugin loads the new
+# Corefile; one it refuses, it never loads, and the one it runs stays. The hand-back writes the Corefile back whole, as
+# snapshotted. The C++ twin (cpp/v28/jsonv28.hpp, corefile_*) reads and writes the same lines the same way.
+COREFILE = "corefile"
+_CF_FIELD = re.compile(r"([a-z0-9_]+)(?:\.([a-z0-9_]+))?#([0-9]+)")
+_CF_BLANK = " \t\r"
+_CF_WHOLE = re.compile(r"[+-]?[0-9]+")
+
+
+def corefile_field(field):
+    """(plugin, directive or "", position) of a Corefile setting's machine name; None for any other name."""
+    m = _CF_FIELD.fullmatch(field or "")
+    return (m.group(1), m.group(2) or "", int(m.group(3))) if m and len(m.group(3)) <= 9 else None
+
+
+def _cf_split(line):
+    """One Corefile line taken apart as CoreDNS's reader (its Caddy lexer) does: (indent, words, comment). Words are split
+    on blanks; a word that starts with a quote runs to the closing quote (\\" inside a "..." word); a "#" outside a quote
+    starts the comment, the rest of the line. None when a quote does not close on its line."""
+    i, n = 0, len(line)
+    while i < n and line[i] in _CF_BLANK:
+        i += 1
+    indent, words, comment = line[:i], [], ""
+    while i < n:
+        c = line[i]
+        if c in _CF_BLANK:
+            i += 1
+            continue
+        if c == "#":
+            comment = line[i:].rstrip(_CF_BLANK)
+            break
+        j = i + 1
+        if c in ('"', "`"):
+            while j < n and line[j] != c:
+                j += 2 if (c == '"' and line[j] == "\\") else 1
+            if j >= n:
+                return None
+            j += 1
+        else:
+            while j < n and line[j] not in _CF_BLANK and line[j] != "#":
+                j += 1
+        words.append(line[i:j])
+        i = j
+    return indent, words, comment
+
+
+def _cf_zone(key):
+    """The zone of a server block's key: its scheme ("dns://") and port (":53") taken off; "" (a port alone) is the root."""
+    k = key.split("://", 1)[1] if "://" in key else key
+    c = k.rfind(":")
+    if c >= 0 and c + 1 < len(k) and k[c + 1:].isdigit() and k[c + 1:].isascii():
+        k = k[:c]
+    return k if k else "."
+
+
+def _cf_locate(text, field):
+    """Where a Corefile setting sits: (lines, rows, close, depth, plugin line, directive line or -1); or the reason it
+    cannot be read, as a sentence."""
+    f = corefile_field(field)
+    if f is None:
+        return "not the name of a Corefile setting (plugin[.directive]#position); left native"
+    plugin, directive, _ = f
+    lines = (text or "").split("\n")
+    rows, close, depth, stack = [], {}, [], []
+    for i, ln in enumerate(lines):
+        r = _cf_split(ln)
+        if r is None:
+            return "the Corefile cannot be read here (a quote left open on its line); left native"
+        words = r[1]
+        rows.append(r)
+        depth.append(len(stack))
+        if words == ["}"]:
+            if not stack:
+                return "the braces of the Corefile do not match; left native"
+            close[stack.pop()] = i
+            continue
+        for k, w in enumerate(words):
+            if w == "}" or (w == "{" and k != len(words) - 1):
+                return "the Corefile writes a brace inside a line; left native"
+        if words and words[-1] == "{":
+            stack.append(i)
+    if stack:
+        return "the braces of the Corefile do not match; left native"
+    server = -1
+    for i, (_, words, _) in enumerate(rows):
+        if depth[i] == 0 and words and words[-1] == "{":
+            keys = [k for w in words[:-1] for k in w.split(",") if k]
+            if any(_cf_zone(k) == "." for k in keys):
+                server = i
+                break
+    if server < 0:
+        return "no server block for the root zone (.) in the Corefile; left native"
+    found = [i for i in range(server + 1, close[server]) if depth[i] == 1 and rows[i][1] and rows[i][1][0] == plugin]
+    if not found:
+        return f"no {plugin} plugin in the root server block; a plugin is never added; left native"
+    if len(found) > 1:
+        return f"the {plugin} plugin is written more than once in the root server block; left native"
+    j, k = found[0], -1
+    if directive and rows[j][1][-1] == "{":
+        hits = [i for i in range(j + 1, close[j]) if depth[i] == 2 and rows[i][1] and rows[i][1][0] == directive]
+        if len(hits) > 1:
+            return f"the {directive} line is written more than once in the {plugin} block; left native"
+        k = hits[0] if hits else -1
+    return lines, rows, close, depth, j, k
+
+
+def _cf_args(words):
+    """A line's arguments: its words after the first, an opening brace left out."""
+    return list(words[1:-1] if words and words[-1] == "{" else words[1:])
+
+
+def _cf_lead(args):
+    """How many of a plugin line's arguments are numbered: its leading whole numbers ("cache [TTL] [ZONES...]": the first
+    argument is the TTL only when it is a whole number, setup.go); the rest are names."""
+    n = 0
+    while n < len(args) and _CF_WHOLE.fullmatch(args[n]):
+        n += 1
+    return n
+
+
+def _cf_default(text, field, defaults):
+    """CoreDNS's own value for a setting the Corefile does not write: the table's plain value; "other#n|value" is that
+    other setting as written, else the value (a success TTL is the cache line's TTL, else 3600); NOT_SET where the table
+    has none."""
+    d = (defaults or {}).get(field, "")
+    if not d:
+        return NOT_SET
+    ref, bar, fallback = d.partition("|")
+    if bar:
+        v = corefile_get(text, ref, {})
+        return v if v != NOT_SET else fallback
+    return d
+
+
+def corefile_get(text, field, defaults):
+    """The setting's value: as the Corefile writes it, else CoreDNS's own plain default; NOT_SET where the Corefile does
+    not write it and there is no one value CoreDNS runs with (or it cannot be read: corefile_why says why)."""
+    loc = _cf_locate(text, field)
+    if isinstance(loc, str):
+        return NOT_SET
+    _, rows, _, _, j, k = loc
+    plugin, directive, pos = corefile_field(field)
+    if not directive:
+        args = _cf_args(rows[j][1])
+        return args[pos] if pos < _cf_lead(args) else _cf_default(text, field, defaults)
+    if k < 0:                               # the line not written: its default, where the line's absence is not "off"
+        if _cf_default(text, f"{plugin}.{directive}#0", defaults) == NOT_SET:
+            return NOT_SET
+        return _cf_default(text, field, defaults)
+    args = _cf_args(rows[k][1])
+    return args[pos] if pos < len(args) else _cf_default(text, field, defaults)
+
+
+def corefile_why(text, field, defaults):
+    """Why a setting is left native ("" when it can be moved: its value known and a new one placeable)."""
+    loc = _cf_locate(text, field)
+    if isinstance(loc, str):
+        return loc
+    v = corefile_get(text, field, defaults)
+    if v != NOT_SET:
+        if corefile_set(text, field, v, defaults) is None:
+            return ("an argument before it is not written and has no fixed value in CoreDNS (it follows "
+                    "another setting, or has none); nothing is added; left native")
+        return ""
+    plugin, directive, _ = corefile_field(field)
+    if directive and loc[5] < 0:
+        return f"no {directive} line in the {plugin} block, and its absence means off or no limit; nothing is added; left native"
+    return "not written in the Corefile, and CoreDNS runs no one value for it; nothing is added; left native"
+
+
+def _cf_line(row, words):
+    indent, _, comment = row
+    return indent + " ".join(words) + (" " + comment if comment else "")
+
+
+def corefile_set(text, field, new, defaults):
+    """The Corefile with the setting at new (text): the one word rewritten in place; an argument or a line the Corefile
+    does not write put in at CoreDNS's own defaults (a plugin line without braces given them); None where it cannot be
+    placed without changing anything else (corefile_why)."""
+    loc = _cf_locate(text, field)
+    if isinstance(loc, str):
+        return None
+    lines, rows, close, depth, j, k = loc
+    plugin, directive, pos = corefile_field(field)
+
+    def fill(name, have, upto):             # the arguments before it, at CoreDNS's own fixed values; one that follows
+        out = []                            # another setting is never written in (written, it would stop following)
+        for p in range(have, upto):
+            if "|" in (defaults or {}).get(f"{name}#{p}", ""):
+                return None
+            v = _cf_default(text, f"{name}#{p}", defaults)
+            if v == NOT_SET:
+                return None
+            out.append(v)
+        return out
+
+    words = rows[j][1]
+    opens = words[-1] == "{"
+    if not directive:
+        args = _cf_args(words)
+        lead = _cf_lead(args)
+        if pos < lead:
+            args[pos] = new
+        else:
+            more = fill(plugin, lead, pos)
+            if more is None:
+                return None
+            args = args[:lead] + more + [new] + args[lead:]
+        lines[j] = _cf_line(rows[j], [words[0]] + args + (["{"] if opens else []))
+        return "\n".join(lines)
+    name = f"{plugin}.{directive}"
+    if k >= 0:
+        dw = rows[k][1]
+        args = _cf_args(dw)
+        if pos < len(args):
+            args[pos] = new
+        else:
+            more = fill(name, len(args), pos)
+            if more is None:
+                return None
+            args = args + more + [new]
+        lines[k] = _cf_line(rows[k], [dw[0]] + args + (["{"] if dw[-1] == "{" else []))
+        return "\n".join(lines)
+    if _cf_default(text, f"{name}#0", defaults) == NOT_SET:
+        return None
+    more = fill(name, 0, pos)
+    if more is None:
+        return None
+    line = " ".join([directive] + more + [new])
+    if opens:
+        kids = [i for i in range(j + 1, close[j]) if depth[i] == 2 and rows[i][1]]
+        indent = rows[kids[0]][0] if kids else rows[j][0] + "    "
+        lines.insert(close[j], indent + line)
+    else:
+        lines[j] = _cf_line(rows[j], words + ["{"])
+        lines[j + 1:j + 1] = [rows[j][0] + "    " + line, rows[j][0] + "}"]
+    return "\n".join(lines)
+
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting a server takes live by its own command, run inside its pod (Valkey's CONFIG SET, through valkey-cli): read
+# with the command's GET, written with its SET, handed back with SET at the snapshot's value. The server keeps it in
+# memory only (CONFIG REWRITE is never sent), so a restarted pod comes back with its own configuration file's values.
+# The C++ twin (cpp/v28/jsonv28.hpp exec_value) reads the answer the same way.
+EXEC = "exec"
+EXEC_DIALECTS = {"valkey-cli": (("-e", "CONFIG", "GET"), ("-e", "CONFIG", "SET"))}   # -e: a refusal exits non-zero
+
+
+def exec_value(stdout, field):
+    """The value in a CONFIG GET answer (the setting's name on one line, its value on the next); NOT_SET when the server
+    answered with anything else (a setting it does not know answers nothing)."""
+    lines = [ln.rstrip("\r") for ln in (stdout or "").split("\n")]
+    if len(lines) >= 2 and lines[0] == field:
+        return lines[1]
+    return NOT_SET
+
+
+def exec_container(pod, body):
+    """The container the server runs in: the first whose name holds the body's name, else whose image does, else the
+    first."""
+    cs = (pod.get("spec") or {}).get("containers") or []
+    for c in cs:
+        if body and body in c.get("name", ""):
+            return c.get("name", "")
+    for c in cs:
+        if body and body in c.get("image", ""):
+            return c.get("name", "")
+    return cs[0].get("name", "") if cs else ""
 
 
 def restart_patch(muscle_id, value):

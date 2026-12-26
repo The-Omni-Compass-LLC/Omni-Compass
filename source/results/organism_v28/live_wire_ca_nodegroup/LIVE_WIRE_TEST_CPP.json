@@ -1,0 +1,96 @@
+{
+ "managers": "cluster-autoscaler",
+ "1 watch": {
+  "settings read": 23,
+  "objects": 2,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 22,
+  "examples": [
+   "  V28-0141 kube-system/cluster-autoscaler --scan-interval: 10s -> 5s (range 5s..60s)",
+   "  V28-0142 kube-system/cluster-autoscaler --scale-down-utilization-threshold: not set -> 0.44 (range 0.2..0.8)",
+   "  V28-0143 kube-system/cluster-autoscaler --scale-down-unneeded-time: 2m -> 294s (range 60s..1800s)",
+   "  V28-0144 kube-system/cluster-autoscaler --scale-down-delay-after-add: 2m -> 294s (range 60s..1800s)",
+   "  V28-0145 kube-system/cluster-autoscaler --scale-down-delay-after-delete: not set -> 70 (range 0..600)",
+   "  V28-0146 kube-system/cluster-autoscaler --new-pod-scale-up-delay: not set -> 0 (range 0..60)"
+  ],
+  "C++ against Python, more": {
+   "lines": 24,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 23,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 23,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 35,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 22,
+  "objects changed while running": 2,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "switch off took s": 0.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 23,
+   "written": 22,
+   "hand-back commands": 3,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "after": {
+   "settings": 23,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 23 wires, 23 settings read in 1 copies, 0 left native ([])",
+   "auto step 1: 22 writes",
+   "auto step 2: 13 writes",
+   "handback (signal 15): 23 settings, 22 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 38,
+  "settings moved while running": 21,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 10694, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"cluster-autoscaler\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"add\\\",\\\"path\\\":\\\"/spec/template/spec/containers/0/args\\\",\\\"value\\\":[\\\"--cloud-provider=kwok\\\",\\\"--namespace=kube-system\\\",\\\"--max-nodes-total=12\\\",\\\"--v=2\\\",\\\"--scan-interval=10s\\\",\\\"--scale-down-unneeded-time=2m\\\",\\\"--scale-down-delay-after-add=2m\\\",\\\"--skip-nodes-with-local-storage=false\\\",\\\"--enable-csi-node-aware-scheduling=false\\\",\\\"--skip-nodes-with-system-pods=false\\\",\\\"--kube-client-qps=50\\\",\\\"--kube-client-burst=100\\\"]}]\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798260149.835188}"
+  ],
+  "after": {
+   "settings": 23,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

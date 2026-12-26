@@ -1,0 +1,27 @@
+.:53 {
+    errors
+    health {
+       lameduck 5s
+    }
+    ready
+    kubernetes cluster.local in-addr.arpa ip6.arpa {
+       pods insecure
+       fallthrough in-addr.arpa ip6.arpa
+       ttl 178
+    }
+    prometheus :9153
+    forward . /etc/resolv.conf {
+       max_concurrent 3375
+       policy round_robin
+       expire 38s
+    }
+    cache 175 {
+       disable success cluster.local
+       disable denial cluster.local
+       success 59000
+       denial 59000 1825
+    }
+    loop
+    reload
+    loadbalance
+}
