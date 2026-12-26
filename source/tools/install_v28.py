@@ -195,7 +195,12 @@ def rules_from(pairs_verbs):
     return [{"apiGroups": [g], "resources": sorted(rs), "verbs": list(v)} for (g, v), rs in sorted(by_group.items())]
 
 
-HEAD = ("# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only;\n"
+HEAD = ("# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0\n"
+        "# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.\n"
+        "# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid\n"
+        "# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.\n"
+        "# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com\n"
+        "# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only;\n"
         "# any commercialization or monetization requires a signed, paid Omni-Compass Enterprise License or, for a\n"
         "# pilot, a signed, paid pilot agreement. All patents, copyrights and trademarks filed in the USA.\n"
         "# www.omni-compass.com\n"
