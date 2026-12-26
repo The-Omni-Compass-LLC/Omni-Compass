@@ -1,0 +1,51 @@
+Usage of karpenter:
+  -batch-idle-duration duration
+    	The maximum amount of time with no new pending pods that if exceeded ends the current batching window. If pods arrive faster than this time, the batching window will be extended up to the maxDuration. If they arrive slower, the pods will be batched separately. (default 1s)
+  -batch-max-duration duration
+    	The maximum length of a batch window. The longer this is, the more pods we can consider for provisioning at one time which usually results in fewer but larger nodes. (default 10s)
+  -cpu-requests int
+    	CPU requests in millicores on the container running the controller. (default 1000)
+  -disable-cluster-state-observability
+    	Disable cluster state metrics and events
+  -disable-controller-warmup
+    	Disable controller warmup which starts controller sources before leader election is won. Controller warmup pre-populates caches and improves leader failover time.
+  -disable-leader-election
+    	Disable the leader election client before executing the main loop. Disable when running replicated components for high availability is not desired.
+  -enable-profiling
+    	Enable the profiling on the metric endpoint
+  -feature-gates string
+    	Optional features can be enabled / disabled using feature gates. Current options are: NodeRepair, ReservedCapacity, SpotToSpotConsolidation, NodeOverlay, StaticCapacity, CapacityBuffer, TerminateFirstDrift, TerminateFirstRepair, PodDeletionCostManagement, PredictionEnabled, NodePoolDriftBackoff, InPlaceDrift, and PodOverheadDoubleCounting. (default "NodeRepair=false,ReservedCapacity=true,SpotToSpotConsolidation=false,NodeOverlay=false,StaticCapacity=false,CapacityBuffer=false,TerminateFirstDrift=false,TerminateFirstRepair=false,PodDeletionCostManagement=false,PredictionEnabled=false,NodePoolDriftBackoff=false,InPlaceDrift=false,PodOverheadDoubleCounting=false")
+  -health-probe-port int
+    	The port the health probe endpoint binds to for reporting controller health (default 8081)
+  -ignore-dra-requests
+    	When set, Karpenter will ignore pods' DRA requests during scheduling simulations. NOTE: This flag will be removed once formal DRA support is GA in Karpenter.
+  -instance-types-file-path string
+    	Path to a custom instance-types file
+  -karpenter-service string
+    	The Karpenter Service name for the dynamic webhook certificate
+  -kube-client-burst int
+    	The maximum allowed burst of queries to the kube-apiserver (default 300)
+  -kube-client-qps int
+    	The smoothed rate of qps to kube-apiserver (default 200)
+  -leader-election-name string
+    	Leader election name to create and monitor the lease if running outside the cluster (default "karpenter-leader-election")
+  -leader-election-namespace string
+    	Leader election namespace to create and monitor the lease if running outside the cluster
+  -legacy-node-repair
+    	When set with the NodeRepair feature gate, Karpenter runs the legacy node repair controller instead of node repair as a disruption method. The legacy controller only replaces nodes: it does not support terminate-first repair, reboot, repair policy priority or termination grace periods, or the karpenter.sh/do-not-repair annotation. NOTE: The legacy node repair controller is planned for deprecation. If you use it because the new one does not work for you, please open an issue with your use case or problem.
+  -log-error-output-paths string
+    	Optional comma separated paths for logging error output (default "stderr")
+  -log-level string
+    	Log verbosity level. Can be one of 'debug', 'info', or 'error' (default "info")
+  -log-output-paths string
+    	Optional comma separated paths for directing log output (default "stdout")
+  -memory-limit int
+    	Memory limit on the container running the controller. The GC soft memory limit is set to 90% of this value. (default -1)
+  -metrics-port int
+    	The port the metric endpoint binds to for operating metrics about the controller itself (default 8080)
+  -min-values-policy string
+    	Min values policy for scheduling. Options include 'Strict' for existing behavior where min values are strictly enforced or 'BestEffort' where Karpenter relaxes min values when it isn't satisfied. (default "Strict")
+  -preference-policy string
+    	How the Karpenter scheduler should treat preferences. Preferences include preferredDuringSchedulingIgnoreDuringExecution node and pod affinities/anti-affinities and ScheduleAnyways topologySpreadConstraints. Can be one of 'Ignore' and 'Respect' (default "Respect")
+  -scheduler-config string
+    	A YAML/JSON document configuring the parts of the cluster's kube-scheduler behavior that Karpenter must mirror during scheduling simulation, currently only podTopologySpread.defaultConstraints. Empty means no scheduler-config overrides.

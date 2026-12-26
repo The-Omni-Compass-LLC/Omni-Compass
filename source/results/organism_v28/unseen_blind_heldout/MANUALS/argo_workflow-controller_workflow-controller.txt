@@ -1,0 +1,55 @@
+time=2026-12-26T01:29:34.723Z level=INFO msg="index config" indexWorkflowSemaphoreKeys=true
+time=2026-12-26T01:29:34.723Z level=INFO msg="cron config" cronSyncPeriod=10s
+time=2026-12-26T01:29:34.723Z level=INFO msg="Memoization caches will be garbage-collected if they have not been hit after" gcAfterNotHitDuration=30s
+workflow-controller is the controller to operate on workflows
+
+Usage:
+  workflow-controller [flags]
+  workflow-controller [command]
+
+Available Commands:
+  completion  Generate the autocompletion script for the specified shell
+  help        Help about any command
+  version     Print version information
+
+Flags:
+      --as string                                      Username to impersonate for the operation
+      --as-group stringArray                           Group to impersonate for the operation, this flag can be repeated to specify multiple groups.
+      --as-uid string                                  UID to impersonate for the operation
+      --burst int                                      Maximum burst for throttle. (default 30)
+      --certificate-authority string                   Path to a cert file for the certificate authority
+      --client-certificate string                      Path to a client certificate file for TLS
+      --client-key string                              Path to a client key file for TLS
+      --cluster string                                 The name of the kubeconfig cluster to use
+      --configmap string                               Name of K8s configmap to retrieve workflow controller configuration (default "workflow-controller-configmap")
+      --context string                                 The name of the kubeconfig context to use
+      --cron-workflow-workers int                      Number of cron workflow workers (default 8)
+      --disable-compression[=true|false]               If true, opt-out of response compression for all requests to the server
+      --executor-image string                          Executor image to use (overrides value in configmap)
+      --executor-image-pull-policy string              Executor imagePullPolicy to use (overrides value in configmap)
+      --executor-plugins[=true|false]                  enable executor plugins
+      --gloglevel int                                  Set the glog logging level
+  -h, --help[=true|false]                              help for workflow-controller
+      --insecure-skip-tls-verify[=true|false]          If true, the server's certificate will not be checked for validity. This will make your HTTPS connections insecure
+      --kubeconfig string                              Path to a kube config. Only required if out-of-cluster
+      --log-format string                              The formatter to use for logs. One of: text|json (default "text")
+      --loglevel string                                Set the logging level. One of: debug|info|warn|error (default "info")
+      --managed-namespace string                       namespace that workflow-controller watches, default to the installation namespace
+  -n, --namespace string                               If present, the namespace scope for this CLI request
+      --namespaced[=true|false]                        run workflow-controller as namespaced mode
+      --password string                                Password for basic authentication to the API server
+      --pod-cleanup-workers int                        Number of pod cleanup workers (default 4)
+      --proxy-url string                               If provided, this URL will be used to connect via proxy
+      --qps float32                                    Queries per second (default 20)
+      --request-timeout string                         The length of time to wait before giving up on a single server request. Non-zero values should contain a corresponding time unit (e.g. 1s, 2m, 3h). A value of zero means don't timeout requests. (default "0")
+      --server string                                  The address and port of the Kubernetes API server
+      --tls-server-name string                         If provided, this name will be used to validate server certificate. If this is not provided, hostname used to contact the server is used.
+      --token string                                   Bearer token for authentication to the API server
+      --user string                                    The name of the kubeconfig user to use
+      --username string                                Username for basic authentication to the API server
+      --workflow-archive-workers int                   Number of workflow archive workers (default 8)
+      --workflow-level-executor-plugins[=true|false]   enable workflow-level executor plugins
+      --workflow-ttl-workers int                       Number of workflow TTL workers (default 4)
+      --workflow-workers int                           Number of workflow workers (default 32)
+
+Use "workflow-controller [command] --help" for more information about a command.

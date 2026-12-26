@@ -36,12 +36,16 @@ from __future__ import annotations
 
 import argparse
 import csv
+import glob
+import os
 import json
 import re
 import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -137,6 +141,21 @@ def collect(kubectl="kubectl"):
                                                                      for c in conts):
                 facts["controllers"].append({"kind": kind[:-1], "namespace": ns, "name": nm, "containers": conts})
                 namespaces.add(ns)
+    facts["help"] = {}
+    for ctrl in facts["controllers"]:                     # each program's own manual: its --help, asked inside its pod
+        for c in ctrl["containers"]:
+            entry = (c.get("command") or [None])[0]
+            if not entry:
+                continue
+            try:                                           # no running pod (or no answer in 20 s): no manual from it
+                r = subprocess.run([kubectl, "exec", "--pod-running-timeout=10s", "-n", ctrl["namespace"],
+                                    f"{ctrl['kind']}/{ctrl['name']}", "-c", c["name"], "--", entry, "--help"],
+                                   capture_output=True, text=True, timeout=20)
+            except subprocess.TimeoutExpired:
+                continue
+            text = (r.stdout or "") + (r.stderr or "")
+            if parse_help(text):
+                facts["help"][f"{ctrl['namespace']}/{ctrl['name']}/{c['name']}"] = text
     for o in kubectl_json(kubectl, "get", "configmaps", "-A").get("items", []):
         if o["metadata"]["namespace"] in namespaces:
             facts["configmaps"].append({"namespace": o["metadata"]["namespace"], "name": o["metadata"]["name"],
@@ -268,7 +287,7 @@ def propose(leaf, live):
     native = live[0] if live else leaf["default"]
     if leaf["enum"]:
         return native, {"choices": leaf["enum"]}, "the maker's own choices"
-    if leaf["type"] == "int-or-string" and any(isinstance(v, str) and v.strip().endswith("%") for v in live):
+    if leaf["type"] in ("int-or-string", "string") and any(isinstance(v, str) and v.strip().endswith("%") for v in live):
         pcts = sorted(float(v.strip()[:-1]) for v in live if isinstance(v, str) and v.strip().endswith("%"))
         b = pcts[len(pcts) // 2]
         return native, {"low": f"{max(int(b * 0.5), 1)}%", "high": f"{min(int(b * 2), 100)}%"}, \
@@ -292,6 +311,60 @@ def propose(leaf, live):
     return native, {"low": lo, "high": hi}, how
 
 
+def requirement_lists(schema, path=""):
+    """The paths of lists whose items are Kubernetes' requirement shape ({key, operator, values}): which machines or pods
+    a workload may take is the values of the entry its key names."""
+    props = schema.get("properties") or {}
+    out = []
+    if schema.get("type") == "array" or schema.get("items"):
+        it = schema.get("items") or {}
+        ip = it.get("properties") or {}
+        if {"key", "operator", "values"} <= set(ip):
+            return [path]
+        return requirement_lists(it, path + "[]")
+    for k in sorted(props):
+        out += requirement_lists(props[k], f"{path}.{k}" if path else k)
+    return out
+
+
+def requirement_candidates(crd, objects):
+    """Each requirement a live object states (its key, its operator, its values): the values move which machines or pods
+    it may take."""
+    vers = [v for v in crd["versions"] if v["served"]]
+    if not vers or not objects:
+        return []
+    v = next((x for x in vers if x["storage"]), vers[0])
+    spec = (v["schema"].get("properties") or {}).get("spec") or {}
+    found, seen = [], set()
+    for path in requirement_lists(spec):
+        parts = path.split(".")
+        for ob in objects:
+            nodes = [ob.get("spec", {})]
+            for part in parts:
+                nxt = []
+                for n in nodes:
+                    if isinstance(n, dict):
+                        val = n.get(part.replace("[]", ""))
+                        nxt += (val if part.endswith("[]") and isinstance(val, list) else [val] if val is not None else [])
+                nodes = nxt
+            for lst in nodes:
+                for e in lst if isinstance(lst, list) else []:
+                    if not isinstance(e, dict) or "key" not in e:
+                        continue
+                    op = e.get("operator", "")
+                    sel = f"{e['key']} {op}" if op in ("Gt", "Lt") else e["key"]
+                    field = f"spec.{path}[{sel}]"
+                    if field in seen:
+                        continue
+                    seen.add(field)
+                    found.append({"where": f"{crd['kind']} ({crd['name']}, {v['name']}) {field}", "object": crd["name"],
+                                  "field": field, "type": "requirement", "moves": "placement", "more_capacity_guess": "choice",
+                                  "native": f"{op} {e.get('values')}", "range": None,
+                                  "range_from": "the values a cluster offers for this key: the operator names them",
+                                  "acts_now": True, "status": ADVICE, "read_from": "a requirement the live object states"})
+    return found
+
+
 def type_candidates(crd, objects):
     vers = [v for v in crd["versions"] if v["served"]]
     if not vers:
@@ -306,7 +379,8 @@ def type_candidates(crd, objects):
         if typ == "string" and not lf["enum"] and lf["format"] != "duration" \
                 and not re.search(r"\bduration\b", lf["description"].lower()) \
                 and not any(DURATION.match(str(v).strip()) for v in present_values(objects, lf["path"])) \
-                and not (set(split_words(lf["path"])) & SPAN_WORDS):
+                and not (set(split_words(lf["path"])) & SPAN_WORDS) \
+                and not any(str(v).strip().endswith("%") for v in present_values(objects, lf["path"])):
             continue                                    # free text: a name, a command, an address (a live "3600s" is a span)
         why = set_aside(lf["path"], typ)
         kind = kind_of(lf["path"], lf["description"])
@@ -382,7 +456,8 @@ def map_candidates(crd, objects):
 
 def value_kind(v):
     v = str(v).strip()
-    return "number" if NUMBER.match(v) else "duration" if DURATION.match(v) else "quantity" if QUANTITY.match(v) else ""
+    return ("number" if NUMBER.match(v) else "duration" if DURATION.match(v) else "quantity" if QUANTITY.match(v) else
+            "share" if re.match(r"^\d+(\.\d+)?%$", v) else "")
 
 
 def scaled_range(val):
@@ -441,12 +516,98 @@ def controller_candidates(ctrl, known_names):
     return found, aside
 
 
+GOFLAG = re.compile(r"^  -([A-Za-z0-9][\w.-]*)(?: (\w[\w.\[\]]*))?\s*$")                 # Go's flag package
+PFLAG = re.compile(r"^\s+(?:-\w, )?--([A-Za-z0-9][\w.-]*)(?: (\w[\w.\[\]]*))?\s{2,}(.*)$")  # spf13/pflag
+DEFAULT = re.compile(r"\(default (\"?)([^)\"]*)\1\)\s*$")
+
+
+def parse_help(text):
+    """A program's own manual (its --help) read as (flag, type, the maker's words, default): Go's flag layout (the flag on
+    one line, its words on the next) and pflag's (one line each)."""
+    out, lines = [], (text or "").splitlines()
+    for i, ln in enumerate(lines):
+        m = GOFLAG.match(ln)
+        if m:
+            words = lines[i + 1].strip() if i + 1 < len(lines) and lines[i + 1].startswith(("    ", "\t")) else ""
+            d = DEFAULT.search(words)
+            out.append((m.group(1), m.group(2) or "bool", words, d.group(2) if d else None))
+            continue
+        m = PFLAG.match(ln)
+        if m:
+            d = DEFAULT.search(m.group(3))
+            out.append((m.group(1), m.group(2) or "bool", m.group(3).strip(), d.group(2) if d else None))
+    return out
+
+
+def env_name(flag):
+    return flag.upper().replace("-", "_").replace(".", "_")
+
+
+def help_candidates(ctrl, texts, known_names):
+    """Every flag a program's own manual lists that it does not run with yet, read like a set flag from its default; where
+    the program already takes some flags as environment variables (their names the flags' in capitals), the variable's name."""
+    found, aside = [], []
+    obj = f"{ctrl['kind']} {ctrl['namespace']}/{ctrl['name']}"
+    is_known = any(k in ctrl["name"].lower() for k in known_names)
+    for c in ctrl["containers"]:
+        text = texts.get(f"{ctrl['namespace']}/{ctrl['name']}/{c['name']}")
+        if not text:
+            continue
+        flags = parse_help(text)
+        argv = " ".join(str(a) for a in list(c.get("command") or []) + list(c.get("args") or []))
+        envs = {e["name"] for e in c.get("env") or []}
+        by_env = any(env_name(f) in envs for f, *_ in flags)       # this program reads its flags from the environment
+        for f, typ, words, default in flags:
+            if re.search(rf"(^|\s)--?{re.escape(f)}(=|\s|$)", argv) or env_name(f) in envs:
+                continue                                           # already set: read as a set flag above
+            if typ == "bool" or default is None:
+                continue
+            field = env_name(f) if by_env else f"--{f}"
+            where = f"{obj} container {c['name']} {'env' if by_env else 'flag'} {field} (its own manual)"
+            vk = value_kind(default)
+            if not vk:
+                continue
+            why = set_aside(f, "number")
+            if why:
+                aside.append({"where": where, "why": why, "now": default})
+                continue
+            kind = kind_of(f, words)
+            if not kind:
+                continue
+            found.append({"where": where, "object": obj, "field": field, "type": vk, "moves": kind,
+                          "more_capacity_guess": direction(f), "native": f"{default} (the maker's default)",
+                          "maker_says": words[:240], "range": scaled_range(default),
+                          "range_from": "half to twice the maker's default", "acts_now": True, "status": ADVICE,
+                          "read_from": "the program's own manual (--help)", "known_manager": is_known})
+    return found, aside
+
+
+def doc_leaves(doc, prefix=""):
+    """Every scalar inside a settings document (YAML or JSON in a ConfigMap key), as (dotted path, value)."""
+    if isinstance(doc, dict):
+        for k in sorted(doc, key=str):
+            yield from doc_leaves(doc[k], f"{prefix}.{k}" if prefix else str(k))
+    elif not isinstance(doc, list) and doc is not None and prefix:
+        yield prefix, doc
+
+
 def configmap_candidates(cm):
     found, aside = [], []
     obj = f"ConfigMap {cm['namespace']}/{cm['name']}"
     for k in sorted(cm["data"]):
-        if "\n" in cm["data"][k]:
-            continue                                     # a document: read by the embed wires once its manager is known
+        text = cm["data"][k]
+        if "\n" in text or text.strip().startswith("{"):     # a settings document (YAML or JSON): every setting inside it
+            try:
+                doc = yaml.safe_load(text)
+            except yaml.YAMLError:
+                continue
+            for path, val in doc_leaves(doc):
+                if isinstance(val, bool):
+                    continue
+                f, a = setting(f"{obj} key {k} {path}", obj, f"{k}:{path}", val)
+                found += [f] if f else []
+                aside += [a] if a else []
+            continue
         f, a = setting(f"{obj} key {k}", obj, k, cm["data"][k])
         found += [f] if f else []
         aside += [a] if a else []
@@ -467,13 +628,16 @@ def report(facts):
         objs = facts["objects"].get(crd["name"], [])
         f, a = type_candidates(crd, objs)
         mf, ma = map_candidates(crd, objs)
-        f, a = f + mf, a + ma
+        f, a = f + mf + requirement_candidates(crd, objs), a + ma
         rep["unseen_types"].append({"type": crd["name"], "kind": crd["kind"], "live_objects": len(objs),
                                     "candidates": len(f), "set_aside": len(a)})
         rep["candidates"] += f
         rep["set_aside"] += a
     for ctrl in sorted(facts["controllers"], key=lambda c: (c["namespace"], c["name"])):
         f, a = controller_candidates(ctrl, known_names)
+        rep["candidates"] += [x for x in f if not x["known_manager"]]
+        rep["set_aside"] += a
+        f, a = help_candidates(ctrl, facts.get("help") or {}, known_names)
         rep["candidates"] += [x for x in f if not x["known_manager"]]
         rep["set_aside"] += a
     for cm in sorted(facts["configmaps"], key=lambda c: (c["namespace"], c["name"])):
@@ -513,10 +677,16 @@ def main():
     ap.add_argument("--json", help="write the report as JSON")
     ap.add_argument("--blind", action="store_true", help="hide the organism's tables: read everything as unseen")
     ap.add_argument("--no-open-maps", action="store_true", help="the reader as first built: no keys read inside open maps")
+    ap.add_argument("--manuals", help="a folder of programs' own manuals, NAMESPACE_NAME_CONTAINER.txt (their --help), "
+                    "read where a pod cannot be asked (machines that run no containers)")
     a = ap.parse_args()
     global BLIND, OPEN_MAPS
     BLIND, OPEN_MAPS = a.blind, not a.no_open_maps
     facts = json.loads(Path(a.facts).read_text()) if a.facts else collect(a.kubectl)
+    if a.manuals:
+        for f in glob.glob(os.path.join(a.manuals, "*.txt")):
+            ns, name, cont = Path(f).stem.split("_", 2)
+            facts.setdefault("help", {})[f"{ns}/{name}/{cont}"] = Path(f).read_text()
     if a.record:
         Path(a.record).write_text(json.dumps(facts, indent=1, sort_keys=True) + "\n")
     rep = report(facts)

@@ -50,15 +50,23 @@ def expected(row):
         return ("controller", wh["name"].lstrip("~"), row["field"])
     if wh["resource"] == "configmaps" and not wh.get("embed"):
         return ("configmap", f"ConfigMap {wh['namespace']}/{wh['name']}", row["field"])
+    if wh.get("embed") in ("yaml", "json") and wh["resource"] == "configmaps":   # a settings document in a ConfigMap key
+        key, _, under = wh.get("key", "").split("@", 1)[0].partition("#")
+        inner = f"{under}.{row['field']}" if under else row["field"]
+        return ("configmap", f"ConfigMap {wh['namespace']}/{wh['name']}", f"{key}:{inner}")
     if wh.get("embed"):
-        return None                                        # a document inside a ConfigMap: read by its own wire
+        return None                                        # a kind of wiring the reader has no reading for
     return ("type", wh["resource"], norm(wh.get("prefix", "") + W.field_path(row["object"], row["field"])
                                           if hasattr(W, "field_path") else wh.get("prefix", "") + row["field"]))
 
 
-def lookup(exp, rep):
+def lookup(exp, rep, raw=""):
     how, obj, field = exp
     for c in rep["candidates"]:
+        if how == "type" and c["object"] == obj and c.get("type") == "requirement":
+            if raw and raw.replace("{", "").replace("}", "") == c["field"]:   # a requirement: the entry its key names
+                return "found", c
+            continue
         if how == "type" and c["object"] == obj and norm(c["field"]) == field:
             return "found", c
         if how == "controller" and obj in c["object"] and c["field"] == field:
@@ -72,7 +80,7 @@ def lookup(exp, rep):
             return "set aside", a
         if how == "controller" and obj in w and (w.endswith(f"flag {field}") or w.endswith(f"env {field}")):
             return "set aside", a
-        if how == "configmap" and w == f"{obj} key {field}":
+        if how == "configmap" and (w == f"{obj} key {field}" or w == f"{obj} key {field.replace(':', ' ', 1)}"):
             return "set aside", a
     return "missed", None
 
@@ -152,7 +160,8 @@ def run(facts, open_maps, managers):
                 continue
             if exp[0] == "type" and exp[1] not in facts["objects"]:
                 continue
-            state, hit = lookup(exp, rep)
+            wh = W.where(r) or {}
+            state, hit = lookup(exp, rep, (wh.get("prefix", "") + r["field"]) if exp[0] == "type" else "")
             rows.append({"muscle_id": r["muscle_id"], "manager": r["body"], "object": exp[1], "field": exp[2],
                          "result": state, "reason": (hit or {}).get("why") if state == "set aside" else
                          (why_missed(exp, facts) if state == "missed" else ""),
@@ -171,14 +180,19 @@ def main():
     ap.add_argument("--facts", required=True)
     ap.add_argument("--managers", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--manuals", help="the programs' own manuals, NAMESPACE_NAME_CONTAINER.txt (as tools/unseen_v28.py)")
     a = ap.parse_args()
     facts = json.loads(Path(a.facts).read_text())
+    if a.manuals:
+        for f in sorted(Path(a.manuals).glob("*.txt")):
+            ns, name, cont = f.stem.split("_", 2)
+            facts.setdefault("help", {})[f"{ns}/{name}/{cont}"] = f.read_text()
     managers = set(a.managers.split(","))
     first, now = run(facts, False, managers), run(facts, True, managers)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     rep = {"what": "the self-wiring proof test: the organism's tables hidden, what the unseen-stack reader finds on its own",
-           "managers": sorted(managers), "facts": a.facts, "as_first_built": first, "reading_open_maps": now}
+           "managers": sorted(managers), "facts": a.facts, "manuals": a.manuals, "as_first_built": first, "reading_open_maps": now}
     (out / "BLIND_TEST.json").write_text(json.dumps(rep, indent=1) + "\n")
     lines = [f"# {rep['what']}", "", f"Managers: {', '.join(rep['managers'])}. Facts read from a live cluster: `{a.facts}`.", "",
              "| Reader | Settings the tables hold | Found as knobs | Set aside with a reason | Missed | Knobs beyond the tables |",
