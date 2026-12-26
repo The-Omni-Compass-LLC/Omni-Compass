@@ -223,14 +223,16 @@ def plan_move(wire, value, copies, direction, step):
         sq = quantity(nd.split(" ")[0])
         if sq is not None and base == sq[0]:
             return {"refused": "the present value means no limit; a step would set one"}
+    # a decimal native default or bound ("1.0", "0.5") makes the setting decimal, whatever the operator wrote
+    decimal = any(_decimal_text(t) for t in (nd.split(" ")[0], wire["low"], wire["high"]))
     if value == NOT_SET:                    # a field the operator never set: a plain number, or a string where the
-        # object holds only strings (the wire's write_as); a decimal native default or bound ("1.0", "0.5") keeps it decimal
-        integral = float(base).is_integer() and not any(
-            _decimal_text(t) for t in (nd.split(" ")[0], wire["low"], wire["high"]))
+        integral = float(base).is_integer() and not decimal   # object holds only strings (the wire's write_as)
         if wire.get("write_as") == "string":
             kind, suffix = ("str-int" if integral else "str-float"), ""
         else:
             kind, suffix = ("int" if integral else "float"), ""
+    elif decimal and not suffix and kind in ("int", "str-int"):   # the operator's whole number ("4") on a decimal setting
+        kind = "float" if kind == "int" else "str-float"
     lo, hi = bound(wire["low"], base, copies), bound(wire["high"], base, copies)
     if lo is None or hi is None:
         return {"refused": "the safe range cannot be sized here"}

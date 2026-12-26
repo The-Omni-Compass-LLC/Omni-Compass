@@ -149,13 +149,20 @@ static std::string http_get(const std::string& base, const std::string& path, do
   addrinfo hints{}, *res = nullptr;
   hints.ai_socktype = SOCK_STREAM;
   if (getaddrinfo(host.c_str(), port.c_str(), &hints, &res) != 0 || !res) return "";
-  int fd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
-  if (fd < 0) { freeaddrinfo(res); return ""; }
+  // every address the name resolves to, in turn, until one answers (Python's socket.create_connection, which urllib uses)
   timeval tv{static_cast<long>(timeout_s), static_cast<long>((timeout_s - std::floor(timeout_s)) * 1e6)};
-  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
-  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
-  if (connect(fd, res->ai_addr, res->ai_addrlen) != 0) { close(fd); freeaddrinfo(res); return ""; }
+  int fd = -1;
+  for (addrinfo* ai = res; ai; ai = ai->ai_next) {
+    fd = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
+    if (fd < 0) continue;
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
+    if (connect(fd, ai->ai_addr, ai->ai_addrlen) == 0) break;
+    close(fd);
+    fd = -1;
+  }
   freeaddrinfo(res);
+  if (fd < 0) return "";
   std::string req = "GET " + prefix + path + " HTTP/1.1\r\nHost: " + host + ":" + port + "\r\nAccept: application/json\r\nConnection: close\r\n\r\n";
   if (send(fd, req.data(), req.size(), 0) != static_cast<ssize_t>(req.size())) { close(fd); return ""; }
   std::string raw;
