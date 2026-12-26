@@ -1,5 +1,7 @@
 # the self-wiring proof test: the organism's tables hidden, what the unseen-stack reader finds on its own
 
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
 Managers: argo, jobset, karpenter, kuberay. Facts read from a live cluster: `results/organism_v28/unseen_blind_heldout/FACTS_V2.json`.
 
 | Reader | Settings the tables hold | Found as knobs | Set aside with a reason | Missed | Knobs beyond the tables |
@@ -51,3 +53,7 @@ Managers: argo, jobset, karpenter, kuberay. Facts read from a live cluster: `res
 | V28-0354 | argo | `--cron-workflow-workers` | found |  |
 | V28-0355 | argo | `--qps` | found |  |
 | V28-0356 | argo | `--burst` | found |  |
+
+---
+
+*© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com*

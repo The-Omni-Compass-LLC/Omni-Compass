@@ -34,6 +34,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT))
 import unseen_v28 as U  # noqa: E402
 import wire_v28 as W  # noqa: E402
+from tools.legal import stamp as legal_stamp  # noqa: E402
 
 
 def norm(path):
@@ -204,7 +205,7 @@ def main():
               "|---|---|---|---|---|"]
     for r in now["rows"]:
         lines.append(f"| {r['muscle_id']} | {r['manager']} | `{r['field']}` | {r['result']} | {r['reason'] or ''} |")
-    (out / "BLIND_TEST.md").write_text("\n".join(lines) + "\n")
+    (out / "BLIND_TEST.md").write_text("\n".join(legal_stamp(lines)) + "\n")
     for name, r in (("as first built", first), ("reading open maps", now)):
         print(f"{name}: {r['settings_in_the_tables']} settings in the tables; found {r['found']}, set aside "
               f"{r['set aside']}, missed {r['missed']}; {r['beyond_the_tables']} knobs beyond the tables")

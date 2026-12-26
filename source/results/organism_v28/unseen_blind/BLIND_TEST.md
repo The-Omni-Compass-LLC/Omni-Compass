@@ -1,5 +1,7 @@
 # the self-wiring proof test: the organism's tables hidden, what the unseen-stack reader finds on its own
 
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
 Managers: cilium, cloudnative-pg, envoy-gateway, istio, openkruise, rook-ceph, strimzi. Facts read from a live cluster: `results/organism_v28/unseen_blind/FACTS.json`.
 
 | Reader | Settings the tables hold | Found as knobs | Set aside with a reason | Missed | Knobs beyond the tables |
@@ -93,3 +95,7 @@ Managers: cilium, cloudnative-pg, envoy-gateway, istio, openkruise, rook-ceph, s
 | V28-0525 | openkruise | `--max-workers-for-pull-image` | found |  |
 | V28-0526 | openkruise | `spec.parallelism` | found |  |
 | V28-0527 | openkruise | `spec.subsets[].maxReplicas` | found |  |
+
+---
+
+*© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com*
