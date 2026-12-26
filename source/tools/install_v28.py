@@ -52,6 +52,7 @@ import wire_v28 as WV  # noqa: E402
 
 SENSED_DIR = None      # --sensed DIR: the wires self-wiring sensed on this body and the operator signed (tools/selfwire_v28.py)
 CLUSTER = "omni"       # --cluster: this cluster's name, as the arming token and the sensed wires' signature name it
+EXEC_NAMESPACES = []   # --exec-namespaces: where a server's live settings may be read and written through its own command
 SENSED_FILES = ("SENSED_WIRES.csv", "SENSED_OBJECTS.csv", "SENSED_TRIED.json", "SENSED_SIGNED.json")
 
 NAME = "omni-v28"
@@ -149,7 +150,7 @@ def permissions(managers, read_only, find_prometheus=False):
         managers = list(managers) + ["sensed"]
     wires = wires_for(set(managers))
     objects = sorted({w["object"] for w in wires})
-    patch, named_patch, deploy_patch = [], [], []
+    patch, named_patch, deploy_patch, exec_objs = [], [], [], []
     for obj in objects:
         ws = [w for w in wires if w["object"] == obj]
         wh = where(ws[0])
@@ -165,6 +166,12 @@ def permissions(managers, read_only, find_prometheus=False):
                 origin.setdefault(f"apps/deployments/{dep}", []).append(f"{obj}: its manager restarted on its new file")
                 if not read_only:
                     deploy_patch.append(dep)
+            continue
+        if wh.get("embed") == "exec":                    # a server's live setting, through its own command in its pod:
+            cluster.setdefault(("", "pods"), set()).update({"get", "list"})   # its pods found by listing; never patched
+            origin.setdefault("core/pods", []).append(why + " (its pods found; the pod objects never written)")
+            if not read_only:                            # exec in the namespaces the operator names, and nowhere else
+                exec_objs.append(obj)
             continue
         if wh.get("embed") in ("args", "env"):           # a manager's own Deployment: patch that name only
             dep = wh["name"].lstrip("~")                 # a name matched by part ("~karpenter"): its release's own name
@@ -185,6 +192,7 @@ def permissions(managers, read_only, find_prometheus=False):
                                                                       "(tools/feed_prom_v28.py --prometheus auto)")
     return {"cluster": cluster, "kube_system": kube_system, "configmaps": sorted(set(names)), "patch": sorted(set(patch)),
             "configmaps_patch": sorted(set(named_patch)), "deployments_patch": sorted(set(deploy_patch)), "origin": origin,
+            "exec": sorted(set(exec_objs)),
             "wires": len(wires), "objects": objects}
 
 
@@ -256,6 +264,17 @@ def build(managers, ns, image, prometheus, queries, engine, read_only, state, st
                  ({"apiVersion": rbac_api, "kind": "ClusterRoleBinding", "metadata": meta(f"{NAME}-patch", False),
                    "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole",
                                "name": f"{ns}-{NAME}-patch"}, "subjects": [sa]}, "rw")]
+    # a server's live settings (Valkey's CONFIG SET through valkey-cli): exec into pods only in the namespaces the operator
+    # names (--exec-namespaces), a Role in each; the governor runs there the one command its tables name, nothing else
+    if p["exec"] and not helm:
+        for xns in EXEC_NAMESPACES:
+            rbac += [({"apiVersion": rbac_api, "kind": "Role",
+                       "metadata": {"name": f"{ns}-{NAME}-exec", "namespace": xns, "labels": labels},
+                       "rules": [{"apiGroups": [""], "resources": ["pods/exec"], "verbs": ["create", "get"]}]}, "rw"),
+                     ({"apiVersion": rbac_api, "kind": "RoleBinding",
+                       "metadata": {"name": f"{ns}-{NAME}-exec", "namespace": xns, "labels": labels},
+                       "roleRef": {"apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": f"{ns}-{NAME}-exec"},
+                       "subjects": [sa]}, "rw")]
     files["10-rbac.yaml"] = rbac
     files["20-config.yaml"] = [({"apiVersion": "v1", "kind": "ConfigMap", "metadata": meta(f"{NAME}-feed"),
                                  "data": {"queries.json": "__QUERIES__" if helm else queries}}, None)]
@@ -412,9 +431,13 @@ def main():
                     "on their objects only, the tables mounted into the governor")
     ap.add_argument("--cluster", default="omni", help="this cluster's name, as the arming token and the signature name it")
     ap.add_argument("--helm", default="", help="also write a Helm chart of the same objects into this directory")
+    ap.add_argument("--exec-namespaces", default="", help="namespaces where a server's live settings (Valkey's CONFIG SET) "
+                    "may be read and written through its own command in its pod (pods/exec there, nowhere else); "
+                    "without it those settings stay native")
     a = ap.parse_args()
-    global SENSED_DIR, CLUSTER
+    global SENSED_DIR, CLUSTER, EXEC_NAMESPACES
     SENSED_DIR, CLUSTER = (Path(a.sensed) if a.sensed else None), a.cluster
+    EXEC_NAMESPACES = [n for n in a.exec_namespaces.split(",") if n]
     managers = [m for m in a.managers.split(",") if m]
     queries = json.dumps(json.loads(Path(a.queries).read_text()), indent=1)
     files, p = build(managers, a.namespace, a.image, a.prometheus, queries, a.engine, a.read_only, a.state, a.state_size)
@@ -433,6 +456,7 @@ def main():
             "configmaps (get, by name)": p["configmaps"],
             "patch": sorted(f"{g or 'core'}/{r}" for g, r in p["patch"]),
             "configmaps (patch, by name)": p["configmaps_patch"],
+            "exec (pods/exec, by namespace)": {"objects": p["exec"], "namespaces": EXEC_NAMESPACES if p["exec"] else []},
             "why each": p["origin"]}
     (out / "permissions.json").write_text(json.dumps(perm, indent=1) + "\n")
     if a.helm:

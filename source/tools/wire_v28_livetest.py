@@ -30,7 +30,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from omni_v28.wires import NOT_SET, quantity  # noqa: E402
+from omni_v28.wires import NOT_SET, go_in_unit, quantity  # noqa: E402
+
+UNITS = {}                           # each wire's unit: a duration is read in it ("2m" on a setting in seconds is 120)
+
+
+def _num(v, muscle):
+    """A written value as a number in its wire's unit (a duration converted), or None."""
+    g = go_in_unit(v, UNITS.get(muscle, ""))
+    if g is not None:
+        return g
+    q = quantity(v)
+    return q[0] if q else None
 
 PY = sys.executable
 
@@ -72,23 +83,33 @@ def same(s0, s1):
             "equal": not settings_diff and not spec_diff}
 
 
+def server_refused(writes):
+    """The steps the server itself refused (its own limit): each must leave the setting where it was, and the setting must
+    never be stepped again in the run; one stepped again after its refusal is a fault (in check_writes)."""
+    return [w for w in writes if not w["ok"] and w.get("error") != "hand-back not recorded on disk; not written"]
+
+
 def check_writes(writes, wires_more, direction):
-    """Every write inside its range and the asked way."""
+    """Every write inside its range and the asked way; a setting the server refused never stepped again."""
     bad = []
-    for w in writes:
+    for n, w in enumerate(writes):
         if not w["ok"]:
-            bad.append({"write": w, "why": "refused by the API server"})
+            if w.get("error") == "hand-back not recorded on disk; not written":
+                bad.append({"write": w, "why": "hand-back not recorded"})
+            elif any(x["muscle_id"] == w["muscle_id"] and x["object"] == w["object"] for x in writes[n + 1:]):
+                bad.append({"write": w, "why": "stepped again after the server refused it"})
             continue
-        q = quantity(w["to"])
+        m = w["muscle_id"]
+        q = _num(w["to"], m)
         if "range" in w:
-            lo, hi = quantity(w["range"][0]), quantity(w["range"][1])
-            if q and lo and hi and not (lo[0] <= q[0] <= hi[0]):
+            lo, hi = _num(w["range"][0], m), _num(w["range"][1], m)
+            if q is not None and lo is not None and hi is not None and not (lo <= q <= hi):
                 bad.append({"write": w, "why": "outside the safe range"})
-        f = quantity(w["from"]) if w.get("from", NOT_SET) != NOT_SET else None
+        f = _num(w["from"], m) if w.get("from", NOT_SET) != NOT_SET else None
         sign = wires_more[w["muscle_id"]]
         # a numeric choice has no capacity side: "more" is the higher number (omni_v28.wires.step)
         want = (1 if direction == "more" else -1) * (-1 if sign == "-" else 1)
-        if f and q and (q[0] - f[0]) * want < 0:
+        if f is not None and q is not None and (q - f) * want < 0:
             bad.append({"write": w, "why": "the wrong way"})
     return bad
 
@@ -118,6 +139,8 @@ def main():
     import csv
     wires_more = {w["muscle_id"]: w["more_capacity"] for t in ("wires_v28.csv", "wires_more_v28.csv")
                   if (ROOT / "v28" / t).exists() for w in csv.DictReader((ROOT / "v28" / t).open())}
+    UNITS.update({w["muscle_id"]: w["unit"] for t in ("wires_v28.csv", "wires_more_v28.csv")
+                  if (ROOT / "v28" / t).exists() for w in csv.DictReader((ROOT / "v28" / t).open())})
     if a.sensed:                          # the wires self-wiring sensed on this body
         wires_more.update({w["muscle_id"]: w["more_capacity"]
                            for w in csv.DictReader((Path(a.sensed) / "SENSED_WIRES.csv").open())})
@@ -162,6 +185,7 @@ def main():
         "writes": len(writes), "write steps": sorted({w["step"] for w in writes}),
         "settings moved while running": len(moved["settings_differ"]), "objects changed while running": len(moved["specs_differ"]),
         "writes outside range, the wrong way or refused": check_writes(writes, wires_more, "more"),
+        "steps the server itself refused (nothing changed; never stepped again)": server_refused(writes),
         "switch off took s": round(time.time() - t0, 1), "switch exit": sw.returncode,
         "hand-back": hb, "after": same(s0, snapshot(out / "s3", a, env)), "wire log": log.splitlines()[-4:]}
 
@@ -178,6 +202,7 @@ def main():
     report["4 auto, then SIGKILL; the watchdog restores"] = {
         "writes before the kill": len(writes2), "settings moved while running": len(mid2["settings_differ"]),
         "writes outside range, the wrong way or refused": check_writes(writes2, wires_more, "less"),
+        "steps the server itself refused (nothing changed; never stepped again)": server_refused(writes2),
         "watchdog exit": wd.returncode, "watchdog said": wd.stdout.strip().splitlines()[-3:],
         "after": same(s0, snapshot(out / "s4", a, env))}
 

@@ -58,8 +58,8 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 57,cluster-autoscaler,expander,cluster-autoscaler flag,--expander,in,kept by the rule,V28-0151,expander
 58,cluster-autoscaler,max_nodes_per_scaleup,cluster-autoscaler flag,--max-nodes-per-scaleup,in,kept by the rule,V28-0152,
 59,cluster-autoscaler,max_nodes_total,cluster-autoscaler flag,--max-nodes-total,out,d: a second copy,,node_pool_max
-60,cluster-autoscaler,node_group_max,"node group (kwok template annotation, cloud node pool)",cluster-autoscaler.kwok.nodegroup/max-count,in,kept by the rule,V28-0153,node_pool_max
-61,cluster-autoscaler,node_group_min,"node group (kwok template annotation, cloud node pool)",cluster-autoscaler.kwok.nodegroup/min-count,in,kept by the rule,V28-0154,node_pool_min
+60,cluster-autoscaler,node_group_max,"node group (kwok template annotation, cloud node pool)",{cluster-autoscaler.kwok.nodegroup/max-count},in,kept by the rule,V28-0153,node_pool_max
+61,cluster-autoscaler,node_group_min,"node group (kwok template annotation, cloud node pool)",{cluster-autoscaler.kwok.nodegroup/min-count},in,kept by the rule,V28-0154,node_pool_min
 62,kueue,nominal_quota_cpu,ClusterQueue,spec.resourceGroups[].flavors[].resources[cpu].nominalQuota,in,kept by the rule,V28-0155,cluster_quota
 63,kueue,nominal_quota_memory,ClusterQueue,spec.resourceGroups[].flavors[].resources[memory].nominalQuota,in,kept by the rule,V28-0156,cluster_quota
 64,kueue,borrowing_limit,ClusterQueue,spec.resourceGroups[].flavors[].resources[].borrowingLimit,out,b: no body in one arm,,

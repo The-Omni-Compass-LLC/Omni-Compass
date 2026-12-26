@@ -394,6 +394,25 @@ inline std::string yaml_set(const std::string& text, const std::vector<std::stri
 
 
 // ---------------------------------------------------------------------------------------------------------------
+// a setting a server takes live by its own command inside its pod (Valkey's CONFIG SET through valkey-cli; omni_v28/
+// wires.py exec_value, exec_container: the same answer read the same way, the same container chosen)
+inline std::optional<std::string> exec_value(const std::string& out, const std::string& field) {
+  auto lines = split_lines(out);
+  for (auto& l : lines) while (!l.empty() && l.back() == '\r') l.pop_back();
+  if (lines.size() >= 2 && lines[0] == field) return lines[1];
+  return std::nullopt;
+}
+
+inline std::string exec_container(const J& pod, const std::string& body) {
+  const J* sp = pod.get("spec"); const J* cs = sp ? sp->get("containers") : nullptr;
+  if (!cs || cs->t != J::ARR || cs->a->empty()) return "";
+  auto str = [](const J& c, const char* k) { const J* v = c.get(k); return v && v->t == J::STR ? v->s : std::string(); };
+  for (auto& c : *cs->a) if (!body.empty() && str(c, "name").find(body) != std::string::npos) return str(c, "name");
+  for (auto& c : *cs->a) if (!body.empty() && str(c, "image").find(body) != std::string::npos) return str(c, "name");
+  return str((*cs->a)[0], "name");
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // a setting inside CoreDNS's Corefile, named plugin[.directive]#position ("cache#0", "cache.success#2"): the root zone's
 // server block read as CoreDNS's reader takes it apart, the one word of the one line rewritten, or an argument or line
 // CoreDNS's own default stands for written in at that default (v28/corefile_defaults_v28.csv); every other byte as it

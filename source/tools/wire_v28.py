@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from omnicompass import master  # noqa: E402
-from omni_v28.wires import (ARGS, ENV, ITEM, YAML, COREFILE, corefile_get, corefile_set, corefile_why, duration_unit, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
+from omni_v28.wires import (ptr_key, key_of, ARGS, ENV, ITEM, YAML, COREFILE, EXEC, EXEC_DIALECTS, exec_container, exec_value, corefile_get, corefile_set, corefile_why, duration_unit, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
                              list_set, list_text, list_value, locate, split_item_field, item_list, item_value, item_set, plan_handback, plan_move, patch_for)  # noqa: E402
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
@@ -214,6 +214,20 @@ class Cluster:
         cmd = [self.kubectl, "patch", resource, name, "--type", ptype, "-p", body]
         return cmd + (["-n", ns] if ns else [])
 
+    def exec_cmd(self, ns, pod, container, argv):
+        """A server's own command run inside its pod (kubectl exec): the one command, nothing else, no shell."""
+        return [self.kubectl, "exec", "-n", ns, pod, "-c", container, "--"] + list(argv)
+
+
+def exec_read(cluster, e):
+    """A setting read live from its server through its own command: (value or NOT_SET, why it could not be read or "")."""
+    get = EXEC_DIALECTS[e["exec_cli"]][0]
+    r = subprocess.run(cluster.exec_cmd(e["namespace"], e["name"], e["exec_container"], [e["exec_cli"], *get, e["field"]]),
+                       capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        return NOT_SET, _refusal(r)
+    return exec_value(r.stdout, e["field"]), ""
+
 
 def objects_for(cluster, w):
     wh = where(w)
@@ -247,10 +261,9 @@ def kept_by(o):
     return ""
 
 
-# kinds of wiring the table names that are built next (the node agent for a machine's own files, the command channel into
-# a pod): until each is built and live-tested, its wires are refused before any read and stay native, never written by a
-# path that does not fit them
-NOT_BUILT_EMBEDS = ("exec", "sysctl", "file")
+# kinds of wiring the table names that are built next (the node agent for a machine's own files): until each is built and
+# live-tested, its wires are refused before any read and stay native, never written by a path that does not fit them
+NOT_BUILT_EMBEDS = ("sysctl", "file")
 # the API server rewrites its suggested priority levels to its own defaults unless they carry this annotation "false"
 # (k8s.io/apiserver flowcontrol bootstrap: autoupdate-spec): every write to such a level carries it, and the hand-back
 # puts the operator's own value back (or removes it, if the level had none)
@@ -315,9 +328,10 @@ def snapshot(cluster, wires):
             refused.append({"muscle_id": w["muscle_id"], "why": why})
             continue
         found = objects_for(cluster, w)
-        objs = [o for o in found if not kept_by(o)]
+        live = (where(w) or {}).get("embed") == EXEC      # written into the server, never into its pod's object
+        objs = [o for o in found if live or not kept_by(o)]
         for o in found:
-            if kept_by(o):
+            if kept_by(o) and not live:
                 refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"],
                                 "why": f"kept by its owner ({kept_by(o)}): one field, one setter; left to the owner"})
         if not found:
@@ -348,6 +362,31 @@ def snapshot(cluster, wires):
                 for d in cluster.items(r["resource"]):        # the manager's workload, read again after the hand-back
                     if d["metadata"]["name"] == r["name"] and d["metadata"].get("namespace", "") == r["namespace"]:
                         objects[f"{r['resource']}/{r['namespace']}/{r['name']}"] = d.get("spec", {})
+            continue
+        if wh.get("embed") == EXEC:          # a setting a server takes live by its own command, inside its pod
+            cli = wh.get("key", "")
+            for o in objs:
+                md = o["metadata"]
+                if cli not in EXEC_DIALECTS:
+                    refused.append({"muscle_id": w["muscle_id"], "object": md["name"],
+                                    "why": f"no command dialect for {cli!r}; left native"})
+                    continue
+                if (o.get("status") or {}).get("phase") != "Running":
+                    refused.append({"muscle_id": w["muscle_id"], "object": md["name"], "why": "the pod is not running; left native"})
+                    continue
+                e = {"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
+                     "name": md["name"], "field": w["field"], "path": f"exec:{w['field']}", "list_kind": EXEC,
+                     "exec_cli": cli, "exec_container": exec_container(o, w["body"]), "restart": None,
+                     "in_list": False, "pointer": "", "guard": None}
+                val, why = exec_read(cluster, e)
+                if why or val == NOT_SET:
+                    refused.append({"muscle_id": w["muscle_id"], "object": md["name"],
+                                    "why": f"its server did not answer: {why}; left native" if why else
+                                    "its server does not know this setting; left native"})
+                    continue
+                e["original"] = val
+                objects[f"{wh['resource']}/{md.get('namespace', '')}/{md['name']}"] = o.get("spec", {})
+                entries.append(e)
             continue
         if wh.get("embed") == COREFILE:      # a setting inside CoreDNS's Corefile, in its ConfigMap key
             key = wh["key"].partition("@")[0]
@@ -439,8 +478,8 @@ def _at(o, pointer):
     for k in [x for x in pointer.split("/") if x]:
         if isinstance(cur, list) and k.isdigit() and int(k) < len(cur):
             cur = cur[int(k)]
-        elif isinstance(cur, dict) and k in cur:
-            cur = cur[k]
+        elif isinstance(cur, dict) and key_of(k) in cur:
+            cur = cur[key_of(k)]
         else:
             return None
     return cur
@@ -450,7 +489,7 @@ def item_entry(w, wh, o, path):
     """A setting in a list item read by the object's own list, else by the list's documented default; the item made
     from its template when the selector matches none. None when no default is written for the list."""
     lst, sel, rest = split_item_field(path)
-    pointer = "/" + "/".join(lst.split("."))
+    pointer = "/" + "/".join(ptr_key(x) for x in lst.split("."))
     items = _at(o, pointer)
     kind, dflt = list_default(w["object"], lst, sel)
     if items is None and kind != "list":
@@ -531,7 +570,10 @@ def list_now(cluster, e, fresh=True):
 
 def handback_cmds(cluster, e):
     """The commands that put one setting back: its own object's patch, and for a configuration file the restart's
-    annotation removed (the manager restarts on its own file)."""
+    annotation removed (the manager restarts on its own file); a server's live setting: its own SET at the snapshot's."""
+    if e.get("list_kind") == EXEC:
+        return [cluster.exec_cmd(e["namespace"], e["name"], e["exec_container"],
+                                 [e["exec_cli"], *EXEC_DIALECTS[e["exec_cli"]][1], e["field"], e["original"]])]
     ptype, body = plan_handback(e)
     if "apf_annotation" in e:                  # the level's annotation back as it stood, in the same patch
         body = with_apf(body, e["apf_annotation"])
@@ -543,7 +585,11 @@ def handback_cmds(cluster, e):
 
 
 def write_cmds(cluster, e, old, new):
-    """The commands that write one setting: its own object's patch, and for a configuration file the restart."""
+    """The commands that write one setting: its own object's patch, and for a configuration file the restart; a server's
+    live setting: its own SET (a refusal exits non-zero and nothing changes)."""
+    if e.get("list_kind") == EXEC:
+        return [cluster.exec_cmd(e["namespace"], e["name"], e["exec_container"],
+                                 [e["exec_cli"], *EXEC_DIALECTS[e["exec_cli"]][1], e["field"], list_text(new)])]
     ptype, body = entry_patch(cluster, e, old, new)
     if "apf_annotation" in e:                  # never written without the keep-as-written annotation
         body = with_apf(body, "false")
@@ -584,6 +630,9 @@ def reread(cluster, snap):
             objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
             text = (objs[0].get("data") or {}).get(e["yaml_key"], "") if objs else ""
             out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], yaml_get(text, yaml_keys(e["field"]))))
+            continue
+        if e.get("list_kind") == EXEC:
+            out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], exec_read(cluster, e)[0]))
             continue
         if e.get("list_kind") == COREFILE:
             objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
@@ -671,11 +720,14 @@ def commission(cluster, snap, wires, step=0.1):
             if not rungs:
                 continue
             why = ""
-            for cmd in write_cmds(cluster, e, e["original"], rungs[0]):
-                r = subprocess.run(cmd + ["--dry-run=server"], capture_output=True, text=True, timeout=120)
-                if r.returncode != 0:
-                    why = _refusal(r)
-                    break
+            if e.get("list_kind") == EXEC:      # a live command has no dry-run: the channel and the setting read through
+                _, why = exec_read(cluster, e)  # it (permission, pod, server); the value is inside the maker's limits
+            else:
+                for cmd in write_cmds(cluster, e, e["original"], rungs[0]):
+                    r = subprocess.run(cmd + ["--dry-run=server"], capture_output=True, text=True, timeout=120)
+                    if r.returncode != 0:
+                        why = _refusal(r)
+                        break
             tried[direction] = {"to": rungs[0], "result": "refused" if why else "passed", **({"why": why} if why else {})}
         rec["directions"] = tried
         ok = [d for d, t in tried.items() if t["result"] == "passed"]
@@ -823,13 +875,14 @@ def main():
 
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGINT, on_signal)
+    stopped = set()                        # settings whose server refused a step: they stay at the last value it took
     try:
         for step in range(1, a.steps + 1):
             for i, e, p in plans():
                 if master.is_off():
                     handback("master switch OFF")
                     return
-                if "value" not in p or p["value"] == current[i]:
+                if "value" not in p or p["value"] == current[i] or i in stopped:
                     continue
                 if not record_restore(i, e):
                     log.append({"step": step, "muscle_id": e["muscle_id"], "object": f"{e['namespace']}/{e['name']}",
@@ -846,6 +899,8 @@ def main():
                             "error": r.stderr.strip()[:200] if not ok else ""})
                 if ok:
                     current[i] = p["value"]
+                else:                          # refused by the server itself (its own limit; nothing changed)
+                    stopped.add(i)
             master.heartbeat()
             (state / "writes.json").write_text(json.dumps(log, indent=1) + "\n")
             print(f"auto step {step}: {sum(1 for x in log if x['step'] == step and x['ok'])} writes")

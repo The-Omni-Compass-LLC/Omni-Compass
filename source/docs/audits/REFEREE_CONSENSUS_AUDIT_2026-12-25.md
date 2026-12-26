@@ -44,7 +44,8 @@ Organism: 1,556 muscles = 1,107 tower + 103 scaled services + 346 settings of 28
 
 ## 3. The wiring, on a real Kubernetes API server (class L for the wiring; nothing measured)
 
-Kubernetes 1.37.4 (kwokctl), each maker's own object definitions installed, sample objects at their native values,
+A Kubernetes API server run by kwokctl v0.8.0 (version 1.36.1, kwokctl's own, for the runs before 26 December; 1.37.4 for
+CoreDNS and Valkey), each maker's own object definitions installed, sample objects at their native values,
 then: watch (nothing written), recommend (the C++ plan compared line by line with the Python's), auto with the kill
 switch mid-run, and auto killed outright with the watchdog restoring. Every move checked to stay inside its range and
 go the asked way; the cluster afterwards equal to the start, every touched object's whole spec.
@@ -83,19 +84,32 @@ failure paths, odd inputs and its twin. Two faults found, both fixed in both twi
 
 ## 6. What is not built yet (the honest list)
 
-- Of the 449 settings in real software, 404 are wired and live-tested and the card's 5 are the card governor's. Since
+- Of the 449 settings in real software, 412 are wired and live-tested and the card's 5 are the card governor's. Since
   this audit was first written: the API server's priority levels (18, each write carrying the keep-as-written
   annotation, `results/organism_v28/live_wire_apf/`) and CoreDNS (11, the Corefile editor in both twins, the root
   zone's server block read as CoreDNS reads it, one word of one line written, what the file does not write taken at
   CoreDNS's own fixed values from its source, `v28/corefile_defaults_v28.csv`; on kubeadm's own Corefile 8 move and 3
   stay native by CoreDNS's own rules: prefetch is off there, and the success line's minimum TTL can be written only
   beside a TTL that follows the cache line's; both twins moved the 8, handed the file back whole, the C++ plan the
-  Python's; CoreDNS 1.15.0 itself started on every Corefile the wires wrote live, 15 of 15, and on every one the
+  Python's; CoreDNS 1.15.0 itself started on every Corefile seen while the wires wrote live, 7 of 7, and on every one the
   brain's steps can write, 109 of 109, and answered the cluster's own name from the API server each time:
-  `results/organism_v28/live_wire_coredns/`). 40 wait on wiring of kinds not built yet, each refused today and left
+  `results/organism_v28/live_wire_coredns/`) and Valkey (6, through its own command in its pod, valkey-cli CONFIG GET
+  and SET, never the pod object: two real Valkey 9.2.2 servers behind a Kubernetes 1.37.4 API server, 5 moved on both
+  and handed back by both twins, the idle timeout native where it is off, one step Valkey refused at the machine's
+  open-file limit left nothing changed and was never asked again: `results/organism_v28/live_wire_valkey/`) and the
+  cluster autoscaler's node group sizes (2, inside its node templates' JSON in their ConfigMap, the autoscaler
+  restarted on them: `results/organism_v28/live_wire_ca_nodegroup/`). 32 wait on wiring not built yet, each left
   native, never written by a path that does not fit it: the kubelet (18) and the Linux host (9) (the node agent for a
-  machine's own files), Valkey (6, its live command channel), the cluster autoscaler's node groups (2) and llm-d's
-  scheduler configuration (5).
+  machine's own files) and llm-d's scheduler configuration (5, its YAML lists).
+- Three faults the live runs of 26 December found, fixed in both twins before the sixth stamp ((1) and (2) each with a
+  unit test that fails without the fix, (3) with the live test's check that a refused setting is never stepped again):
+  (1) a duration written in another unit than its wire's ("2m" on a setting in seconds) was
+  read as 2 of the wire's unit, so a step wrote "60m" for "60s"; it is now read in the wire's unit (120 s) and written
+  in it. Every build before the sixth stamp carried it; on the standard stack it touched the cluster autoscaler's two
+  scale-down times ("2m"), so the GitHub organism run of 26 December on build 995ef69 is not used and is run again on
+  the sixth stamp. (2) A JSON pointer did not escape a key holding "/" (RFC 6901); no wired key held one before the
+  node group sizes, which do. (3) A step the server itself refuses (Valkey's open-file limit) is now the end of that
+  setting's steps that way, in both governors; before, the next step asked again (nothing changed either way).
 - The 1,107 tower muscles are wired and benchmarked in our own models (class S); their real software comes next.
 - Self-wiring is built end to end since this audit was first written, in both twins: Omni-Compass sits on a body,
   senses it (the managers our tables know and everything else, with each program's own manual), turns each setting it

@@ -122,6 +122,22 @@ class DurationUnit(unittest.TestCase):
         self.assertEqual(duration_unit("--max-graceful-termination-sec", "s"), "")
         self.assertEqual(list_text(5, duration_unit("--poll-period-seconds", "s")), "5")
 
+    def test_a_duration_is_read_in_its_wires_unit(self):
+        from omni_v28.wires import go_in_unit, plan_move, key_of, ptr_key
+        self.assertEqual(go_in_unit("2m", "s"), 120.0)
+        self.assertEqual(go_in_unit("1h30m", "s"), 5400.0)
+        self.assertEqual(go_in_unit("500ms", "s"), 0.5)
+        self.assertEqual(go_in_unit("100ms", "ms"), 100.0)
+        self.assertIsNone(go_in_unit("30", "s"))              # a plain number is the wire's unit already
+        self.assertIsNone(go_in_unit("500m", "cores"))         # a quantity, not a duration
+        w = {"more_capacity": "+", "native_default": "600", "low": "60", "high": "1800", "unit": "s",
+             "field": "--scale-down-unneeded-time"}
+        self.assertEqual(plan_move(w, "2m", 1, "more", 0.1)["value"], "294s")   # 120 s up a tenth of the range
+        self.assertEqual(plan_move(w, "2m", 1, "less", 0.1)["value"], "60s")    # never "60m"
+        self.assertEqual(key_of(ptr_key("cluster-autoscaler.kwok.nodegroup/max-count")),
+                         "cluster-autoscaler.kwok.nodegroup/max-count")
+        self.assertEqual(ptr_key("a/b~c"), "a~1b~0c")
+
     def test_other_units_carry_none(self):
         self.assertEqual(duration_unit("--kube-api-qps", "qps"), "")
         self.assertEqual(duration_unit("--concurrent-job-syncs", "workers"), "")

@@ -26,6 +26,27 @@ import re
 NOT_SET = "not set"
 QTY = re.compile(r"^(-?\d+(?:\.\d+)?)([A-Za-z%]*)$")
 SIDE = {"+": 1, "-": -1}
+# a setting measured in time takes a Go duration ("2m", "1h30m", "500ms"): it is read in the wire's own unit (s, ms, us,
+# ns, h), whatever unit the operator wrote it in, and written back in that unit ("2m" on a setting in seconds is 120 s;
+# a step writes "294s"), never its number read against the wrong unit
+TIME_UNITS = {"ns": 1e-9, "us": 1e-6, "ms": 1e-3, "s": 1.0, "h": 3600.0}
+_GO_UNITS = {"ns": 1e-9, "us": 1e-6, "ms": 1e-3, "s": 1.0, "m": 60.0, "h": 3600.0}
+_GO_PART = re.compile(r"([0-9]+(?:\.[0-9]+)?)(ns|us|ms|s|m|h)")
+_GO_DUR = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?(?:ns|us|ms|s|m|h))+")
+
+
+def go_in_unit(text, unit):
+    """A Go duration read in a time unit (a number); None when the text is not one (a plain number is not)."""
+    t = text.strip() if isinstance(text, str) else ""
+    if unit not in TIME_UNITS or not _GO_DUR.fullmatch(t):
+        return None
+    parts = _GO_PART.findall(t)
+    if len(parts) == 1 and parts[0][1] == unit:          # written in the wire's own unit: its number as written
+        return float(parts[0][0])
+    secs = 0.0
+    for n, u in parts:
+        secs += float(n) * _GO_UNITS[u]
+    return secs / TIME_UNITS[unit]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -83,6 +104,17 @@ def _item_matches(item, sel):
     return sel in (item.get("name"), item.get("type"), (item.get("resource") or {}).get("name"))
 
 
+def ptr_key(k):
+    """A key as a JSON pointer writes it (RFC 6901): "~" as "~0", "/" as "~1" (an annotation such as
+    "cluster-autoscaler.kwok.nodegroup/max-count" is one key, never two)."""
+    return k.replace("~", "~0").replace("/", "~1")
+
+
+def key_of(p):
+    """A JSON pointer's part back to its key."""
+    return p.replace("~1", "/").replace("~0", "~")
+
+
 def locate(obj, field):
     """Where the field lives in obj: a list of (JSON pointer, value, in_list). A field missing on a path of plain keys
     comes back once with value NOT_SET and its would-be pointer (it can be set with a merge); missing under a list
@@ -93,19 +125,19 @@ def locate(obj, field):
         for ptr, cur, inl in found:
             if cur == NOT_SET:
                 if sel is None:
-                    nxt.append((ptr + "/" + key, NOT_SET, inl))
+                    nxt.append((ptr + "/" + ptr_key(key), NOT_SET, inl))
                 continue
             v = cur.get(key) if isinstance(cur, dict) else None
             if v is None:
                 if sel is None and isinstance(cur, dict):
-                    nxt.append((ptr + "/" + key, NOT_SET, inl))
+                    nxt.append((ptr + "/" + ptr_key(key), NOT_SET, inl))
                 continue
             if sel is None:
-                nxt.append((ptr + "/" + key, v, inl))
+                nxt.append((ptr + "/" + ptr_key(key), v, inl))
             elif isinstance(v, list):
                 for i, item in enumerate(v):
                     if _item_matches(item, sel):
-                        nxt.append((f"{ptr}/{key}/{i}", item, True))
+                        nxt.append((f"{ptr}/{ptr_key(key)}/{i}", item, True))
         found = nxt
     return found
 
@@ -218,6 +250,9 @@ def plan_move(wire, value, copies, direction, step):
     if base_q is None:
         return {"refused": "the present value is not a number this wire can move"}
     base, suffix, kind = base_q
+    if value != NOT_SET and go_in_unit(value, wire.get("unit", "")) is not None:   # a duration, in the wire's unit
+        base = go_in_unit(value, wire["unit"])
+        suffix, kind = wire["unit"], ("str-int" if float(base).is_integer() else "str-float")
     nd = wire["native_default"]
     if nd.endswith(" (none)"):                # a documented "no limit" value: a step from it would set a limit
         sq = quantity(nd.split(" ")[0])
@@ -246,7 +281,7 @@ def plan_move(wire, value, copies, direction, step):
 # ---------------------------------------------------------------------------------------------------------------
 # the patches (steps 4 and 5)
 def _merge_doc(pointer, value):
-    keys = [k for k in pointer.split("/") if k]
+    keys = [key_of(k) for k in pointer.split("/") if k]
     doc = value
     for k in reversed(keys):
         doc = {k: doc}
@@ -278,7 +313,7 @@ def guard_for(obj, pointer):
             item_ptr = "/".join(parts[: i + 1])
             cur = obj
             for k in [p for p in item_ptr.split("/") if p]:
-                cur = cur[int(k)] if isinstance(cur, list) else cur.get(k)
+                cur = cur[int(k)] if isinstance(cur, list) else cur.get(key_of(k))
             if isinstance(cur, dict) and "name" in cur:
                 return (item_ptr + "/name", cur["name"])
             if isinstance(cur, dict) and isinstance(cur.get("resource"), dict) and "name" in cur["resource"]:
@@ -297,8 +332,8 @@ def absent_from(obj, pointer):
         path += "/" + k
         if isinstance(cur, list) and k.isdigit() and int(k) < len(cur):
             cur = cur[int(k)]
-        elif isinstance(cur, dict) and k in cur:
-            cur = cur[k]
+        elif isinstance(cur, dict) and key_of(k) in cur:
+            cur = cur[key_of(k)]
         else:
             return path
     return pointer
@@ -396,7 +431,7 @@ def _value_text(v):
 def embed_set(text, pointer, new):
     """The document's text with one field set (new) or removed (NOT_SET); missing parents made, as a merge makes them."""
     doc = embed_doc(text)
-    keys = [k for k in pointer.split("/") if k]
+    keys = [key_of(k) for k in pointer.split("/") if k]
     cur = doc
     for k in keys[:-1]:
         if isinstance(cur, list):
@@ -909,6 +944,38 @@ def corefile_set(text, field, new, defaults):
         lines[j] = _cf_line(rows[j], words + ["{"])
         lines[j + 1:j + 1] = [rows[j][0] + "    " + line, rows[j][0] + "}"]
     return "\n".join(lines)
+
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting a server takes live by its own command, run inside its pod (Valkey's CONFIG SET, through valkey-cli): read
+# with the command's GET, written with its SET, handed back with SET at the snapshot's value. The server keeps it in
+# memory only (CONFIG REWRITE is never sent), so a restarted pod comes back with its own configuration file's values.
+# The C++ twin (cpp/v28/jsonv28.hpp exec_value) reads the answer the same way.
+EXEC = "exec"
+EXEC_DIALECTS = {"valkey-cli": (("-e", "CONFIG", "GET"), ("-e", "CONFIG", "SET"))}   # -e: a refusal exits non-zero
+
+
+def exec_value(stdout, field):
+    """The value in a CONFIG GET answer (the setting's name on one line, its value on the next); NOT_SET when the server
+    answered with anything else (a setting it does not know answers nothing)."""
+    lines = [ln.rstrip("\r") for ln in (stdout or "").split("\n")]
+    if len(lines) >= 2 and lines[0] == field:
+        return lines[1]
+    return NOT_SET
+
+
+def exec_container(pod, body):
+    """The container the server runs in: the first whose name holds the body's name, else whose image does, else the
+    first."""
+    cs = (pod.get("spec") or {}).get("containers") or []
+    for c in cs:
+        if body and body in c.get("name", ""):
+            return c.get("name", "")
+    for c in cs:
+        if body and body in c.get("image", ""):
+            return c.get("name", "")
+    return cs[0].get("name", "") if cs else ""
 
 
 def restart_patch(muscle_id, value):

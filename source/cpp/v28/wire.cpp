@@ -89,7 +89,33 @@ int corefile_mode() {
   return 0;
 }
 
+// --exec: a server's answer read (jsonv28.hpp exec_value, exec_container) against omni_v28/wires.py: one case a line, JSON
+// [answer, field, pod, body]; out: [value or null, container]
+int exec_mode() {
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    J c = parse(line);
+    auto v = exec_value((*c.a)[0].s, (*c.a)[1].s);
+    std::cout << "[" << (v ? jstr(*v) : "null") << "," << jstr(exec_container((*c.a)[2], (*c.a)[3].s)) << "]\n";
+  }
+  return 0;
+}
+
+// --ptr: a key as a JSON pointer writes it and back (plan.hpp ptr_key, key_of, merge_doc) against omni_v28/wires.py: one
+// key a line (JSON); out: [the pointer part, the key back, the merge document of /metadata/annotations/<key> = "7"]
+int ptr_mode() {
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    J c = parse(line);
+    std::string p = ptr_key(c.s);
+    std::cout << "[" << jstr(p) << "," << jstr(key_of(p)) << "," << jstr(merge_doc("/metadata/annotations/" + p, "\"7\"")) << "]\n";
+  }
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--ptr") return ptr_mode();
+  for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--exec") return exec_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--corefile") return corefile_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--lists") return lists_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--yaml") return yaml_mode();

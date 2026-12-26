@@ -1,0 +1,123 @@
+{
+ "managers": "valkey",
+ "1 watch": {
+  "settings read": 12,
+  "objects": 2,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 10,
+  "examples": [
+   "  V28-0498 data/valkey-0 io-threads: 1 -> 2 (range 1..8)",
+   "  V28-0498 data/valkey-1 io-threads: 1 -> 2 (range 1..8)",
+   "  V28-0499 data/valkey-0 prefetch-batch-max-size: 16 -> 29 (range 0..128)",
+   "  V28-0499 data/valkey-1 prefetch-batch-max-size: 16 -> 29 (range 0..128)",
+   "  V28-0500 data/valkey-0 hz: 10 -> 20 (range 1..100)",
+   "  V28-0500 data/valkey-1 hz: 10 -> 20 (range 1..100)"
+  ],
+  "C++ against Python, more": {
+   "lines": 12,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 8,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 12,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 20,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 10,
+  "objects changed while running": 0,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [
+   {
+    "step": 2,
+    "muscle_id": "V28-0502",
+    "object": "data/valkey-0",
+    "from": "19900",
+    "to": "29800",
+    "range": [
+     "1000",
+     "100000"
+    ],
+    "ok": false,
+    "error": "ERR CONFIG SET failed (possibly related to argument 'maxclients') - The operating system is not able to handle the specified number of clients, try with 19968\nerror: Internal error occurred: Internal "
+   },
+   {
+    "step": 2,
+    "muscle_id": "V28-0502",
+    "object": "data/valkey-1",
+    "from": "19900",
+    "to": "29800",
+    "range": [
+     "1000",
+     "100000"
+    ],
+    "ok": false,
+    "error": "ERR CONFIG SET failed (possibly related to argument 'maxclients') - The operating system is not able to handle the specified number of clients, try with 19968\nerror: Internal error occurred: Internal "
+   }
+  ],
+  "switch off took s": 1.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 12,
+   "written": 10,
+   "hand-back commands": 10,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "after": {
+   "settings": 12,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 6 wires, 12 settings read in 1 copies, 0 left native ([])",
+   "auto step 1: 10 writes",
+   "auto step 2: 8 writes",
+   "handback (signal 15): 12 settings, 10 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 8,
+  "settings moved while running": 6,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 8371, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"data\", \"valkey-0\", \"-c\", \"valkey\", \"--\", \"valkey-cli\", \"-e\", \"CONFIG\", \"SET\", \"prefetch-batch-max-size\", \"16\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"data\", \"valkey-1\", \"-c\", \"valkey\", \"--\", \"valkey-cli\", \"-e\", \"CONFIG\", \"SET\", \"prefetch-batch-max-size\", \"16\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"data\", \"valkey-0\", \"-c\", \"valkey\", \"--\", \"valkey-cli\", \"-e\", \"CONFIG\", \"SET\", \"hz\", \"10\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"data\", \"valkey-1\", \"-c\", \"valkey\", \"--\", \"valkey-cli\", \"-e\", \"CONFIG\", \"SET\", \"hz\", \"10\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"data\", \"valkey-0\", \"-c\", \"valkey\", \"--\", \"valkey-cli\", \"-e\", \"CONFIG\", \"SET\", \"maxclients\", \"10000\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"exec\", \"-n\", \"data\", \"valkey-1\", \"-c\", \"valkey\", \"--\", \"valkey-cli\", \"-e\", \"CONFIG\", \"SET\", \"maxclients\", \"10000\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798260022.3802328}"
+  ],
+  "after": {
+   "settings": 12,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

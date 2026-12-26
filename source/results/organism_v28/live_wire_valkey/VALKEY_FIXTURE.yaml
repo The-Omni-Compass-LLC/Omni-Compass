@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# The Valkey test body: a fake KWOK node, a StatefulSet of two Valkey pods (the image Valkey 9.2.2's own), and KWOK's
+# Exec objects that run each pod's commands as real local processes: kubectl exec into valkey-0 reaches a real Valkey
+# 9.2.2 server on port 6379, into valkey-1 one on port 6380 (each through valkey-cli built from Valkey's 9.2.2 source;
+# the machine's valkey-cli picks the server by the Exec object's work directory, /root/valkeyrun/PORT).
+apiVersion: v1
+kind: Node
+metadata:
+  name: kwok-node-0
+  annotations:
+    node.alpha.kubernetes.io/ttl: "0"
+    kwok.x-k8s.io/node: fake
+  labels:
+    kubernetes.io/hostname: kwok-node-0
+    type: kwok
+status:
+  allocatable: {cpu: "32", memory: 256Gi, pods: "110"}
+  capacity: {cpu: "32", memory: 256Gi, pods: "110"}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: data
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: valkey
+  namespace: data
+spec:
+  replicas: 2
+  serviceName: valkey
+  selector:
+    matchLabels: {app: valkey}
+  template:
+    metadata:
+      labels: {app: valkey}
+    spec:
+      nodeSelector: {type: kwok}
+      tolerations:
+      - {key: kwok.x-k8s.io/node, operator: Exists, effect: NoSchedule}
+      containers:
+      - name: valkey
+        image: valkey/valkey:9.2.2
+        ports:
+        - {containerPort: 6379, name: valkey}
+---
+apiVersion: kwok.x-k8s.io/v1alpha1
+kind: Exec
+metadata:
+  name: valkey-0
+  namespace: data
+spec:
+  execs:
+  - containers: [valkey]
+    local:
+      workDir: /root/valkeyrun/6379
+---
+apiVersion: kwok.x-k8s.io/v1alpha1
+kind: Exec
+metadata:
+  name: valkey-1
+  namespace: data
+spec:
+  execs:
+  - containers: [valkey]
+    local:
+      workDir: /root/valkeyrun/6380

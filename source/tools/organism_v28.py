@@ -267,8 +267,8 @@ SETTINGS = [
     S("cluster-autoscaler", "expander", "cluster-autoscaler flag", "--expander", "choice", "random", "random", "least-waste", "choice", "capacity", "expander"),
     S("cluster-autoscaler", "max_nodes_per_scaleup", "cluster-autoscaler flag", "--max-nodes-per-scaleup", "count", 1000, 1, 1000, "+", "capacity"),
     S("cluster-autoscaler", "max_nodes_total", "cluster-autoscaler flag", "--max-nodes-total", "count", "0 (none)", "stack", "stack x 2", "+", "capacity", "node_pool_max", out=COPY, note="the node group's own maximum below holds the same limit"),
-    S("cluster-autoscaler", "node_group_max", "node group (kwok template annotation, cloud node pool)", "cluster-autoscaler.kwok.nodegroup/max-count", "count", "stack", "stack", "stack x 2", "+", "capacity", "node_pool_max"),
-    S("cluster-autoscaler", "node_group_min", "node group (kwok template annotation, cloud node pool)", "cluster-autoscaler.kwok.nodegroup/min-count", "count", "stack", 2, "stack", "+", "capacity", "node_pool_min", note="never below the floor of 2 machines"),
+    S("cluster-autoscaler", "node_group_max", "node group (kwok template annotation, cloud node pool)", "{cluster-autoscaler.kwok.nodegroup/max-count}", "count", "stack", "stack", "stack x 2", "+", "capacity", "node_pool_max"),
+    S("cluster-autoscaler", "node_group_min", "node group (kwok template annotation, cloud node pool)", "{cluster-autoscaler.kwok.nodegroup/min-count}", "count", "stack", 2, "stack", "+", "capacity", "node_pool_min", note="never below the floor of 2 machines"),
     # --- Kueue (ClusterQueue, Configuration)
     S("kueue", "nominal_quota_cpu", "ClusterQueue", "spec.resourceGroups[].flavors[].resources[cpu].nominalQuota", "cores", "16 a copy", "8 a copy", "32 a copy", "+", "admission", "cluster_quota"),
     S("kueue", "nominal_quota_memory", "ClusterQueue", "spec.resourceGroups[].flavors[].resources[memory].nominalQuota", "GiB", "64 a copy", "32 a copy", "128 a copy", "+", "admission", "cluster_quota"),
@@ -746,7 +746,7 @@ SETTINGS = [
     S("valkey", "hz", "valkey CONFIG SET (valkey.conf)", "hz", "per second", 10, 1, 100, "choice", "setpoint", note="how often its background work runs", added=DEC25M),
     S("valkey", "active_expire_effort", "valkey CONFIG SET (valkey.conf)", "active-expire-effort", "effort", 1, 1, 10, "choice", "capacity", added=DEC25M),
     S("valkey", "maxclients", "valkey CONFIG SET (valkey.conf)", "maxclients", "clients", 10000, 1000, 100000, "+", "admission", added=DEC25M),
-    S("valkey", "timeout", "valkey CONFIG SET (valkey.conf)", "timeout", "s", "0 (never)", 60, 3600, "choice", "capacity", note="an idle client's connection closed after it", added=DEC25M),
+    S("valkey", "timeout", "valkey CONFIG SET (valkey.conf)", "timeout", "s", "0 (none)", 60, 3600, "choice", "capacity", note="an idle client's connection closed after it; 0 (Valkey's own) never closes one, and a step from it would start closing them, so it moves only where the operator set a timeout", added=DEC25M),
     # Cilium v1.20.6 (pkg/option/config.go: the connection-tracking and address-translation tables; pkg/loadbalancer/
     # config.go: the service load balancer; pkg/defaults/defaults.go: the agent's own API pace): the network. Its agents
     # read the table sizes when they start: the wire restarts them, rolling, and hands back the same way. Out: the

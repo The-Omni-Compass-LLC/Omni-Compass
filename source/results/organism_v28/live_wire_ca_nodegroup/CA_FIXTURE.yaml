@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# The cluster autoscaler's node groups, as the standard stack writes them (standard/run_arm.py ca): the kwok
+# provider's templates ConfigMap (a JSON list of Node templates, each node group's sizes in its annotations) and
+# its config; the autoscaler's Deployment with the stack's own arguments (its pods are KWOK's).
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "apiVersion": "v1",
+   "kind": "ConfigMap",
+   "metadata": {
+    "name": "kwok-provider-config",
+    "namespace": "kube-system"
+   },
+   "data": {
+    "config": "apiVersion: v1alpha1\nreadNodesFrom: configmap\nnodegroups:\n  fromNodeLabelKey: kwok-nodegroup\nnodes:\n  skipTaint: true\nconfigmap:\n  name: kwok-provider-templates\nkwok:\n  install: false\n"
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "ConfigMap",
+   "metadata": {
+    "name": "kwok-provider-templates",
+    "namespace": "kube-system"
+   },
+   "data": {
+    "templates": "{\"apiVersion\": \"v1\", \"kind\": \"List\", \"items\": [{\"apiVersion\": \"v1\", \"kind\": \"Node\", \"metadata\": {\"name\": \"std8\", \"labels\": {\"type\": \"kwok\", \"kwok-nodegroup\": \"std8\", \"kubernetes.io/os\": \"linux\", \"kubernetes.io/arch\": \"amd64\", \"node.kubernetes.io/instance-type\": \"std8\"}, \"annotations\": {\"cluster-autoscaler.kwok.nodegroup/min-count\": \"2\", \"cluster-autoscaler.kwok.nodegroup/max-count\": \"10\", \"cluster-autoscaler.kwok.nodegroup/desired-count\": \"2\", \"node.alpha.kubernetes.io/ttl\": \"0\"}}, \"spec\": {}, \"status\": {\"allocatable\": {\"cpu\": \"8\", \"memory\": \"32Gi\", \"pods\": \"110\"}, \"capacity\": {\"cpu\": \"8\", \"memory\": \"32Gi\", \"pods\": \"110\"}, \"nodeInfo\": {\"architecture\": \"amd64\", \"operatingSystem\": \"linux\"}}}]}"
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "cluster-autoscaler",
+    "namespace": "kube-system"
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "cluster-autoscaler"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "cluster-autoscaler"
+      }
+     },
+     "spec": {
+      "nodeSelector": {
+       "type": "kwok"
+      },
+      "tolerations": [
+       {
+        "key": "kwok.x-k8s.io/node",
+        "operator": "Exists",
+        "effect": "NoSchedule"
+       }
+      ],
+      "containers": [
+       {
+        "name": "cluster-autoscaler",
+        "image": "registry.k8s.io/autoscaling/cluster-autoscaler:v1.37.0",
+        "command": [
+         "./cluster-autoscaler"
+        ],
+        "args": [
+         "--cloud-provider=kwok",
+         "--namespace=kube-system",
+         "--max-nodes-total=12",
+         "--v=2",
+         "--scan-interval=10s",
+         "--scale-down-unneeded-time=2m",
+         "--scale-down-delay-after-add=2m",
+         "--skip-nodes-with-local-storage=false",
+         "--enable-csi-node-aware-scheduling=false",
+         "--skip-nodes-with-system-pods=false",
+         "--kube-client-qps=50",
+         "--kube-client-burst=100"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
