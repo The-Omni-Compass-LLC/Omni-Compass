@@ -213,6 +213,37 @@ class Arm:
     def k_quiet(self, *args):
         return subprocess.run([self.kubectl, *args], env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
 
+    def spawn_v26(self, gov_state):
+        """Version 26 on top, as it ran on Azure and on GitHub's machines: its replica governor from the saved copy
+        (versions/v26, OMNI_V26.json), on every autoscaler in the body (the copies' targets) and on the machines, reading
+        the plant's one response time; the same line (500 ms), law, dial and closure as the organ inside version 28. It
+        moves only what version 26 moved; every other manager stays native. SIGTERM at the day's end hands every setting
+        back, as version 28's does."""
+        import shlex
+        v26 = ROOT.parent / "versions" / "v26"
+        gov_state.mkdir(parents=True, exist_ok=True)
+        hpas = json.loads(subprocess.run([self.kubectl, "get", "hpa", "-A", "-o", "json"], capture_output=True, text=True,
+                                         env=self.env, check=True).stdout).get("items", [])
+        sensed = sorted({f"{h['metadata']['namespace']}/{((h.get('spec') or {}).get('scaleTargetRef') or {}).get('name', h['metadata']['name'])}"
+                         for h in hpas if ((h.get("spec") or {}).get("scaleTargetRef") or {}).get("kind", "Deployment") == "Deployment"})
+        kwok = subprocess.run([self.kubectl, "get", "nodes", "-l", "type=kwok", "-o", "name"], capture_output=True, text=True,
+                              env=self.env).stdout.split()
+        sel = "type=kwok" if kwok else "!node-role.kubernetes.io/control-plane"
+        lever = f"{shlex.quote(sys.executable)} {shlex.quote(str(ROOT / 'standard' / 'node_lever.py'))}"
+        ctl = [sys.executable, str(v26 / "omni_controller" / "controller.py"), "--kubectl", self.kubectl, "--mode", "nodepool",
+               "--active-nodes-only", "--interval", "60", "--floor-interval", "5", "--reflex-window-s", "15",
+               "--min-nodes", "2", "--max-node-step", "1", "--node-scale-cmd", lever + " {n}",
+               "--node-restore-cmd", lever + " 1000000", "--sensed", ",".join(sensed),
+               "--latency-file", str(self.out / "latency.csv"), "--slo-ms", "500", "--law", "compass", "--dial", "max",
+               "--closure", str(ROOT / "tuning" / "GLOBAL_LEAGUE_PREREGISTRATION.json"),
+               "--audit", str(gov_state / "audit.jsonl"), "--kill-file", str(gov_state / "kill")]
+        env = dict(self.env, PYTHONPATH=str(v26), KUBECTL=self.kubectl, WORKER_SEL=sel,
+                   OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"), OMNI_REGISTRY=str(self.out / "switch" / "running"))
+        (gov_state / "v26.json").write_text(json.dumps({"engine": "omni-v26", "sensed": len(sensed), "selector": sel,
+                                                         "command": ctl}, indent=1) + "\n")
+        print(f"omni: version 26 on top (versions/v26), {len(sensed)} autoscalers and the machines", flush=True)
+        return self.spawn("omni", ctl, env=env)
+
     def spawn(self, name, cmd, env=None, deploy=None, config=None, wrap=None):
         """deploy (namespace, Deployment, container): the manager held by the manager host (standard/manager_host.py), its
         flags and environment in that Deployment, config (file, ConfigMap, key) its configuration file, restarted when the
@@ -559,7 +590,10 @@ class Arm:
             # it hands every written setting back and reads them again to prove it
             time.sleep(max(0.0, t0 - time.time() - self.a.omni_lead_s))
             gov_state = self.out / "gov"
-            if self.a.omni_engine == "cpp":
+            if self.a.omni_engine == "v26":
+                omni = self.spawn_v26(gov_state)
+                ctl = []                              # version 26 has no arming: the lines below fill a list it never reads
+            elif self.a.omni_engine == "cpp":
                 ctl = [self.a.omni_wire or str(self.bin / "omni_wire"), "--wires", str(ROOT / "v28" / "wires_v28.csv"),
                        "--mode", "govern"]
             else:
@@ -580,7 +614,8 @@ class Arm:
             ctl += ["--arm-key", str(keyf), "--arm-token-file", str(tokf), "--cluster", "standard-organism"]
             env = dict(self.env, OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"),
                        OMNI_REGISTRY=str(self.out / "switch" / "running"))
-            omni = self.spawn("omni", ctl, env=env)
+            if omni is None:
+                omni = self.spawn("omni", ctl, env=env)
         print(f"bin 0 at {time.strftime('%H:%M:%S', time.localtime(t0))}", flush=True)
         static = Static(self)
         threading.Thread(target=static.run, args=(t0,), daemon=True).start()
@@ -663,7 +698,7 @@ def main(argv=None) -> int:
     ap.add_argument("--warmup-s", type=float, default=480.0)
     ap.add_argument("--omni-lead-s", type=float, default=120.0, help="Omni-Compass starts this long before bin 0")
     ap.add_argument("--omni-interval", default="", help=argparse.SUPPRESS)   # the earlier controller's beat; unused by v28
-    ap.add_argument("--omni-engine", choices=["cpp", "python"], default="cpp", help="the v28 governor: C++ (omni_wire) or "
+    ap.add_argument("--omni-engine", choices=["cpp", "python", "v26"], default="cpp", help="the v28 governor: C++ (omni_wire) or "
                     "its Python twin (tools/govern_v28.py)")
     ap.add_argument("--omni-wire", default="", help="the C++ governor (default: omni_wire beside the managers)")
     ap.add_argument("--plant-port", type=int, default=8090)

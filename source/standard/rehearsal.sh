@@ -57,9 +57,15 @@ for arm in $order; do
   # standard/bodies_local.py; docs/STANDARD_ORGANISM_PREREGISTRATION.md, 6k). Their own files kept by
   # standard/build_managers.sh under MANAGERS_DIR/src; the same in both arms
   S="$MGR/src"
-  stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
-         --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
-         --argo --argo-src "$S/argo" --bodies)
+  # STD_STACK: small (the scheduler, the copy autoscaler and the machines: what version 26's Azure receipt had), typical
+  # (about ten: those, KEDA, the memory autoscaler, the batch queue, the DNS autoscaler and DNS), full (every kind once)
+  case "${STD_STACK:-full}" in
+    small) stack=(--no-descheduler --node-manager karpenter --karpenter-src "$S/karpenter") ;;
+    typical) stack=(--keda --kueue --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter" --cpa) ;;
+    *) stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
+              --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+              --argo --argo-src "$S/argo" --bodies) ;;
+  esac
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
        --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" "${mc[@]}" \
        > "$RUN/$arm.log" 2>&1; then
