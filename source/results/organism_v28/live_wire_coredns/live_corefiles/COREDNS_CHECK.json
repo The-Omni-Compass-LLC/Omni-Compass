@@ -2,8 +2,8 @@
   "notice": "\u00a9 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com",
   "what": "every Corefile the CoreDNS wires wrote, run by CoreDNS itself (CoreDNS-1.15.0)",
   "the_service_address": "10.0.0.1",
-  "corefiles": 7,
-  "passed": 7,
+  "corefiles": 10,
+  "passed": 10,
   "rows": [
     {
       "corefile": "corefile_000.txt",
@@ -58,7 +58,7 @@
     },
     {
       "corefile": "corefile_003.txt",
-      "sha256": "eae138d5d98d04391536e2883cec6b42d802b6975cfc8b9bc78f781546710c98",
+      "sha256": "c5ecae8e09e00b1c22c0a5d70713ac58a51a42960fdc16d8b8ab91db5a5c233d",
       "started": true,
       "cluster_name_rcode": 0,
       "cluster_name_answers": [
@@ -68,14 +68,14 @@
       "result": "passed",
       "log_tail": [
         ".:10083",
-        "[INFO] plugin/reload: Running configuration SHA512 = 0f1acf9e1d3d6a1e6d98be68321601d8540a1b341c5ee37546ba6d78a66b265f168080b8708fbacaa87a3457075bb24cad4cb696b4902700dfa57121430f5fa4",
+        "[INFO] plugin/reload: Running configuration SHA512 = 6b0a21962e003a98a30f7644e76f94a0cb84be148d77fb615ec2ceb907b603f228ed7fa1fe372555ca8ca44a36e108150184f0a925dccf7b7446da7bc1bc83f9",
         "CoreDNS-1.15.0",
         "linux/amd64, go1.27.3, a6fde3f"
       ]
     },
     {
       "corefile": "corefile_004.txt",
-      "sha256": "887403ffc989559e83c78ce1c1e2195fe64d6c810e4b47543f8a119555b3c6c8",
+      "sha256": "eae138d5d98d04391536e2883cec6b42d802b6975cfc8b9bc78f781546710c98",
       "started": true,
       "cluster_name_rcode": 0,
       "cluster_name_answers": [
@@ -85,14 +85,14 @@
       "result": "passed",
       "log_tail": [
         ".:10093",
-        "[INFO] plugin/reload: Running configuration SHA512 = 1c46fb96d04b213d66a57e01a80c073b5929b1a83892d592bee0c913a2b5c56a1c2d34a137769a1f1b8b2b32d36c9d6d617c1a3dcf72c5f59979520a466680be",
+        "[INFO] plugin/reload: Running configuration SHA512 = 0a6ec8d355e2549a89210c9dda5e6fddeba229d229dd936d6144d33656ab26f0878bc382d824a98190fd89e3f0bfdf80e7281136f6b285c98f32d185eddca9d3",
         "CoreDNS-1.15.0",
         "linux/amd64, go1.27.3, a6fde3f"
       ]
     },
     {
       "corefile": "corefile_005.txt",
-      "sha256": "5df6be544bf8dbdf92cabfe3f03975d22e564b32f2a24f67edee2fb726abaffc",
+      "sha256": "887403ffc989559e83c78ce1c1e2195fe64d6c810e4b47543f8a119555b3c6c8",
       "started": true,
       "cluster_name_rcode": 0,
       "cluster_name_answers": [
@@ -102,14 +102,14 @@
       "result": "passed",
       "log_tail": [
         ".:10103",
-        "[INFO] plugin/reload: Running configuration SHA512 = 196cc3516a3bdcba63264142b2db752f1e44fbf192adff2d0a9645c98e3e3e0229e7bdb83c6ee66d9bcb55890faf4825491991f06a7be3a4569f1b46209f048c",
+        "[INFO] plugin/reload: Running configuration SHA512 = 8eb2481277a17d7a3de9f1b671e0e2382c7a76d2dc34756c503f301eef1014be0c69aeee4fbdc007b1c10bfb9d25dfc697af8e5753339d01347f3fc4f143e944",
         "CoreDNS-1.15.0",
         "linux/amd64, go1.27.3, a6fde3f"
       ]
     },
     {
       "corefile": "corefile_006.txt",
-      "sha256": "4121f9c3df9b6aefd120502c0826d55e98f00e5edc367ce81d32c22f888ef2ed",
+      "sha256": "5df6be544bf8dbdf92cabfe3f03975d22e564b32f2a24f67edee2fb726abaffc",
       "started": true,
       "cluster_name_rcode": 0,
       "cluster_name_answers": [
@@ -119,7 +119,58 @@
       "result": "passed",
       "log_tail": [
         ".:10113",
-        "[INFO] plugin/reload: Running configuration SHA512 = 77bc0419213621113daeca7bd69d942a7489ff9cf1214968f2332158a38ff68e5ed5b83005524c31db75c36ce9b890d16097bff685b1bc474618f7eb595f7538",
+        "[INFO] plugin/reload: Running configuration SHA512 = b62d78a41d5022419a14c249c66953cd74b5b944a6559713eb44e5f95ed94e24a6f97799cf75452d685e08098fe940cd0b3f5f5b9db342239dc839c980c95a59",
+        "CoreDNS-1.15.0",
+        "linux/amd64, go1.27.3, a6fde3f"
+      ]
+    },
+    {
+      "corefile": "corefile_007.txt",
+      "sha256": "4ed776c5519caa159459b4e5df164cba626e8b402d2cea8d78305fae90f5bfb7",
+      "started": true,
+      "cluster_name_rcode": 0,
+      "cluster_name_answers": [
+        "10.0.0.1"
+      ],
+      "outside_name_rcode": 3,
+      "result": "passed",
+      "log_tail": [
+        ".:10123",
+        "[INFO] plugin/reload: Running configuration SHA512 = df0ffd3cb2603bfb060077cf0c1c3de7156809f69c0071fcf8ed5be0eb3f41b5687b1cda5b5f68b7524f36d4926a5c2c84aa9682a1b981443723f2afb5e6dba2",
+        "CoreDNS-1.15.0",
+        "linux/amd64, go1.27.3, a6fde3f"
+      ]
+    },
+    {
+      "corefile": "corefile_008.txt",
+      "sha256": "e75d6353d4364d8c8c378f975239546399c56b3f88d1e91b3a79ed941818ab6c",
+      "started": true,
+      "cluster_name_rcode": 0,
+      "cluster_name_answers": [
+        "10.0.0.1"
+      ],
+      "outside_name_rcode": 3,
+      "result": "passed",
+      "log_tail": [
+        ".:10133",
+        "[INFO] plugin/reload: Running configuration SHA512 = 089fe9e9ca8804f11df2c36aba3ef933856081f8f01b5bc899c77ea1557fc88456585e4c58f75d06c86d0884eb19664ae8fca528f15caef15d6b015f49a85636",
+        "CoreDNS-1.15.0",
+        "linux/amd64, go1.27.3, a6fde3f"
+      ]
+    },
+    {
+      "corefile": "corefile_009.txt",
+      "sha256": "599d5d1687b27641cae4ea462bd126f961d13c1c4335d34a7d3c877adc46a4cd",
+      "started": true,
+      "cluster_name_rcode": 0,
+      "cluster_name_answers": [
+        "10.0.0.1"
+      ],
+      "outside_name_rcode": 3,
+      "result": "passed",
+      "log_tail": [
+        ".:10143",
+        "[INFO] plugin/reload: Running configuration SHA512 = c925d5794c79aa9f68ca720a31cde377a40b34df76edd585a1bcf764a6b0f9b4791fdfee13c91b942db72759957b69e47b4a861fbe72893005323f65b12b4ca0",
         "CoreDNS-1.15.0",
         "linux/amd64, go1.27.3, a6fde3f"
       ]

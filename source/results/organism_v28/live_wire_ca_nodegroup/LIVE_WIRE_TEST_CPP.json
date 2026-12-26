@@ -45,7 +45,7 @@
   "objects changed while running": 2,
   "writes outside range, the wrong way or refused": [],
   "steps the server itself refused (nothing changed; never stepped again)": [],
-  "switch off took s": 0.6,
+  "switch off took s": 1.1,
   "switch exit": 0,
   "hand-back": {
    "why": "signal 15",
@@ -81,7 +81,7 @@
   "steps the server itself refused (nothing changed; never stepped again)": [],
   "watchdog exit": 0,
   "watchdog said": [
-   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 10694, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"cluster-autoscaler\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"add\\\",\\\"path\\\":\\\"/spec/template/spec/containers/0/args\\\",\\\"value\\\":[\\\"--cloud-provider=kwok\\\",\\\"--namespace=kube-system\\\",\\\"--max-nodes-total=12\\\",\\\"--v=2\\\",\\\"--scan-interval=10s\\\",\\\"--scale-down-unneeded-time=2m\\\",\\\"--scale-down-delay-after-add=2m\\\",\\\"--skip-nodes-with-local-storage=false\\\",\\\"--enable-csi-node-aware-scheduling=false\\\",\\\"--skip-nodes-with-system-pods=false\\\",\\\"--kube-client-qps=50\\\",\\\"--kube-client-burst=100\\\"]}]\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798260149.835188}"
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 16053, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"cluster-autoscaler\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"add\\\",\\\"path\\\":\\\"/spec/template/spec/containers/0/args\\\",\\\"value\\\":[\\\"--cloud-provider=kwok\\\",\\\"--namespace=kube-system\\\",\\\"--max-nodes-total=12\\\",\\\"--v=2\\\",\\\"--scan-interval=10s\\\",\\\"--scale-down-unneeded-time=2m\\\",\\\"--scale-down-delay-after-add=2m\\\",\\\"--skip-nodes-with-local-storage=false\\\",\\\"--enable-csi-node-aware-scheduling=false\\\",\\\"--skip-nodes-with-system-pods=false\\\",\\\"--kube-client-qps=50\\\",\\\"--kube-client-burst=100\\\"]}]\", \"-n\", \"kube-system\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798263853.8278563}"
   ],
   "after": {
    "settings": 23,

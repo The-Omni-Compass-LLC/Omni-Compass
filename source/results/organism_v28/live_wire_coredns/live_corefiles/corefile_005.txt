@@ -11,7 +11,7 @@
     }
     prometheus :9153
     forward . /etc/resolv.conf {
-       max_concurrent 250
+       max_concurrent 525
        expire 5s
     }
     cache 10 {

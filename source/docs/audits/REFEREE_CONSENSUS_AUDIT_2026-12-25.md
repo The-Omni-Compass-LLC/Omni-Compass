@@ -9,7 +9,7 @@ readings were possible they were both made, and a result stands only where they 
 C++ twin decide alike, the solver proves what the code claims, the live API server accepts what the wire writes,
 and a second reader of every changed line finds nothing left. What did not agree is listed with what was done.
 
-Engine audited: omni-v28, `OMNI_V28.json`, digest `86b0f3655db530f3`, 97 files (the fourth stamp). Stamped again since: a fifth time with self-wiring in both twins (`3cae913f9acc25f2`), on which the wire parity and the live self-wiring runs of both twins were repeated and the release check passed; a sixth time (`70812156f44807dd`, 98 files, `docs/CHANGE_CONTROL.md`) with the API server's priority levels, CoreDNS, Valkey and the autoscaler's node groups wired and three faults fixed (section 6), on which the wire parity (444,816 of 444,816, and the Corefile, server-answer and pointer checks) and the live runs of those four, both twins, were repeated; the other checks in this audit were run on the fourth stamp, and the release check of the sixth follows.
+Engine audited: omni-v28, `OMNI_V28.json`, digest `86b0f3655db530f3`, 97 files (the fourth stamp). Stamped again since: a fifth time with self-wiring in both twins (`3cae913f9acc25f2`), on which the wire parity and the live self-wiring runs of both twins were repeated and the release check passed; a sixth time (`70812156f44807dd`, 98 files) with the API server's priority levels, CoreDNS, Valkey and the autoscaler's node groups wired and three faults fixed, whose release check passed; a seventh time (`baa967dc36df150f`, 100 files, `docs/CHANGE_CONTROL.md`) with llm-d and the node agent wired and three more faults fixed (section 6), on which the wire parity (444,816 of 444,816, and the Corefile, server-answer, pointer and YAML-list checks) and every live run of 26 December, both twins, were repeated; the other checks in this audit were run on the fourth stamp, and the release check of the seventh follows.
 Organism: 1,556 muscles = 1,107 tower + 103 scaled services + 346 settings of 28 managers doing 26 jobs
 (`results/organism_v28/ORGANISM_V28.json`).
 
@@ -45,7 +45,8 @@ Organism: 1,556 muscles = 1,107 tower + 103 scaled services + 346 settings of 28
 ## 3. The wiring, on a real Kubernetes API server (class L for the wiring; nothing measured)
 
 A Kubernetes API server run by kwokctl v0.8.0 (version 1.36.1, kwokctl's own, for the runs before 26 December; 1.37.4 for
-CoreDNS and Valkey), each maker's own object definitions installed, sample objects at their native values,
+the runs of 26 December: the priority levels, CoreDNS, Valkey, the autoscaler's node groups, llm-d and the node agent),
+each maker's own object definitions installed, sample objects at their native values,
 then: watch (nothing written), recommend (the C++ plan compared line by line with the Python's), auto with the kill
 switch mid-run, and auto killed outright with the watchdog restoring. Every move checked to stay inside its range and
 go the asked way; the cluster afterwards equal to the start, every touched object's whole spec.
@@ -92,7 +93,7 @@ failure paths, odd inputs and its twin. Two faults found, both fixed in both twi
   CoreDNS's own fixed values from its source, `v28/corefile_defaults_v28.csv`; on kubeadm's own Corefile 8 move and 3
   stay native by CoreDNS's own rules: prefetch is off there, and the success line's minimum TTL can be written only
   beside a TTL that follows the cache line's; both twins moved the 8, handed the file back whole, the C++ plan the
-  Python's; CoreDNS 1.15.0 itself started on every Corefile seen while the wires wrote live, 7 of 7, and on every one the
+  Python's; CoreDNS 1.15.0 itself started on every Corefile seen while the wires wrote live, 10 of 10, and on every one the
   brain's steps can write, 109 of 109, and answered the cluster's own name from the API server each time:
   `results/organism_v28/live_wire_coredns/`) and Valkey (6, through its own command in its pod, valkey-cli CONFIG GET
   and SET, never the pod object: two real Valkey 9.2.2 servers behind a Kubernetes 1.37.4 API server, 5 moved on both
@@ -101,7 +102,7 @@ failure paths, odd inputs and its twin. Two faults found, both fixed in both twi
   cluster autoscaler's node group sizes (2, inside its node templates' JSON in their ConfigMap, the autoscaler
   restarted on them: `results/organism_v28/live_wire_ca_nodegroup/`) and llm-d's scheduler (5, through its
   configuration file's YAML lists, each list item a setting of its own; both twins; every file written loads in a full
-  YAML reader, equals the original but for the governed values and holds them inside llm-d's own limits, 11 of 11:
+  YAML reader, equals the original but for the governed values and holds them inside llm-d's own limits, 13 of 13:
   `results/organism_v28/live_wire_llmd/`) and a machine's own settings through the node agent (27: the kubelet's 18 keys,
   6 sysctls, transparent huge pages and the scheduler's 2 debugfs files; `cpp/v28/node.cpp`, reached only through its own
   command in its pod, touching only what its table names; live on this machine's own Linux kernel, both twins, the

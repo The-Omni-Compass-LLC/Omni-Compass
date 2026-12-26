@@ -12,21 +12,21 @@ plugins:
 - name: strict-affinity-filter
   type: prefix-cache-affinity-filter
   parameters:
-    affinityThreshold: 0.941
+    affinityThreshold: 0.99
     ttftSource: latencyPredictor
-    maxTTFTPenaltyMs: 2200
+    maxTTFTPenaltyMs: 7800
 - name: loose-affinity-filter
   type: prefix-cache-affinity-filter
   parameters:
-    affinityThreshold: 0.755
+    affinityThreshold: 0.845
     ttftSource: latencyPredictor
-    maxTTFTPenaltyMs: 2200
+    maxTTFTPenaltyMs: 7800
 schedulingProfiles:
 - name: default
   plugins:
   - pluginRef: queue-scorer
-    weight: 1
+    weight: 3
   - pluginRef: kv-cache-utilization-scorer
-    weight: 1
+    weight: 3
   - pluginRef: prefix-cache-scorer
-    weight: 1
+    weight: 5

@@ -25,7 +25,7 @@ schedulingProfiles:
 - name: default
   plugins:
   - pluginRef: queue-scorer
-    weight: 1
+    weight: 0
   - pluginRef: kv-cache-utilization-scorer
     weight: 0
   - pluginRef: prefix-cache-scorer

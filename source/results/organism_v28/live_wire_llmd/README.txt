@@ -18,7 +18,7 @@ LIVE_WIRE_TEST_CPP.json  the same with the C++ governor (omni_wire): the same, a
 configs/                 every version of the file seen while both governors ran, and LLMD_CHECK.json: each loads in
                          PyYAML (a reader apart from the wire's own), equals the original but for the governed values,
                          and holds them inside llm-d v1.1.0's own limits (a weight a number, affinityThreshold in [0, 1],
-                         maxTTFTPenaltyMs at least 0): 11 of 11.
+                         maxTTFTPenaltyMs at least 0): 13 of 13.
 
 The planner now keeps the value the operator runs inside each setting's range (both twins): before, a value outside it
 was clamped into it, so a step toward more could move it down (0.99 to 0.95).

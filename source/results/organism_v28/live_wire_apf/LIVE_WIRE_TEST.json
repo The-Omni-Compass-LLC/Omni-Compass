@@ -19,16 +19,6 @@
    "  V28-0388 /workload-low spec.limited.nominalConcurrencyShares: 100 -> 115 (range 50..200)",
    "  V28-0389 /workload-low spec.limited.lendablePercent: 90 -> 100 (range 0..100)"
   ],
-  "C++ against Python, more": {
-   "lines": 14,
-   "identical": true,
-   "first differences": []
-  },
-  "C++ against Python, less": {
-   "lines": 14,
-   "identical": true,
-   "first differences": []
-  },
   "cluster unchanged": {
    "settings": 18,
    "objects": 3,
@@ -38,16 +28,16 @@
   }
  },
  "3 auto, then the kill switch": {
-  "writes": 34,
+  "writes": 23,
   "write steps": [
    1,
-   2,
-   3
+   2
   ],
   "settings moved while running": 12,
   "objects changed while running": 3,
   "writes outside range, the wrong way or refused": [],
-  "switch off took s": 2.1,
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "switch off took s": 1.1,
   "switch exit": 0,
   "hand-back": {
    "why": "signal 15",
@@ -55,12 +45,8 @@
    "written": 12,
    "hand-back commands": 12,
    "failed_writes": 0,
-   "settings_not_back": 0,
-   "specs_not_back": 0,
-   "at_first_read": {
-    "settings_not_back": 0,
-    "specs_not_back": 0
-   }
+   "not_back": [],
+   "not_back_at_first_read": []
   },
   "after": {
    "settings": 18,
@@ -70,19 +56,20 @@
    "equal": true
   },
   "wire log": [
+   "auto: 20 wires, 18 settings read in 1 copies, 2 left native (['object absent'])",
    "auto step 1: 12 writes",
    "auto step 2: 11 writes",
-   "auto step 3: 11 writes",
-   "handback (signal 15): 18 settings, 12 written, 0 failed writes, 0 not back"
+   "handback (signal 15): 18 settings, 0 failed writes, 0 not back"
   ]
  },
  "4 auto, then SIGKILL; the watchdog restores": {
-  "writes before the kill": 33,
+  "writes before the kill": 24,
   "settings moved while running": 12,
   "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
   "watchdog exit": 0,
   "watchdog said": [
-   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 2626, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-high\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"nominalConcurrencyShares\\\":40}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-high\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"lendablePercent\\\":50}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-high\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queues\\\":128}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-high\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queueLengthLimit\\\":50}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-low\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"nominalConcurrencyShares\\\":100}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-low\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"lendablePercent\\\":90}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-low\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queues\\\":128}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-low\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queueLengthLimit\\\":50}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"global-default\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"nominalConcurrencyShares\\\":20}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"global-default\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"lendablePercent\\\":50}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"global-default\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queues\\\":128}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"global-default\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queueLengthLimit\\\":50}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798255237.8666048}"
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire\", \"pid\": 31897, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-high\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"nominalConcurrencyShares\\\":40}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-high\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"lendablePercent\\\":50}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-high\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queues\\\":128}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-high\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queueLengthLimit\\\":50}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-low\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"nominalConcurrencyShares\\\":100}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-low\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"lendablePercent\\\":90}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-low\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queues\\\":128}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"workload-low\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queueLengthLimit\\\":50}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"global-default\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"nominalConcurrencyShares\\\":20}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"global-default\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"lendablePercent\\\":50}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"global-default\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queues\\\":128}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"prioritylevelconfigurations.flowcontrol.apiserver.k8s.io\", \"global-default\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"limited\\\":{\\\"limitResponse\\\":{\\\"queuing\\\":{\\\"queueLengthLimit\\\":50}}}},\\\"metadata\\\":{\\\"annotations\\\":{\\\"apf.kubernetes.io/autoupdate-spec\\\":\\\"true\\\"}}}\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798262971.337034}"
   ],
   "after": {
    "settings": 18,
@@ -92,6 +79,6 @@
    "equal": true
   }
  },
- "engine": "C++ (omni_wire)",
+ "engine": "Python (tools/wire_v28.py)",
  "all held": true
 }
