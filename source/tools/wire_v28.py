@@ -43,6 +43,7 @@ from omni_v28.wires import (ARGS, ENV, ITEM, YAML, duration_unit, jstr, restart_
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
 _ROWS = []
+SENSED = None                          # --sensed DIR: the wires self-wiring sensed on this body (tools/selfwire_v28.py)
 NEEDS = "wire_needs_v28.csv"         # a setting its maker lets be set only beside another field (the companion's path)
 _NEEDS = {}
 
@@ -70,6 +71,9 @@ def where(w):
     if not _ROWS:
         with (ROOT / "v28" / OBJECTS).open(newline="") as f:
             _ROWS.extend(csv.DictReader(f))
+        if SENSED and (SENSED / "SENSED_OBJECTS.csv").exists():      # the objects self-wiring sensed, beside the release's
+            with (SENSED / "SENSED_OBJECTS.csv").open(newline="") as f:
+                _ROWS.extend(csv.DictReader(f))
     best = None
     for r in _ROWS:
         if r["object"] == w["object"] and r["body"] in ("", w.get("body", "")):
@@ -140,8 +144,14 @@ TABLES = ("wires_v28.csv", "wires_more_v28.csv")    # the 251 added muscles' wir
 
 def wires_for(managers):
     rows = [w for t in TABLES if (ROOT / "v28" / t).exists() for w in csv.DictReader((ROOT / "v28" / t).open())]
+    if SENSED and (SENSED / "SENSED_WIRES.csv").exists():             # the wires self-wiring sensed ("sensed" in --managers)
+        rows += list(csv.DictReader((SENSED / "SENSED_WIRES.csv").open()))
     out = []
     for w in rows:
+        if w["group"] == "sensed setting":
+            if "sensed" in managers and where(w) is not None:
+                out.append(w)
+            continue
         key = w["body"] if w["group"] == "manager setting" else ("hpa" if w["object"] == "HorizontalPodAutoscaler" else "keda")
         if w["object"].startswith("HorizontalPodAutoscaler"):   # every wire on the HPA objects: the pod scaler's
             key = "hpa"
@@ -628,7 +638,13 @@ def main():
     ap.add_argument("--state", default=str(Path.home() / ".omni-v28"))
     ap.add_argument("--kubectl", default="kubectl")
     ap.add_argument("--handback", help="a snapshot.json to put back, then exit")
+    ap.add_argument("--sensed", help="the wires self-wiring sensed on this body (tools/selfwire_v28.py): read beside the "
+                    "release's; written only where the operator signed them")
+    ap.add_argument("--key", help="the operator's arming key file: the sensed wires' signature is checked with it")
+    ap.add_argument("--cluster", default="", help="this cluster's name, as the sensed wires' signature names it")
     a = ap.parse_args()
+    global SENSED
+    SENSED = Path(a.sensed) if a.sensed else None
     cluster = Cluster(a.kubectl)
 
     if a.handback:
@@ -657,6 +673,20 @@ def main():
         print(f"commission: {len(recs)} muscles, {n['passed']} passed, {n['refused']} refused, {n['read only']} read only; "
               "nothing written")
         return
+
+    if a.mode == "auto" and any(w["group"] == "sensed setting" for w in wires):
+        # a sensed wire is written only where the operator signed it: the signature checked with the arming key, the sensed
+        # tables byte for byte as signed, this cluster, in date (tools/selfwire_v28.py signed_muscles)
+        import selfwire_v28
+        from omni_v28 import guard
+        ok, why = (selfwire_v28.signed_muscles(SENSED, guard.read_key(a.key), a.cluster) if a.key
+                   else (set(), "no arming key given: the sensed wires are watched, never written"))
+        sensed_ids = {w["muscle_id"] for w in wires if w["group"] == "sensed setting"}
+        unsigned = sensed_ids - ok
+        if unsigned:
+            print(f"sensed wires: {len(sensed_ids - unsigned)} signed and written, {len(unsigned)} watched only"
+                  + (f" ({why})" if why else " (not among those signed)"))
+        snap["entries"] = [e for e in snap["entries"] if e["muscle_id"] not in unsigned]
 
     wmap = {w["muscle_id"]: w for w in wires}
     current = {i: e["original"] for i, e in enumerate(snap["entries"])}

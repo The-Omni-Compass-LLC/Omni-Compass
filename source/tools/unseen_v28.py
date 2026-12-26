@@ -36,6 +36,8 @@ from __future__ import annotations
 
 import argparse
 import csv
+import glob
+import os
 import json
 import re
 import subprocess
@@ -43,16 +45,24 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
 
 # What a field's name says it moves (its words joined, lower case), tried in this order; then the maker's description.
+# The words widened on 26 December on the tuning set alone (the data stores, the front door and mesh, storage, OpenKruise
+# and Cilium, results/organism_v28/unseen_blind): what a setting is a count or a size of (connections, requests,
+# instances, threads, buffers, table entries), what paces a control loop (debounce, throttle, a nap), how load is spread
+# (a balancing algorithm or policy); then frozen, and run once on managers it was never tuned on (the held-out set).
 KINDS = [
     ("admission", r"queue|admission|admit|fairshar|preempt|borrow|lend|reclaim|gang|minmember|minavailable"),
-    ("placement", r"weight|priority|spread|skew|topolog|preference|affinity|score|binpack"),
+    ("placement", r"weight|priority|spread|skew|topolog|preference|affinity|score|binpack|balanc|algorithm"),
     ("pace", r"interval|period|window|stabili[sz]ation|cooldown|delay|rate|qps|burst|frequency|batch|resync|"
-             r"duration|seconds|minutes|ttl|concurren|worker"),
+             r"duration|seconds|minutes|ttl|concurren|worker|debounce|throttl|naptime|persecond"),
     ("capacity", r"replica|capacity|quota|maxsurge|maxunavailable|partition|parallelism|completions|size|scale|"
-                 r"limit|budget|threshold|utili[sz]ation|target|percent|cpu|memory|maxpods|pods$"),
+                 r"limit|budget|threshold|utili[sz]ation|target|percent|cpu|memory|maxpods|pods$|^max|^min|"
+                 r"connection|request|instance|count$|thread|pool|buffer|mem$|cache|entries|shard|stream|backlog|"
+                 r"fetcher|process"),
 ]
 # Set aside, with the rule's letter where it has one (docs/ORGANISM_V28.md, section 2).
 FAILURE = re.compile(r"retry|retries|backofflimit|timeout|failure|fail|deadline|restart|liveness|readiness|probe|"
@@ -70,7 +80,7 @@ MORE_UP = re.compile(r"replica|max|capacity|quota|limit|budget|parallelism|compl
                      r"surge|size|pods|share|weight", re.I)
 MORE_DOWN = re.compile(r"interval|period|delay|cooldown|window|stabili[sz]ation|threshold|target|utili[sz]ation", re.I)
 DURATION = re.compile(r"^\d+(\.\d+)?(ns|us|ms|s|m|h)$")
-QUANTITY = re.compile(r"^\d+(\.\d+)?(m|k|M|G|T|Ki|Mi|Gi|Ti)$")
+QUANTITY = re.compile(r"^\d+(\.\d+)?(m|k|M|G|T|Ki|Mi|Gi|Ti|kB|MB|GB|TB|min|d)$")   # PostgreSQL writes kB, MB, min, d
 NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 SYSTEM_NS = re.compile(r"^(kube-system|kube-public|kube-node-lease)$")
 CONTROLLER = re.compile(r"manager|controller|operator|scheduler|autoscaler", re.I)
@@ -83,10 +93,16 @@ def read_csv(name):
         return list(csv.DictReader(f))
 
 
+OPEN_MAPS = True           # keys read inside a map the maker leaves open (--no-open-maps: the reader as first built)
+BLIND = False              # --blind: the organism's tables hidden, so everything is read as unseen (the proof test)
+
+
 def known():
     """The object types and controllers the organism's tables already cover (discovery's signals): discovery wires those;
-    this reports only the rest."""
+    this reports only the rest. Blind, none: the reader must find on its own what the tables hold."""
     crds, names = set(), set()
+    if BLIND:
+        return crds, names
     for r in read_csv("discovery_v28.csv"):
         if r["signal"] == "crd":
             crds.add(r["pattern"].lower())
@@ -125,6 +141,21 @@ def collect(kubectl="kubectl"):
                                                                      for c in conts):
                 facts["controllers"].append({"kind": kind[:-1], "namespace": ns, "name": nm, "containers": conts})
                 namespaces.add(ns)
+    facts["help"] = {}
+    for ctrl in facts["controllers"]:                     # each program's own manual: its --help, asked inside its pod
+        for c in ctrl["containers"]:
+            entry = (c.get("command") or [None])[0]
+            if not entry:
+                continue
+            try:                                           # no running pod (or no answer in 20 s): no manual from it
+                r = subprocess.run([kubectl, "exec", "--pod-running-timeout=10s", "-n", ctrl["namespace"],
+                                    f"{ctrl['kind']}/{ctrl['name']}", "-c", c["name"], "--", entry, "--help"],
+                                   capture_output=True, text=True, timeout=20)
+            except subprocess.TimeoutExpired:
+                continue
+            text = (r.stdout or "") + (r.stderr or "")
+            if parse_help(text):
+                facts["help"][f"{ctrl['namespace']}/{ctrl['name']}/{c['name']}"] = text
     for o in kubectl_json(kubectl, "get", "configmaps", "-A").get("items", []):
         if o["metadata"]["namespace"] in namespaces:
             facts["configmaps"].append({"namespace": o["metadata"]["namespace"], "name": o["metadata"]["name"],
@@ -138,10 +169,21 @@ def split_words(name):
     return [w for w in re.split(r"[\s_\-]+", s.lower()) if w]
 
 
+SPAN_WORDS = {"duration", "interval", "period", "window"}   # a text field so named holds a span of time ("60s")
+
+
 def kind_of(name, desc=""):
+    if {"max", "min"} & set(split_words(name)):                # "bpf-ct-global-tcp-max": a count or a size
+        return "capacity"
     flat = "".join(split_words(name))
     for kind, pat in KINDS:
         if re.search(pat, flat):
+            return kind
+    # the field's own name says nothing: its parent may ("loadBalancer.type", "circuitBreaker.maxConnections")
+    parent = name.replace("[]", "").rsplit(".", 2)[-2] if name.count(".") >= 1 else ""
+    pflat = "".join(split_words(parent)) if parent else ""
+    for kind, pat in KINDS:
+        if pflat and re.search(pat, pflat):
             return kind
     d = (desc or "").lower()
     for kind, pat in KINDS:
@@ -163,7 +205,8 @@ def set_aside(name, typ):
     ident = IDENTITY_WORDS if typ in ("string", "unknown") else NUMERIC_IDENTITY   # "max workers for pull image" counts
     if any(w in ident for w in leaf) or "ordinal" in path_flat:
         return "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
-    if FAILURE.search(flat) or re.search(r"probe|toleration|liveness|readiness", path_flat):
+    parent = "".join(split_words(name.replace("[]", "").rsplit(".", 2)[-2])) if "." in name else ""
+    if FAILURE.search(flat) or FAILURE.search(parent) or re.search(r"probe|toleration|liveness|readiness|backoff", path_flat):
         return "a: failure handling only"
     if re.search(r"history|afterfinished|ttlsecondsafter", path_flat):
         return "housekeeping: it cleans up finished objects and moves no capacity"
@@ -244,8 +287,9 @@ def propose(leaf, live):
     maximum; with no value to start from, the schema's limits if it gives both, else no range (the operator names one)."""
     native = live[0] if live else leaf["default"]
     if leaf["enum"]:
-        return native, {"choices": leaf["enum"]}, "the maker's own choices"
-    if leaf["type"] == "int-or-string" and any(isinstance(v, str) and v.strip().endswith("%") for v in live):
+        ch = [c for c in leaf["enum"] if c not in ("", None)]          # an empty choice is "not set", not a choice
+        return native, ({"choices": ch} if len(ch) > 1 else None), "the maker's own choices"
+    if leaf["type"] in ("int-or-string", "string") and any(isinstance(v, str) and v.strip().endswith("%") for v in live):
         pcts = sorted(float(v.strip()[:-1]) for v in live if isinstance(v, str) and v.strip().endswith("%"))
         b = pcts[len(pcts) // 2]
         return native, {"low": f"{max(int(b * 0.5), 1)}%", "high": f"{min(int(b * 2), 100)}%"}, \
@@ -261,12 +305,67 @@ def propose(leaf, live):
         lo = max(lo, float(leaf["minimum"]))
     if leaf["maximum"] is not None:
         hi = min(hi, float(leaf["maximum"]))
+    lo, hi = min([lo, base] + nums), max([hi, base] + nums)   # the range holds every value the body stands at now
     whole = leaf["type"] in ("integer", "int-or-string") or all(float(n).is_integer() for n in nums or [base])
     lo, hi = (int(lo), int(max(hi, lo))) if whole else (round(lo, 4), round(max(hi, lo), 4))
     how = "half to twice the value it holds now" if nums else "half to twice the maker's default"
     if leaf["minimum"] is not None or leaf["maximum"] is not None:
         how += ", inside the maker's limits"
     return native, {"low": lo, "high": hi}, how
+
+
+def requirement_lists(schema, path=""):
+    """The paths of lists whose items are Kubernetes' requirement shape ({key, operator, values}): which machines or pods
+    a workload may take is the values of the entry its key names."""
+    props = schema.get("properties") or {}
+    out = []
+    if schema.get("type") == "array" or schema.get("items"):
+        it = schema.get("items") or {}
+        ip = it.get("properties") or {}
+        if {"key", "operator", "values"} <= set(ip):
+            return [path]
+        return requirement_lists(it, path + "[]")
+    for k in sorted(props):
+        out += requirement_lists(props[k], f"{path}.{k}" if path else k)
+    return out
+
+
+def requirement_candidates(crd, objects):
+    """Each requirement a live object states (its key, its operator, its values): the values move which machines or pods
+    it may take."""
+    vers = [v for v in crd["versions"] if v["served"]]
+    if not vers or not objects:
+        return []
+    v = next((x for x in vers if x["storage"]), vers[0])
+    spec = (v["schema"].get("properties") or {}).get("spec") or {}
+    found, seen = [], set()
+    for path in requirement_lists(spec):
+        parts = path.split(".")
+        for ob in objects:
+            nodes = [ob.get("spec", {})]
+            for part in parts:
+                nxt = []
+                for n in nodes:
+                    if isinstance(n, dict):
+                        val = n.get(part.replace("[]", ""))
+                        nxt += (val if part.endswith("[]") and isinstance(val, list) else [val] if val is not None else [])
+                nodes = nxt
+            for lst in nodes:
+                for e in lst if isinstance(lst, list) else []:
+                    if not isinstance(e, dict) or "key" not in e:
+                        continue
+                    op = e.get("operator", "")
+                    sel = f"{e['key']} {op}" if op in ("Gt", "Lt") else e["key"]
+                    field = f"spec.{path}[{sel}]"
+                    if field in seen:
+                        continue
+                    seen.add(field)
+                    found.append({"where": f"{crd['kind']} ({crd['name']}, {v['name']}) {field}", "object": crd["name"],
+                                  "field": field, "type": "requirement", "moves": "placement", "more_capacity_guess": "choice",
+                                  "native": f"{op} {e.get('values')}", "range": None,
+                                  "range_from": "the values a cluster offers for this key: the operator names them",
+                                  "acts_now": True, "status": ADVICE, "read_from": "a requirement the live object states"})
+    return found
 
 
 def type_candidates(crd, objects):
@@ -280,9 +379,14 @@ def type_candidates(crd, objects):
         typ = lf["type"]
         if typ not in ("integer", "number", "int-or-string", "string", "boolean"):
             continue
+        if lf["path"].endswith("[]"):
+            continue                                    # one entry of a list of values: the list is a set, not a knob
         if typ == "string" and not lf["enum"] and lf["format"] != "duration" \
-                and not re.search(r"\bduration\b", lf["description"].lower()):
-            continue                                    # free text: a name, a command, an address
+                and not re.search(r"\bduration\b", lf["description"].lower()) \
+                and not any(DURATION.match(str(v).strip()) for v in present_values(objects, lf["path"])) \
+                and not (set(split_words(lf["path"])) & SPAN_WORDS) \
+                and not any(str(v).strip().endswith("%") for v in present_values(objects, lf["path"])):
+            continue                                    # free text: a name, a command, an address (a live "3600s" is a span)
         why = set_aside(lf["path"], typ)
         kind = kind_of(lf["path"], lf["description"])
         if not why and not kind:
@@ -299,6 +403,7 @@ def type_candidates(crd, objects):
         elif objects:
             native = f"not set (the maker's default: {lf['default']})" if lf["default"] is not None else "not set"
         found.append({"where": where, "object": crd["name"], "field": f"spec.{lf['path']}", "type": typ, "moves": kind,
+                      "native_value": live[0] if live else lf["default"],
                       "more_capacity_guess": "choice" if lf["enum"] else direction(lf["path"]), "maker_says": says,
                       "maker_limits": {k: lf[k] for k in ("minimum", "maximum", "default", "enum") if lf[k] is not None},
                       "live_objects": len(objects), "native": native, "range": rng, "range_from": how,
@@ -306,9 +411,59 @@ def type_candidates(crd, objects):
     return found, aside
 
 
+def open_maps(schema, path=""):
+    """The paths under spec where the maker leaves the keys open (a map of settings: additionalProperties, or
+    x-kubernetes-preserve-unknown-fields with no properties): PostgreSQL's parameters, Kafka's config, Ceph's config."""
+    props = schema.get("properties") or {}
+    if not props and (schema.get("additionalProperties") or schema.get("x-kubernetes-preserve-unknown-fields")):
+        return [path] if path else []
+    out = []
+    for k in sorted(props):
+        out += open_maps(props[k], f"{path}.{k}" if path else k)
+    return out
+
+
+def map_candidates(crd, objects):
+    """Each key a live object sets inside an open map, read like a flag: its value says what it is (a number, a size, a
+    span of time), its name what it moves. Only what the live objects hold can be read here: a key the operator never set
+    is named in the maker's own manual, not in the cluster."""
+    vers = [v for v in crd["versions"] if v["served"]]
+    if not vers or not objects or not OPEN_MAPS:
+        return [], []
+    v = next((x for x in vers if x["storage"]), vers[0])
+    spec = (v["schema"].get("properties") or {}).get("spec") or {}
+    found, aside, seen = [], [], set()
+
+    def walk(o, keys, mp, ob):
+        if isinstance(o, dict):
+            for k in sorted(o):
+                walk(o[k], keys + [str(k)], mp, ob)
+            return
+        if isinstance(o, (list, bool)) or o is None or not keys:
+            return
+        field = f"spec.{mp}." + ".".join("{" + k + "}" if "." in k else k for k in keys)
+        if field in seen:
+            return
+        seen.add(field)
+        where = f"{crd['kind']} ({crd['name']}, {v['name']}) spec.{mp} key {'.'.join(keys)}"
+        c, a = setting(where, crd["name"], field, o, {"held_by": f"{ob['namespace'] + '/' if ob['namespace'] else ''}{ob['name']}",
+                                                      "read_from": "an open map: the key as the live object sets it"})
+        found.extend([c] if c else [])
+        aside.extend([a] if a else [])
+
+    for mp in open_maps(spec):
+        for ob in objects:
+            node = ob.get("spec", {})
+            for part in mp.split("."):
+                node = node.get(part) if isinstance(node, dict) else None
+            walk(node, [], mp, ob)
+    return found, aside
+
+
 def value_kind(v):
     v = str(v).strip()
-    return "number" if NUMBER.match(v) else "duration" if DURATION.match(v) else "quantity" if QUANTITY.match(v) else ""
+    return ("number" if NUMBER.match(v) else "duration" if DURATION.match(v) else "quantity" if QUANTITY.match(v) else
+            "share" if re.match(r"^\d+(\.\d+)?%$", v) else "")
 
 
 def scaled_range(val):
@@ -333,7 +488,7 @@ def setting(where, obj, field, val, extra=None):
     if not kind:
         return None, None
     c = {"where": where, "object": obj, "field": field, "type": vk, "moves": kind, "more_capacity_guess": direction(field),
-         "native": val, "range": scaled_range(val), "range_from": "half to twice the value it runs with",
+         "native": val, "native_value": val, "range": scaled_range(val), "range_from": "half to twice the value it runs with",
          "acts_now": True, "status": ADVICE}
     c.update(extra or {})
     return c, None
@@ -356,24 +511,118 @@ def controller_candidates(ctrl, known_names):
                 i += 1
             i += 1
         for k, val in pairs:
-            f, a = setting(f"{obj} container {c['name']} flag --{k}", obj, f"--{k}", val, {"known_manager": is_known})
+            f, a = setting(f"{obj} container {c['name']} flag --{k}", obj, f"--{k}", val,
+                           {"known_manager": is_known, "container": c["name"], "embed": "args",
+                            "resource": f"{ctrl['kind']}s.apps", "namespace": ctrl["namespace"], "name": ctrl["name"]})
             found += [f] if f else []
             aside += [a] if a else []
         for e in c.get("env") or []:
             f, a = setting(f"{obj} container {c['name']} env {e['name']}", obj, e["name"], e["value"],
-                           {"known_manager": is_known})
+                           {"known_manager": is_known, "container": c["name"], "embed": "env",
+                            "resource": f"{ctrl['kind']}s.apps", "namespace": ctrl["namespace"], "name": ctrl["name"]})
             found += [f] if f else []
             aside += [a] if a else []
     return found, aside
+
+
+GOFLAG = re.compile(r"^  -([A-Za-z0-9][\w.-]*)(?: (\w[\w.\[\]]*))?\s*$")                 # Go's flag package
+PFLAG = re.compile(r"^\s+(?:-\w, )?--([A-Za-z0-9][\w.-]*)(?: (\w[\w.\[\]]*))?\s{2,}(.*)$")  # spf13/pflag
+DEFAULT = re.compile(r"\(default (\"?)([^)\"]*)\1\)\s*$")
+
+
+def parse_help(text):
+    """A program's own manual (its --help) read as (flag, type, the maker's words, default): Go's flag layout (the flag on
+    one line, its words on the next) and pflag's (one line each)."""
+    out, lines = [], (text or "").splitlines()
+    for i, ln in enumerate(lines):
+        m = GOFLAG.match(ln)
+        if m:
+            words = lines[i + 1].strip() if i + 1 < len(lines) and lines[i + 1].startswith(("    ", "\t")) else ""
+            d = DEFAULT.search(words)
+            out.append((m.group(1), m.group(2) or "bool", words, d.group(2) if d else None))
+            continue
+        m = PFLAG.match(ln)
+        if m:
+            d = DEFAULT.search(m.group(3))
+            out.append((m.group(1), m.group(2) or "bool", m.group(3).strip(), d.group(2) if d else None))
+    return out
+
+
+def env_name(flag):
+    return flag.upper().replace("-", "_").replace(".", "_")
+
+
+def help_candidates(ctrl, texts, known_names):
+    """Every flag a program's own manual lists that it does not run with yet, read like a set flag from its default; where
+    the program already takes some flags as environment variables (their names the flags' in capitals), the variable's name."""
+    found, aside = [], []
+    obj = f"{ctrl['kind']} {ctrl['namespace']}/{ctrl['name']}"
+    is_known = any(k in ctrl["name"].lower() for k in known_names)
+    for c in ctrl["containers"]:
+        text = texts.get(f"{ctrl['namespace']}/{ctrl['name']}/{c['name']}")
+        if not text:
+            continue
+        flags = parse_help(text)
+        argv = " ".join(str(a) for a in list(c.get("command") or []) + list(c.get("args") or []))
+        envs = {e["name"] for e in c.get("env") or []}
+        by_env = any(env_name(f) in envs for f, *_ in flags)       # this program reads its flags from the environment
+        for f, typ, words, default in flags:
+            if re.search(rf"(^|\s)--?{re.escape(f)}(=|\s|$)", argv) or env_name(f) in envs:
+                continue                                           # already set: read as a set flag above
+            if typ == "bool" or default is None:
+                continue
+            field = env_name(f) if by_env else f"--{f}"
+            where = f"{obj} container {c['name']} {'env' if by_env else 'flag'} {field} (its own manual)"
+            vk = value_kind(default)
+            if not vk:
+                continue
+            why = set_aside(f, "number")
+            if why:
+                aside.append({"where": where, "why": why, "now": default})
+                continue
+            kind = kind_of(f, words)
+            if not kind:
+                continue
+            found.append({"where": where, "object": obj, "field": field, "type": vk, "moves": kind,
+                          "more_capacity_guess": direction(f), "native": f"{default} (the maker's default)",
+                          "maker_says": words[:240], "range": scaled_range(default),
+                          "range_from": "half to twice the maker's default", "acts_now": True, "status": ADVICE,
+                          "read_from": "the program's own manual (--help)", "known_manager": is_known,
+                          "native_value": default, "container": c["name"], "embed": "env" if by_env else "args",
+                          "resource": f"{ctrl['kind']}s.apps", "namespace": ctrl["namespace"], "name": ctrl["name"]})
+    return found, aside
+
+
+def doc_leaves(doc, prefix=""):
+    """Every scalar inside a settings document (YAML or JSON in a ConfigMap key), as (dotted path, value)."""
+    if isinstance(doc, dict):
+        for k in sorted(doc, key=str):
+            yield from doc_leaves(doc[k], f"{prefix}.{k}" if prefix else str(k))
+    elif not isinstance(doc, list) and doc is not None and prefix:
+        yield prefix, doc
 
 
 def configmap_candidates(cm):
     found, aside = [], []
     obj = f"ConfigMap {cm['namespace']}/{cm['name']}"
     for k in sorted(cm["data"]):
-        if "\n" in cm["data"][k]:
-            continue                                     # a document: read by the embed wires once its manager is known
-        f, a = setting(f"{obj} key {k}", obj, k, cm["data"][k])
+        text = cm["data"][k]
+        if "\n" in text or text.strip().startswith("{"):     # a settings document (YAML or JSON): every setting inside it
+            try:
+                doc = yaml.safe_load(text)
+            except yaml.YAMLError:
+                continue
+            for path, val in doc_leaves(doc):
+                if isinstance(val, bool):
+                    continue
+                f, a = setting(f"{obj} key {k} {path}", obj, f"{k}:{path}", val,
+                               {"resource": "configmaps", "namespace": cm["namespace"], "name": cm["name"], "embed": "yaml",
+                                "doc_key": k, "doc_field": path})
+                found += [f] if f else []
+                aside += [a] if a else []
+            continue
+        f, a = setting(f"{obj} key {k}", obj, k, cm["data"][k],
+                       {"resource": "configmaps", "namespace": cm["namespace"], "name": cm["name"], "embed": ""})
         found += [f] if f else []
         aside += [a] if a else []
     return found, aside
@@ -392,12 +641,17 @@ def report(facts):
         rep["object_types"]["unseen"] += 1
         objs = facts["objects"].get(crd["name"], [])
         f, a = type_candidates(crd, objs)
+        mf, ma = map_candidates(crd, objs)
+        f, a = f + mf + requirement_candidates(crd, objs), a + ma
         rep["unseen_types"].append({"type": crd["name"], "kind": crd["kind"], "live_objects": len(objs),
                                     "candidates": len(f), "set_aside": len(a)})
         rep["candidates"] += f
         rep["set_aside"] += a
     for ctrl in sorted(facts["controllers"], key=lambda c: (c["namespace"], c["name"])):
         f, a = controller_candidates(ctrl, known_names)
+        rep["candidates"] += [x for x in f if not x["known_manager"]]
+        rep["set_aside"] += a
+        f, a = help_candidates(ctrl, facts.get("help") or {}, known_names)
         rep["candidates"] += [x for x in f if not x["known_manager"]]
         rep["set_aside"] += a
     for cm in sorted(facts["configmaps"], key=lambda c: (c["namespace"], c["name"])):
@@ -435,8 +689,18 @@ def main():
     ap.add_argument("--facts", help="report from facts recorded earlier (JSON); no cluster needed")
     ap.add_argument("--record", help="keep the facts read (JSON)")
     ap.add_argument("--json", help="write the report as JSON")
+    ap.add_argument("--blind", action="store_true", help="hide the organism's tables: read everything as unseen")
+    ap.add_argument("--no-open-maps", action="store_true", help="the reader as first built: no keys read inside open maps")
+    ap.add_argument("--manuals", help="a folder of programs' own manuals, NAMESPACE_NAME_CONTAINER.txt (their --help), "
+                    "read where a pod cannot be asked (machines that run no containers)")
     a = ap.parse_args()
+    global BLIND, OPEN_MAPS
+    BLIND, OPEN_MAPS = a.blind, not a.no_open_maps
     facts = json.loads(Path(a.facts).read_text()) if a.facts else collect(a.kubectl)
+    if a.manuals:
+        for f in glob.glob(os.path.join(a.manuals, "*.txt")):
+            ns, name, cont = Path(f).stem.split("_", 2)
+            facts.setdefault("help", {})[f"{ns}/{name}/{cont}"] = Path(f).read_text()
     if a.record:
         Path(a.record).write_text(json.dumps(facts, indent=1, sort_keys=True) + "\n")
     rep = report(facts)

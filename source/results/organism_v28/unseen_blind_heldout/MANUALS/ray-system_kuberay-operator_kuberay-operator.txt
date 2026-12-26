@@ -1,0 +1,61 @@
+Usage of /root/mgr/bin/kuberay-operator:
+  -allowed-node-labels string
+    	Comma-separated list of node label keys worker groups may deliver as Ray node labels through workerGroupSpecs[].labelRefs. If left empty, every labelRef is rejected.
+  -batch-scheduler string
+    	Batch scheduler name, supported values are volcano, yunikorn, kai-scheduler.
+  -burst int
+    	The maximum burst for throttling requests from this client to the Kubernetes API server. (default 200)
+  -collector-image string
+    	The image of the History Server collector sidecar injected into Ray Pods. A RayCluster can override it with spec.historyServerOptions.collectorOptions.image. (default "quay.io/kuberay/collector:v1.8.0")
+  -config string
+    	Path to structured config file. Flags are ignored if config file is set.
+  -enable-batch-scheduler
+    	(Deprecated) Enable batch scheduler. Currently is volcano, which supports gang scheduler policy. Please use --batch-scheduler instead.
+  -enable-leader-election
+    	Enable leader election for controller manager. Enabling this will ensure there is only one active controller manager. (default true)
+  -enable-metrics
+    	Enable the emission of control plane metrics.
+  -enable-node-event-forwarder
+    	Enable the Selective Node Event Forwarder, which re-emits Kubernetes Node events onto the RayCluster custom resources whose Pods run on the affected node.
+  -feature-gates string
+    	A set of key=value pairs that describe feature gates. E.g. FeatureOne=true,FeatureTwo=false,...
+  -forced-cluster-upgrade
+    	(Deprecated) Forced cluster upgrade flag
+  -health-probe-bind-address string
+    	The address the probe endpoint binds to. (default ":8082")
+  -kubeconfig string
+    	Paths to a kubeconfig. Only required if out-of-cluster.
+  -leader-election-namespace string
+    	Namespace where the leader election resource lives. Defaults to the pod namespace if not set.
+  -log-file-encoder string
+    	Encoder to use for log file. Valid values are 'json' and 'console'. Defaults to 'json' (default "json")
+  -log-file-path string
+    	Synchronize logs to local file
+  -log-stdout-encoder string
+    	Encoder to use for logging stdout. Valid values are 'json' and 'console'. Defaults to 'json' (default "json")
+  -metrics-addr string
+    	The address the metric endpoint binds to. (default ":8080")
+  -node-event-forwarder-reasons string
+    	Comma-separated list of event reasons to forward, e.g. XIDError,KernelDeadlock. Empty means all reasons.
+  -node-event-forwarder-sources string
+    	Comma-separated list of event sources to forward Node events from, e.g. node-problem-detector. Empty means all sources.
+  -node-event-forwarder-types string
+    	Comma-separated list of event types to forward (Warning, Normal). Empty means all types.
+  -qps float
+    	The QPS value for the client communicating with the Kubernetes API server. (default 100)
+  -reconcile-concurrency int
+    	max concurrency for reconciling (default 1)
+  -use-kubernetes-proxy
+    	Use Kubernetes proxy subresource when connecting to the Ray Head node.
+  -watch-namespace string
+    	Specify a list of namespaces to watch for custom resources, separated by commas. If left empty, all namespaces will be watched.
+  -zap-devel
+    	Development Mode defaults(encoder=consoleEncoder,logLevel=Debug,stackTraceLevel=Warn). Production Mode defaults(encoder=jsonEncoder,logLevel=Info,stackTraceLevel=Error)
+  -zap-encoder value
+    	Zap log encoding (one of 'json' or 'console')
+  -zap-log-level value
+    	Zap Level to configure the verbosity of logging. Can be one of 'debug', 'info', 'error', 'panic' or any integer value > 0 which corresponds to custom debug levels of increasing verbosity
+  -zap-stacktrace-level value
+    	Zap Level at and above which stacktraces are captured (one of 'info', 'error', 'panic').
+  -zap-time-encoding value
+    	Zap time encoding (one of 'epoch', 'millis', 'nano', 'iso8601', 'rfc3339' or 'rfc3339nano'). Defaults to 'epoch'.

@@ -35,8 +35,12 @@ from omni_v28.wires import NOT_SET, quantity  # noqa: E402
 PY = sys.executable
 
 
+EXTRA = []                           # --sensed DIR --key KEY --cluster NAME, passed to every wire_v28.py run
+
+
 def wire(args, env, **kw):
-    return subprocess.run([PY, str(ROOT / "tools" / "wire_v28.py"), *args], env=env, capture_output=True, text=True, **kw)
+    return subprocess.run([PY, str(ROOT / "tools" / "wire_v28.py"), *args, *EXTRA], env=env, capture_output=True, text=True,
+                          **kw)
 
 
 def auto_cmd(a, state, direction):
@@ -44,7 +48,7 @@ def auto_cmd(a, state, direction):
               "--direction", direction, "--steps", str(a.steps), "--hold", str(a.hold)]
     if a.cpp:
         return [a.cpp, "--wires", str(ROOT / "v28/wires_v28.csv"), *common]
-    return [PY, str(ROOT / "tools/wire_v28.py"), *common]
+    return [PY, str(ROOT / "tools/wire_v28.py"), *common, *EXTRA]
 
 
 def snapshot(state, a, env):
@@ -98,7 +102,12 @@ def main():
     ap.add_argument("--hold", type=float, default=20.0, help="seconds held after each auto step")
     ap.add_argument("--cpp", help="the C++ executor (omni_wire): it plans, writes and hands back in steps 2 to 4, and its "
                     "plan is compared line by line with the Python's; the Python's snapshots stay the referee")
+    ap.add_argument("--sensed", help="the wires self-wiring sensed (tools/selfwire_v28.py), with --key and --cluster")
+    ap.add_argument("--key", help="the operator's arming key file, for the sensed wires' signature")
+    ap.add_argument("--cluster", default="", help="the cluster's name, as the sensed wires' signature names it")
     a = ap.parse_args()
+    if a.sensed:
+        EXTRA.extend(["--sensed", a.sensed] + (["--key", a.key] if a.key else []) + ["--cluster", a.cluster])
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, OMNI_MASTER_OFF=str(out / "switch" / "OFF"), OMNI_REGISTRY=str(out / "switch" / "running"))
@@ -107,6 +116,9 @@ def main():
     import csv
     wires_more = {w["muscle_id"]: w["more_capacity"] for t in ("wires_v28.csv", "wires_more_v28.csv")
                   if (ROOT / "v28" / t).exists() for w in csv.DictReader((ROOT / "v28" / t).open())}
+    if a.sensed:                          # the wires self-wiring sensed on this body
+        wires_more.update({w["muscle_id"]: w["more_capacity"]
+                           for w in csv.DictReader((Path(a.sensed) / "SENSED_WIRES.csv").open())})
     report = {"managers": a.managers}
 
     s0 = snapshot(out / "s0", a, env)

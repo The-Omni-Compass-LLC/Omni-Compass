@@ -483,6 +483,28 @@ the founder overrides one in the conversation.
   report and export, and `--check` (run by `verify.py`) fails any push where a file lacks it. Engine files locked by a
   fingerprint take the new header only with the next engine version.
 
+## Orders of 25 to 26 December, through the night (read first; the founder's words, kept so nothing is forgotten)
+
+- **Self-wiring is the mechanism.** Omni-Compass wires nothing until it sits on a body; when it sits on one it must feel
+  everything underneath it, the managers our tables know and everything they do not, decide what it can move and wire
+  itself: "gauge and feel every goddamn thing underneath ... to know how to wire". Built: `tools/selfwire_v28.py`
+  (sense, try, sign) over `tools/unseen_v28.py`, `tools/wire_v28.py --sensed`; the C++ twin is next. The operator signs
+  before any sensed wire is written; the AI never holds the key.
+- **The word is "sensed", never "found".** Omni senses the body it sits on and reads its settings off it; nothing is
+  "found" as if it fell from the sky (25 December, through the night). Sensed settings, sensed wires, sensed tables.
+- **Never rebuild what the archive already proves.** Study the archived engine, its mechanisms, its code and its
+  receipts (the founder paid for them) and wire them in with the new; a new piece uses the proven rule where one exists
+  (a sensed wire's range is the wire layer's own "stack x 0.5" to "stack x 2"). Do not solve from scratch what was
+  never broken.
+- **Push the organism as it is built, so nothing is lost; run nothing until the founder says.** The working repository
+  (Omni-Compass) takes the pushes; the archive (The-Omni-Compass) is over GitHub's size limit and takes none.
+- **The referee audit is standing**: every twin check, the Z3 proofs, the live wiring, a second reading of every changed
+  line, every finding fixed or listed (`docs/audits/REFEREE_CONSENSUS_AUDIT_2026-12-25.md`).
+- **The comparison the founder asked for**: no organism found anywhere near 1,556 under one brain; Google's, the biggest
+  estimated, about 800 across about 50 separate brains (an estimate, never a published number).
+- **Talk less, fix more.** Do not announce a fix as if it were news when the fault was ours; say what is done in one line,
+  plain, and keep working. Never use words that make the founder think something is missing when it is not.
+
 ## Orders of 25 December, late night (read first, before the earlier orders of 21 to 25 December)
 
 - **No cap.** "I don't have no cap": every setting the manager rule keeps goes in the organism, and nothing a real stack
@@ -501,7 +523,7 @@ the founder overrides one in the conversation.
 - **Self-wiring on stacks it has never seen** (`tools/unseen_v28.py`): it reads what the cluster publishes and proposes
   every knob with its evidence; nothing moves until the operator signs it in and its commissioning trial passes. An AI
   reader may add its reading of the makers' words; it never holds the write key and never decides.
-- **What referees will look for** (the proof list, 29 items, to build): a tuned native beside the default native, the
+- **What referees will look for** (the proof list, 29 items, to build; numbered with each status in `docs/REFEREE_PROOF_LIST_V28.md`): a tuned native beside the default native, the
   perfect-foresight ceiling, which piece makes the gain, measured energy (RAPL, NVML, Redfish, Kepler), carbon and energy
   standards (ISO/IEC 21031 SCI, ISO/IEC 30134 PUE, MLPerf Power, a 10% to 100% load curve), p99 and p99.9 per service, the
   scale sweep, unseen days, recordings, clouds and chips, faults inside the day, a formal proof of the guard's rules,
