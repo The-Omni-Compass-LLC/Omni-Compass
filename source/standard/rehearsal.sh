@@ -64,6 +64,9 @@ for arm in $order; do
     echo "arm $arm ended with an error (its log is kept: $arm.log)" | tee -a "$RUN/ERRORS.txt"
   fi
   tail -5 "$RUN/$arm.log" || true
+  # what the governor did, from its own records, into the job's log (its files may not be reachable where the result is
+  # read; the log always is)
+  [ "$arm" = omni ] && python3 tools/gov_summary_v28.py "$RUN/omni/gov" || true
   rm -rf "$RUN/$arm/kwok" "$RUN/$arm/work"/objs-* "$RUN/$arm/work/organism.yaml"
 done
 rm -rf "$OUT/trace-cache"
