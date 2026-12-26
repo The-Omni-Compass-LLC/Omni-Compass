@@ -1,0 +1,362 @@
+{
+ "what": "the C++ gauge reader (omni_feed) against tools/feed_prom_v28.py, the same Prometheus answers",
+ "cases": 11,
+ "identical": 11,
+ "all_identical": true,
+ "detail": [
+  {
+   "scenario": "plain",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,212.2,0.00013,4,0,0,0,1830,2,0,0,0"
+    ],
+    "apps": [
+     "0,cart,0,250,0,0,0,90.2,0.00000",
+     "0,web,0,1500,0,0,0,180.1,0.00002"
+    ]
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,212.2,0.00013,4,0,0,0,1830,2,0,0,0"
+    ],
+    "apps": [
+     "0,cart,0,250,0,0,0,90.2,0.00000",
+     "0,web,0,1500,0,0,0,180.1,0.00002"
+    ]
+   }
+  },
+  {
+   "scenario": "summed_and_dropped",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,150.5,0.01000,4,0,0,0,0,4,0,0,0"
+    ],
+    "apps": [
+     "0,a,0,10,0,0,0,0.1,0.00000"
+    ]
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,150.5,0.01000,4,0,0,0,0,4,0,0,0"
+    ],
+    "apps": [
+     "0,a,0,10,0,0,0,0.1,0.00000"
+    ]
+   }
+  },
+  {
+   "scenario": "numbers_not_strings",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 3
+    },
+    "first_tick": [
+     "0,212.0,0.50000,6,0,0,0,0,0,0,0,0"
+    ],
+    "apps": []
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 3
+    },
+    "first_tick": [
+     "0,212.0,0.50000,6,0,0,0,0,0,0,0,0"
+    ],
+    "apps": []
+   }
+  },
+  {
+   "scenario": "blind_missing",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 0,
+     "ticks_skipped_blind": 3,
+     "ticks_without_work": 0
+    },
+    "first_tick": [],
+    "apps": []
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 0,
+     "ticks_skipped_blind": 3,
+     "ticks_without_work": 0
+    },
+    "first_tick": [],
+    "apps": []
+   }
+  },
+  {
+   "scenario": "blind_failing",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 0,
+     "ticks_skipped_blind": 3,
+     "ticks_without_work": 0
+    },
+    "first_tick": [],
+    "apps": []
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 0,
+     "ticks_skipped_blind": 3,
+     "ticks_without_work": 0
+    },
+    "first_tick": [],
+    "apps": []
+   }
+  },
+  {
+   "scenario": "status_error",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 0,
+     "ticks_skipped_blind": 3,
+     "ticks_without_work": 0
+    },
+    "first_tick": [],
+    "apps": []
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 0,
+     "ticks_skipped_blind": 3,
+     "ticks_without_work": 0
+    },
+    "first_tick": [],
+    "apps": []
+   }
+  },
+  {
+   "scenario": "chunked",
+   "chunked": true,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,75.3,0.33333,10,0,0,0,1000,12,0,0,0"
+    ],
+    "apps": [
+     "0,svc0,0,0,0,0,0,0.0,0.00000"
+    ]
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,75.3,0.33333,10,0,0,0,1000,12,0,0,0"
+    ],
+    "apps": [
+     "0,svc0,0,0,0,0,0,0.0,0.00000"
+    ]
+   }
+  },
+  {
+   "scenario": "plain",
+   "chunked": false,
+   "prefix": "/prometheus",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,212.2,0.00013,4,0,0,0,1830,2,0,0,0"
+    ],
+    "apps": [
+     "0,cart,0,250,0,0,0,90.2,0.00000",
+     "0,web,0,1500,0,0,0,180.1,0.00002"
+    ]
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,212.2,0.00013,4,0,0,0,1830,2,0,0,0"
+    ],
+    "apps": [
+     "0,cart,0,250,0,0,0,90.2,0.00000",
+     "0,web,0,1500,0,0,0,180.1,0.00002"
+    ]
+   }
+  },
+  {
+   "scenario": "plain",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": true,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,212.2,0.00013,4,0,0,0,1830,2,0,0,0"
+    ],
+    "apps": [
+     "0,cart,0,250,0,0,0,90.2,0.00000",
+     "0,web,0,1500,0,0,0,180.1,0.00002"
+    ]
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,212.2,0.00013,4,0,0,0,1830,2,0,0,0"
+    ],
+    "apps": [
+     "0,cart,0,250,0,0,0,90.2,0.00000",
+     "0,web,0,1500,0,0,0,180.1,0.00002"
+    ]
+   }
+  },
+  {
+   "scenario": "own_queries",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": true,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,44.5,0.00000,7,0,0,0,0,1,0,0,0"
+    ],
+    "apps": [
+     "0,api,0,12,0,0,0,0.0,0.00000"
+    ]
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 3,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,44.5,0.00000,7,0,0,0,0,1,0,0,0"
+    ],
+    "apps": [
+     "0,api,0,12,0,0,0,0.0,0.00000"
+    ]
+   }
+  },
+  {
+   "scenario": "a real Prometheus (3.17.0) scraping a page of gauges every second, both readers at once",
+   "chunked": false,
+   "prefix": "",
+   "own_queries": false,
+   "empty_files": false,
+   "identical": true,
+   "python": {
+    "counts": {
+     "ticks_written": 20,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,212.2,0.00013,4,0,0,0,1830,2,0,0,0"
+    ],
+    "apps": [
+     "0,cart,0,250,0,0,0,90.2,0.00000",
+     "0,web,0,1500,0,0,0,180.1,0.00002"
+    ]
+   },
+   "cpp": {
+    "counts": {
+     "ticks_written": 20,
+     "ticks_skipped_blind": 0,
+     "ticks_without_work": 0
+    },
+    "first_tick": [
+     "0,212.2,0.00013,4,0,0,0,1830,2,0,0,0"
+    ],
+    "apps": [
+     "0,cart,0,250,0,0,0,90.2,0.00000",
+     "0,web,0,1500,0,0,0,180.1,0.00002"
+    ]
+   }
+  }
+ ]
+}
