@@ -509,10 +509,16 @@ class Arm:
         plant.wait()
         if omni is not None:
             omni.send_signal(signal.SIGTERM)          # the end of the measured day: every written setting handed back
+            # the hand-back is given the time it takes: the organs' own stop may take up to 15 minutes (omni_wire waits
+            # 900 s for them), then every setting is read again; a governor cut off sooner leaves no hand-back and no
+            # summary (26 December, run 51927023877 C: killed at 180 s)
+            t_stop = time.time()
             try:
-                omni.wait(timeout=180)
+                code = omni.wait(timeout=1200)
+                print(f"omni ended: exit {code} after {time.time() - t_stop:.0f} s of hand-back", flush=True)
             except subprocess.TimeoutExpired:
                 omni.kill()
+                print(f"omni killed: no end after {time.time() - t_stop:.0f} s of hand-back", flush=True)
         self.collect(man, t0, t_start)
 
     def collect(self, man, t0, t_start):
