@@ -399,6 +399,10 @@ class Brain:
 
 
 def main(argv=None):
+    from omni_v28 import notice as N  # noqa: PLC0415  (the owners' notice, built in)
+    if N.notice_wanted(argv):
+        print(N.NOTICE)
+        return 0
     ap = argparse.ArgumentParser(description="the omni-v28 brain: senses in, decisions out (one JSON line each)")
     ap.add_argument("--config", required=True, help='{"params": {...}, "muscles": [{"id", "part", "max_more", "max_less"}]}')
     a = ap.parse_args(argv)

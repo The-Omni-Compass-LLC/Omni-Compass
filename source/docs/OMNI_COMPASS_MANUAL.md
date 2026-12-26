@@ -1683,7 +1683,7 @@ python3 tools/run_gpu_card.py results/sim/gpu_two_wire/eval                  # t
 ```
 
 Pass: `VERIFICATION: PASS`. Nothing in your systems is touched.
-What you should see: `verify.py` ends `VERIFICATION: PASS`, and `python3 tools/omni_version.py` prints `omni-v28 (digest baa967dc36df150f, 100 files)`; the modelled run writes a receipt whose organism rows read GAIN on misses with power given beside them, as `results/realms_v5/REALMS_V5.md` does on the same seeds. Anything else means the copy is not the copy: chapter 32.
+What you should see: `verify.py` ends `VERIFICATION: PASS`, and `python3 tools/omni_version.py` prints `omni-v28 (digest 41a3edb48c9055ea, 102 files)`; the modelled run writes a receipt whose organism rows read GAIN on misses with power given beside them, as `results/realms_v5/REALMS_V5.md` does on the same seeds. Anything else means the copy is not the copy: chapter 32.
 
 **Level 1 - Watch (read-only).**
 
@@ -5283,6 +5283,7 @@ Every copy, export or printout carries the legal notice at its head and foot, wi
 | Fail up | the return to full capacity the moment service crosses the wall or a sense goes blind |
 | Governor | the process that reads, decides and writes; Omni-Compass |
 | Muscle | any machine, service or controller Omni-Compass reads and sets |
+| Jump generator | the benchmarks' load maker (`standard/montecarlo.py`): random jumps in demand (1.3 to 2.0 times, 1 to 3 hours, no schedule), each hour's wobble and the day's own scale and shift, pushed into four public traffic recordings; one seed a day, the same day for native and Omni-Compass on top; a theoretical workload, class S |
 | Native | the system as it runs without Omni-Compass: every muscle under its own native controller, as its vendor ships it (the native baseline) |
 | Omni-Compass on native | the second arm: the native system with Omni-Compass on top of it ("omni") |
 | Omni-Compass direct | the third arm, Omni-Compass by itself: each knob's native controller switched off and Omni-Compass the only controller moving it (section 1.1) |

@@ -1,0 +1,82 @@
+{
+ "managers": "vllm,power-manager",
+ "1 watch": {
+  "settings read": 25,
+  "objects": 7,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 8,
+  "examples": [
+   "  V28-0227 llm/vllm --max-num-seqs: 256 -> 306 (range 16..512)",
+   "  V28-0231 llm/vllm --scheduling-policy: fcfs -> priority (range fcfs..priority)",
+   "  V28-0245 intel-power/balance-performance spec.epp: balance_performance -> performance (range power..performance)",
+   "  V28-0246 intel-power/shared-kwok-node-0-workload spec.powerProfile: balance-performance -> performance (range balance-power..performance)",
+   "  V28-0343 llm/vllm --long-prefill-token-threshold: 0 -> 819 (range 0..8192)",
+   "  V28-0346 llm/vllm --prefill-schedule-interval: 1 -> 2 (range 1..8)"
+  ],
+  "cluster unchanged": {
+   "settings": 25,
+   "objects": 7,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 13,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 8,
+  "objects changed while running": 3,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "switch off took s": 0.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 25,
+   "written": 8,
+   "hand-back commands": 3,
+   "failed_writes": 0,
+   "not_back": [],
+   "not_back_at_first_read": []
+  },
+  "after": {
+   "settings": 25,
+   "objects": 7,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 19 wires, 25 settings read in 1 copies, 0 left native ([])",
+   "auto step 1: 8 writes",
+   "auto step 2: 5 writes",
+   "handback (signal 15): 25 settings, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 8,
+  "settings moved while running": 5,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire\", \"pid\": 3968, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"vllm\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"add\\\",\\\"path\\\":\\\"/spec/template/spec/containers/0/args\\\",\\\"value\\\":[\\\"facebook/opt-125m\\\",\\\"--max-num-seqs=256\\\",\\\"--scheduling-policy=fcfs\\\",\\\"--long-prefill-token-threshold=0\\\",\\\"--watermark=0.0\\\",\\\"--prefill-schedule-interval=1\\\",\\\"--cache-aware-admission-window=0\\\",\\\"--stream-interval=1\\\"]}]\", \"-n\", \"llm\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"powerprofiles.power.intel.com\", \"balance-performance\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"epp\\\":\\\"balance_performance\\\"}}\", \"-n\", \"intel-power\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"powerprofiles.power.intel.com\", \"performance\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"epp\\\":\\\"performance\\\"}}\", \"-n\", \"intel-power\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"powerworkloads.power.intel.com\", \"shared-kwok-node-0-workload\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"powerProfile\\\":\\\"balance-performance\\\"}}\", \"-n\", \"intel-power\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798290602.3197896}"
+  ],
+  "after": {
+   "settings": 25,
+   "objects": 7,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "Python (tools/wire_v28.py)",
+ "all held": true
+}

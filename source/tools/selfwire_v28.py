@@ -213,6 +213,11 @@ def signed_muscles(out, key, cluster, now=None):
 
 
 def main():
+    from omni_v28 import notice as N  # noqa: PLC0415  (the owners' notice, built in)
+    if N.notice_wanted():
+        print(N.NOTICE)
+        return 0
+    N.announce("omni-v28 self-wiring")
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("sense")

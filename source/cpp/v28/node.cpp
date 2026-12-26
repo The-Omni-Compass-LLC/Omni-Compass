@@ -19,6 +19,7 @@
 //        kubelet a key in the kubelet's configuration file (OMNI_NODE_KUBELET_CONFIG, default /var/lib/kubelet/config.yaml),
 //                rewritten in place (jsonv28.hpp yaml_*), the kubelet restarted on it (OMNI_NODE_KUBELET_RESTART, default
 //                nsenter -t 1 -m -u -i -n -p -- systemctl restart kubelet); a restart that fails puts the file back
+#include "notice.hpp"
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -127,7 +128,9 @@ bool plain_value(const std::string& v) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  if (argc < 4) return refuse("usage: omni_node get|set|unset <kind> <field> [value]");
+  // the owners' notice on asking (never on a reading: get prints the value alone, which the governor reads)
+  if (omninotice::wanted(argc, argv) || (argc == 2 && std::string(argv[1]) == "notice")) return omninotice::print();
+  if (argc < 4) return refuse("usage: omni_node get|set|unset <kind> <field> [value] | omni_node notice");
   const std::string verb = argv[1], kind = argv[2], field = argv[3];
   if (!allowed().count({kind, field})) return refuse("not a setting this agent's table names: " + kind + " " + field);
   if (verb == "set" && (argc != 5 || !plain_value(argv[4]))) return refuse("set takes one plain value");

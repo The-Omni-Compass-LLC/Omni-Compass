@@ -166,7 +166,7 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 165,vllm,gpu_memory_utilization,vLLM engine argument,--gpu-memory-utilization,in,kept by the rule,V28-0229,kv_cache_budget
 166,vllm,enable_chunked_prefill,vLLM engine argument,--enable-chunked-prefill,out,c: a manager's own on/off switch,,chunked_prefill
 167,vllm,enable_prefix_caching,vLLM engine argument,--enable-prefix-caching,out,c: a manager's own on/off switch,,prefix_cache_budget
-168,vllm,swap_space,vLLM engine argument,--swap-space,in,kept by the rule,V28-0230,kv_cache_swap_space
+168,vllm,swap_space,vLLM engine argument,--swap-space,out,g: gone from the release the stack pins,V28-0230,kv_cache_swap_space
 169,vllm,scheduling_policy,vLLM engine argument,--scheduling-policy,in,kept by the rule,V28-0231,request_priority_levels
 170,vllm,max_model_len,vLLM engine argument,--max-model-len,in,kept by the rule,V28-0232,inference_max_tokens
 171,llm-d,prefix_cache_scorer_weight,inference scheduler plugins config,schedulingProfiles[].plugins[pluginRef=prefix-cache-scorer].weight,in,kept by the rule,V28-0233,model_route_weight
@@ -489,3 +489,4 @@ order,manager,setting,object,field,status,reason,muscle_id,kin_in_tower
 488,openkruise,cloneset_partition,CloneSet,spec.updateStrategy.partition,out,f: a rival of a kept manager (the 9-best stack),,
 489,openkruise,cloneset_scale_max_unavailable,CloneSet,spec.scaleStrategy.maxUnavailable,out,f: a rival of a kept manager (the 9-best stack),,
 490,openkruise,cloneset_minreadyseconds,CloneSet,spec.minReadySeconds,out,f: a rival of a kept manager (the 9-best stack),,
+491,vllm,kv_offloading_size,vLLM engine argument,--kv-offloading-size,in,kept by the rule,V28-0528,kv_cache_swap_space

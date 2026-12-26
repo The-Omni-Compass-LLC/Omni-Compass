@@ -178,6 +178,9 @@ RIVALS = ("volcano", "kai", "koordinator", "crane", "descheduler", "knative", "y
 # i: it decides what the data survives or what the application may rely on (durability, eviction of stored data, the
 # pool's session mode, a pool's replica count): set down with its reason, never moved by Omni-Compass
 SEMANTIC = "i: it decides what the data or the application may rely on: never moved"
+# g: the setting is gone from the release the stack pins (26 December 2026: vLLM's --swap-space, absent from v0.36.0's own
+# argument list): it was a muscle; its number is retired, kept and never reused, as a rival's is
+GONE = "g: gone from the release the stack pins"
 
 
 def S(mgr, name, obj, field, unit, default, low, high, more, knob, kin="", out="", note="", added=""):
@@ -195,6 +198,7 @@ DEC25 = "2026-12-25"
 DEC25E = "2026-12-25e"   # the evening refill, numbered after the 19 of the afternoon
 DEC25L = "2026-12-25f"   # late night: 25 settings read in source, in on the founder's order (no cap)
 DEC25M = "2026-12-25g"   # later that night: the departments found and not yet added, each read in source
+DEC26 = "2026-12-26"     # a setting that takes a gone one's job, read in its release's own source
 
 
 SETTINGS = [
@@ -398,11 +402,16 @@ SETTINGS = [
     S("jobset", "lws_startup_policy", "LeaderWorkerSet", "spec.startupPolicy", "choice", "LeaderCreated", "LeaderCreated", "LeaderReady", "choice", "admission"),
     # --- vLLM engine arguments
     S("vllm", "max_num_seqs", "vLLM engine argument", "--max-num-seqs", "sequences", 256, 16, 512, "+", "admission", "inference_concurrency"),
-    S("vllm", "max_num_batched_tokens", "vLLM engine argument", "--max-num-batched-tokens", "tokens", "model's", 2048, 16384, "+", "capacity", "max_batch_size"),
-    S("vllm", "gpu_memory_utilization", "vLLM engine argument", "--gpu-memory-utilization", "ratio", 0.9, 0.6, 0.95, "+", "capacity", "kv_cache_budget"),
+    S("vllm", "max_num_batched_tokens", "vLLM engine argument", "--max-num-batched-tokens", "tokens", "the card's", 2048, 16384, "+", "capacity", "max_batch_size",
+      note="v0.36.0 arg_utils: unset, the server takes 2,048 on most cards, 8,192 on H100 and H200, 16,384 from 160 GB"),
+    S("vllm", "gpu_memory_utilization", "vLLM engine argument", "--gpu-memory-utilization", "ratio", "the engine's", 0.6, 0.95, "+", "capacity", "kv_cache_budget",
+      note="v0.36.0 CacheConfig: unset, 1.0 with the extensible KV cache (the default on CUDA and ROCm), else 0.92; moved only where the operator set it"),
     S("vllm", "enable_chunked_prefill", "vLLM engine argument", "--enable-chunked-prefill", "on/off", "on", "off", "on", "choice", "capacity", "chunked_prefill", out=SWITCH),
     S("vllm", "enable_prefix_caching", "vLLM engine argument", "--enable-prefix-caching", "on/off", "on", "off", "on", "choice", "capacity", "prefix_cache_budget", out=SWITCH),
-    S("vllm", "swap_space", "vLLM engine argument", "--swap-space", "GiB", 4, 0, 16, "+", "capacity", "kv_cache_swap_space"),
+    S("vllm", "swap_space", "vLLM engine argument", "--swap-space", "GiB", 4, 0, 16, "+", "capacity", "kv_cache_swap_space", out=GONE,
+      note="gone from v0.36.0 (its job is --kv-offloading-size's, below): vLLM would refuse to start with it"),
+    S("vllm", "kv_offloading_size", "vLLM engine argument", "--kv-offloading-size", "GiB", "none (no offloading)", 1, 16, "+", "capacity", "kv_cache_swap_space",
+      note="v0.36.0 CacheConfig: the KV cache's buffer in the machine's memory, the job --swap-space had", added=DEC26),
     S("vllm", "scheduling_policy", "vLLM engine argument", "--scheduling-policy", "choice", "fcfs", "fcfs", "priority", "choice", "admission", "request_priority_levels"),
     S("vllm", "max_model_len", "vLLM engine argument", "--max-model-len", "tokens", "model's", 2048, "model's", "+", "admission", "inference_max_tokens"),
     # --- llm-d inference scheduler (endpoint picker scorers)
@@ -886,7 +895,7 @@ def build():
         if st["kin_in_tower"] and st["kin_in_tower"] not in names:
             raise SystemExit(f"{st['manager']}/{st['name']}: kin_in_tower {st['kin_in_tower']!r} is not a tower muscle")
         status, reason, muscle_id = "out", st["out"], ""
-        if not st["out"] and st["manager"] in RIVALS:
+        if (not st["out"] and st["manager"] in RIVALS) or st["out"] == GONE:
             # retired (the 9-best stack): the number and the family stay reserved, never reused, so no other muscle moves
             key = st["manager"]
             if key not in fam_of:
@@ -895,7 +904,7 @@ def build():
             n += 1
             muscle_id = mid()
             retired.append((muscle_id, f"{key}.{st['name']}"))
-            reason = RIVAL
+            reason = st["out"] or RIVAL
         elif not st["out"]:
             kept += 1
             status, reason = "in", "kept by the rule"

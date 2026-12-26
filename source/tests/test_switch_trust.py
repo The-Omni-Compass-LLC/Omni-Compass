@@ -142,3 +142,47 @@ def test_off_never_writes_through_a_link_planted_at_the_switch():
                        capture_output=True, text=True, timeout=60)
     assert victim.read_text() == "keep", victim.read_text()
     assert "was not written" in r.stdout and r.returncode == 0, r.stdout + r.stderr
+
+
+def test_a_switch_that_cannot_be_read_is_off():
+    """26 December 2026: os.path.exists read a switch it was not allowed to look at as absent, so ON; when in doubt, off."""
+    from omnicompass import master as M
+    d = Path(tempfile.mkdtemp())
+    env = {"OMNI_MASTER_OFF": str(d / "OFF")}
+    real = os.stat
+
+    def denied(path, *a, **k):
+        if str(path) == str(d / "OFF"):
+            raise PermissionError(errno.EACCES, "Permission denied", str(path))
+        return real(path, *a, **k)
+    with patch.dict(os.environ, env), patch("os.stat", denied):
+        assert M.is_off()
+    with patch.dict(os.environ, env):
+        assert not M.is_off()                    # readable and absent: ON
+
+
+def test_a_switch_another_user_could_take_away_is_off():
+    """A switch in a directory every user can write (no sticky bit), or another user's, reads as OFF: someone else could
+    remove an OFF the operator set, or plant one; the governor stays off until the switch sits in its own directory."""
+    from omnicompass import master as M
+    d = Path(tempfile.mkdtemp())
+    shared = d / "shared"; shared.mkdir(); os.chmod(shared, 0o777)
+    sticky = d / "sticky"; sticky.mkdir(); os.chmod(sticky, 0o1777)
+    own = d / "own"; own.mkdir(); os.chmod(own, 0o700)
+    with patch.dict(os.environ, {"OMNI_MASTER_OFF": str(shared / "OFF")}):
+        assert M.is_off() and "every user" in M.reason()
+    with patch.dict(os.environ, {"OMNI_MASTER_OFF": str(sticky / "OFF")}):
+        assert not M.is_off()
+    with patch.dict(os.environ, {"OMNI_MASTER_OFF": str(own / "OFF")}):
+        assert not M.is_off()
+    real = os.stat
+
+    def foreign(path, *a, **k):
+        st = real(path, *a, **k)
+        if str(path) == str(own):
+            return os.stat_result((st.st_mode, st.st_ino, st.st_dev, st.st_nlink, os.geteuid() + 4242, st.st_gid,
+                                   st.st_size, int(st.st_atime), int(st.st_mtime), int(st.st_ctime)))
+        return st
+    with patch.dict(os.environ, {"OMNI_MASTER_OFF": str(own / "OFF")}), patch("os.stat", foreign):
+        assert M.is_off() and "another user" in M.reason()
+

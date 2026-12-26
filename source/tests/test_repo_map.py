@@ -60,7 +60,11 @@ class RepoMap(unittest.TestCase):
 
     def test_the_license_names_the_paid_pilot_and_every_owner_entity(self):
         text = (ROOT / "LICENSE").read_text(encoding="utf-8")
-        self.assertIn("5.4 A pilot.", text)
+        self.assertIn("5.4 A Paid Pilot.", text)
+        self.assertIn('1.15 "Evaluation Trial"', text)
+        self.assertIn('1.16 "Paid Pilot"', text)
+        self.assertIn("fourteen (14) consecutive days", text)
+        self.assertIn("ninety (90) days", text)
         self.assertIn("Omni-Compass Entity", text)
 
 

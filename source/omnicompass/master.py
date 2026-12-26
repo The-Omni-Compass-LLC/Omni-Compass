@@ -52,16 +52,43 @@ def registry_dir() -> str:
     return os.environ.get("OMNI_REGISTRY", os.path.join(os.path.dirname(switch_path()) or DEFAULT_DIR, "running"))
 
 
-def is_off() -> bool:
-    """True when the master switch is OFF (or cannot be read: when in doubt, hand back)."""
-    p = switch_path()
+def untrusted_dir(d: str) -> str:
+    """Why the switch's own directory cannot be trusted, or "": a directory another user owns (root aside), or one any
+    user can write without the sticky bit, lets someone else take the switch away or put a false one in its place; when
+    in doubt, off (26 December 2026). A directory not there yet is created by the governor itself, as its own."""
+    import stat as _stat  # noqa: PLC0415
     try:
-        return os.path.exists(p)
+        st = os.stat(d or ".")
+    except FileNotFoundError:
+        return ""
+    except OSError as e:
+        return f"the switch's directory {d} cannot be read ({e.strerror})"
+    if st.st_uid not in (os.geteuid(), 0):
+        return f"the switch's directory {d} belongs to another user (uid {st.st_uid})"
+    if st.st_mode & _stat.S_IWOTH and not st.st_mode & _stat.S_ISVTX:
+        return f"the switch's directory {d} can be written by every user"
+    return ""
+
+
+def is_off() -> bool:
+    """True when the master switch is OFF, or cannot be read, or sits where another user could take it away: when in
+    doubt, hand back. (os.path.exists would read a switch it may not look at as absent, ON: 26 December 2026.)"""
+    p = switch_path()
+    if untrusted_dir(os.path.dirname(p)):
+        return True
+    try:
+        os.stat(p)
+        return True
+    except (FileNotFoundError, NotADirectoryError):
+        return False
     except OSError:
         return True
 
 
 def reason() -> str:
+    why = untrusted_dir(os.path.dirname(switch_path()))
+    if why:
+        return why
     try:
         return json.loads(open(switch_path()).read()).get("reason", "")
     except (OSError, ValueError):
@@ -75,7 +102,7 @@ def register(name: str, restore=None, stale_s: float = 60.0) -> str:
     """Record this governor as running, so the switch can signal it, with the commands (argument lists) that put every
     setting back if it dies without doing so itself; removed when the process exits cleanly."""
     d = registry_dir()
-    os.makedirs(d, exist_ok=True)
+    os.makedirs(d, mode=0o700, exist_ok=True)              # the governor's own, no other user's
     path = os.path.join(d, f"{os.getpid()}.json")
     rec = {"pid": os.getpid(), "name": name, "started": time.time(), "lease": time.time(), "stale_s": stale_s,
            "restore": restore or []}

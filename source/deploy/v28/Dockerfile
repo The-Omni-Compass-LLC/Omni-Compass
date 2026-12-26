@@ -27,5 +27,16 @@ COPY v28 /opt/omni/v28
 COPY tools/govern_v28.py tools/wire_v28.py tools/feed_prom_v28.py tools/omni_switch.py tools/discover_v28.py /opt/omni/tools/
 COPY deploy/v28/entrypoint.sh /opt/omni/deploy/v28/entrypoint.sh
 COPY LICENSE NOTICE DISCLOSURES.md /opt/omni/
+# whose image this is and on what terms, in the labels every registry, scanner and inventory reads (OCI image spec)
+LABEL org.opencontainers.image.title="Omni-Compass omni-v28 governor" \
+      org.opencontainers.image.description="The omni-v28 supervisory governor on top of a cluster's own managers. Evaluation and Simulation use only; any commercial use requires a signed, paid Omni-Compass Enterprise License." \
+      org.opencontainers.image.vendor="Dubra Software Inc. / The Omni-Compass LLC" \
+      org.opencontainers.image.authors="Dubra Software Inc. / The Omni-Compass LLC" \
+      org.opencontainers.image.licenses="LicenseRef-OmniCompass-Evaluation-1.0" \
+      org.opencontainers.image.url="https://www.omni-compass.com" \
+      org.opencontainers.image.source="https://github.com/The-Omni-Compass-LLC/Omni-Compass" \
+      org.opencontainers.image.version="omni-v28" \
+      com.omni-compass.rights="All rights reserved. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com" \
+      com.omni-compass.notice-files="/opt/omni/LICENSE /opt/omni/NOTICE /opt/omni/DISCLOSURES.md"
 USER 65532:65532
 WORKDIR /opt/omni

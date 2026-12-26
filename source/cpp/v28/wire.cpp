@@ -12,6 +12,7 @@
 // "not set") <TAB> copies <TAB> direction (more|less) <TAB> step. Each result line: the JSON array
 // [move, merge patch, JSON patch, merge hand-back, JSON hand-back], written as Python's json.dumps writes it, so
 // tools/wire_v28_parity.py can compare the bytes.
+#include "notice.hpp"
 #include <iostream>
 #include <sstream>
 
@@ -133,6 +134,7 @@ int ytree_mode() {
 }
 
 int main(int argc, char** argv) {
+  if (omninotice::wanted(argc, argv)) return omninotice::print();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--ytree") return ytree_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--ptr") return ptr_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--exec") return exec_mode();

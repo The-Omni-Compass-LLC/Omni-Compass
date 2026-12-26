@@ -13,6 +13,7 @@
 //
 //   omni_feed --prometheus auto|http://HOST:PORT --out FEED_DIR [--queries FILE.json] [--tick-s 5] [--until-s S]
 //             [--kubectl PATH]
+#include "notice.hpp"
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <sys/socket.h>
@@ -248,6 +249,8 @@ static std::string fmt(double x, int d) { char b[64]; std::snprintf(b, sizeof b,
 static long long round_even(double x) { return static_cast<long long>(std::nearbyint(x)); }   // Python's round()
 
 int main(int argc, char** argv) {
+  if (omninotice::wanted(argc, argv)) return omninotice::print();
+  omninotice::announce("omni_feed");
   std::string prom = "auto", kubectl = "kubectl", out_dir, queries;
   double tick_s = 5.0, until_s = INFINITY;
   for (int i = 1; i < argc; ++i) {

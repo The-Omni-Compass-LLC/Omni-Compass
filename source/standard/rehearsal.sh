@@ -53,11 +53,13 @@ for arm in $order; do
   # as one, JobSet; a workflow of steps, Argo Workflows; the DNS service's size by the cluster's, the cluster-proportional
   # autoscaler. The cluster autoscaler is the machines' manager on Google's cloud (Karpenter's job here, never both); the
   # rivals of these (Volcano, the capacity plugin, Koordinator, the descheduler, Knative) each proven on its own work with
-  # Omni on top of it alone. Their own files kept by standard/build_managers.sh under MANAGERS_DIR/src; the same in both arms
+  # Omni on top of it alone; every other software the v28 wires reach, the same in both arms (--bodies,
+  # standard/bodies_local.py; docs/STANDARD_ORGANISM_PREREGISTRATION.md, 6k). Their own files kept by
+  # standard/build_managers.sh under MANAGERS_DIR/src; the same in both arms
   S="$MGR/src"
   stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
          --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
-         --argo --argo-src "$S/argo")
+         --argo --argo-src "$S/argo" --bodies)
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
        --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" "${mc[@]}" \
        > "$RUN/$arm.log" 2>&1; then
@@ -71,4 +73,18 @@ for arm in $order; do
 done
 rm -rf "$OUT/trace-cache"
 python3 standard/score.py "$RUN" --out "$RUN/SCORE.json" | tee "$RUN/SCORE.txt" || echo "scorecard failed" | tee -a "$RUN/ERRORS.txt"
+# the static each arm's own processes added over the day, side by side (shown, not judged; never credited to Omni:
+# run_arm.py Static): the managers' processor seconds, Omni's own, and the API server's requests
+python3 -c '
+import json, sys
+from pathlib import Path
+run = Path(sys.argv[1]); s = {}
+for arm in ("native", "omni"):
+    f = run / arm / "static.json"
+    if f.exists():
+        s[arm] = json.loads(f.read_text())
+for k, what in (("processor_s_managers", "managers processor s"), ("processor_s_omni", "Omni processor s"),
+                ("processor_s_total", "all processor s"), ("api_requests", "API server requests")):
+    print(f"static  {what:22s} " + "  ".join(f"{arm} {s[arm].get(k)}" for arm in s))
+' "$RUN" | tee -a "$RUN/SCORE.txt" || true
 if [ -s "$RUN/ERRORS.txt" ]; then cat "$RUN/ERRORS.txt"; exit 1; fi     # an arm that broke fails the job: never a green run

@@ -29,6 +29,7 @@
 // first write; on the switch, SIGTERM, SIGINT or the end of the run it hands every written setting back and reads them
 // again. If it dies, tools/omni_switch.py watchdog runs its registered commands. watch and recommend print the same lines
 // as the Python.
+#include "notice.hpp"
 #include <csignal>
 #include <ctime>
 #include <deque>
@@ -141,6 +142,22 @@ const std::map<std::string, std::string>* where(const std::map<std::string, std:
     if (get(r, "object") == get(w, "object") && (get(r, "body").empty() || get(r, "body") == get(w, "body")))
       if (!best || (!get(r, "body").empty() && get(*best, "body").empty())) best = &r;
   return best;
+}
+// (resource, namespace, name, field) of every setting a wire names its object for: that wire's own, and a kind's general
+// wire leaves that field of that object alone, so no setting is reached by two muscles (tools/wire_v28.py claimed)
+std::set<std::string> CLAIMS;
+std::string claim_key(const std::string& res, const std::string& ns, const std::string& name, const std::string& field) {
+  return res + "\t" + ns + "\t" + name + "\t" + field;
+}
+void build_claims(const std::vector<std::map<std::string, std::string>>& rows) {
+  CLAIMS.clear();
+  for (auto& w : rows) {
+    const auto* wh = where(w);
+    if (!wh) continue;
+    const std::string nm = wh->at("name");
+    if (!nm.empty() && nm[0] != '~' && wh->at("namespace") != "*")
+      CLAIMS.insert(claim_key(wh->at("resource"), wh->at("namespace"), nm, w.at("field")));
+  }
 }
 // what the referee compares on a touched object: a ConfigMap's data, any other object's spec
 const char* content_of(const std::string& res) { return res == "configmaps" ? "data" : "spec"; }
@@ -667,6 +684,8 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         if (!name_matches(wh.at("name"), meta(o, "name"))) continue;
       } else if (!wh.at("name").empty() && (meta(o, "name") != wh.at("name") || meta(o, "namespace") != wh.at("namespace"))) {
         continue;
+      } else if (wh.at("name").empty() && CLAIMS.count(claim_key(res, meta(o, "namespace"), meta(o, "name"), w.at("field")))) {
+        continue;                 // that field of that object is another wire's own
       }
       if (w.at("group") == "scaled service") {
         const std::string body = w.at("body");
@@ -1410,6 +1429,7 @@ struct Feed {
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (omninotice::wanted(argc, argv)) return omninotice::print();
   std::string wires_path = "v28/wires_v28.csv", managers = "keda,kueue", mode = "watch", direction = "more",
               state = std::string(std::getenv("HOME") ? std::getenv("HOME") : "/tmp") + "/.omni-v28-cpp",
               kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
@@ -1467,6 +1487,7 @@ int main(int argc, char** argv) {
   }
   for (size_t at = 1; at <= state.size(); ++at)          // the state directory and every missing parent (mkdir -p)
     if (at == state.size() || state[at] == '/') mkdir(state.substr(0, at).c_str(), 0755);
+  omninotice::announce("omni_wire", state);               // the owners' notice on the log and in STATE/NOTICE.txt
   // self-wiring (--managers auto): omni_discover, beside this program, reads the cluster (read only) and decides; the
   // twin of tools/govern_v28.py selfwire. Its report is STATE/discovery.json; each reading is a line of selfwire.jsonl
   const bool auto_wire = managers == "auto";
@@ -1574,6 +1595,7 @@ int main(int argc, char** argv) {
       std::cout << "sensed wires: " << n_ok << " signed and written, " << sensed_all - n_ok << " watched only"
                 << (sensed_why.empty() ? std::string(" (not among those signed)") : " (" + sensed_why + ")") << std::endl;
   }
+  build_claims(all_rows);
   auto wires_for = [&](const std::set<std::string>& ms) {
     std::vector<Row> out;
     for (auto& w : all_rows) {
@@ -1622,6 +1644,12 @@ int main(int argc, char** argv) {
   auto plan = [&](size_t i, Val& nv, std::string& lo, std::string& hi) -> bool {
     std::string out = plan_move(wmap[sn.entries[i].muscle_id], current[i], sn.copies, direction, step, nv);
     if (out.rfind("{\"value\":", 0) != 0) return false;
+    // at the end of its range: the step is the present number written again ("0.0" as "0"), which would restart a
+    // server that reads it at launch for nothing (the governor's ladders drop it the same way)
+    Val b0;
+    if (plan_move(wmap[sn.entries[i].muscle_id], current[i], sn.copies, direction, 0.0, b0).rfind("{\"value\":", 0) == 0 &&
+        same_val(nv, b0))
+      return false;
     J doc = parse(out);
     lo = py_str(to_val(doc.get("low"))); hi = py_str(to_val(doc.get("high")));
     lo_json = dump(*doc.get("low")); hi_json = dump(*doc.get("high"));

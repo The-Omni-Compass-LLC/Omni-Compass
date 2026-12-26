@@ -8,11 +8,11 @@ One engine. Every scenario. Every receipt. Nothing on this page asks to be belie
 
 ## 1. The one engine
 
-**omni-v28**, digest `baa967dc36df150f`, 100 files under its fingerprint (`OMNI_V28.json`), the same engine in Python and, for its 18 sealed mechanisms, in C++ held to the Python to the last bit (`results/SEAL.json`). The same governor runs on every place below; what differs per place is the wire to it.
+**omni-v28**, digest `41a3edb48c9055ea`, 102 files under its fingerprint (`OMNI_V28.json`), the same engine in Python and, for its 18 sealed mechanisms, in C++ held to the Python to the last bit (`results/SEAL.json`). The same governor runs on every place below; what differs per place is the wire to it.
 
 ## 2. Every scenario on real machines
 
-Of 118 scenarios with a three-run receipt: **0 on omni-v28**, 31 carry to it, **87 run again on it**. The rows on the engine's own receipts, by what each receipt sets side by side (as the LOSS ledger reads them, `docs/LOSS_LEDGER.md`):
+Of 118 scenarios with a three-run receipt: **0 on omni-v28**, 18 carry to it, **100 run again on it**. The rows on the engine's own receipts, by what each receipt sets side by side (as the LOSS ledger reads them, `docs/LOSS_LEDGER.md`):
 
 | Set side by side | Rows by word |
 |---|---|
@@ -49,34 +49,34 @@ Of 118 scenarios with a three-run receipt: **0 on omni-v28**, 31 carry to it, **
 
 ### Kubernetes (class L)
 
-20 scenarios: 0 on omni-v28, 9 carry, 11 run again.
+20 scenarios: 0 on omni-v28, 0 carry, 20 run again.
 
 | Scenario | Its newest receipt | Its engine | On omni-v28 | Its rows by word (on the engine's own receipt) |
 |---|---|---|---|---|
-| ALL_FOUR | [V27_ALL_FOUR.json](live/V27_ALL_FOUR.json) | omni-v27 | **carries** | — |
-| BATCH | [V27_BATCH.json](live/V27_BATCH.json) | omni-v27 | **carries** | — |
+| ALL_FOUR | [V27_ALL_FOUR.json](live/V27_ALL_FOUR.json) | omni-v27 | **runs again** | — |
+| BATCH | [V27_BATCH.json](live/V27_BATCH.json) | omni-v27 | **runs again** | — |
 | BIG_ORGANISM | [V3_BIG_ORGANISM.json](live/V3_BIG_ORGANISM.json) | omni-v3 | **runs again** | — |
 | CAPACITY | [V26_CAPACITY.json](live/V26_CAPACITY.json) | omni-v26 | **runs again** | — |
 | COST_TO_MATCH | [V26_COST_TO_MATCH.json](live/V26_COST_TO_MATCH.json) | omni-v26 | **runs again** | — |
-| FAIRNESS | [V27_FAIRNESS.json](live/V27_FAIRNESS.json) | omni-v27 | **carries** | — |
-| FAULTS | [V27_FAULTS.json](live/V27_FAULTS.json) | omni-v27 | **carries** | — |
+| FAIRNESS | [V27_FAIRNESS.json](live/V27_FAIRNESS.json) | omni-v27 | **runs again** | — |
+| FAULTS | [V27_FAULTS.json](live/V27_FAULTS.json) | omni-v27 | **runs again** | — |
 | FAULTS_EXTENDED | [V26_FAULTS_EXTENDED.json](live/V26_FAULTS_EXTENDED.json) | omni-v26 | **runs again** | — |
 | OWN_COST | [V3_OWN_COST.json](live/V3_OWN_COST.json) | omni-v3 | **runs again** | — |
 | ROBUST_KILL | [V26_ROBUST_KILL.json](live/V26_ROBUST_KILL.json) | omni-v26 | **runs again** | — |
 | ROBUST_LONG | [V26_ROBUST_LONG.json](live/V26_ROBUST_LONG.json) | omni-v26 | **runs again** | — |
 | SIX_KUBE | [V3_SIX_KUBE.json](live/V3_SIX_KUBE.json) | omni-v3 | **runs again** | — |
-| SOLO | [V27_SOLO.json](live/V27_SOLO.json) | omni-v27 | **carries** | — |
+| SOLO | [V27_SOLO.json](live/V27_SOLO.json) | omni-v27 | **runs again** | — |
 | SOLO_2 | [V26_SOLO_2.json](live/V26_SOLO_2.json) | omni-v26 | **runs again** | — |
 | SOLO_2_VS_ON_NATIVE | [V26_SOLO_2_VS_ON_NATIVE.json](live/V26_SOLO_2_VS_ON_NATIVE.json) | omni-v26 | **runs again** | — |
-| SOLO_VS_ON_NATIVE | [V27_SOLO_VS_ON_NATIVE.json](live/V27_SOLO_VS_ON_NATIVE.json) | omni-v27 | **carries** | — |
-| STEADY | [V27_STEADY.json](live/V27_STEADY.json) | omni-v27 | **carries** | — |
-| TRACE_GOOGLE2011 | [V27_TRACE_GOOGLE2011.json](live/V27_TRACE_GOOGLE2011.json) | omni-v27 | **carries** | — |
+| SOLO_VS_ON_NATIVE | [V27_SOLO_VS_ON_NATIVE.json](live/V27_SOLO_VS_ON_NATIVE.json) | omni-v27 | **runs again** | — |
+| STEADY | [V27_STEADY.json](live/V27_STEADY.json) | omni-v27 | **runs again** | — |
+| TRACE_GOOGLE2011 | [V27_TRACE_GOOGLE2011.json](live/V27_TRACE_GOOGLE2011.json) | omni-v27 | **runs again** | — |
 | VANILLA | [V26_VANILLA.json](live/V26_VANILLA.json) | omni-v26 | **runs again** | — |
-| WANDERING | [V27_WANDERING.json](live/V27_WANDERING.json) | omni-v27 | **carries** | — |
+| WANDERING | [V27_WANDERING.json](live/V27_WANDERING.json) | omni-v27 | **runs again** | — |
 
 ### the governors and orchestrators on Kubernetes (class L)
 
-66 scenarios: 0 on omni-v28, 4 carry, 62 run again.
+66 scenarios: 0 on omni-v28, 0 carry, 66 run again.
 
 | Scenario | Its newest receipt | Its engine | On omni-v28 | Its rows by word (on the engine's own receipt) |
 |---|---|---|---|---|
@@ -115,8 +115,8 @@ Of 118 scenarios with a three-run receipt: **0 on omni-v28**, 31 carry to it, **
 | KARMADA_4W_ORCH | [V25_KARMADA_4W_ORCH.json](live/V25_KARMADA_4W_ORCH.json) | omni-v25 | **runs again** | — |
 | KARMADA_4W_TOP | [V25_KARMADA_4W_TOP.json](live/V25_KARMADA_4W_TOP.json) | omni-v25 | **runs again** | — |
 | KARMADA_4W_VS | [V25_KARMADA_4W_VS.json](live/V25_KARMADA_4W_VS.json) | omni-v25 | **runs again** | — |
-| KEDA_CPU_REQUESTS | [V27_KEDA_CPU_REQUESTS.json](live/V27_KEDA_CPU_REQUESTS.json) | omni-v27 | **carries** | — |
-| KEDA_REQUESTS | [V27_KEDA_REQUESTS.json](live/V27_KEDA_REQUESTS.json) | omni-v27 | **carries** | — |
+| KEDA_CPU_REQUESTS | [V27_KEDA_CPU_REQUESTS.json](live/V27_KEDA_CPU_REQUESTS.json) | omni-v27 | **runs again** | — |
+| KEDA_REQUESTS | [V27_KEDA_REQUESTS.json](live/V27_KEDA_REQUESTS.json) | omni-v27 | **runs again** | — |
 | KOORDINATOR | [V26_KOORDINATOR.json](live/V26_KOORDINATOR.json) | omni-v26 | **runs again** | — |
 | KOORDINATOR_4W_BARE | [V12_KOORDINATOR_4W_BARE.json](live/V12_KOORDINATOR_4W_BARE.json) | omni-v12 | **runs again** | — |
 | KOORDINATOR_4W_BOTH | [V12_KOORDINATOR_4W_BOTH.json](live/V12_KOORDINATOR_4W_BOTH.json) | omni-v12 | **runs again** | — |
@@ -129,7 +129,7 @@ Of 118 scenarios with a three-run receipt: **0 on omni-v28**, 31 carry to it, **
 | KUBERAY_4W_ORCH | [V26_KUBERAY_4W_ORCH.json](live/V26_KUBERAY_4W_ORCH.json) | omni-v26 | **runs again** | — |
 | KUBERAY_4W_TOP | [V26_KUBERAY_4W_TOP.json](live/V26_KUBERAY_4W_TOP.json) | omni-v26 | **runs again** | — |
 | KUBERAY_4W_VS | [V26_KUBERAY_4W_VS.json](live/V26_KUBERAY_4W_VS.json) | omni-v26 | **runs again** | — |
-| KUEUE | [V27_KUEUE.json](live/V27_KUEUE.json) | omni-v27 | **carries** | — |
+| KUEUE | [V27_KUEUE.json](live/V27_KUEUE.json) | omni-v27 | **runs again** | — |
 | KUEUE_4W_BARE | [V26_KUEUE_4W_BARE.json](live/V26_KUEUE_4W_BARE.json) | omni-v26 | **runs again** | — |
 | KUEUE_4W_BOTH | [V26_KUEUE_4W_BOTH.json](live/V26_KUEUE_4W_BOTH.json) | omni-v26 | **runs again** | — |
 | KUEUE_4W_ORCH | [V26_KUEUE_4W_ORCH.json](live/V26_KUEUE_4W_ORCH.json) | omni-v26 | **runs again** | — |
@@ -140,7 +140,7 @@ Of 118 scenarios with a three-run receipt: **0 on omni-v28**, 31 carry to it, **
 | OCM_4W_ORCH | [V26_OCM_4W_ORCH.json](live/V26_OCM_4W_ORCH.json) | omni-v26 | **runs again** | — |
 | OCM_4W_TOP | [V26_OCM_4W_TOP.json](live/V26_OCM_4W_TOP.json) | omni-v26 | **runs again** | — |
 | OCM_4W_VS | [V26_OCM_4W_VS.json](live/V26_OCM_4W_VS.json) | omni-v26 | **runs again** | — |
-| VOLCANO | [V27_VOLCANO.json](live/V27_VOLCANO.json) | omni-v27 | **carries** | — |
+| VOLCANO | [V27_VOLCANO.json](live/V27_VOLCANO.json) | omni-v27 | **runs again** | — |
 | VOLCANO_4W_BARE | [V25_VOLCANO_4W_BARE.json](live/V25_VOLCANO_4W_BARE.json) | omni-v25 | **runs again** | — |
 | VOLCANO_4W_BOTH | [V25_VOLCANO_4W_BOTH.json](live/V25_VOLCANO_4W_BOTH.json) | omni-v25 | **runs again** | — |
 | VOLCANO_4W_ORCH | [V25_VOLCANO_4W_ORCH.json](live/V25_VOLCANO_4W_ORCH.json) | omni-v25 | **runs again** | — |

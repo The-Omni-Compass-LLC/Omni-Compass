@@ -86,4 +86,34 @@ if [ ! -x "$OUT/bin/helm" ]; then
   GOBIN="$OUT/bin" go install helm.sh/helm/v3/cmd/helm@v3.16.3
   echo "helm helm.sh/helm/v3@v3.16.3 (go install)" >> "$OUT/VERSIONS.txt"
 fi
+# the organism's other bodies (standard/bodies_local.py), the programs that run as themselves: Valkey from its source,
+# CoreDNS and the kubelet as their releases publish them (each checked against its published checksum), the node agent
+if [ ! -x "$OUT/bin/valkey-server" ]; then
+  VALKEY_SHA256=3f9c5968701a17f16497f77396e2d1ea658c65533a455a0584d7d93fb6c072c8
+  curl -fsSL --retry 4 -o "$SRC/valkey.tar.gz" https://github.com/valkey-io/valkey/archive/refs/tags/9.2.2.tar.gz
+  echo "$VALKEY_SHA256  $SRC/valkey.tar.gz" | sha256sum -c -
+  tar -xzf "$SRC/valkey.tar.gz" -C "$SRC"
+  make -C "$SRC/valkey-9.2.2" -j4 BUILD_TLS=no > "$SRC/valkey-build.log" 2>&1 || { tail -40 "$SRC/valkey-build.log"; exit 1; }
+  cp "$SRC/valkey-9.2.2/src/valkey-server" "$SRC/valkey-9.2.2/src/valkey-cli" "$OUT/bin/"
+  echo "valkey-server, valkey-cli valkey-io/valkey@9.2.2 (source, sha256 $VALKEY_SHA256)" >> "$OUT/VERSIONS.txt"
+fi
+if [ ! -x "$OUT/bin/coredns" ]; then
+  base=https://github.com/coredns/coredns/releases/download/v1.15.0
+  curl -fsSL --retry 4 -o "$SRC/coredns.tgz" "$base/coredns_1.15.0_linux_amd64.tgz"
+  echo "$(curl -fsSL --retry 4 "$base/coredns_1.15.0_linux_amd64.tgz.sha256" | cut -d' ' -f1)  $SRC/coredns.tgz" | sha256sum -c -
+  tar -xzf "$SRC/coredns.tgz" -C "$OUT/bin" coredns && chmod +x "$OUT/bin/coredns"
+  echo "coredns coredns/coredns@v1.15.0 (its release, its published SHA-256)" >> "$OUT/VERSIONS.txt"
+fi
+if [ ! -x "$OUT/bin/kubelet" ]; then
+  base=https://dl.k8s.io/release/v1.37.4/bin/linux/amd64
+  curl -fsSL --retry 4 -o "$OUT/bin/kubelet" "$base/kubelet"
+  echo "$(curl -fsSL --retry 4 "$base/kubelet.sha256")  $OUT/bin/kubelet" | sha256sum -c - && chmod +x "$OUT/bin/kubelet"
+  echo "kubelet v1.37.4 (dl.k8s.io, its published SHA-256)" >> "$OUT/VERSIONS.txt"
+fi
+if [ ! -x "$OUT/bin/omni_node" ]; then
+  cmake -S cpp/v28 -B "$SRC/v28node" -DCMAKE_BUILD_TYPE=Release > /dev/null
+  cmake --build "$SRC/v28node" --target omni_node -j4 > /dev/null
+  cp "$SRC/v28node/omni_node" "$OUT/bin/"
+  echo "omni_node cpp/v28/node.cpp (this commit)" >> "$OUT/VERSIONS.txt"
+fi
 ls -la "$OUT/bin"

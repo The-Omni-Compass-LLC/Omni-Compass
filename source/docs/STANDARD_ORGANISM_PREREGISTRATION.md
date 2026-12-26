@@ -308,6 +308,59 @@ supposed to be there. Especially if it's open source and can be benchmarked." Tw
   cluster autoscaler is the machines' manager on Google's cloud, where Karpenter has no provider; never both in one
   cluster. The rivals of 6i stay out, each to be proven on its own work with Omni on top of it alone.
 
+## 6k. Amendment of 26 December 2026 (evening), written before any run that carries it
+
+The founder's order of 26 December: "push the GitHub machines on the organism's native and with the organisms with
+OmniCompass on top of it. Make sure everything is wired in there, mapped, navigated." One change to 6j, nothing else:
+
+- **Every software the v28 wires reach is in the organism on GitHub's machines, the same in both arms**
+  (`standard/bodies_local.py`, `run_arm.py --bodies`), each body the one its own live test ran on
+  (`results/organism_v28/live_wire_*`): CoreDNS (kubeadm's Corefile and its Deployment; every Corefile seen started by
+  CoreDNS 1.15.0 itself after the day), Cilium (its ConfigMap and its agent's DaemonSet), Valkey 9.2.2 (two real servers
+  a copy, reached by kubectl exec through KWOK's Exec objects), the node agent (`omni_node` on a machine of its own: the
+  kernel settings of the machine the arm runs on and a kubelet file checked by the real kubelet 1.37.4), CloudNativePG,
+  Strimzi, Envoy Gateway, Istio, Rook and OpenKruise (their makers' object definitions at their release tags, their
+  objects a copy or once, each operator's Deployment), llm-d and a vLLM v0.36.0 server a copy, and the Intel Kubernetes
+  Power Manager v2.5.0. Omni-Compass finds them by itself (self-wiring, `v28/discovery_v28.csv`) and wires each one whose
+  wires are live-tested; the card's 5 settings stay the card governor's (no card on GitHub's machines), the API server's 2
+  flags stay native (the test stack does not hold the API server under the manager host), and the cluster autoscaler
+  stays out (Karpenter is the machines' manager here, 6j). The pods are KWOK's but for Valkey's and the agent's commands;
+  none carries the plant's service annotation, so the plant reads them only as the room they take, the same in both
+  arms, and the agent's machine is not one of the plant's. Each manager's own Deployment holds one replica that asks for
+  nothing (`standard/manager_host.py`), as in a cluster, so a manager that holds no lease (the DNS autoscaler) is seen
+  running. One DNS service: the DNS autoscaler sizes CoreDNS's own Deployment, as in kubeadm's and the clouds' clusters
+  (the stand-alone DNS-like service it sized before is gone: beside CoreDNS it would have been two doing one job).
+- **The static in plain sight.** Every process of each arm, the managers, the plant and, in the Omni arm, the governor, has
+  its processor seconds over the measured day recorded, with the API server's requests over the day (`run_arm.py`
+  Static, `static.json` in each arm); both arms are printed side by side in every run's log, shown and not judged, so the
+  managers' own static is visible in both arms and never read as Omni-Compass's saving. The scorecard (6), the sizes (7)
+  and the readings are unchanged; a result of this organism is never read against one of 6j's.
+
+## 6l. Plain words of 26 December 2026: the jump generator (no rule changed)
+
+**The load the benchmarks use: the jump generator.** Every benchmark day is drawn by the founder's jump generator
+(`standard/montecarlo.py`; its seeds from `tools/engine_runs.py`). It starts from four public recordings of real traffic
+(Wikipedia, Azure Functions, Alibaba, Google) and pushes random workload into every hour of the day: the whole day busier
+or quieter (0.85 to 1.15 times), the day's shape an hour early or late, each hour's own wobble (about 8% either way), and
+sudden jumps in demand, 1.3 to 2.0 times the hour's load for 1 to 3 hours, that start without warning (each hour has a 1
+in 20 chance), up to twice the recorded peak: overload the managers must meet. The jumps follow no schedule; neither native
+nor Omni-Compass knows when or where the next one lands. Each day comes from its own seed, so native and Omni-Compass on
+top meet exactly the same day, repetitions A, B and C meet three different days, and anyone can draw any day again from
+its seed and get it byte for byte.
+
+**It is a theoretical workload, class S.** The control plane, the managers and Omni-Compass are the real software; the
+load the jump generator pushes and the machines (KWOK nodes) are modelled. A result on it shows how the governor behaves
+against random, bursting demand; it is not a company's traffic and not a receipt from a company's system. That receipt
+comes only from the company's own systems (the Evaluation Trial or a Paid Pilot, `LICENSE` 1.15 and 1.16).
+
+**Why a random number generator, and why Monte Carlo.** The jump generator is a seeded random number generator (RNG): a
+mulberry32 stream, its seeds spaced by the golden-ratio jump (0x9E3779B9) so that runs land far apart among its 4.29
+billion (2^32) seeds, each seed a different day. Drawing many random days and judging the system over all of them is the
+Monte Carlo method, the standard way in benchmarking, reliability engineering, finance and physics to test a system
+against variation it cannot predict: random noise is injected on purpose, so a result cannot rest on one lucky or
+convenient day. The seed makes it fair and checkable: every draw is reproducible, and both arms meet exactly the same
+draw.
+
 ## 7. Sizes
 
 10 copies only (6g), on GitHub's machines (4 cores, 16 GB), the clouds and the 8-card machines.

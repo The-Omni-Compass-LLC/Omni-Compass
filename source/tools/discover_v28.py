@@ -56,6 +56,9 @@ QUERIES = [
     ("deploy", ["get", "deployments", "-A", "-o",
                 "jsonpath={range .items[*]}deploy {.metadata.namespace}/{.metadata.name} {.status.readyReplicas}"
                 "{\"\\n\"}{end}"]),
+    ("sts", ["get", "statefulsets", "-A", "-o",
+             "jsonpath={range .items[*]}sts {.metadata.namespace}/{.metadata.name} {.status.readyReplicas}"
+             "{\"\\n\"}{end}"]),
     ("ds", ["get", "daemonsets", "-A", "-o",
             "jsonpath={range .items[*]}ds {.metadata.namespace}/{.metadata.name}{\"\\n\"}{end}"]),
     ("lease", ["get", "leases", "-A", "-o",
@@ -78,14 +81,14 @@ def read_csv(name):
 
 
 def live_fact(line, now):
-    """A Deployment is a running sign only with a ready replica; a lease only while its holder renews it (renewed within
-    twice its duration, at least 60 s): a crashed controller leaves its lease and its Deployment behind. The fact keeps
-    its usual form, <kind> <namespace>/<name>, or is dropped (None)."""
+    """A Deployment or a StatefulSet is a running sign only with a ready replica; a lease only while its holder renews
+    it (renewed within twice its duration, at least 60 s): a crashed controller leaves its lease and its Deployment
+    behind. The fact keeps its usual form, <kind> <namespace>/<name>, or is dropped (None)."""
     parts = line.split(" ")
     kind = parts[0]
-    if kind == "deploy":
+    if kind in ("deploy", "sts"):
         ready = parts[2] if len(parts) > 2 else ""
-        return f"deploy {parts[1]}" if ready.isdigit() and int(ready) >= 1 else None
+        return f"{kind} {parts[1]}" if ready.isdigit() and int(ready) >= 1 else None
     if kind == "lease":
         renew = parts[2] if len(parts) > 2 else ""
         dur = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else 15
@@ -110,7 +113,7 @@ def collect(kubectl="kubectl"):
         now = time.time()
         for line in r.stdout.splitlines():
             line = line.strip()
-            if line and kind in ("deploy", "lease"):
+            if line and kind in ("deploy", "sts", "lease"):
                 line = live_fact(line, now)
             if line:
                 facts.append(line)
@@ -147,7 +150,7 @@ def matches(signal, pattern, facts_by_kind):
         return any(v.isdigit() and int(v) > 0 for v in vals)
     if signal == "host":
         return pattern in vals
-    for v in vals:                                     # deploy, ds, lease, configmap, pod: <namespace>/<name>
+    for v in vals:                                # deploy, sts, ds, lease, configmap, pod: <namespace>/<name>
         ns, _, name = v.partition("/")
         if "/" in pattern:
             pns, _, frag = pattern.partition("/")
@@ -269,6 +272,12 @@ def dump(doc):
 
 
 def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from omni_v28 import notice as N  # noqa: PLC0415  (the owners' notice, built in)
+    if N.notice_wanted():
+        print(N.NOTICE)
+        return 0
+    N.announce("omni-v28 discovery")
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--facts", help="read the facts from this file instead of the cluster")
     ap.add_argument("--record", help="write the facts read from the cluster to this file")

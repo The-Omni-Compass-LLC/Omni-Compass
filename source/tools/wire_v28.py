@@ -94,6 +94,25 @@ def where(w):
     return best
 
 
+_CLAIMS = []
+
+
+def claimed():
+    """(resource, namespace, name, field) of every setting a wire names its object for: the object a wire names is that
+    wire's own for its field, and a kind's general wire leaves that field of that object alone, so no setting is reached
+    by two muscles (Kueue's Ray queue: its own quota wires, and the general ClusterQueue wires on every other queue)."""
+    if not _CLAIMS:
+        rows = [w for t in TABLES if (ROOT / "v28" / t).exists() for w in csv.DictReader((ROOT / "v28" / t).open())]
+        if SENSED and (SENSED / "SENSED_WIRES.csv").exists():
+            rows += list(csv.DictReader((SENSED / "SENSED_WIRES.csv").open()))
+        _CLAIMS.append(set())
+        for w in rows:
+            wh = where(w)
+            if wh and wh["name"] and not wh["name"].startswith("~") and wh["namespace"] != "*":
+                _CLAIMS[0].add((wh["resource"], wh["namespace"], wh["name"], w["field"]))
+    return _CLAIMS[0]
+
+
 def embed_of(wh, field):
     """For a setting inside a JSON document in a ConfigMap key: (the key, the field inside the document); else None.
     The key is the table's own, or the field's first part."""
@@ -241,6 +260,9 @@ def objects_for(cluster, w):
                 continue
         elif wh["name"] and (o["metadata"]["name"] != wh["name"] or o["metadata"].get("namespace", "") != wh["namespace"]):
             continue
+        elif not wh["name"] and (wh["resource"], o["metadata"].get("namespace", ""), o["metadata"]["name"],
+                                 w["field"]) in claimed():
+            continue                                        # that field of that object is another wire's own
         md = o["metadata"]
         ns = md.get("namespace", "")
         if w["group"] == "scaled service":                  # one service's own object, in every copy
@@ -775,6 +797,10 @@ def settled(cluster, snap):
 
 
 def main():
+    from omni_v28 import notice as N  # noqa: PLC0415  (the owners' notice, built in)
+    if N.notice_wanted():
+        print(N.NOTICE)
+        return 0
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--managers", default="keda,kueue", help="comma list of managers (hpa, keda, and any manager with rows in v28/wire_objects_v28.csv)")
     ap.add_argument("--mode", choices=["watch", "recommend", "commission", "auto"], default="watch")
@@ -790,6 +816,7 @@ def main():
     ap.add_argument("--key", help="the operator's arming key file: the sensed wires' signature is checked with it")
     ap.add_argument("--cluster", default="", help="this cluster's name, as the sensed wires' signature names it")
     a = ap.parse_args()
+    N.announce("omni-v28 wire", a.state)                 # the owners' notice on the log and in STATE/NOTICE.txt
     global SENSED
     SENSED = Path(a.sensed) if a.sensed else None
     cluster = Cluster(a.kubectl)
@@ -830,6 +857,11 @@ def main():
         out = []
         for i, e in enumerate(snap["entries"]):
             p = plan_move(wmap[e["muscle_id"]], current[i], snap["copies"], a.direction, a.step)
+            if "value" in p and p["value"] == plan_move(wmap[e["muscle_id"]], current[i], snap["copies"], a.direction,
+                                                        0.0).get("value"):
+                # at the end of its range: the step is the present number written again ("0.0" as "0"), which would
+                # restart a server that reads it at launch for nothing (the governor's ladders drop it the same way)
+                p = {"refused": "at the end of its range: the step changes nothing"}
             out.append((i, e, p))
         return out
 

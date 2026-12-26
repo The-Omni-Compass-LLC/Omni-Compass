@@ -27,16 +27,18 @@ Affiliates.
        data, tables, reports and Results published by Licensor; and every update, version and copy of any of them.
    1.3 "Mechanism" means the methods, processes, control laws, algorithms, architectures and systems embodied in or
        described by the Software, including everything described in the patent applications Licensor has filed.
-   1.4 "Evaluation" means internal use by You, free of charge, solely to test, study and assess the Software in
-       contemplation of an Enterprise License: reading it; running its tests, verifiers, benchmarks and simulations; and
-       running it in observe, watch, dry-run or shadow mode, or in a test environment, on systems You own or control,
-       where it writes to no system that serves production traffic, real users, customers, patients or passengers, and to
-       no power system, vehicle, machine or physical process outside a test bench.
+   1.4 "Evaluation" means use by You, free of charge, solely to test, study and assess whether the Software works, in
+       contemplation of a Paid Pilot or an Enterprise License: reading it; running its tests, verifiers, benchmarks and
+       simulations; running it in observe, watch, dry-run or shadow mode, or in a test environment, on systems You own or
+       control; and one Evaluation Trial (1.15). Outside an Evaluation Trial, Evaluation writes to no system that serves
+       production traffic, real users, customers, patients or passengers, and to no power system, vehicle, machine or
+       physical process outside a test bench.
    1.5 "Simulation" means running the Software against modelled, recorded or synthetic systems, including the organisms,
        realms, traces and simulators published with the Software.
    1.6 "Production Use" means any use that is not Evaluation or Simulation, including any use in which the Software, the
        Mechanism or any output of either controls, governs, tunes, sizes, schedules or otherwise influences a system that
-       serves production workloads or real users, or any physical process outside a test bench.
+       serves production workloads or real users, or any physical process outside a test bench, beyond an Evaluation
+       Trial; and any use after an Evaluation Trial has ended.
    1.7 "Commercial Use" means any use for, or in connection with, commercial advantage, revenue, cost reduction in
        operations, or monetary or other compensation, including consulting, integration, managed, outsourcing, training,
        benchmarking-for-hire and advisory services, and any use by or for a for-profit operation beyond Evaluation.
@@ -55,6 +57,19 @@ Affiliates.
        means ownership of more than half of the voting interests or the power to direct management.
    1.14 "You" means the individual or entity exercising rights under this license, with its Affiliates where the
        Acceptance paragraph above includes them.
+   1.15 "Evaluation Trial" means running the Software, free of charge, so that it writes to systems You own or control,
+       systems that serve production workloads included, for no more than fourteen (14) consecutive days for each
+       organization, counted from its first write to any of Your systems across every installation and copy of the
+       Software, solely to see whether the Software works on Your systems. An Evaluation Trial never touches a
+       safety-critical system (section 10), runs at Your own risk with no warranty, support or obligation of Licensor
+       (sections 15 and 16), and is not to be repeated, extended or restarted by reinstalling, renaming, splitting or
+       moving systems, or through an Affiliate. At its end You hand every setting back to native and set the Software to
+       watch or remove it, unless a Paid Pilot or an Enterprise License signed and paid by then permits the use to
+       continue; no benefit of the trial is kept in operations after it ends. An Evaluation Trial run within these limits
+       is neither Production Use nor Commercial Use.
+   1.16 "Paid Pilot" means a pilot agreement with Licensor, signed and paid before its first day, for a term of up to
+       ninety (90) days on the systems it names, under which Production Use on those systems for those dates, and the
+       benefits and Results of that use, are permitted as it states.
 
 2. WHAT THIS LICENSE ALLOWS
 
@@ -107,17 +122,18 @@ Affiliates.
 
    5.1 Every Production Use, Commercial Use, Hosted Service, distribution, incorporation, OEM or embedded use, and every
        other commercialization or monetization of the Software, the Mechanism or any Derivative requires an Enterprise
-       License, signed before the use begins and paid as it provides. Moving from Evaluation to Production Use requires
-       an Enterprise License before the first write to any production system.
+       License, signed before the use begins and paid as it provides. Every use beyond Evaluation and Simulation,
+       including any use after an Evaluation Trial has ended, requires a Paid Pilot or an Enterprise License signed and
+       paid before that use begins.
    5.2 An Enterprise License sets its own scope, fees, term, support, warranties, indemnities and limits
        (ENTERPRISE_LICENSE.md summarizes the standard terms; the signed agreement alone is binding). For its licensee and
        its scope, a signed Enterprise License governs where it differs from this license.
    5.3 Enterprise licensing: Dubra Software Inc. / The Omni-Compass LLC, main office infrastructure, toll-free direct 1-888-339-9551, system route asset 1-888-DEX-YLL-1, landline 321-746-4411 registered in Florida, www.omni-compass.com.
-   5.4 A pilot. In place of an Enterprise License, Production Use limited to a pilot may run under a pilot agreement
-       with Licensor, signed and paid before the pilot's first day. A pilot agreement permits only the systems, the dates
-       and the uses it names (docs/PILOT_PROTOCOL.md) and nothing it does not name; every other Production Use, Commercial
-       Use, Hosted Service, distribution and commercialization or monetization still requires an Enterprise License
-       (5.1).
+   5.4 A Paid Pilot. In place of an Enterprise License, Production Use limited to a pilot may run under a Paid Pilot
+       (1.16), signed and paid before the pilot's first day, for up to ninety (90) days. A Paid Pilot permits only the
+       systems, the dates and the uses it names (docs/PILOT_PROTOCOL.md) and nothing it does not name; its benefits and
+       Results on those systems for those dates are the licensee's; every other Production Use, Commercial Use, Hosted
+       Service, distribution and commercialization or monetization still requires an Enterprise License (5.1).
 
 6. OWNERSHIP AND INTELLECTUAL PROPERTY
 
@@ -151,6 +167,32 @@ Affiliates.
    without notice. A changed version of these terms applies to every copy of the Software obtained, and to every use
    made, after it is published in the Software's repository; continued use after publication is acceptance of the
    changed terms. Licensor may discontinue the Software, or this license for future copies, at any time.
+
+9A. EARLY RELEASE, SOURCE AVAILABILITY AND FUTURE VERSIONS
+
+   9A.1 Early release. The Software is an early release, published so that it can be evaluated, reproduced, audited and
+        studied in Simulation. It is pre-release software: it may be incomplete, may contain errors, and may change
+        substantially from one version to the next.
+   9A.2 Source available, not open source. The source code is made available for review under this license only. Making
+        it available is not an open-source license, not a dedication to the public, not a waiver of any right and not a
+        grant of any license by implication or estoppel; no term of any open-source license applies to the Software.
+   9A.3 Availability may end. Licensor may at any time, without notice and without liability: stop publishing the
+        source; make the repository, or any part of it, private; publish any later version only in compiled form, only
+        to licensees, or not at all; and withdraw any documentation, result or download. Obtaining a copy gives no right
+        to continued access to the source, to any later version or to any update.
+   9A.4 Later versions. Later versions may add, change or remove features, settings, interfaces, wiring, results and
+        terms. The version a copy carries is identified by its engine fingerprint (the OMNI_V*.json files, checked by
+        tools/omni_version.py), and each version is governed by the license published with it. Statements about planned
+        versions, features, prices or results are expectations, not commitments, and are not a basis for any purchase or
+        investment decision.
+   9A.5 Updates and support. Under this license Licensor has no obligation to provide any update, upgrade, maintenance,
+        support, security fix, service level or continued compatibility. Any of these is provided only under a signed
+        Enterprise License or pilot agreement, on its terms.
+   9A.6 Earlier copies. A copy obtained under this license stays under this license, as changed under section 9, after the
+        source stops being published; it may never be used commercially without an Enterprise License.
+   9A.7 One engine. The engine published for evaluation and the engine licensed under an Enterprise License are the same
+        code at the same version; the license, not the code, decides what may be done with it. A later version offered to
+        licensees may not be published for evaluation.
 
 10. SAFETY
 
@@ -258,6 +300,7 @@ Affiliates.
 All rights reserved. Revision history: version 1.0 (evaluation and simulation only; first published 2026); revised
 10 October 2026 (the notice in one wording everywhere); revised 11 October 2026 (definitions, patent license for
 evaluation, hosted-service and machine-learning restrictions, results publication, patent and rights defense, safety,
-export control, data, U.S. Government end users, term, cure, indemnity, Delaware governing law and venue).
+export control, data, U.S. Government end users, term, cure, indemnity, Delaware governing law and venue); revised 26 December 2026 (section 9A: early release, source availability, later versions, updates, one engine; sections 1.4, 1.6,
+1.15, 1.16, 5.1 and 5.4: the Evaluation Trial at no charge of up to 14 days and the Paid Pilot of up to 90 days).
 
 Enterprise licensing: Dubra Software Inc. / The Omni-Compass LLC, main office infrastructure, toll-free direct 1-888-339-9551, system route asset 1-888-DEX-YLL-1, landline 321-746-4411 registered in Florida, www.omni-compass.com

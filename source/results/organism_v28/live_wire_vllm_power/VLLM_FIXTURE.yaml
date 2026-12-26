@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# A vLLM v0.36.0 server as its docs deploy one (vllm serve, the OpenAI-compatible server), its engine arguments in the
+# container's args at v0.36.0's own defaults for the server on a card below 70 GB (vllm/engine/arg_utils.py,
+# vllm/config/scheduler.py): 256 sequences, first-come first-served, no long-prefill threshold, no watermark, a prefill
+# every step, no cache-aware window, a token streamed at a time. The arguments whose defaults are the card's or the
+# model's (batched tokens, memory use, context length) and the KV offload buffer (off) are left out, as the docs leave
+# them: Omni-Compass does not step what the operator did not set. NS is the copy's namespace (standard/bodies_local.py).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: vllm, namespace: llm, labels: {app: vllm}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: vllm}}
+  template:
+    metadata: {labels: {app: vllm}}
+    spec:
+      nodeSelector: {type: kwok}
+      tolerations:
+      - {key: kwok.x-k8s.io/node, operator: Exists, effect: NoSchedule}
+      containers:
+      - name: vllm
+        image: vllm/vllm-openai:v0.36.0
+        command: [vllm, serve]
+        args: ["facebook/opt-125m", "--max-num-seqs=256", "--scheduling-policy=fcfs", "--long-prefill-token-threshold=0",
+               "--watermark=0.0", "--prefill-schedule-interval=1", "--cache-aware-admission-window=0", "--stream-interval=1"]
+        resources: {requests: {cpu: 500m, memory: 1Gi}}

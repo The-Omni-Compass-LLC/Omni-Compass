@@ -37,7 +37,7 @@ void mkdirs(const std::string& d) {
   std::string cur;
   for (size_t i = 0; i < d.size(); ++i) {
     cur += d[i];
-    if (d[i] == '/' || i + 1 == d.size()) mkdir(cur.c_str(), 0755);
+    if (d[i] == '/' || i + 1 == d.size()) mkdir(cur.c_str(), 0700);   // the governor's own, no other user's
   }
 }
 
@@ -68,13 +68,31 @@ std::string registry_dir() {
   return (d.empty() ? std::string(DEFAULT_DIR) : d) + "/running";
 }
 
+// why the switch's own directory cannot be trusted, or "": a directory another user owns (root aside), or one any user can
+// write without the sticky bit, lets someone else take the switch away or put a false one in its place; in doubt, off
+// (the twin of omnicompass/master.py untrusted_dir)
+std::string untrusted_dir(const std::string& dir) {
+  const std::string d = dir.empty() ? std::string(".") : dir;
+  struct stat st {};
+  if (stat(d.c_str(), &st) != 0) {
+    if (errno == ENOENT) return "";
+    return "the switch's directory " + dir + " cannot be read";
+  }
+  if (st.st_uid != geteuid() && st.st_uid != 0)
+    return "the switch's directory " + dir + " belongs to another user (uid " + std::to_string(st.st_uid) + ")";
+  if ((st.st_mode & S_IWOTH) && !(st.st_mode & S_ISVTX)) return "the switch's directory " + dir + " can be written by every user";
+  return "";
+}
+
 bool is_off() {
+  if (!untrusted_dir(dirname(switch_path())).empty()) return true;
   struct stat st {};
   if (stat(switch_path().c_str(), &st) == 0) return true;
   return errno != ENOENT && errno != ENOTDIR;    // cannot be read: in doubt, hand back
 }
 
 std::string reason() {
+  if (std::string why = untrusted_dir(dirname(switch_path())); !why.empty()) return why;
   std::ifstream f(switch_path());
   if (!f) return "";
   std::stringstream ss;
