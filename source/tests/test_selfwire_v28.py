@@ -3,8 +3,8 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""Self-wiring (tools/selfwire_v28.py): a knob found on the body becomes a wire, and a found wire is written only where
-the operator signed it, with the arming key, for this cluster, in date, on the found tables exactly as signed."""
+"""Self-wiring (tools/selfwire_v28.py): a knob sensed on the body becomes a wire, and a sensed wire is written only where
+the operator signed it, with the arming key, for this cluster, in date, on the sensed tables exactly as signed."""
 import csv
 import json
 import os
@@ -23,8 +23,8 @@ import selfwire_v28 as S  # noqa: E402
 from omni_v28 import guard  # noqa: E402
 
 
-def found_dir(tmp):
-    d = Path(tmp) / "found"
+def sensed_dir(tmp):
+    d = Path(tmp) / "sensed"
     d.mkdir()
     c = {"where": "Thing (things.example.io, v1) spec.workers", "object": "things.example.io", "field": "spec.workers",
          "type": "integer", "moves": "pace", "more_capacity_guess": "+", "native_value": 4,
@@ -63,12 +63,12 @@ class SelfWire(unittest.TestCase):
         z, _ = S.to_wire({**c, "native_value": "0", "range": {"low": "0", "high": "1"}})
         self.assertEqual((z["low"], z["high"]), ("0", "1"))                 # at zero: the reader's range
         self.assertEqual((o["resource"], o["namespace"], o["name"], o["prefix"]), ("configmaps", "ns", "cfg", "data."))
-        self.assertTrue(w["muscle_id"].startswith("F28-"))
+        self.assertTrue(w["muscle_id"].startswith("B28-"))
         self.assertIsNone(S.to_wire({**c, "range": None}))                 # no range to move in: not wired
 
     def test_written_only_where_signed_for_this_cluster_in_date_on_the_same_tables(self):
         with tempfile.TemporaryDirectory() as tmp:
-            d, mid = found_dir(tmp)
+            d, mid = sensed_dir(tmp)
             k = key_file(tmp)
             self.assertEqual(S.signed_muscles(d, guard.read_key(str(k)), "c1")[0], set())     # no signature: watched
             S.sign(Args(out=str(d), key=str(k), cluster="c1", hours=1))
@@ -86,7 +86,7 @@ class SelfWire(unittest.TestCase):
 
     def test_a_signature_never_outlives_a_day(self):
         with tempfile.TemporaryDirectory() as tmp:
-            d, _ = found_dir(tmp)
+            d, _ = sensed_dir(tmp)
             k = key_file(tmp)
             S.sign(Args(out=str(d), key=str(k), cluster="c1", hours=500))
             s = json.loads((d / S.SIGNED).read_text())
@@ -94,7 +94,7 @@ class SelfWire(unittest.TestCase):
 
     def test_tables_changed_after_the_trial_cannot_be_signed(self):
         with tempfile.TemporaryDirectory() as tmp:
-            d, _ = found_dir(tmp)
+            d, _ = sensed_dir(tmp)
             k = key_file(tmp)
             with (d / S.OBJECTS).open("a") as f:
                 f.write("\n")
@@ -103,8 +103,8 @@ class SelfWire(unittest.TestCase):
 
     def test_the_wire_layer_writes_a_found_wire_only_through_the_signature(self):
         src = (ROOT / "tools" / "wire_v28.py").read_text()
-        self.assertIn("selfwire_v28.signed_muscles(FOUND", src)
-        self.assertIn('"found" in managers', src)
+        self.assertIn("selfwire_v28.signed_muscles(SENSED", src)
+        self.assertIn('"sensed" in managers', src)
 
 
 if __name__ == "__main__":
