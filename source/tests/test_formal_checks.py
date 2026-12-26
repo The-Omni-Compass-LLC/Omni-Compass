@@ -14,7 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
 from tools import formal_checks as fc
 
-KNOWN_COUNTEREXAMPLES = {"a verdict trial's ceiling stays inside the cover too"}   # omni-v28 clips the trial to the cover
+# the card governor (omni_controller/gpu_compass.py, cpp/agent/src/agent.cpp), run by omni-v28 unchanged from omni-v27: its
+# verdict trial is not clipped to the cover; the clip is proved in the row after it and waits on the founder's word
+# (docs/audits/REFEREE_CONSENSUS_AUDIT_2026-12-25.md)
+KNOWN_COUNTEREXAMPLES = {"a verdict trial's ceiling stays inside the cover too"}
 
 
 def main():
