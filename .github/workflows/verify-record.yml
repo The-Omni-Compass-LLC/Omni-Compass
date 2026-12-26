@@ -51,7 +51,11 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/scan"
           "$RUNNER_TEMP/scan/bin/pip" install -q reuse==6.3.0 pip-audit==2.10.1
           "$RUNNER_TEMP/scan/bin/reuse" lint --lines
-          "$RUNNER_TEMP/scan/bin/pip-audit" -r source/requirements-lock.txt --progress-spinner off
+          # One recorded exception (26 December 2026): pillow 13.0.0, CVE-2026-137940, has no fixed release yet (13.0.0 is
+          # the newest; 12.3.0 carries the same advisory and two more). Pillow is used only to build the books and charts
+          # (matplotlib, reportlab, docs/build_manual.py); no engine file imports it (the engine is standard-library
+          # only). The exception is removed and pillow upgraded the day a fixed release is published.
+          "$RUNNER_TEMP/scan/bin/pip-audit" -r source/requirements-lock.txt --progress-spinner off --ignore-vuln CVE-2026-137940
       - name: Scan the workflows (zizmor) and the Python (bandit) as code-scanning tools read them; a high finding stops the push
         shell: bash
         run: |
