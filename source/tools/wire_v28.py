@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from omnicompass import master  # noqa: E402
-from omni_v28.wires import (ARGS, ENV, ITEM, YAML, duration_unit, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
+from omni_v28.wires import (ARGS, ENV, ITEM, YAML, COREFILE, corefile_get, corefile_set, corefile_why, duration_unit, jstr, restart_patch, yaml_get, yaml_keys, yaml_set, NOT_SET, absent_from, embed_doc, embed_patch, field_path, guard_for, list_patch,
                              list_set, list_text, list_value, locate, split_item_field, item_list, item_value, item_set, plan_handback, plan_move, patch_for)  # noqa: E402
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
@@ -47,6 +47,17 @@ SENSED = None                          # --sensed DIR: the wires self-wiring sen
 SENSED_SIGNED = None                   # in a mode that can write: the sensed muscles the operator signed (None: all read)
 NEEDS = "wire_needs_v28.csv"         # a setting its maker lets be set only beside another field (the companion's path)
 _NEEDS = {}
+COREFILE_DEFAULTS = "corefile_defaults_v28.csv"   # CoreDNS's own values for what a Corefile does not write
+_CF = {}
+
+
+def corefile_defaults():
+    """CoreDNS's own value for each Corefile setting the file does not write (v28/corefile_defaults_v28.csv, from each
+    plugin's setup.go and README): {machine name: value, "other#n|value", or "" where there is none}."""
+    if not _CF:
+        with (ROOT / "v28" / COREFILE_DEFAULTS).open(newline="") as f:
+            _CF.update({r["field"]: r["default"] for r in csv.DictReader(f)})
+    return _CF
 
 
 def needs_unmet(w, o):
@@ -112,6 +123,16 @@ def entry_patch(cluster, e, old, new):
         o = objs[0] if objs else {"metadata": {}, "data": {}}
         text = (o.get("data") or {}).get(e["yaml_key"], "")
         new_text = yaml_set(text, yaml_keys(e["field"]), list_text(new, e.get("list_unit", "")))
+        rv = o["metadata"].get("resourceVersion", "")
+        meta = '"metadata":{"resourceVersion":' + jstr(rv) + "}," if rv else ""
+        return "merge", "{" + meta + '"data":{' + jstr(e["yaml_key"]) + ":" + jstr(new_text) + "}}"
+    if e.get("list_kind") == COREFILE:       # the Corefile read fresh, the one word set, written on condition unchanged
+        objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
+        o = objs[0] if objs else {"metadata": {}, "data": {}}
+        text = (o.get("data") or {}).get(e["yaml_key"], "")
+        new_text = corefile_set(text, e["field"], list_text(new), corefile_defaults())
+        if new_text is None:                  # changed since it was read so the setting no longer fits: a test that
+            return "json", '[{"op":"test","path":"/metadata/resourceVersion","value":""}]'   # fails; nothing written
         rv = o["metadata"].get("resourceVersion", "")
         meta = '"metadata":{"resourceVersion":' + jstr(rv) + "}," if rv else ""
         return "merge", "{" + meta + '"data":{' + jstr(e["yaml_key"]) + ":" + jstr(new_text) + "}}"
@@ -226,10 +247,10 @@ def kept_by(o):
     return ""
 
 
-# kinds of wiring the table names that are built next (the node agent for a machine's own files, the Corefile editor,
-# the command channel into a pod, the API server's levels with their keep-as-written annotation): until each is built and live-tested, its wires are refused before any read and stay native, never
-# written by a path that does not fit them
-NOT_BUILT_EMBEDS = ("corefile", "exec", "sysctl", "file")
+# kinds of wiring the table names that are built next (the node agent for a machine's own files, the command channel into
+# a pod): until each is built and live-tested, its wires are refused before any read and stay native, never written by a
+# path that does not fit them
+NOT_BUILT_EMBEDS = ("exec", "sysctl", "file")
 # the API server rewrites its suggested priority levels to its own defaults unless they carry this annotation "false"
 # (k8s.io/apiserver flowcontrol bootstrap: autoupdate-spec): every write to such a level carries it, and the hand-back
 # puts the operator's own value back (or removes it, if the level had none)
@@ -327,6 +348,23 @@ def snapshot(cluster, wires):
                 for d in cluster.items(r["resource"]):        # the manager's workload, read again after the hand-back
                     if d["metadata"]["name"] == r["name"] and d["metadata"].get("namespace", "") == r["namespace"]:
                         objects[f"{r['resource']}/{r['namespace']}/{r['name']}"] = d.get("spec", {})
+            continue
+        if wh.get("embed") == COREFILE:      # a setting inside CoreDNS's Corefile, in its ConfigMap key
+            key = wh["key"].partition("@")[0]
+            for o in objs:
+                text = (o.get("data") or {}).get(key)
+                md = o["metadata"]
+                why = corefile_why(text or "", w["field"], corefile_defaults())
+                if why:                         # not readable, or not written and no one value CoreDNS runs: nothing added
+                    refused.append({"muscle_id": w["muscle_id"], "object": md["name"], "why": why})
+                    continue
+                val = corefile_get(text or "", w["field"], corefile_defaults())
+                objects[f"{wh['resource']}/{md.get('namespace', '')}/{md['name']}"] = o.get("data", {})
+                entries.append({"muscle_id": w["muscle_id"], "resource": wh["resource"], "namespace": md.get("namespace", ""),
+                                "name": md["name"], "field": w["field"], "path": f"{key}:{w['field']}", "list_kind": COREFILE,
+                                "yaml_key": key, "yaml_text": text if text is not None else NOT_SET,
+                                "list_unit": "", "restart": None,
+                                "original": val, "in_list": False, "pointer": "", "guard": None})
             continue
         if wh.get("embed") in (ARGS, ENV):
             for o in objs:
@@ -546,6 +584,12 @@ def reread(cluster, snap):
             objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
             text = (objs[0].get("data") or {}).get(e["yaml_key"], "") if objs else ""
             out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"], yaml_get(text, yaml_keys(e["field"]))))
+            continue
+        if e.get("list_kind") == COREFILE:
+            objs = cluster.items(e["resource"], e["namespace"], e["name"], fresh=True)
+            text = (objs[0].get("data") or {}).get(e["yaml_key"], "") if objs else ""
+            out.append((e["muscle_id"], f"{e['namespace']}/{e['name']}", e["original"],
+                        corefile_get(text, e["field"], corefile_defaults())))
             continue
         if e.get("list_kind") == ITEM:
             items, o = item_now(cluster, e, fresh=False)

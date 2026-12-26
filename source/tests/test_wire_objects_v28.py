@@ -41,8 +41,8 @@ class ObjectTable(unittest.TestCase):
             self.assertNotIn(".", key, f"{r['object']}: a dot in the key cuts the wire's path ({r['key']})")
 
     def test_a_kind_built_next_is_refused_by_both_governors(self):
-        """A row whose kind of wiring is not built yet (a machine's own file, the Corefile, a command in a pod, the API
-        server's levels, a DaemonSet restart) is refused before any read, in both twins, and stays native."""
+        """A row whose kind of wiring is not built yet (a machine's own file, a command in a pod) is refused before any
+        read, in both twins, and stays native."""
         sys.path.insert(0, str(ROOT / "tools"))
         import wire_v28 as W
         pending = [r for r in rows() if W.not_built(r)]

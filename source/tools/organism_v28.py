@@ -632,20 +632,24 @@ SETTINGS = [
     S("kubelet", "sync_frequency", "KubeletConfiguration", "syncFrequency", "s", 60, 10, 300, "-", "setpoint", note="how often it brings its pods to their spec", added=DEC25M),
     # CoreDNS v1.15.0 (plugin/cache, plugin/forward and plugin/kubernetes, their README and setup.go): the cluster's DNS
     # server; the native values are kubeadm's own Corefile (cache 30, forward with max_concurrent 1000, kubernetes ttl
-    # 30). Every service lookup of every app passes through it. serve_stale, servfail and health_check are failure (a);
+    # 30). Each setting is named plugin[.directive]#position in the Corefile (omni_v28/wires.py corefile_*): "cache.denial#1"
+    # is the second argument of the denial line in the cache block; what the Corefile does not write is CoreDNS's own value
+    # (v28/corefile_defaults_v28.csv); kubeadm's cache block keeps cluster names out of the cache (disable success and
+    # denial cluster.local), so its sizes and TTLs govern answers from outside the cluster. Every service lookup of every
+    # app passes through it. serve_stale, servfail and health_check are failure (a);
     # loadbalance is a switch (c). Its replicas are the proportional autoscaler's. On real machines (the GitHub
     # cluster's DNS pods are KWOK's).
-    S("coredns", "cache_ttl", "ConfigMap kube-system/coredns Corefile", "cache [TTL]", "s", 30, 10, 300, "+", "capacity", note="longer cached answers, fewer lookups upstream", added=DEC25M),
-    S("coredns", "cache_success_capacity", "ConfigMap kube-system/coredns Corefile", "cache { success CAPACITY }", "answers", 9984, 2000, 100000, "+", "capacity", added=DEC25M),
-    S("coredns", "cache_denial_capacity", "ConfigMap kube-system/coredns Corefile", "cache { denial CAPACITY }", "answers", 9984, 2000, 100000, "+", "capacity", added=DEC25M),
-    S("coredns", "cache_min_ttl", "ConfigMap kube-system/coredns Corefile", "cache { success CAPACITY TTL MINTTL }", "s", 5, 1, 60, "+", "capacity", added=DEC25M),
-    S("coredns", "prefetch_amount", "ConfigMap kube-system/coredns Corefile", "cache { prefetch AMOUNT }", "queries", "not set (off)", 2, 20, "-", "capacity", note="popular answers refreshed before they expire", added=DEC25M),
-    S("coredns", "prefetch_percentage", "ConfigMap kube-system/coredns Corefile", "cache { prefetch AMOUNT DURATION PERCENTAGE% }", "%", 10, 10, 90, "+", "capacity", added=DEC25M),
-    S("coredns", "forward_max_concurrent", "ConfigMap kube-system/coredns Corefile", "forward { max_concurrent }", "queries", 1000, 250, 5000, "+", "admission", note="above it a query is refused", added=DEC25M),
-    S("coredns", "forward_policy", "ConfigMap kube-system/coredns Corefile", "forward { policy }", "choice", "random", "random", "round_robin", "choice", "placement", note="random, round_robin or sequential", added=DEC25M),
-    S("coredns", "forward_expire", "ConfigMap kube-system/coredns Corefile", "forward { expire }", "s", 10, 5, 60, "+", "capacity", note="how long an upstream connection is kept for reuse", added=DEC25M),
-    S("coredns", "kubernetes_ttl", "ConfigMap kube-system/coredns Corefile", "kubernetes { ttl }", "s", 30, 5, 300, "+", "capacity", note="the plugin's own default is 5; kubeadm writes 30", added=DEC25M),
-    S("coredns", "cache_denial_ttl", "ConfigMap kube-system/coredns Corefile", "cache { denial CAPACITY TTL }", "s", 1800, 60, 3600, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_ttl", "ConfigMap kube-system/coredns Corefile", "cache#0", "s", 30, 10, 300, "+", "capacity", note="longer cached answers, fewer lookups upstream", added=DEC25M),
+    S("coredns", "cache_success_capacity", "ConfigMap kube-system/coredns Corefile", "cache.success#0", "answers", 10000, 2000, 100000, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_denial_capacity", "ConfigMap kube-system/coredns Corefile", "cache.denial#0", "answers", 10000, 2000, 100000, "+", "capacity", added=DEC25M),
+    S("coredns", "cache_min_ttl", "ConfigMap kube-system/coredns Corefile", "cache.success#2", "s", 5, 1, 60, "+", "capacity", added=DEC25M),
+    S("coredns", "prefetch_amount", "ConfigMap kube-system/coredns Corefile", "cache.prefetch#0", "queries", "not set (off)", 2, 20, "-", "capacity", note="popular answers refreshed before they expire", added=DEC25M),
+    S("coredns", "prefetch_percentage", "ConfigMap kube-system/coredns Corefile", "cache.prefetch#2", "%", 10, 10, 90, "+", "capacity", added=DEC25M),
+    S("coredns", "forward_max_concurrent", "ConfigMap kube-system/coredns Corefile", "forward.max_concurrent#0", "queries", 1000, 250, 5000, "+", "admission", note="above it a query is refused", added=DEC25M),
+    S("coredns", "forward_policy", "ConfigMap kube-system/coredns Corefile", "forward.policy#0", "choice", "random", "random", "round_robin", "choice", "placement", note="random, round_robin or sequential", added=DEC25M),
+    S("coredns", "forward_expire", "ConfigMap kube-system/coredns Corefile", "forward.expire#0", "s", 10, 5, 60, "+", "capacity", note="how long an upstream connection is kept for reuse", added=DEC25M),
+    S("coredns", "kubernetes_ttl", "ConfigMap kube-system/coredns Corefile", "kubernetes.ttl#0", "s", 30, 5, 300, "+", "capacity", note="the plugin's own default is 5; kubeadm writes 30", added=DEC25M),
+    S("coredns", "cache_denial_ttl", "ConfigMap kube-system/coredns Corefile", "cache.denial#1", "s", 30, 10, 3600, "+", "capacity", note="the cache line's TTL where no denial line gives one (kubeadm writes cache 30), else 1800", added=DEC25M),
     # Envoy Gateway v1.10.1 (api/v1alpha1: circuitbreaker_types.go, loadbalancer_types.go, connection_types.go,
     # shared_types.go; internal/xds/translator/cluster.go: no load balancer set means LeastRequest): the front door, in
     # front of the apps. Retries, retry budgets, timeouts and health checks are failure (a). On real machines (no

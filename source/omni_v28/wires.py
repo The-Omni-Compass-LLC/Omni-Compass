@@ -310,7 +310,7 @@ def plan_handback(entry):
     as snapshotted."""
     if entry.get("embed_key"):
         return "merge", embed_handback(entry["embed_key"], entry["embed_text"])
-    if entry.get("list_kind") == YAML:          # the configuration file put back whole, as snapshotted
+    if entry.get("list_kind") in (YAML, COREFILE):   # the configuration file or Corefile put back whole, as snapshotted
         return "merge", embed_handback(entry["yaml_key"], entry["yaml_text"])
     if entry.get("list_kind") == "item" and entry.get("list_original") is None:   # the list the write made: removed
         return patch_for(entry.get("absent_from") or entry["list_pointer"], False, "present", NOT_SET)
@@ -659,6 +659,255 @@ def yaml_set(text, keys, new):
         last = k == len(keys) - depth - 1
         add.append(" " * ind + key + ":" + (" " + new if last else ""))
     lines[at:at] = add
+    return "\n".join(lines)
+
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting inside CoreDNS's Corefile (the founder's order of 25 December: every manager applies, every setting wired).
+# The Corefile is not YAML: server blocks ("zone:port {"), a plugin a line ("cache 30 {"), its own lines inside its braces
+# ("success 10000 3600 5"). A setting is named in machine form, plugin[.directive]#position: "cache#0" is the cache line's
+# first argument, "cache.success#2" the third argument of the success line inside the cache block. Only the server block
+# of the root zone (".") is read and written; only the one word of the one line changes, every other byte as it was.
+# A line or argument the Corefile does not write is CoreDNS's own default (v28/corefile_defaults_v28.csv, from each
+# plugin's setup.go and README): where that default is one plain value, it is the value stepped from and the line or
+# argument is written in at it; where there is none (a plugin or a line whose absence means off or no limit, a cache
+# with no TTL of its own), the setting is left native and nothing is added. CoreDNS's reload plugin loads the new
+# Corefile; one it refuses, it never loads, and the one it runs stays. The hand-back writes the Corefile back whole, as
+# snapshotted. The C++ twin (cpp/v28/jsonv28.hpp, corefile_*) reads and writes the same lines the same way.
+COREFILE = "corefile"
+_CF_FIELD = re.compile(r"([a-z0-9_]+)(?:\.([a-z0-9_]+))?#([0-9]+)")
+_CF_BLANK = " \t\r"
+_CF_WHOLE = re.compile(r"[+-]?[0-9]+")
+
+
+def corefile_field(field):
+    """(plugin, directive or "", position) of a Corefile setting's machine name; None for any other name."""
+    m = _CF_FIELD.fullmatch(field or "")
+    return (m.group(1), m.group(2) or "", int(m.group(3))) if m and len(m.group(3)) <= 9 else None
+
+
+def _cf_split(line):
+    """One Corefile line taken apart as CoreDNS's reader (its Caddy lexer) does: (indent, words, comment). Words are split
+    on blanks; a word that starts with a quote runs to the closing quote (\\" inside a "..." word); a "#" outside a quote
+    starts the comment, the rest of the line. None when a quote does not close on its line."""
+    i, n = 0, len(line)
+    while i < n and line[i] in _CF_BLANK:
+        i += 1
+    indent, words, comment = line[:i], [], ""
+    while i < n:
+        c = line[i]
+        if c in _CF_BLANK:
+            i += 1
+            continue
+        if c == "#":
+            comment = line[i:].rstrip(_CF_BLANK)
+            break
+        j = i + 1
+        if c in ('"', "`"):
+            while j < n and line[j] != c:
+                j += 2 if (c == '"' and line[j] == "\\") else 1
+            if j >= n:
+                return None
+            j += 1
+        else:
+            while j < n and line[j] not in _CF_BLANK and line[j] != "#":
+                j += 1
+        words.append(line[i:j])
+        i = j
+    return indent, words, comment
+
+
+def _cf_zone(key):
+    """The zone of a server block's key: its scheme ("dns://") and port (":53") taken off; "" (a port alone) is the root."""
+    k = key.split("://", 1)[1] if "://" in key else key
+    c = k.rfind(":")
+    if c >= 0 and c + 1 < len(k) and k[c + 1:].isdigit() and k[c + 1:].isascii():
+        k = k[:c]
+    return k if k else "."
+
+
+def _cf_locate(text, field):
+    """Where a Corefile setting sits: (lines, rows, close, depth, plugin line, directive line or -1); or the reason it
+    cannot be read, as a sentence."""
+    f = corefile_field(field)
+    if f is None:
+        return "not the name of a Corefile setting (plugin[.directive]#position); left native"
+    plugin, directive, _ = f
+    lines = (text or "").split("\n")
+    rows, close, depth, stack = [], {}, [], []
+    for i, ln in enumerate(lines):
+        r = _cf_split(ln)
+        if r is None:
+            return "the Corefile cannot be read here (a quote left open on its line); left native"
+        words = r[1]
+        rows.append(r)
+        depth.append(len(stack))
+        if words == ["}"]:
+            if not stack:
+                return "the braces of the Corefile do not match; left native"
+            close[stack.pop()] = i
+            continue
+        for k, w in enumerate(words):
+            if w == "}" or (w == "{" and k != len(words) - 1):
+                return "the Corefile writes a brace inside a line; left native"
+        if words and words[-1] == "{":
+            stack.append(i)
+    if stack:
+        return "the braces of the Corefile do not match; left native"
+    server = -1
+    for i, (_, words, _) in enumerate(rows):
+        if depth[i] == 0 and words and words[-1] == "{":
+            keys = [k for w in words[:-1] for k in w.split(",") if k]
+            if any(_cf_zone(k) == "." for k in keys):
+                server = i
+                break
+    if server < 0:
+        return "no server block for the root zone (.) in the Corefile; left native"
+    found = [i for i in range(server + 1, close[server]) if depth[i] == 1 and rows[i][1] and rows[i][1][0] == plugin]
+    if not found:
+        return f"no {plugin} plugin in the root server block; a plugin is never added; left native"
+    if len(found) > 1:
+        return f"the {plugin} plugin is written more than once in the root server block; left native"
+    j, k = found[0], -1
+    if directive and rows[j][1][-1] == "{":
+        hits = [i for i in range(j + 1, close[j]) if depth[i] == 2 and rows[i][1] and rows[i][1][0] == directive]
+        if len(hits) > 1:
+            return f"the {directive} line is written more than once in the {plugin} block; left native"
+        k = hits[0] if hits else -1
+    return lines, rows, close, depth, j, k
+
+
+def _cf_args(words):
+    """A line's arguments: its words after the first, an opening brace left out."""
+    return list(words[1:-1] if words and words[-1] == "{" else words[1:])
+
+
+def _cf_lead(args):
+    """How many of a plugin line's arguments are numbered: its leading whole numbers ("cache [TTL] [ZONES...]": the first
+    argument is the TTL only when it is a whole number, setup.go); the rest are names."""
+    n = 0
+    while n < len(args) and _CF_WHOLE.fullmatch(args[n]):
+        n += 1
+    return n
+
+
+def _cf_default(text, field, defaults):
+    """CoreDNS's own value for a setting the Corefile does not write: the table's plain value; "other#n|value" is that
+    other setting as written, else the value (a success TTL is the cache line's TTL, else 3600); NOT_SET where the table
+    has none."""
+    d = (defaults or {}).get(field, "")
+    if not d:
+        return NOT_SET
+    ref, bar, fallback = d.partition("|")
+    if bar:
+        v = corefile_get(text, ref, {})
+        return v if v != NOT_SET else fallback
+    return d
+
+
+def corefile_get(text, field, defaults):
+    """The setting's value: as the Corefile writes it, else CoreDNS's own plain default; NOT_SET where the Corefile does
+    not write it and there is no one value CoreDNS runs with (or it cannot be read: corefile_why says why)."""
+    loc = _cf_locate(text, field)
+    if isinstance(loc, str):
+        return NOT_SET
+    _, rows, _, _, j, k = loc
+    plugin, directive, pos = corefile_field(field)
+    if not directive:
+        args = _cf_args(rows[j][1])
+        return args[pos] if pos < _cf_lead(args) else _cf_default(text, field, defaults)
+    if k < 0:                               # the line not written: its default, where the line's absence is not "off"
+        if _cf_default(text, f"{plugin}.{directive}#0", defaults) == NOT_SET:
+            return NOT_SET
+        return _cf_default(text, field, defaults)
+    args = _cf_args(rows[k][1])
+    return args[pos] if pos < len(args) else _cf_default(text, field, defaults)
+
+
+def corefile_why(text, field, defaults):
+    """Why a setting is left native ("" when it can be moved: its value known and a new one placeable)."""
+    loc = _cf_locate(text, field)
+    if isinstance(loc, str):
+        return loc
+    v = corefile_get(text, field, defaults)
+    if v != NOT_SET:
+        if corefile_set(text, field, v, defaults) is None:
+            return ("an argument before it is not written and has no fixed value in CoreDNS (it follows "
+                    "another setting, or has none); nothing is added; left native")
+        return ""
+    plugin, directive, _ = corefile_field(field)
+    if directive and loc[5] < 0:
+        return f"no {directive} line in the {plugin} block, and its absence means off or no limit; nothing is added; left native"
+    return "not written in the Corefile, and CoreDNS runs no one value for it; nothing is added; left native"
+
+
+def _cf_line(row, words):
+    indent, _, comment = row
+    return indent + " ".join(words) + (" " + comment if comment else "")
+
+
+def corefile_set(text, field, new, defaults):
+    """The Corefile with the setting at new (text): the one word rewritten in place; an argument or a line the Corefile
+    does not write put in at CoreDNS's own defaults (a plugin line without braces given them); None where it cannot be
+    placed without changing anything else (corefile_why)."""
+    loc = _cf_locate(text, field)
+    if isinstance(loc, str):
+        return None
+    lines, rows, close, depth, j, k = loc
+    plugin, directive, pos = corefile_field(field)
+
+    def fill(name, have, upto):             # the arguments before it, at CoreDNS's own fixed values; one that follows
+        out = []                            # another setting is never written in (written, it would stop following)
+        for p in range(have, upto):
+            if "|" in (defaults or {}).get(f"{name}#{p}", ""):
+                return None
+            v = _cf_default(text, f"{name}#{p}", defaults)
+            if v == NOT_SET:
+                return None
+            out.append(v)
+        return out
+
+    words = rows[j][1]
+    opens = words[-1] == "{"
+    if not directive:
+        args = _cf_args(words)
+        lead = _cf_lead(args)
+        if pos < lead:
+            args[pos] = new
+        else:
+            more = fill(plugin, lead, pos)
+            if more is None:
+                return None
+            args = args[:lead] + more + [new] + args[lead:]
+        lines[j] = _cf_line(rows[j], [words[0]] + args + (["{"] if opens else []))
+        return "\n".join(lines)
+    name = f"{plugin}.{directive}"
+    if k >= 0:
+        dw = rows[k][1]
+        args = _cf_args(dw)
+        if pos < len(args):
+            args[pos] = new
+        else:
+            more = fill(name, len(args), pos)
+            if more is None:
+                return None
+            args = args + more + [new]
+        lines[k] = _cf_line(rows[k], [dw[0]] + args + (["{"] if dw[-1] == "{" else []))
+        return "\n".join(lines)
+    if _cf_default(text, f"{name}#0", defaults) == NOT_SET:
+        return None
+    more = fill(name, 0, pos)
+    if more is None:
+        return None
+    line = " ".join([directive] + more + [new])
+    if opens:
+        kids = [i for i in range(j + 1, close[j]) if depth[i] == 2 and rows[i][1]]
+        indent = rows[kids[0]][0] if kids else rows[j][0] + "    "
+        lines.insert(close[j], indent + line)
+    else:
+        lines[j] = _cf_line(rows[j], words + ["{"])
+        lines[j + 1:j + 1] = [rows[j][0] + "    " + line, rows[j][0] + "}"]
     return "\n".join(lines)
 
 

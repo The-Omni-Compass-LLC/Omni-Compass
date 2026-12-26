@@ -83,11 +83,19 @@ failure paths, odd inputs and its twin. Two faults found, both fixed in both twi
 
 ## 6. What is not built yet (the honest list)
 
-- Of the 449 settings in real software, 375 are wired and live-tested and the card's 5 are the card governor's.
-  69 wait on wiring of kinds not built yet, each refused today and left native, never written by a path that does not
-  fit it: the API server's priority levels (18, the keep-as-written annotation), the kubelet (18) and the Linux host (9)
-  (the node agent for a machine's own files), CoreDNS (11, the Corefile editor), Valkey (6, its live command channel),
-  the cluster autoscaler's node groups (2) and llm-d's scheduler configuration (5).
+- Of the 449 settings in real software, 404 are wired and live-tested and the card's 5 are the card governor's. Since
+  this audit was first written: the API server's priority levels (18, each write carrying the keep-as-written
+  annotation, `results/organism_v28/live_wire_apf/`) and CoreDNS (11, the Corefile editor in both twins, the root
+  zone's server block read as CoreDNS reads it, one word of one line written, what the file does not write taken at
+  CoreDNS's own fixed values from its source, `v28/corefile_defaults_v28.csv`; on kubeadm's own Corefile 8 move and 3
+  stay native by CoreDNS's own rules: prefetch is off there, and the success line's minimum TTL can be written only
+  beside a TTL that follows the cache line's; both twins moved the 8, handed the file back whole, the C++ plan the
+  Python's; CoreDNS 1.15.0 itself started on every Corefile the wires wrote live, 15 of 15, and on every one the
+  brain's steps can write, 109 of 109, and answered the cluster's own name from the API server each time:
+  `results/organism_v28/live_wire_coredns/`). 40 wait on wiring of kinds not built yet, each refused today and left
+  native, never written by a path that does not fit it: the kubelet (18) and the Linux host (9) (the node agent for a
+  machine's own files), Valkey (6, its live command channel), the cluster autoscaler's node groups (2) and llm-d's
+  scheduler configuration (5).
 - The 1,107 tower muscles are wired and benchmarked in our own models (class S); their real software comes next.
 - Self-wiring is built end to end since this audit was first written, in both twins: Omni-Compass sits on a body,
   senses it (the managers our tables know and everything else, with each program's own manual), turns each setting it

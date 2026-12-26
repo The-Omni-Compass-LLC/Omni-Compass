@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from omni_v28.wires import (NOT_SET, _dump, jstr, yaml_get, yaml_keys, yaml_set, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
+from omni_v28.wires import (NOT_SET, _dump, jstr, corefile_get, corefile_set, corefile_why, yaml_get, yaml_keys, yaml_set, list_handback, list_patch, list_set, list_text, list_value,  # noqa: E402
                              patch_for, plan_handback, plan_move)
 
 VALUES = [50, 30, 0, 15, 300, 1000, 0.5, 0.15, 1.2, 0.9, "16", "500", "64Gi", "8Gi", "2.5", "10m", "LeastAllocated",
@@ -132,6 +132,88 @@ def yaml_cases(rng):
     return cases
 
 
+
+def corefile_line(text, field, new, defaults):
+    g = corefile_get(text, field, defaults)
+    t = corefile_set(text, field, new, defaults)
+    return "[" + ("null" if g == NOT_SET else jstr(g)) + "," + ("null" if t is None else jstr(t)) + "," + \
+        jstr(corefile_why(text, field, defaults)) + "]"
+
+
+KUBEADM_COREFILE = """.:53 {
+    errors
+    health {
+       lameduck 5s
+    }
+    ready
+    kubernetes cluster.local in-addr.arpa ip6.arpa {
+       pods insecure
+       fallthrough in-addr.arpa ip6.arpa
+       ttl 30
+    }
+    prometheus :9153
+    forward . /etc/resolv.conf {
+       max_concurrent 1000
+    }
+    cache 30 {
+       disable success cluster.local
+       disable denial cluster.local
+    }
+    loop
+    reload
+    loadbalance
+}
+"""
+
+
+def corefile_cases(rng):
+    """kubeadm's own Corefile (Kubernetes 1.37.4, cmd/kubeadm/app/phases/addons/dns/manifests.go) with every CoreDNS
+    setting, and Corefiles of every shape: server blocks of the root zone written every way and of other zones, plugins
+    with and without braces, arguments that are numbers and names, lines written and not, repeated, commented, quoted
+    (closed and left open), braces inside a line, tabs, CRs, blank lines; with CoreDNS's own defaults, none, and others."""
+    with (ROOT / "v28" / "corefile_defaults_v28.csv").open(newline="") as f:
+        real = {r["field"]: r["default"] for r in csv.DictReader(f)}
+    fields = list(real) + ["cache.success#5", "forward#1", "cache#1", "kubernetes#0", "log.class#0", "Cache#0", "cache.#0",
+                           "cache.success#", "cache.success#9999999999", "errors#0", "health.lameduck#0"]
+    news = ["33", "16s", "18%", "round_robin", "0", "x"]
+    tables = [real, real, {}, {"cache#0": "300", "cache.success#0": "cache#0|7", "cache.success#1": "cache.denial#0|8",
+                                "health.lameduck#0": "5s", "forward#1": "1.1.1.1"}]
+    cases = [[KUBEADM_COREFILE, f, n, real] for f in fields for n in news]
+    keys = [".:53", ".", "dns://.:53", ":53", "example.org:53", "cluster.local", ".:5353,", "tls://.:853", "a.b:x", "(snip)"]
+    plugins = ["cache", "forward", "kubernetes", "errors", "health", "log", "prefetch", "reload"]
+    words = ["30", "+5", "-3", "example.org", ".", "/etc/resolv.conf", "1m", "10%", "1000", '"quoted word"', '"open',
+             "`tick`", "{$UPSTREAM}", "a#b", "{", "}"]
+    dirs = ["success", "denial", "prefetch", "max_concurrent", "policy", "expire", "ttl", "disable", "lameduck", "pods"]
+
+    def line(ind, head, opens=False):
+        out = ind + head
+        for _ in range(rng.randint(0, 3)):
+            out += rng.choice([" ", "  ", "\t"]) + rng.choice(words if rng.random() < 0.04 else words[:10])
+        return out + (" {" if opens else "") + rng.choice(["", "", " # note", "\r", "  "])
+
+    for _ in range(4000):
+        out = []
+        for _ in range(rng.randint(1, 3)):
+            ks = " ".join(rng.choice(keys[:4] if rng.random() < 0.6 else keys) for _ in range(rng.randint(1, 2)))
+            out.append(ks + " {")
+            for _ in range(rng.randint(0, 6)):
+                ind = rng.choice(["    ", "  ", "\t"])
+                r = rng.random()
+                pl = line(ind, rng.choice(plugins[:3] if rng.random() < 0.7 else plugins), r < 0.45)
+                if r < 0.45:
+                    out.append(pl)
+                    for _ in range(rng.randint(0, 4)):
+                        out.append(line(ind + rng.choice(["   ", "    "]), rng.choice(dirs[:7] if rng.random() < 0.7 else dirs)))
+                    out.append(ind + "}")
+                else:
+                    out.append(pl)
+                if rng.random() < 0.1:
+                    out.append(rng.choice(["", "    # a comment", "\t"]))
+            out.append("}" if rng.random() > 0.02 else "")
+        fld = rng.choice(fields[:14] if rng.random() < 0.8 else fields)
+        cases.append(["\n".join(out) + rng.choice(["", "\n"]), fld, rng.choice(news), rng.choice(tables)])
+    return cases
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--binary")
@@ -201,6 +283,20 @@ def main():
                    "sha256_of_python_lines": hashlib.sha256("\n".join(ywant).encode()).hexdigest()}
     print(f"yaml parity: {doc['yaml']['identical']} of {len(ycases)} configuration-file cases identical")
     diff = diff + [f"yaml {i}" for i in ydiff]
+    # the Corefile wire (a setting inside CoreDNS's Corefile, in its ConfigMap)
+    ccases = corefile_cases(rng)
+    cr = subprocess.run([binary, "--corefile"], input="".join(json.dumps(c, ensure_ascii=False) + "\n" for c in ccases),
+                        capture_output=True, text=True, check=True)
+    cgot = cr.stdout.splitlines()
+    cwant = [corefile_line(*c) for c in ccases]
+    cdiff = [i for i, (x, y) in enumerate(zip(cwant, cgot)) if x != y] + list(range(len(cgot), len(cwant)))
+    doc["corefile"] = {"cases": len(ccases), "identical": len(ccases) - len(cdiff),
+                       "placed": sum(1 for x in cwant if not x.split(",", 2)[1].startswith("null")),
+                       "first_differences": [{"case": ccases[i], "python": cwant[i], "cpp": cgot[i] if i < len(cgot) else None}
+                                             for i in cdiff[:5]],
+                       "sha256_of_python_lines": hashlib.sha256("\n".join(cwant).encode()).hexdigest()}
+    print(f"corefile parity: {doc['corefile']['identical']} of {len(ccases)} Corefile cases identical")
+    diff = diff + [f"corefile {i}" for i in cdiff]
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(doc, indent=2) + "\n")
     print(f"wire parity: {doc['identical']} of {doc['cases']} cases identical ({moves} moves, {doc['refused']} refused)")

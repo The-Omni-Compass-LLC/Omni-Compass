@@ -122,7 +122,7 @@ std::string not_built(const std::map<std::string, std::string>& wh) {
   if (get("resource") == "host")
     return "its setting lives in the machine's own files: the node agent that writes them is built next; left native";
   const std::string e = get("embed");
-  if (e == "corefile" || e == "exec" || e == "sysctl" || e == "file")
+  if (e == "exec" || e == "sysctl" || e == "file")
     return "its kind of wiring (" + e + ") is built next; left native";
   return "";
 }
@@ -130,6 +130,9 @@ std::string not_built(const std::map<std::string, std::string>& wh) {
 // a setting its maker lets be set only beside another field (v28/wire_needs_v28.csv, beside the wires table): the
 // companion's path, read on each object; the wire never creates it (tools/wire_v28.py needs_unmet, word for word)
 std::map<std::string, std::vector<std::string>> NEEDS;
+// CoreDNS's own value for each Corefile setting the file does not write (v28/corefile_defaults_v28.csv, beside the wires
+// table; tools/wire_v28.py corefile_defaults)
+CfDefaults CF_DEFAULTS;
 
 const std::map<std::string, std::string>* where(const std::map<std::string, std::string>& w) {
   const std::map<std::string, std::string>* best = nullptr;
@@ -673,6 +676,26 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
       }
       continue;
     }
+    if (emb == "corefile") {             // a setting inside CoreDNS's Corefile, in its ConfigMap key
+      const std::string kk = wh.count("key") ? wh.at("key") : "";
+      const std::string key = kk.substr(0, kk.find('@'));
+      for (auto* o : objs) {
+        const J* d = o->get("data"); const J* tx = d ? d->get(key) : nullptr;
+        std::string text = tx && tx->t == J::STR ? tx->s : "";
+        if (std::string why = corefile_why(text, w.at("field"), CF_DEFAULTS); !why.empty()) {
+          sn.refused.emplace_back(w.at("muscle_id"), why);   // not readable, or not written and no one value: nothing added
+          continue;
+        }
+        Entry e;
+        e.muscle_id = w.at("muscle_id"); e.resource = res; e.ns = meta(*o, "namespace"); e.name = meta(*o, "name");
+        e.field = w.at("field"); e.path = key + ":" + w.at("field"); e.list_kind = "corefile";
+        e.yaml_key = key; e.yaml_text = text; e.yaml_absent = !(tx && tx->t == J::STR);
+        e.original.t = Val::STR; e.original.s = *corefile_get(text, w.at("field"), CF_DEFAULTS);
+        sn.objects[res + "/" + e.ns + "/" + e.name] = d ? *d : J{};
+        sn.entries.push_back(e);
+      }
+      continue;
+    }
     if (emb == "args" || emb == "env") {
       for (auto* o : objs) {
         auto [ci, c] = container_of(*o, wh.count("key") ? wh.at("key") : "");
@@ -789,7 +812,7 @@ void write_snapshot(const Snapshot& sn, const std::string& path) {
           (e.list_kind == "item" ? ",\"list_default\":" + (e.has_default ? dump(e.list_default) : std::string("null")) +
            ",\"item_template\":" + (e.has_template ? dump(e.item_template) : std::string("null")) +
            ",\"item_sel\":" + jstr(e.item_sel) + ",\"item_field\":" + jstr(e.item_field) : std::string()) +
-          (e.list_kind == "yaml" ? ",\"yaml_key\":" + jstr(e.yaml_key) + ",\"yaml_text\":" +
+          (e.list_kind == "yaml" || e.list_kind == "corefile" ? ",\"yaml_key\":" + jstr(e.yaml_key) + ",\"yaml_text\":" +
            (e.yaml_absent ? std::string("null") : jstr(e.yaml_text)) : std::string())) +
          (e.apf ? ",\"apf_annotation\":" + jstr(e.apf_absent ? NOT_SET : e.apf_orig) : std::string()) +
          (e.restart_name.empty() ? std::string() : ",\"restart\":{\"resource\":" + jstr(e.restart_resource) + ",\"namespace\":" +
@@ -821,7 +844,7 @@ Snapshot read_snapshot(const std::string& path) {
     e.list_kind = S("list_kind"); e.list_pointer = S("list_pointer"); e.list_container = S("list_container");
     e.list_unit = S("list_unit"); e.item_sel = S("item_sel"); e.item_field = S("item_field");
     e.yaml_key = S("yaml_key"); e.yaml_text = S("yaml_text");
-    e.yaml_absent = e.list_kind == "yaml" && (!x.get("yaml_text") || x.get("yaml_text")->t != J::STR);
+    e.yaml_absent = (e.list_kind == "yaml" || e.list_kind == "corefile") && (!x.get("yaml_text") || x.get("yaml_text")->t != J::STR);
     if (const J* ap = x.get("apf_annotation"); ap && ap->t == J::STR) {
       e.apf = true;
       e.apf_absent = ap->s == NOT_SET;
@@ -886,6 +909,21 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
     std::string m = rv.empty() ? "" : "\"metadata\":{\"resourceVersion\":" + jstr(rv) + "},";
     return cl.patch_cmd(e.resource, e.ns, e.name, "merge", "{" + m + "\"data\":{" + jstr(e.yaml_key) + ":" + jstr(nt) + "}}");
   }
+  if (e.list_kind == "corefile") {     // the Corefile read fresh, the one word set, written on condition it is unchanged
+    cl.cache.erase(e.resource + "/" + e.ns + "/" + e.name);
+    const auto& items = cl.items(e.resource, e.ns, e.name);
+    std::string text, rv;
+    if (!items.empty()) {
+      const J* d = items[0].get("data"); const J* tx = d ? d->get(e.yaml_key) : nullptr;
+      if (tx && tx->t == J::STR) text = tx->s;
+      rv = meta(items[0], "resourceVersion");
+    }
+    auto nt = corefile_set(text, e.field, list_text(nv, ""), CF_DEFAULTS);
+    if (!nt)                           // changed since it was read so the setting no longer fits: a test that fails
+      return cl.patch_cmd(e.resource, e.ns, e.name, "json", "[{\"op\":\"test\",\"path\":\"/metadata/resourceVersion\",\"value\":\"\"}]");
+    std::string m = rv.empty() ? "" : "\"metadata\":{\"resourceVersion\":" + jstr(rv) + "},";
+    return cl.patch_cmd(e.resource, e.ns, e.name, "merge", "{" + m + "\"data\":{" + jstr(e.yaml_key) + ":" + jstr(*nt) + "}}");
+  }
   if (e.list_kind == "item") {         // the list read fresh (its default when absent), the one setting set
     auto [items, ok] = item_now(cl, e, true);      // the object read fresh by its name
     (void)ok;
@@ -919,7 +957,7 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
 }
 
 std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
-  if (e.list_kind == "yaml")            // the configuration file put back whole, as snapshotted
+  if (e.list_kind == "yaml" || e.list_kind == "corefile")   // the configuration file or Corefile put back whole, as snapshotted
     return cl.patch_cmd(e.resource, e.ns, e.name, "merge", embed_handback(e.yaml_key, e.yaml_text, e.yaml_absent));
   if (e.list_kind == "item" && e.list_absent) {      // the list the write made, removed from its shallowest new part
     Val none; none.t = Val::NOTSET;
@@ -1080,6 +1118,15 @@ std::pair<int, int> reread(Cluster& cl, const Snapshot& sn) {
       std::string text;
       if (!its.empty()) { const J* d = its[0].get("data"); const J* tx = d ? d->get(e.yaml_key) : nullptr; if (tx && tx->t == J::STR) text = tx->s; }
       if (auto g = yaml_get(text, yaml_keys(e.field))) now.s = *g;
+      if (!same_val(now, e.original)) ++settings;
+      continue;
+    }
+    if (e.list_kind == "corefile") {
+      cl.cache.erase(e.resource + "/" + e.ns + "/" + e.name);
+      const auto& its = cl.items(e.resource, e.ns, e.name);
+      std::string text;
+      if (!its.empty()) { const J* d = its[0].get("data"); const J* tx = d ? d->get(e.yaml_key) : nullptr; if (tx && tx->t == J::STR) text = tx->s; }
+      if (auto g = corefile_get(text, e.field, CF_DEFAULTS)) now.s = *g;
       if (!same_val(now, e.original)) ++settings;
       continue;
     }
@@ -1366,6 +1413,8 @@ int main(int argc, char** argv) {
   for (auto& r : read_csv(objects_path)) OBJECT_ROWS.push_back(r);
   for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "wire_needs_v28.csv"))
     NEEDS[r.at("muscle_id")].push_back(r.at("needs"));
+  for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "corefile_defaults_v28.csv"))
+    CF_DEFAULTS[r.at("field")] = r.at("default");
   for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "list_defaults_v28.csv"))
     DEFAULT_ROWS.push_back(r);
   if (OBJECT_ROWS.empty()) { std::cerr << "omni_wire: no object table at " << objects_path << "\n"; return 2; }

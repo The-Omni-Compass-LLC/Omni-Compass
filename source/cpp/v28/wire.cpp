@@ -73,7 +73,24 @@ int yaml_mode() {
   return 0;
 }
 
+// --corefile: the Corefile wire (jsonv28.hpp corefile_*) against omni_v28/wires.py: one case a line, JSON [Corefile,
+// field, new value, {defaults}]; out: [value or null, the Corefile with the setting at the new value or null, why]
+int corefile_mode() {
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    J c = parse(line);
+    const std::string& doc = (*c.a)[0].s; const std::string& field = (*c.a)[1].s; const std::string& nv = (*c.a)[2].s;
+    CfDefaults d;
+    if ((*c.a)[3].t == J::OBJ) for (auto& [k, v] : *(*c.a)[3].o) d[k] = v.s;
+    auto g = corefile_get(doc, field, d);
+    auto t = corefile_set(doc, field, nv, d);
+    std::cout << "[" << (g ? jstr(*g) : "null") << "," << (t ? jstr(*t) : "null") << "," << jstr(corefile_why(doc, field, d)) << "]\n";
+  }
+  return 0;
+}
+
 int main(int argc, char** argv) {
+  for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--corefile") return corefile_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--lists") return lists_mode();
   for (int i = 1; i < argc; ++i) if (std::string(argv[i]) == "--yaml") return yaml_mode();
   std::string wires_path = "v28/wires_v28.csv";
