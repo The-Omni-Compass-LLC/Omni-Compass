@@ -33,13 +33,20 @@ def engine_files():
             check(not Path(path).is_absolute() and ".." not in Path(path).parts, path)
             value = sha256((folder / path).read_bytes()).hexdigest()
             check(value == digest, f"v{n}/{path}")
-            if n == 27:
-                check(sha256((SRC / path).read_bytes()).hexdigest() == digest, "working " + path)
             actual[path] = value
         lines = "".join(f"{value}  {p}\n" for p, value in sorted(actual.items()))
         check(sha256(lines.encode()).hexdigest() == rec["digest"], name + " fingerprint")
         count += len(actual)
-    print(f"Verified {len(expected)} manifests, {count} engine file entries and working v27.")
+    # the working engine is the newest stamp in the source (omni-v28 and on), file by file and its fingerprint
+    newest = max(int(q.stem[6:]) for q in SRC.glob("OMNI_V*.json") if q.stem[6:].isdigit())
+    rec = read(SRC / f"OMNI_V{newest}.json")
+    check(rec["version"] == f"omni-v{newest}", f"OMNI_V{newest}.json")
+    for path, digest in rec["files"].items():
+        check(not Path(path).is_absolute() and ".." not in Path(path).parts, path)
+        check(sha256((SRC / path).read_bytes()).hexdigest() == digest, "working " + path)
+    lines = "".join(f"{d}  {p}\n" for p, d in sorted(rec["files"].items()))
+    check(sha256(lines.encode()).hexdigest() == rec["digest"], f"OMNI_V{newest}.json fingerprint")
+    print(f"Verified {len(expected)} manifests, {count} engine file entries and the working engine, omni-v{newest}.")
     for name in ("LICENSE", "NOTICE", "DISCLOSURES.md", "PATENTS.md", "TRADEMARKS.md"):
         check((ROOT / name).read_bytes() == (SRC / name).read_bytes(), name)
 
@@ -51,16 +58,18 @@ def versions_and_seals():
         for path, digest in seal["sha256"].items():
             check(sha256((SRC / path).read_bytes()).hexdigest() == digest, f"{name}: {path}")
     carry = read(SRC / "results/CARRY.json")
-    check(carry["engine_standing"] == "omni-v27", "carry version")
+    newest = max(int(q.stem[6:]) for q in SRC.glob("OMNI_V*.json") if q.stem[6:].isdigit())
+    check(carry["engine_standing"] == f"omni-v{newest}", "carry version")
     states = Counter(r["state"] for r in carry["rows"])
-    check(states == {"on the engine that stands": 13, "carries": 18, "runs again": 87}, "carry counts")
+    check(sum(states.values()) == len(carry["rows"]) and set(states) <= {"on the engine that stands", "carries", "runs again"},
+          "carry counts")
     # every front page that states the three counts states the register's own, so no two pages disagree
     on, kept, again = states["on the engine that stands"], states["carries"], states["runs again"]
-    check(f"{on} v27 scenarios; {kept} carried with original labels; {again} need a new run" in (ROOT / "llms.txt").read_text(),
-          "llms.txt carry counts")
+    check(f"{kept} results carry with their original labels and {again} need a new run for a v{newest} claim"
+          in (ROOT / "llms.txt").read_text(), "llms.txt carry counts")
     check(f"distinguishes {on} scenarios measured on the standing engine, {kept} carried under the project's rules and {again} "
           "requiring a rerun" in (ROOT / "EVIDENCE.md").read_text(), "EVIDENCE.md carry counts")
-    check(f"| Requires another run for a v27 claim | {again} |" in (ROOT / "VERSIONS_AND_PROOF.md").read_text(),
+    check(f"| Requires another run for a v{newest} claim | {again} |" in (ROOT / "VERSIONS_AND_PROOF.md").read_text(),
           "VERSIONS_AND_PROOF.md carry counts")
     old = read(SRC / "OMNI_V26.json")["files"]
     new = read(SRC / "OMNI_V27.json")["files"]

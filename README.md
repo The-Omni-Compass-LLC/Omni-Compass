@@ -183,8 +183,10 @@ The arithmetic: **1.622 (work) ÷ 1.246 (bill) = 1.301**, so each dollar bought 
 ## Every receipt, by the one key
 
 **The register** ([`source/results/THE_BENCHMARK.md`](source/results/THE_BENCHMARK.md)): of 118 scenarios with a three-run
-receipt, **13 run on the engine that stands (omni-v27), 18 carry to it, 87 run again on it** (the reruns are going now).
-On the engine's own receipts, Omni-Compass on native against native alone reads **GAIN 63, LOSS 34, power given 20, the runs disagree 19, STEADY 59**. Every LOSS row is printed and kept
+receipt, **0 run on the engine that stands (omni-v28), 18 carry to it, 100 run again on it** (the standard organism's
+runs on GitHub's machines are the first). On omni-v28's own receipts, Omni-Compass on native against native alone
+reads **none judged** yet. On omni-v27, the engine before it, the same register read GAIN 63, LOSS 34, power given 20, the runs
+disagree 19, STEADY 59; those stay v27 records under their own label. Every LOSS row is printed and kept
 ([loss ledger](source/docs/LOSS_LEDGER.md)).
 
 | Receipt | Engine · class | Runs | What it shows | What it cost |

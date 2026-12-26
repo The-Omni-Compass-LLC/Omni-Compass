@@ -38,13 +38,13 @@ Compare the SHA-256 values at matching paths in each [frozen manifest](versions/
 
 ## 2. Which results apply?
 
-The [register](source/results/THE_BENCHMARK.md) covers 118 scenarios, **not 118 v27 experiments**.
+The [register](source/results/THE_BENCHMARK.md) covers 118 scenarios, **not 118 v28 experiments**.
 
 | Status | Count | Interpretation |
 |---|---:|---|
-| Measured on v27 | 13 | Includes all-four, batch, fairness, faults, KEDA (both setups, 20 December), Kueue, Volcano and steady workloads. Read each scenario’s own result. |
+| Measured on v28 | 0 | No scenario has a standing omni-v28 table yet; the standard organism's runs on GitHub's machines (class S) are the first. The 13 measured on v27 (all-four, batch, fairness, faults, KEDA, Kueue, Volcano, steady) stay v27 records under their own label. |
 | Carries under the project’s rule | 18 | No changed fingerprinted file was found in the traced runner path. Keep the original engine label. Examples include Kafka and Redis. |
-| Requires another run for a v27 claim | 87 | The traced path changed. Earlier results remain valid records of their own experiments. |
+| Requires another run for a v28 claim | 100 | The traced path changed (omni-v28 moved files every runner imports, the kill switch among them). Earlier results remain valid records of their own experiments. |
 
 [The carry check](source/tools/carry.py) follows statically identifiable imports within the fingerprint. It cannot establish equality of runtime settings, external libraries, drivers, hardware, dynamic imports or load. The v26 Azure work meter crosses **both** changed files. The v23 capped A10 path crosses **muscles.py**. That flags a reason to retest, not proof that any particular output changed. The [v27 Azure tuning pair](source/results/live/AZURE_RECORD.md#run-45500458659) is excluded from the v26 estimate and does not replace an A/B/C test.
 
