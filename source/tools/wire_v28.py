@@ -229,7 +229,19 @@ def kept_by(o):
 # kinds of wiring the table names that are built next (the node agent for a machine's own files, the Corefile editor,
 # the command channel into a pod, the API server's levels with their keep-as-written annotation): until each is built and live-tested, its wires are refused before any read and stay native, never
 # written by a path that does not fit them
-NOT_BUILT_EMBEDS = ("corefile", "exec", "sysctl", "file", "apf")
+NOT_BUILT_EMBEDS = ("corefile", "exec", "sysctl", "file")
+# the API server rewrites its suggested priority levels to its own defaults unless they carry this annotation "false"
+# (k8s.io/apiserver flowcontrol bootstrap: autoupdate-spec): every write to such a level carries it, and the hand-back
+# puts the operator's own value back (or removes it, if the level had none)
+APF_ANN = "apf.kubernetes.io/autoupdate-spec"
+
+
+def with_apf(body, value):
+    """A merge patch with the priority level's keep-as-written annotation added (value "false" on a write, the
+    snapshot's own value or None on the hand-back), in one patch: the level is never written without it."""
+    doc = json.loads(body)
+    doc["metadata"] = {"annotations": {APF_ANN: None if value == NOT_SET else value}}
+    return json.dumps(doc, separators=(",", ":"), ensure_ascii=False)
 
 
 def not_built(wh):
@@ -352,6 +364,8 @@ def snapshot(cluster, wires):
                             "in_list": inl, "original": val,
                             "absent_from": absent_from(ov, ptr) if val == NOT_SET else None,
                             "guard": list(guard_for(ov, ptr)) if inl and guard_for(ov, ptr) else None})
+            if wh.get("embed") == "apf":         # a suggested priority level: its keep-as-written annotation as it stands
+                entries[-1]["apf_annotation"] = ((o.get("metadata") or {}).get("annotations") or {}).get(APF_ANN, NOT_SET)
             if emb:
                 entries[-1].update({"embed_key": emb[0], "embed_pointer": ptr[len(f"/data/{emb[0]}"):],
                                     "embed_text": (o.get("data") or {}).get(emb[0], NOT_SET),
@@ -481,6 +495,8 @@ def handback_cmds(cluster, e):
     """The commands that put one setting back: its own object's patch, and for a configuration file the restart's
     annotation removed (the manager restarts on its own file)."""
     ptype, body = plan_handback(e)
+    if "apf_annotation" in e:                  # the level's annotation back as it stood, in the same patch
+        body = with_apf(body, e["apf_annotation"])
     cmds = [cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)]
     if e.get("restart"):
         r = e["restart"]
@@ -491,6 +507,8 @@ def handback_cmds(cluster, e):
 def write_cmds(cluster, e, old, new):
     """The commands that write one setting: its own object's patch, and for a configuration file the restart."""
     ptype, body = entry_patch(cluster, e, old, new)
+    if "apf_annotation" in e:                  # never written without the keep-as-written annotation
+        body = with_apf(body, "false")
     cmds = [cluster.patch_cmd(e["resource"], e["namespace"], e["name"], ptype, body)]
     if e.get("restart"):
         r = e["restart"]

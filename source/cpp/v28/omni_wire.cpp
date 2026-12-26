@@ -122,7 +122,7 @@ std::string not_built(const std::map<std::string, std::string>& wh) {
   if (get("resource") == "host")
     return "its setting lives in the machine's own files: the node agent that writes them is built next; left native";
   const std::string e = get("embed");
-  if (e == "corefile" || e == "exec" || e == "sysctl" || e == "file" || e == "apf")
+  if (e == "corefile" || e == "exec" || e == "sysctl" || e == "file")
     return "its kind of wiring (" + e + ") is built next; left native";
   return "";
 }
@@ -378,6 +378,10 @@ struct Entry {
   // a setting in a manager's configuration file (list_kind "yaml"): the ConfigMap key, its text, the Deployment restarted
   std::string yaml_key, yaml_text, restart_ns, restart_name;
   std::string restart_resource = "deployments.apps";   // "@name" a Deployment, "@ds/name" a DaemonSet
+  // a suggested priority level (embed "apf"): its keep-as-written annotation as the snapshot found it (tools/wire_v28.py
+  // APF_ANN); every write carries "false", the hand-back puts this back (absent: removed)
+  bool apf = false, apf_absent = true;
+  std::string apf_orig;
   bool yaml_absent = false;
 };
 
@@ -407,6 +411,14 @@ ListKind list_kind_of(const std::string& k) { return k == "env" ? ListKind::ENV 
 std::string restart_patch(const std::string& muscle_id, const std::string* value) {
   return "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{" + jstr("omni-compass.io/" + muscle_id) + ":" +
          (value ? jstr(*value) : std::string("null")) + "}}}}}";
+}
+
+const std::string APF_ANN = "apf.kubernetes.io/autoupdate-spec";
+// a merge patch with the priority level's keep-as-written annotation added, in the same patch (tools/wire_v28.py with_apf)
+std::string with_apf(const std::string& body, const std::string* value) {
+  std::string add = ",\"metadata\":{\"annotations\":{" + jstr(APF_ANN) + ":" + (value ? jstr(*value) : std::string("null")) + "}}";
+  auto last = body.find_last_of('}');
+  return last == std::string::npos ? body : body.substr(0, last) + add + body.substr(last);
 }
 
 // the workload restarted on a setting read at start only (tools/wire_v28.py restart_of): "@name" a Deployment,
@@ -728,6 +740,12 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
       e.field = w.at("field"); e.path = path; e.pointer = locs[0].ptr; e.in_list = locs[0].in_list;
       e.original = to_val(locs[0].v);
       if (!locs[0].v && ekey.empty()) e.absent = absent_from(ov, e.pointer);
+      if (wh.count("embed") && wh.at("embed") == "apf") {   // a suggested priority level: its annotation as it stands
+        e.apf = true;
+        const J* md = o->get("metadata"); const J* an = md ? md->get("annotations") : nullptr;
+        const J* av = an ? an->get(APF_ANN) : nullptr;
+        if (av && av->t == J::STR) { e.apf_absent = false; e.apf_orig = av->s; }
+      }
       if (e.in_list && ekey.empty()) e.guard = guard_for(ov, e.pointer);
       if (!ekey.empty()) {
         e.embed_key = ekey;
@@ -773,6 +791,7 @@ void write_snapshot(const Snapshot& sn, const std::string& path) {
            ",\"item_sel\":" + jstr(e.item_sel) + ",\"item_field\":" + jstr(e.item_field) : std::string()) +
           (e.list_kind == "yaml" ? ",\"yaml_key\":" + jstr(e.yaml_key) + ",\"yaml_text\":" +
            (e.yaml_absent ? std::string("null") : jstr(e.yaml_text)) : std::string())) +
+         (e.apf ? ",\"apf_annotation\":" + jstr(e.apf_absent ? NOT_SET : e.apf_orig) : std::string()) +
          (e.restart_name.empty() ? std::string() : ",\"restart\":{\"resource\":" + jstr(e.restart_resource) + ",\"namespace\":" +
           jstr(e.restart_ns) + ",\"name\":" + jstr(e.restart_name) + "}") + "}";
   }
@@ -803,6 +822,11 @@ Snapshot read_snapshot(const std::string& path) {
     e.list_unit = S("list_unit"); e.item_sel = S("item_sel"); e.item_field = S("item_field");
     e.yaml_key = S("yaml_key"); e.yaml_text = S("yaml_text");
     e.yaml_absent = e.list_kind == "yaml" && (!x.get("yaml_text") || x.get("yaml_text")->t != J::STR);
+    if (const J* ap = x.get("apf_annotation"); ap && ap->t == J::STR) {
+      e.apf = true;
+      e.apf_absent = ap->s == NOT_SET;
+      if (!e.apf_absent) e.apf_orig = ap->s;
+    }
     if (const J* r = x.get("restart"); r && r->t == J::OBJ) {
       if (const J* rr = r->get("resource"); rr && rr->t == J::STR) e.restart_resource = rr->s;
       if (const J* rn = r->get("namespace")) e.restart_ns = rn->s;
@@ -879,7 +903,8 @@ std::vector<std::string> write_cmd(Cluster& cl, const Entry& e, bool cur_not_set
   if (e.embed_key.empty()) {
     J arr = parse(patch_for(e.pointer, e.in_list, cur_not_set, nv, e.guard ? &e.guard->first : nullptr,
                             e.guard ? &e.guard->second : nullptr));
-    return cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, (*arr.a)[1].s);
+    const std::string f = "false";               // a priority level is never written without its keep-as-written annotation
+    return cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, e.apf ? with_apf((*arr.a)[1].s, &f) : (*arr.a)[1].s);
   }
   cl.cache.erase(e.resource + "/" + e.ns + "/" + e.name);
   const auto& items = cl.items(e.resource, e.ns, e.name);
@@ -915,6 +940,8 @@ std::vector<std::string> handback_cmd(const Cluster& cl, const Entry& e) {
                    e.guard ? &e.guard->second : nullptr);
   }
   J arr = parse(pr);                                   // ["merge"|"json", body]
+  if (e.apf)                                           // the level's annotation back as it stood, in the same patch
+    return cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, with_apf((*arr.a)[1].s, e.apf_absent ? nullptr : &e.apf_orig));
   return cl.patch_cmd(e.resource, e.ns, e.name, (*arr.a)[0].s, (*arr.a)[1].s);
 }
 
