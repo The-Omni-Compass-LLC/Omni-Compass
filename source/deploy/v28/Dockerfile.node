@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# The omni-v28 node agent image: omni_node alone (cpp/v28/node.cpp), its table of what it may touch, and the host tools it
+# runs (nsenter, to restart the kubelet through the host's PID 1). It does nothing on its own: the governor runs its one
+# command in it with kubectl exec. Built from the source folder:
+#   docker build -f deploy/v28/Dockerfile.node -t REGISTRY/omni-v28-node:TAG .
+FROM debian:bookworm-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends g++ cmake make && rm -rf /var/lib/apt/lists/*
+COPY cpp/agent /src/cpp/agent
+COPY cpp/v28 /src/cpp/v28
+RUN cmake -S /src/cpp/v28 -B /build -DCMAKE_BUILD_TYPE=Release && cmake --build /build --target omni_node -j4
+FROM debian:bookworm-slim
+COPY --from=build /build/omni_node /usr/local/bin/omni-node
+COPY v28/node_fields_v28.csv /opt/omni/v28/node_fields_v28.csv
+COPY LICENSE NOTICE DISCLOSURES.md /opt/omni/
+ENV OMNI_NODE_FIELDS=/opt/omni/v28/node_fields_v28.csv
+CMD ["sleep", "infinity"]

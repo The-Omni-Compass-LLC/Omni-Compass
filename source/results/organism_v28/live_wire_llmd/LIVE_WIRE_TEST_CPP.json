@@ -1,0 +1,96 @@
+{
+ "managers": "llm-d",
+ "1 watch": {
+  "settings read": 7,
+  "objects": 2,
+  "copies": 1,
+  "left native": 0,
+  "left native, why": []
+ },
+ "2 recommend": {
+  "moves planned": 6,
+  "examples": [
+   "  V28-0233 llm-d/llm-d-epp schedulingProfiles[#0].plugins[#2;pluginRef=prefix-cache-scorer].weight: 3 -> 4 (range 0..10)",
+   "  V28-0234 llm-d/llm-d-epp schedulingProfiles[#0].plugins[#1;pluginRef=kv-cache-utilization-scorer].weight: 2 -> 3 (range 0..10)",
+   "  V28-0235 llm-d/llm-d-epp schedulingProfiles[#0].plugins[#0;pluginRef=queue-scorer].weight: 2 -> 3 (range 0..10)",
+   "  V28-0349 llm-d/llm-d-epp plugins[#4;type=prefix-cache-affinity-filter].parameters.affinityThreshold: 0.80 -> 0.845 (range 0.5..0.95)",
+   "  V28-0350 llm-d/llm-d-epp plugins[#3;type=prefix-cache-affinity-filter].parameters.maxTTFTPenaltyMs: 5000 -> 7800 (range 2000..30000)",
+   "  V28-0350 llm-d/llm-d-epp plugins[#4;type=prefix-cache-affinity-filter].parameters.maxTTFTPenaltyMs: 5000 -> 7800 (range 2000..30000)"
+  ],
+  "C++ against Python, more": {
+   "lines": 8,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 9,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 5,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 12,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 5,
+  "objects changed while running": 2,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "switch off took s": 1.6,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 7,
+   "written": 6,
+   "hand-back commands": 6,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "after": {
+   "settings": 5,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 5 wires, 7 settings read in 1 copies, 0 left native ([])",
+   "auto step 1: 6 writes",
+   "auto step 2: 6 writes",
+   "handback (signal 15): 7 settings, 6 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 14,
+  "settings moved while running": 5,
+  "writes outside range, the wrong way or refused": [],
+  "steps the server itself refused (nothing changed; never stepped again)": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 19172, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"configmaps\", \"llm-d-epp\", \"--type\", \"merge\", \"-p\", \"{\\\"data\\\":{\\\"default-plugins.yaml\\\":\\\"apiVersion: llm-d.ai/v1\\\\nkind: EndpointPickerConfig\\\\nplugins:\\\\n- type: queue-scorer\\\\n- type: kv-cache-utilization-scorer\\\\n- type: prefix-cache-scorer\\\\n- name: strict-affinity-filter\\\\n  type: prefix-cache-affinity-filter\\\\n  parameters:\\\\n    affinityThreshold: 0.99\\\\n    ttftSource: latencyPredictor\\\\n    maxTTFTPenaltyMs: 5000\\\\n- name: loose-affinity-filter\\\\n  type: prefix-cache-affinity-filter\\\\n  parameters:\\\\n    affinityThreshold: 0.80\\\\n    ttftSource: latencyPredictor\\\\n    maxTTFTPenaltyMs: 5000\\\\nschedulingProfiles:\\\\n- name: default\\\\n  plugins:\\\\n  - pluginRef: queue-scorer\\\\n    weight: 2\\\\n  - pluginRef: kv-cache-utilization-scorer\\\\n    weight: 2\\\\n  - pluginRef: prefix-cache-scorer\\\\n    weight: 3\\\\n\\\"}}\", \"-n\", \"llm-d\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"llm-d-epp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0233\\\":null}}}}}\", \"-n\", \"llm-d\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"llm-d-epp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0234\\\":null}}}}}\", \"-n\", \"llm-d\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"llm-d-epp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0235\\\":null}}}}}\", \"-n\", \"llm-d\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"llm-d-epp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0349\\\":null}}}}}\", \"-n\", \"llm-d\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"llm-d-epp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"template\\\":{\\\"metadata\\\":{\\\"annotations\\\":{\\\"omni-compass.io/V28-0350\\\":null}}}}}\", \"-n\", \"llm-d\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798263982.2366526}"
+  ],
+  "after": {
+   "settings": 5,
+   "objects": 2,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

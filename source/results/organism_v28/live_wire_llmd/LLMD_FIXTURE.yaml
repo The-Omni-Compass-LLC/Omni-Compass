@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# llm-d inference scheduler v1.1.0's own configuration, as its chart writes it (config/charts/routerlib/templates/
+# _config.yaml, default-plugins.yaml): the two prefix-cache affinity filters of its latency-predictor profile and the
+# three scorers with their weights of its default profile, joined in one file; its ConfigMap named as the chart names
+# it for the release llm-d (llm-d-epp), and the scheduler's Deployment reading it (its pods are KWOK's).
+{
+ "apiVersion": "v1",
+ "kind": "List",
+ "items": [
+  {
+   "apiVersion": "v1",
+   "kind": "Namespace",
+   "metadata": {
+    "name": "llm-d"
+   }
+  },
+  {
+   "apiVersion": "v1",
+   "kind": "ConfigMap",
+   "metadata": {
+    "name": "llm-d-epp",
+    "namespace": "llm-d"
+   },
+   "data": {
+    "default-plugins.yaml": "apiVersion: llm-d.ai/v1\nkind: EndpointPickerConfig\nplugins:\n- type: queue-scorer\n- type: kv-cache-utilization-scorer\n- type: prefix-cache-scorer\n- name: strict-affinity-filter\n  type: prefix-cache-affinity-filter\n  parameters:\n    affinityThreshold: 0.99\n    ttftSource: latencyPredictor\n    maxTTFTPenaltyMs: 5000\n- name: loose-affinity-filter\n  type: prefix-cache-affinity-filter\n  parameters:\n    affinityThreshold: 0.80\n    ttftSource: latencyPredictor\n    maxTTFTPenaltyMs: 5000\nschedulingProfiles:\n- name: default\n  plugins:\n  - pluginRef: queue-scorer\n    weight: 2\n  - pluginRef: kv-cache-utilization-scorer\n    weight: 2\n  - pluginRef: prefix-cache-scorer\n    weight: 3\n"
+   }
+  },
+  {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "metadata": {
+    "name": "llm-d-epp",
+    "namespace": "llm-d"
+   },
+   "spec": {
+    "replicas": 1,
+    "selector": {
+     "matchLabels": {
+      "app": "llm-d-epp"
+     }
+    },
+    "template": {
+     "metadata": {
+      "labels": {
+       "app": "llm-d-epp"
+      }
+     },
+     "spec": {
+      "nodeSelector": {
+       "type": "kwok"
+      },
+      "tolerations": [
+       {
+        "key": "kwok.x-k8s.io/node",
+        "operator": "Exists",
+        "effect": "NoSchedule"
+       }
+      ],
+      "containers": [
+       {
+        "name": "epp",
+        "image": "ghcr.io/llm-d/llm-d-inference-scheduler:v1.1.0",
+        "args": [
+         "--pool-name",
+         "llm-d",
+         "--pool-namespace",
+         "llm-d",
+         "--config-file",
+         "/config/default-plugins.yaml"
+        ],
+        "volumeMounts": [
+         {
+          "name": "config",
+          "mountPath": "/config"
+         }
+        ]
+       }
+      ],
+      "volumes": [
+       {
+        "name": "config",
+        "configMap": {
+         "name": "llm-d-epp"
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

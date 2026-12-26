@@ -406,9 +406,9 @@ SETTINGS = [
     S("vllm", "scheduling_policy", "vLLM engine argument", "--scheduling-policy", "choice", "fcfs", "fcfs", "priority", "choice", "admission", "request_priority_levels"),
     S("vllm", "max_model_len", "vLLM engine argument", "--max-model-len", "tokens", "model's", 2048, "model's", "+", "admission", "inference_max_tokens"),
     # --- llm-d inference scheduler (endpoint picker scorers)
-    S("llm-d", "prefix_cache_scorer_weight", "inference scheduler plugins config", "prefix-cache-scorer weight", "weight", 1, 0, 10, "choice", "setpoint", "model_route_weight"),
-    S("llm-d", "kv_cache_utilization_scorer_weight", "inference scheduler plugins config", "kv-cache-utilization-scorer weight", "weight", 1, 0, 10, "choice", "setpoint"),
-    S("llm-d", "queue_scorer_weight", "inference scheduler plugins config", "queue-scorer weight", "weight", 1, 0, 10, "choice", "setpoint"),
+    S("llm-d", "prefix_cache_scorer_weight", "inference scheduler plugins config", "schedulingProfiles[].plugins[pluginRef=prefix-cache-scorer].weight", "weight", 1, 0, 10, "choice", "setpoint", "model_route_weight", note="DefaultScorerWeight 1 where the file writes none (pkg/epp/config/loader); llm-d's chart writes 3"),
+    S("llm-d", "kv_cache_utilization_scorer_weight", "inference scheduler plugins config", "schedulingProfiles[].plugins[pluginRef=kv-cache-utilization-scorer].weight", "weight", 1, 0, 10, "choice", "setpoint", note="the chart writes 2"),
+    S("llm-d", "queue_scorer_weight", "inference scheduler plugins config", "schedulingProfiles[].plugins[pluginRef=queue-scorer].weight", "weight", 1, 0, 10, "choice", "setpoint", note="the chart writes 2"),
     # --- NVIDIA Dynamo planner
     S("dynamo", "adjustment_interval", "Dynamo planner argument", "--adjustment-interval", "s", 180, 30, 600, "-", "capacity"),
     S("dynamo", "ttft_target", "Dynamo planner argument", "--ttft", "ms", "operator's", "operator's x 0.5", "operator's", "-", "setpoint", "inference_slo_gate"),
@@ -533,8 +533,8 @@ SETTINGS = [
     S("vllm", "prefill_schedule_interval", "vllm flag", "--prefill-schedule-interval", "steps", 1, 1, 8, "choice", "admission", added=DEC25E),
     S("vllm", "cache_aware_admission_window", "vllm flag", "--cache-aware-admission-window", "requests", 0, 0, 256, "choice", "admission", added=DEC25E),
     S("vllm", "stream_interval", "vllm flag", "--stream-interval", "tokens", 1, 1, 16, "choice", "capacity", added=DEC25E),
-    S("llm-d", "prefix_affinity_threshold", "EndpointPickerConfig prefix-cache affinity filter", "affinityThreshold", "score", 0.80, 0.5, 0.95, "choice", "setpoint", note="v1.1.0", added=DEC25E),
-    S("llm-d", "prefix_max_ttft_penalty_ms", "EndpointPickerConfig prefix-cache affinity filter", "maxTTFTPenaltyMs", "ms", 18000, 2000, 30000, "choice", "setpoint", added=DEC25E),
+    S("llm-d", "prefix_affinity_threshold", "EndpointPickerConfig prefix-cache affinity filter", "plugins[type=prefix-cache-affinity-filter].parameters.affinityThreshold", "score", 0.80, 0.5, 0.95, "choice", "setpoint", note="v1.1.0 DefaultConfig 0.80; each filter of the type its own (the chart's strict one at 0.99, its loose one at 0.80)", added=DEC25E),
+    S("llm-d", "prefix_max_ttft_penalty_ms", "EndpointPickerConfig prefix-cache affinity filter", "plugins[type=prefix-cache-affinity-filter].parameters.maxTTFTPenaltyMs", "ms", 18000, 2000, 30000, "choice", "setpoint", note="v1.1.0 DefaultConfig 18000; the chart writes 5000", added=DEC25E),
     S("vpa", "updater_interval", "vpa-updater flag", "--updater-interval", "s", 60, 30, 600, "choice", "setpoint", note="VPA applies its recommendations (updater and admission controller)", added=DEC25E),
     S("vpa", "pod_update_threshold", "vpa-updater flag", "--pod-update-threshold", "ratio", 0.1, 0.05, 0.5, "choice", "setpoint", added=DEC25E),
     S("vpa", "eviction_tolerance", "vpa-updater flag", "--eviction-tolerance", "ratio", 0.5, 0.1, 0.5, "-", "capacity", added=DEC25E),
@@ -780,8 +780,8 @@ SETTINGS = [
     S("linux-host", "swappiness", "sysctl", "vm.swappiness", "weight", 60, 0, 100, "choice", "capacity", added=DEC25M),
     S("linux-host", "dirty_background_ratio", "sysctl", "vm.dirty_background_ratio", "%", 10, 1, 50, "choice", "setpoint", added=DEC25M),
     S("linux-host", "dirty_ratio", "sysctl", "vm.dirty_ratio", "%", 20, 5, 80, "choice", "setpoint", added=DEC25M),
-    S("linux-host", "sched_base_slice", "debugfs sched", "base_slice_ns", "us", 700, 100, 3000, "choice", "setpoint", note="the scheduler's time slice: shorter answers sooner, longer wastes less on switching", added=DEC25M),
-    S("linux-host", "sched_migration_cost", "debugfs sched", "migration_cost_ns", "us", 500, 50, 5000, "choice", "placement", note="how readily a task moves to another core", added=DEC25M),
+    S("linux-host", "sched_base_slice", "debugfs sched", "/sys/kernel/debug/sched/base_slice_ns", "ns", 700000, 100000, 3000000, "choice", "setpoint", note="the scheduler's time slice, in nanoseconds as the file holds it: shorter answers sooner, longer wastes less on switching", added=DEC25M),
+    S("linux-host", "sched_migration_cost", "debugfs sched", "/sys/kernel/debug/sched/migration_cost_ns", "ns", 500000, 50000, 5000000, "choice", "placement", note="how readily a task moves to another core, in nanoseconds as the file holds it", added=DEC25M),
     S("linux-host", "transparent_hugepage", "sysfs", "/sys/kernel/mm/transparent_hugepage/enabled", "choice", "the host's", "madvise", "always", "choice", "capacity", note="always, madvise or never", added=DEC25M),
     # OpenKruise v1.9.3 (cmd/daemon/main.go; config/manager/manager.yaml; apis/apps/v1beta1/imagepulljob_types.go;
     # apis/apps/v1alpha1/workloadspread_types.go), found by the unseen-stack reader (results/organism_v28/unseen_kruise):

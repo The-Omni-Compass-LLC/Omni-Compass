@@ -211,8 +211,9 @@ def choices(wire):
     holds it)."""
     unit = duration_unit(wire.get("field", ""), wire.get("unit", ""))
     out = []
-    for v in (wire["low"], wire["native_default"].split(" (")[0], wire["high"]):
-        v = v.strip()
+    nd = wire["native_default"].split(" (")[0].strip()
+    for v in (wire["low"], "" if " " in nd or "'" in nd else nd, wire["high"]):   # a native that describes ("the
+        v = v.strip()                                                          # host's") is no choice of its own
         if v and unit and quantity(v) is not None and not quantity(v)[1]:
             v += unit
         if v and v not in out:
@@ -273,6 +274,10 @@ def plan_move(wire, value, copies, direction, step):
         return {"refused": "the safe range cannot be sized here"}
     if lo > hi:
         lo, hi = hi, lo
+    # the value the operator runs is inside the safe range by definition: a range that leaves it out reaches to it, so a
+    # step never pulls a setting the wrong way into a range it was outside (an HPA at 5 under a range of 10 to 50 steps up
+    # toward more, and stays where it is toward less, never up to 10)
+    lo, hi = min(lo, base), max(hi, base)
     sign = side * (1 if direction == "more" else -1)
     x = min(hi, max(lo, base + sign * step * (hi - lo)))
     return {"value": like(kind, suffix, x), "low": like(kind, suffix, lo), "high": like(kind, suffix, hi)}
@@ -500,12 +505,15 @@ def list_set(kind, items, name, new):
 
 
 def duration_unit(field, unit):
-    """The unit a written start-up value carries: "s" or "h" for a Go duration (--recommender-interval takes "60s"); none
-    for a whole count of seconds, a flag or key named so (--poll-period-seconds, --max-graceful-termination-sec), which
-    its parser reads as an integer and refuses with a unit."""
-    if unit not in ("s", "h"):
+    """The unit a written start-up value carries: "s", "h" or "ms" for a Go duration (--recommender-interval takes
+    "60s", the kubelet's cpuCFSQuotaPeriod "100ms"); none for a whole count, a flag or key named so
+    (--poll-period-seconds, --max-graceful-termination-sec, replica.fetch.wait.max.ms, maxTTFTPenaltyMs), which its
+    parser reads as a number and refuses with a unit."""
+    if unit not in ("s", "h", "ms"):
         return ""
-    f = field.lower()
+    f = field.lower().rstrip("}")
+    if unit == "ms":
+        return "" if f.endswith(("ms", "millis", "milliseconds")) else unit
     return "" if f.endswith(("-sec", "-seconds", "_sec", "_seconds", "seconds")) else unit
 
 
@@ -513,7 +521,7 @@ def list_text(new, unit=""):
     """A new value as a start-up list holds it: text; a bare number of a duration setting (unit "s" or "h") gets its
     unit, as Go's flag parser asks ("70s", never "70", which the manager would refuse at its start)."""
     text = new if isinstance(new, str) else (str(new) if isinstance(new, int) else fmt_number(new))
-    if unit in ("s", "h") and re.fullmatch(r"-?\d+(?:\.\d+)?", text):
+    if unit in ("s", "h", "ms") and re.fullmatch(r"-?\d+(?:\.\d+)?", text):
         text += unit
     return text
 
@@ -592,8 +600,15 @@ YAML = "yaml"
 _YKEY = re.compile(r'^("([^"]*)"|\'([^\']*)\'|([^\s:#"\'][^:#]*?))\s*:(?:\s+(.*))?$')
 
 
+def _is_sel(inner):
+    """A bracket that selects list items ("[]" every item, "[k=v]" the items whose k is v, "[#3;k=v]" item 3 if it is
+    still such an item), not a key holding dots ("[Job.batch]")."""
+    return inner == "" or "=" in inner or inner.startswith("#")
+
+
 def yaml_keys(field):
-    """A field's key path: dots between keys, a key with dots in it written in brackets ("a.b[Job.batch]")."""
+    """A field's key path: dots between keys, a key with dots in it written in brackets ("a.b[Job.batch]"); a list
+    selector kept in its brackets ("plugins[type=queue-scorer].weight": "plugins", "[type=queue-scorer]", "weight")."""
     out, cur, i = [], "", 0
     while i < len(field):
         ch = field[i]
@@ -602,7 +617,8 @@ def yaml_keys(field):
             if cur:
                 out.append(cur)
                 cur = ""
-            out.append(field[i + 1:j])
+            inner = field[i + 1:j]
+            out.append("[" + inner + "]" if _is_sel(inner) else inner)
             i = j + 1
             continue
         if ch == ".":
@@ -650,6 +666,9 @@ def _yaml_scan(lines):
 
 def yaml_get(text, keys):
     """The setting's value as written (text); NOT_SET when the key is not in the document."""
+    if any(k.startswith("[") for k in keys):
+        hits = _ytree_find(text, keys)
+        return hits[0][1] if hits and len(hits) == 1 else NOT_SET
     for _, _, path, val in _yaml_scan((text or "").split("\n")):
         if path == keys and val is not None:
             return val
@@ -658,7 +677,10 @@ def yaml_get(text, keys):
 
 def yaml_set(text, keys, new):
     """The document with the setting's line at new: rewritten in place (its trailing comment kept), or the key, and any
-    missing parents, inserted at the end of its deepest present parent's block, two spaces deeper."""
+    missing parents, inserted at the end of its deepest present parent's block, two spaces deeper. A path through a list
+    (a selector in it) is written by _ytree_set: None where it cannot be placed."""
+    if any(k.startswith("[") for k in keys):
+        return _ytree_set(text, keys, new)
     lines = (text or "").split("\n")
     scan = _yaml_scan(lines)
     for i, ind, path, val in scan:
@@ -953,7 +975,17 @@ def corefile_set(text, field, new, defaults):
 # memory only (CONFIG REWRITE is never sent), so a restarted pod comes back with its own configuration file's values.
 # The C++ twin (cpp/v28/jsonv28.hpp exec_value) reads the answer the same way.
 EXEC = "exec"
-EXEC_DIALECTS = {"valkey-cli": (("-e", "CONFIG", "GET"), ("-e", "CONFIG", "SET"))}   # -e: a refusal exits non-zero
+# each tool's own words for reading, writing and (where it has one) taking a setting out again; -e: a refusal exits
+# non-zero. omni-node is the node agent (cpp/v28/node.cpp), its kind (kubelet, sysctl, file) after the verb.
+EXEC_DIALECTS = {"valkey-cli": {"get": ("-e", "CONFIG", "GET"), "set": ("-e", "CONFIG", "SET")},
+                 "omni-node": {"get": ("get",), "set": ("set",), "unset": ("unset",)}}
+
+
+def exec_argv(e, verb, *rest):
+    """The tool's own command for a verb: the tool, the verb's words, its kind (the node agent's), the setting, then
+    the value."""
+    return [e["exec_cli"], *EXEC_DIALECTS[e["exec_cli"]][verb], *([e["exec_kind"]] if e.get("exec_kind") else []),
+            e["field"], *rest]
 
 
 def exec_value(stdout, field):
@@ -977,6 +1009,294 @@ def exec_container(pod, body):
             return c.get("name", "")
     return cs[0].get("name", "") if cs else ""
 
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# a setting inside a YAML configuration file reached through lists (llm-d's EndpointPickerConfig: plugins[type=...],
+# schedulingProfiles[].plugins[pluginRef=...].weight). The file is read as block YAML: maps, lists (indented or level
+# with their key), a list item's map begun on its dash line; a flow value ({...}, [...]), a block scalar (| or >) or a
+# quoted value is a value, never entered; a tab in an indent, a document marker or a line that fits none of these makes
+# the file unreadable here (nothing read, nothing written). A selector names the items: "[]" every one, "[k=v]" those
+# whose k is v, "[#i;k=v]" item i while it is still such an item (what the snapshot keeps for each item it found). One
+# value is rewritten on its line, or a missing key (and missing maps above it) put in at the end of the deepest map the
+# path reaches; every other byte as it was. The C++ twin (cpp/v28/jsonv28.hpp ytree_*) reads and writes the same lines.
+_YWS = " \t\r\n\f\v"
+
+
+def _ytree_lines(text):
+    """(indent, body) of each line; None for a blank or comment line; False when the file is unreadable here."""
+    out = []
+    for ln in (text or "").split("\n"):
+        body = ln.lstrip(" ")
+        if body.startswith("\t"):
+            return False
+        b = body.rstrip(_YWS)
+        if b in ("---", "...") or body.startswith("--- ") or body.startswith("%"):
+            return False
+        if not b or b.startswith("#"):
+            out.append(None)
+            continue
+        out.append((len(ln) - len(body), b))
+    return out
+
+
+def _ytree_scalar(rest):
+    """A value as written (its trailing comment cut, unless quoted), and its text unquoted, for a selector."""
+    v = rest
+    if not (v.startswith('"') or v.startswith("'")):
+        h = v.find(" #")
+        v = v[:h] if h >= 0 else v
+    v = v.strip(_YWS)
+    bare = v[1:-1] if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'" else v
+    return v, bare
+
+
+def _ytree_key(m):
+    return m.group(2) if m.group(2) is not None else (m.group(3) if m.group(3) is not None else m.group(4).strip(_YWS))
+
+
+def _ytree_dash(body):
+    return body == "-" or body.startswith("- ")
+
+
+def _ytree_parse(text):
+    """The file as a tree: a map ["map", indent, [(key, line, node)], last line], a list ["seq", indent, [(line, node)],
+    last line], a value ["val", line, as written, unquoted, its column], a block scalar ["block", line], or None (a key
+    with nothing under it). False when unreadable here."""
+    rows = _ytree_lines(text)
+    if rows is False:
+        return False
+    n = len(rows)
+    first_body = {}                      # the content of a dash line whose list item's map begins on it
+
+    def nxt(i):
+        while i < n and rows[i] is None:
+            i += 1
+        return i
+
+    class Bad(Exception):
+        pass
+
+    def block(i, ind):
+        return seq(i, ind) if _ytree_dash(rows[i][1]) else mapping(i, ind, -1, "")
+
+    def value(i, rest, key_col):
+        if rest is None or rest == "" or rest.startswith("#"):
+            j = nxt(i + 1)
+            if j < n and rows[j][0] > key_col:
+                return block(j, rows[j][0])
+            if j < n and rows[j][0] == key_col and _ytree_dash(rows[j][1]):
+                return seq(j, key_col)
+            return None, j
+        if rest[0] in "|>":
+            j = i + 1
+            while j < n and (rows[j] is None or rows[j][0] > key_col):
+                j += 1
+            return ["block", i], j
+        w, bare = _ytree_scalar(rest)
+        body = first_body.get(i, rows[i][1])
+        return ["val", i, w, bare, key_col + len(body) - len(rest)], nxt(i + 1)
+
+    def mapping(i, ind, first, content):
+        ents, last = [], i
+        while i < n:
+            if i == first:
+                body, col = content, ind
+                first_body[i] = body
+            else:
+                if rows[i] is None:
+                    i += 1
+                    continue
+                col, body = rows[i]
+                if col < ind or (col == ind and _ytree_dash(body)):
+                    break
+                if col > ind:
+                    raise Bad()
+            m = _YKEY.match(body)
+            if not m:
+                raise Bad()
+            node, j = value(i, m.group(5), col)
+            ents.append((_ytree_key(m), i, node))
+            last = max(last, j - 1)
+            i = j
+        return ["map", ind, ents, last], i
+
+    def seq(i, ind):
+        items, last = [], i
+        while i < n:
+            if rows[i] is None:
+                i += 1
+                continue
+            col, body = rows[i]
+            if col != ind or not _ytree_dash(body):
+                if col > ind:
+                    raise Bad()
+                break
+            content = body[1:].lstrip(" ")
+            ccol = ind + len(body) - len(content)
+            if content == "" or content.startswith("#"):
+                j = nxt(i + 1)
+                node = None
+                if j < n and rows[j][0] > ind:
+                    node, j = block(j, rows[j][0])
+            elif _YKEY.match(content) and not content.startswith(("{", "[")):
+                node, j = mapping(i, ccol, i, content)
+            else:
+                w, bare = _ytree_scalar(content)
+                node, j = ["val", i, w, bare, ccol], nxt(i + 1)
+            items.append((i, node))
+            last = max(last, j - 1)
+            i = j
+        return ["seq", ind, items, last], i
+
+    try:
+        i = nxt(0)
+        if i >= n:
+            return ["map", 0, [], -1]
+        root, j = block(i, rows[i][0])
+        if nxt(j) < n:
+            raise Bad()
+        return root
+    except Bad:
+        return False
+
+
+def _ytree_sel(sel):
+    """A selector's parts: (index, -1 when written badly, or None; key or None; value)."""
+    inner = sel[1:-1]
+    idx = None
+    if inner.startswith("#"):
+        head, _, inner = inner[1:].partition(";")
+        idx = int(head) if head and len(head) <= 9 and all("0" <= c <= "9" for c in head) else -1
+    k, _, v = inner.partition("=")
+    return idx, (k if inner else None), v
+
+
+def _ytree_item_ok(i, item, idx, sk, sv):
+    """Whether list item i fits the selector: its index, and its map's first entry of the key holding the value."""
+    if idx is not None and i != idx:
+        return False
+    if sk is None:
+        return True
+    if not item or item[0] != "map":
+        return False
+    hit = [v for kk, _, v in item[2] if kk == sk]
+    return bool(hit) and bool(hit[0]) and hit[0][0] == "val" and hit[0][3] == sv
+
+
+def _ytree_join(path):
+    out = ""
+    for e in path:
+        if e.startswith("["):
+            out += e
+        elif "." in e or "[" in e:
+            out += "[" + e + "]"
+        else:
+            out += ("." if out else "") + e
+    return out
+
+
+def _ytree_walk(node, keys, path):
+    """Every place the path reaches: (concrete path, node, its map, its key); node None for a key its map lacks (the
+    map and key None when maps above it are missing too)."""
+    if not keys:
+        return [(path, node, None, None)]
+    k = keys[0]
+    if k.startswith("["):
+        if not node or node[0] != "seq":
+            return []
+        idx, sk, sv = _ytree_sel(k)
+        out = []
+        for i, (_, item) in enumerate(node[2]):
+            if _ytree_item_ok(i, item, idx, sk, sv):
+                out += _ytree_walk(item, keys[1:], path + [f"[#{i};{sk}={sv}]" if sk is not None else f"[#{i}]"])
+        return out
+    if not node or node[0] != "map":
+        return []
+    for kk, _, v in node[2]:
+        if kk == k:
+            return [(path + [k], v, node, k)] if len(keys) == 1 else _ytree_walk(v, keys[1:], path + [k])
+    return [(path + [k], None, node, k)] if len(keys) == 1 else [(path + list(keys), None, None, None)]
+
+
+def _ytree_find(text, keys):
+    """[(concrete field, value as written, or NOT_SET)] for every plain value or missing key the path reaches; [] when
+    the file is unreadable here or no list item fits."""
+    root = _ytree_parse(text)
+    if root is False:
+        return []
+    out = []
+    for path, node, _, _ in _ytree_walk(root, keys, []):
+        if node is None:
+            out.append((_ytree_join(path), NOT_SET))
+        elif node[0] == "val":
+            out.append((_ytree_join(path), node[2]))
+    return out
+
+
+def yaml_locate(text, field):
+    """Every value a field reaches through the file's lists: [(concrete field, value or NOT_SET)]; a field with no list
+    in it: itself, once."""
+    keys = yaml_keys(field)
+    if not any(k.startswith("[") for k in keys):
+        return [(field, yaml_get(text, keys))]
+    return _ytree_find(text, keys)
+
+
+def _ytree_back(lines, at):
+    while at > 0 and lines[at - 1].strip(_YWS) == "":
+        at -= 1
+    return at
+
+
+def _ytree_set(text, keys, new):
+    """The file with the one value at new; None where the path reaches no place, more than one, or a place that is not
+    a plain value."""
+    root = _ytree_parse(text)
+    if root is False:
+        return None
+    hits = _ytree_walk(root, keys, [])
+    if len(hits) != 1:
+        return None
+    path, node, parent, key = hits[0]
+    lines = (text or "").split("\n")
+    if node is not None:
+        if node[0] != "val":
+            return None
+        ln, w, at = lines[node[1]], node[2], node[4]
+        if ln[at:at + len(w)] != w:
+            return None
+        lines[node[1]] = ln[:at] + new + ln[at + len(w):]
+        return "\n".join(lines)
+    if parent is not None:               # the key missing in its map: at the end of the map's block, at its indent
+        at = _ytree_back(lines, parent[3] + 1)
+        lines.insert(at, " " * parent[1] + key + ": " + new)
+        return "\n".join(lines)
+    # maps missing above the key: the deepest map the path reaches takes them, two spaces deeper each
+    node, k = root, 0
+    while k < len(keys):
+        key = keys[k]
+        if key.startswith("["):
+            if not node or node[0] != "seq":
+                return None
+            idx, sk, sv = _ytree_sel(key)
+            items = [it for i, (_, it) in enumerate(node[2]) if _ytree_item_ok(i, it, idx, sk, sv)]
+            if len(items) != 1:
+                return None
+            node, k = items[0], k + 1
+            continue
+        if not node or node[0] != "map":
+            return None
+        hit = [v for kk, _, v in node[2] if kk == key]
+        if not hit:
+            break
+        node, k = hit[0], k + 1
+    rest = keys[k:]
+    if not rest or any(x.startswith("[") for x in rest) or not node or node[0] != "map":
+        return None
+    at = _ytree_back(lines, node[3] + 1)
+    lines[at:at] = [" " * (node[1] + 2 * j) + x + (": " + new if j == len(rest) - 1 else ":") for j, x in enumerate(rest)]
+    return "\n".join(lines)
 
 def restart_patch(muscle_id, value):
     """The merge patch that restarts a manager on its new configuration file: an annotation on its Deployment's pod

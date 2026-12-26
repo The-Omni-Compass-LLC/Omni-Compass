@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# The node agent's test body: its pod on a KWOK node (as the installer's DaemonSet puts one on each machine), and KWOK's
+# Exec object that runs its commands as real local processes on this machine: kubectl exec into the pod runs omni_node
+# here (fixture_omni-node.sh), against this machine's own kernel (/proc/sys, /sys) and a kubelet configuration file
+# written as kubeadm writes one (KUBELET_CONFIG.yaml), the kubelet "restart" run as the real kubelet 1.37.4 reading and
+# checking each new file (fixture_restart.sh).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: omni-compass
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: omni-v28-node-kwok-node-0
+  namespace: omni-compass
+  labels: {app.kubernetes.io/name: omni-v28-node}
+spec:
+  nodeName: kwok-node-0
+  tolerations:
+  - {key: kwok.x-k8s.io/node, operator: Exists, effect: NoSchedule}
+  containers:
+  - name: omni-node
+    image: omni-v28:node
+---
+apiVersion: kwok.x-k8s.io/v1alpha1
+kind: Exec
+metadata:
+  name: omni-v28-node-kwok-node-0
+  namespace: omni-compass
+spec:
+  execs:
+  - containers: [omni-node]
+    local:
+      workDir: /root/nodetest

@@ -7,18 +7,19 @@
     kubernetes cluster.local in-addr.arpa ip6.arpa {
        pods insecure
        fallthrough in-addr.arpa ip6.arpa
-       ttl 5
+       ttl 90
     }
     prometheus :9153
     forward . /etc/resolv.conf {
-       max_concurrent 525
-       expire 5s
+       max_concurrent 1950
+       policy round_robin
+       expire 22s
     }
-    cache 10 {
+    cache 88 {
        disable success cluster.local
        disable denial cluster.local
-       success 2000
-       denial 2000 10
+       success 29600
+       denial 29600 748
     }
     loop
     reload

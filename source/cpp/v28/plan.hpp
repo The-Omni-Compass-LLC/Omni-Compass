@@ -248,9 +248,12 @@ std::optional<double> bound(const std::string& text, std::optional<double> base,
 // the unit a written start-up value carries: "s" or "h" for a Go duration; none for a whole count of seconds, a flag or
 // key named so (--poll-period-seconds, --max-graceful-termination-sec) (omni_v28/wires.py duration_unit)
 inline std::string duration_unit(const std::string& field, const std::string& unit) {
-  if (unit != "s" && unit != "h") return "";
+  if (unit != "s" && unit != "h" && unit != "ms") return "";
   std::string f = field;
   for (auto& c : f) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  while (!f.empty() && f.back() == '}') f.pop_back();
+  auto ends = [&](const std::string& e) { return f.size() >= e.size() && f.compare(f.size() - e.size(), e.size(), e) == 0; };
+  if (unit == "ms") return ends("ms") || ends("millis") || ends("milliseconds") ? "" : unit;
   for (const char* end : {"-sec", "-seconds", "_sec", "_seconds", "seconds"}) {
     const std::string e = end;
     if (f.size() >= e.size() && f.compare(f.size() - e.size(), e.size(), e) == 0) return "";
@@ -266,7 +269,8 @@ inline std::vector<std::string> choices_of(const Row& w) {
     return a == std::string::npos ? std::string() : v.substr(a, b - a + 1);
   };
   std::string nd = w.at("native_default");
-  nd = nd.substr(0, nd.find(" ("));
+  nd = trim(nd.substr(0, nd.find(" (")));
+  if (nd.find(' ') != std::string::npos || nd.find('\'') != std::string::npos) nd.clear();   // a native that describes
   const std::string unit = duration_unit(w.count("field") ? w.at("field") : "", w.count("unit") ? w.at("unit") : "");
   std::vector<std::string> out;
   for (const std::string& raw : {w.at("low"), nd, w.at("high")}) {
@@ -356,6 +360,7 @@ std::string plan_move(const Row& w, const Val& value, long long copies, const st
   if (!lo || !hi) return "{\"refused\":" + jstr("the safe range cannot be sized here") + "}";
   double l = *lo, h = *hi;
   if (l > h) std::swap(l, h);
+  l = std::min(l, base); h = std::max(h, base);   // the value the operator runs is inside the range (omni_v28/wires.py)
   int sign = side * (direction == "more" ? 1 : -1);
   double x = std::min(h, std::max(l, base + sign * step * (h - l)));
   out_value = like(kind, suffix, x);

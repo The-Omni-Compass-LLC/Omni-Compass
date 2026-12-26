@@ -14,7 +14,7 @@ LIVE_WIRE_TEST_CPP.json  the same with the C++ governor (omni_wire): the same, a
 live_corefiles/          every version of the Corefile seen while both governors ran (polled once a second), and
                          COREDNS_CHECK.json: CoreDNS 1.15.0 (the release binary, its published checksum checked) started
                          on each and answered kubernetes.default.svc.cluster.local with the API server's own address
-                         for the service: 7 of 7.
+                         for the service: 10 of 10.
 ladder_corefiles/        every Corefile the brain's steps can write from kubeadm's (each setting at every rung both
                          ways, alone, and all at their first, middle and last rung together), and CoreDNS's check of
                          each: 109 of 109. A control: CoreDNS refuses "cache 0" and "max_concurrent -1", and the check
