@@ -9,7 +9,7 @@ readings were possible they were both made, and a result stands only where they 
 C++ twin decide alike, the solver proves what the code claims, the live API server accepts what the wire writes,
 and a second reader of every changed line finds nothing left. What did not agree is listed with what was done.
 
-Engine audited: omni-v28, `OMNI_V28.json`, digest `86b0f3655db530f3`, 97 files (the fourth stamp). Stamped again since, with self-wiring in both twins (`3cae913f9acc25f2`, `docs/CHANGE_CONTROL.md`): on that stamp the wire parity (444,816 of 444,816) and the live self-wiring runs of both twins were repeated; the other checks in this audit were run on the fourth stamp, and the release check of the fifth follows.
+Engine audited: omni-v28, `OMNI_V28.json`, digest `86b0f3655db530f3`, 97 files (the fourth stamp). Stamped again since: a fifth time with self-wiring in both twins (`3cae913f9acc25f2`), on which the wire parity and the live self-wiring runs of both twins were repeated and the release check passed; a sixth time (`70812156f44807dd`, 98 files, `docs/CHANGE_CONTROL.md`) with the API server's priority levels, CoreDNS, Valkey and the autoscaler's node groups wired and three faults fixed (section 6), on which the wire parity (444,816 of 444,816, and the Corefile, server-answer and pointer checks) and the live runs of those four, both twins, were repeated; the other checks in this audit were run on the fourth stamp, and the release check of the sixth follows.
 Organism: 1,556 muscles = 1,107 tower + 103 scaled services + 346 settings of 28 managers doing 26 jobs
 (`results/organism_v28/ORGANISM_V28.json`).
 
