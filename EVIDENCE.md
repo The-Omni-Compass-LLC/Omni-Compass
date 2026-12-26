@@ -90,7 +90,7 @@ The **+20.0%** Omni index combines work, speed and resources. The **+96.5%** ser
 | MongoDB | −7.09% | +0.04% |
 | MySQL | −12.45% | +7.94% |
 
-The **+22.2%** Kubernetes value is a nine-test subindex. The [fairness test](source/results/live/V26_FAIRNESS.md) contributes a negative score (−2.6%). The older v21 Kubernetes reading was +28.0%. The [current v27 register](source/results/THE_BENCHMARK.md) distinguishes 13 scenarios measured on the standing engine, 18 carried under the project's rules and 87 requiring a rerun. That is not 118 new v27 measurements.
+The **+22.2%** Kubernetes value is a nine-test subindex. The [fairness test](source/results/live/V26_FAIRNESS.md) contributes a negative score (−2.6%). The older v21 Kubernetes reading was +28.0%. The [current v27 register](source/results/THE_BENCHMARK.md) distinguishes 0 scenarios measured on the standing engine, 18 carried under the project's rules and 100 requiring a rerun. That is not 118 new v27 measurements.
 
 ### KEDA head-to-head · v27 · live software on GitHub's machines
 
