@@ -205,7 +205,8 @@ def set_aside(name, typ):
     ident = IDENTITY_WORDS if typ in ("string", "unknown") else NUMERIC_IDENTITY   # "max workers for pull image" counts
     if any(w in ident for w in leaf) or "ordinal" in path_flat:
         return "an identity or plumbing (a name, a port, an image, an address, logging), not a knob"
-    if FAILURE.search(flat) or re.search(r"probe|toleration|liveness|readiness", path_flat):
+    parent = "".join(split_words(name.replace("[]", "").rsplit(".", 2)[-2])) if "." in name else ""
+    if FAILURE.search(flat) or FAILURE.search(parent) or re.search(r"probe|toleration|liveness|readiness|backoff", path_flat):
         return "a: failure handling only"
     if re.search(r"history|afterfinished|ttlsecondsafter", path_flat):
         return "housekeeping: it cleans up finished objects and moves no capacity"
@@ -286,7 +287,8 @@ def propose(leaf, live):
     maximum; with no value to start from, the schema's limits if it gives both, else no range (the operator names one)."""
     native = live[0] if live else leaf["default"]
     if leaf["enum"]:
-        return native, {"choices": leaf["enum"]}, "the maker's own choices"
+        ch = [c for c in leaf["enum"] if c not in ("", None)]          # an empty choice is "not set", not a choice
+        return native, ({"choices": ch} if len(ch) > 1 else None), "the maker's own choices"
     if leaf["type"] in ("int-or-string", "string") and any(isinstance(v, str) and v.strip().endswith("%") for v in live):
         pcts = sorted(float(v.strip()[:-1]) for v in live if isinstance(v, str) and v.strip().endswith("%"))
         b = pcts[len(pcts) // 2]
@@ -303,6 +305,7 @@ def propose(leaf, live):
         lo = max(lo, float(leaf["minimum"]))
     if leaf["maximum"] is not None:
         hi = min(hi, float(leaf["maximum"]))
+    lo, hi = min([lo, base] + nums), max([hi, base] + nums)   # the range holds every value the body stands at now
     whole = leaf["type"] in ("integer", "int-or-string") or all(float(n).is_integer() for n in nums or [base])
     lo, hi = (int(lo), int(max(hi, lo))) if whole else (round(lo, 4), round(max(hi, lo), 4))
     how = "half to twice the value it holds now" if nums else "half to twice the maker's default"
@@ -376,6 +379,8 @@ def type_candidates(crd, objects):
         typ = lf["type"]
         if typ not in ("integer", "number", "int-or-string", "string", "boolean"):
             continue
+        if lf["path"].endswith("[]"):
+            continue                                    # one entry of a list of values: the list is a set, not a knob
         if typ == "string" and not lf["enum"] and lf["format"] != "duration" \
                 and not re.search(r"\bduration\b", lf["description"].lower()) \
                 and not any(DURATION.match(str(v).strip()) for v in present_values(objects, lf["path"])) \
@@ -398,6 +403,7 @@ def type_candidates(crd, objects):
         elif objects:
             native = f"not set (the maker's default: {lf['default']})" if lf["default"] is not None else "not set"
         found.append({"where": where, "object": crd["name"], "field": f"spec.{lf['path']}", "type": typ, "moves": kind,
+                      "native_value": live[0] if live else lf["default"],
                       "more_capacity_guess": "choice" if lf["enum"] else direction(lf["path"]), "maker_says": says,
                       "maker_limits": {k: lf[k] for k in ("minimum", "maximum", "default", "enum") if lf[k] is not None},
                       "live_objects": len(objects), "native": native, "range": rng, "range_from": how,
@@ -435,7 +441,7 @@ def map_candidates(crd, objects):
             return
         if isinstance(o, (list, bool)) or o is None or not keys:
             return
-        field = f"spec.{mp}." + ".".join(keys)
+        field = f"spec.{mp}." + ".".join("{" + k + "}" if "." in k else k for k in keys)
         if field in seen:
             return
         seen.add(field)
@@ -482,7 +488,7 @@ def setting(where, obj, field, val, extra=None):
     if not kind:
         return None, None
     c = {"where": where, "object": obj, "field": field, "type": vk, "moves": kind, "more_capacity_guess": direction(field),
-         "native": val, "range": scaled_range(val), "range_from": "half to twice the value it runs with",
+         "native": val, "native_value": val, "range": scaled_range(val), "range_from": "half to twice the value it runs with",
          "acts_now": True, "status": ADVICE}
     c.update(extra or {})
     return c, None
@@ -505,12 +511,15 @@ def controller_candidates(ctrl, known_names):
                 i += 1
             i += 1
         for k, val in pairs:
-            f, a = setting(f"{obj} container {c['name']} flag --{k}", obj, f"--{k}", val, {"known_manager": is_known})
+            f, a = setting(f"{obj} container {c['name']} flag --{k}", obj, f"--{k}", val,
+                           {"known_manager": is_known, "container": c["name"], "embed": "args",
+                            "resource": f"{ctrl['kind']}s.apps", "namespace": ctrl["namespace"], "name": ctrl["name"]})
             found += [f] if f else []
             aside += [a] if a else []
         for e in c.get("env") or []:
             f, a = setting(f"{obj} container {c['name']} env {e['name']}", obj, e["name"], e["value"],
-                           {"known_manager": is_known})
+                           {"known_manager": is_known, "container": c["name"], "embed": "env",
+                            "resource": f"{ctrl['kind']}s.apps", "namespace": ctrl["namespace"], "name": ctrl["name"]})
             found += [f] if f else []
             aside += [a] if a else []
     return found, aside
@@ -578,7 +587,9 @@ def help_candidates(ctrl, texts, known_names):
                           "more_capacity_guess": direction(f), "native": f"{default} (the maker's default)",
                           "maker_says": words[:240], "range": scaled_range(default),
                           "range_from": "half to twice the maker's default", "acts_now": True, "status": ADVICE,
-                          "read_from": "the program's own manual (--help)", "known_manager": is_known})
+                          "read_from": "the program's own manual (--help)", "known_manager": is_known,
+                          "native_value": default, "container": c["name"], "embed": "env" if by_env else "args",
+                          "resource": f"{ctrl['kind']}s.apps", "namespace": ctrl["namespace"], "name": ctrl["name"]})
     return found, aside
 
 
@@ -604,11 +615,14 @@ def configmap_candidates(cm):
             for path, val in doc_leaves(doc):
                 if isinstance(val, bool):
                     continue
-                f, a = setting(f"{obj} key {k} {path}", obj, f"{k}:{path}", val)
+                f, a = setting(f"{obj} key {k} {path}", obj, f"{k}:{path}", val,
+                               {"resource": "configmaps", "namespace": cm["namespace"], "name": cm["name"], "embed": "yaml",
+                                "doc_key": k, "doc_field": path})
                 found += [f] if f else []
                 aside += [a] if a else []
             continue
-        f, a = setting(f"{obj} key {k}", obj, k, cm["data"][k])
+        f, a = setting(f"{obj} key {k}", obj, k, cm["data"][k],
+                       {"resource": "configmaps", "namespace": cm["namespace"], "name": cm["name"], "embed": ""})
         found += [f] if f else []
         aside += [a] if a else []
     return found, aside

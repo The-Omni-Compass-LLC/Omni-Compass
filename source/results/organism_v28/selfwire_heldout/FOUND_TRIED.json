@@ -1,0 +1,1075 @@
+{
+ "tables_sha256": "ada7239ee3e0867238a7b540bacf75e58ff45a74aa3d72cfb10042e8e5739755",
+ "muscles": [
+  {
+   "muscle_id": "F28-03b89bade8",
+   "object": "default/hello-world",
+   "field": "spec.workflowSpec.podGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "OnWorkflowSuccess",
+     "result": "passed"
+    },
+    "less": {
+     "to": "OnPodCompletion",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-048bf665a7",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.autoscalerOptions.resources.requests.cpu",
+   "from": "500m",
+   "directions": {
+    "more": {
+     "to": "stack x 2",
+     "result": "refused",
+     "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.requests.cpu: Invalid value: \"stack x 2\": spec.autoscalerOptions.resources.requests.cpu in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]"
+    },
+    "less": {
+     "to": "stack x 0.5",
+     "result": "refused",
+     "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.requests.cpu: Invalid value: \"stack x 0.5\": spec.autoscalerOptions.resources.requests.cpu in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-"
+    }
+   },
+   "result": "refused",
+   "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.requests.cpu: Invalid value: \"stack x 2\": spec.autoscalerOptions.resources.requests.cpu in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]"
+  },
+  {
+   "muscle_id": "F28-0acf418762",
+   "object": "default/hello-world",
+   "field": "spec.workflowSpec.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "passed"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-0bdbf33e7b",
+   "object": "default/leaderworkerset-multi-template",
+   "field": "spec.rolloutStrategy.rollingUpdateConfiguration.maxUnavailable",
+   "from": 1,
+   "directions": {
+    "more": {
+     "to": 2,
+     "result": "passed"
+    },
+    "less": {
+     "to": 0,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-0c67dcda7a",
+   "object": "ray-system/kuberay-operator",
+   "field": "--qps",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "115",
+     "result": "passed"
+    },
+    "less": {
+     "to": "97",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-1024dd0a89",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.workerGroupSpecs[].priority",
+   "from": 0,
+   "directions": {
+    "more": {
+     "to": 1,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-157b324f3c",
+   "object": "argo/workflow-controller",
+   "field": "--qps",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "23",
+     "result": "passed"
+    },
+    "less": {
+     "to": "19",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-1a1bd8aa1b",
+   "object": "default/hello-world",
+   "field": "spec.workflowSpec.templateDefaults.resource.mergeStrategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "json",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    },
+    "less": {
+     "to": "strategic",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    }
+   },
+   "result": "refused",
+   "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+  },
+  {
+   "muscle_id": "F28-1e38441b22",
+   "object": "default/hello-world",
+   "field": "spec.workflowSpec.templateDefaults.data.source.artifactPaths.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    }
+   },
+   "result": "refused",
+   "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+  },
+  {
+   "muscle_id": "F28-230a56ba81",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.workerGroupSpecs[].replicas",
+   "from": 0,
+   "directions": {
+    "more": {
+     "to": 1,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-28c0aaaa40",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.autoscalerOptions.resources.limits.cpu",
+   "from": "500m",
+   "directions": {
+    "more": {
+     "to": "stack x 2",
+     "result": "refused",
+     "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.limits.cpu: Invalid value: \"stack x 2\": spec.autoscalerOptions.resources.limits.cpu in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+)))"
+    },
+    "less": {
+     "to": "stack x 0.5",
+     "result": "refused",
+     "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.limits.cpu: Invalid value: \"stack x 0.5\": spec.autoscalerOptions.resources.limits.cpu in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+)"
+    }
+   },
+   "result": "refused",
+   "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.limits.cpu: Invalid value: \"stack x 2\": spec.autoscalerOptions.resources.limits.cpu in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+)))"
+  },
+  {
+   "muscle_id": "F28-2bf2c12a87",
+   "object": "argo/workflow-controller",
+   "field": "--burst",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "34",
+     "result": "passed"
+    },
+    "less": {
+     "to": "29",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-2fb68d6df2",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.autoscalerOptions.resources.limits.memory",
+   "from": "512Mi",
+   "directions": {
+    "more": {
+     "to": "stack x 2",
+     "result": "refused",
+     "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.limits.memory: Invalid value: \"stack x 2\": spec.autoscalerOptions.resources.limits.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-"
+    },
+    "less": {
+     "to": "stack x 0.5",
+     "result": "refused",
+     "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.limits.memory: Invalid value: \"stack x 0.5\": spec.autoscalerOptions.resources.limits.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.["
+    }
+   },
+   "result": "refused",
+   "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.limits.memory: Invalid value: \"stack x 2\": spec.autoscalerOptions.resources.limits.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-"
+  },
+  {
+   "muscle_id": "F28-4a1995317a",
+   "object": "default/leaderworkerset-multi-template",
+   "field": "spec.replicas",
+   "from": 3,
+   "directions": {
+    "more": {
+     "to": 4,
+     "result": "passed"
+    },
+    "less": {
+     "to": 2,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-4b43065cfe",
+   "object": "karpenter/karpenter",
+   "field": "BATCH_IDLE_DURATION",
+   "from": "1s",
+   "directions": {
+    "more": {
+     "to": "stack x 2",
+     "result": "passed"
+    },
+    "less": {
+     "to": "stack x 0.5",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-4dd991863a",
+   "object": "ray-system/kuberay-operator",
+   "field": "--burst",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "230",
+     "result": "passed"
+    },
+    "less": {
+     "to": "194",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-4ecc3da9f5",
+   "object": "default/hello-world-5npb6",
+   "field": "spec.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "passed"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-50a49b9c42",
+   "object": "lws-system/lws-controller-manager",
+   "field": "--kube-api-qps",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "575",
+     "result": "passed"
+    },
+    "less": {
+     "to": "485",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-516d1b8ab3",
+   "object": "default/hello-world",
+   "field": "spec.workflowSpec.templates[].resource.manifestFrom.artifact.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    }
+   },
+   "result": "refused",
+   "why": "The request is invalid: the server rejected our request due to an error in our request"
+  },
+  {
+   "muscle_id": "F28-52d8c0e2fd",
+   "object": "default/hello-world-5npb6",
+   "field": "spec.templateDefaults.resource.manifestFrom.artifact.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    }
+   },
+   "result": "refused",
+   "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+  },
+  {
+   "muscle_id": "F28-534110cc4c",
+   "object": "default/leaderworkerset-multi-template",
+   "field": "spec.groupIdentity",
+   "from": "Ordinal",
+   "directions": {
+    "more": {
+     "to": "Hash",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-53f2ccf62e",
+   "object": "/default",
+   "field": "spec.template.spec.requirements[].minValues",
+   "from": "not set",
+   "directions": {},
+   "result": "read only",
+   "why": "no rung either way"
+  },
+  {
+   "muscle_id": "F28-5c2d038d07",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.upgradeStrategy.type",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "None",
+     "result": "passed"
+    },
+    "less": {
+     "to": "Recreate",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-5c751878d8",
+   "object": "default/leaderworkerset-multi-template",
+   "field": "spec.groupReplacementPolicy",
+   "from": "PostTermination",
+   "directions": {
+    "less": {
+     "to": "Immediate",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-64c5178181",
+   "object": "default/leaderworkerset-multi-template",
+   "field": "spec.rolloutStrategy.rollingUpdateConfiguration.maxSurge",
+   "from": 0,
+   "directions": {
+    "more": {
+     "to": 1,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-66f5a7ff9f",
+   "object": "jobset-system/jobset-controller-manager",
+   "field": "--kube-api-burst",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "575",
+     "result": "passed"
+    },
+    "less": {
+     "to": "485",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-6f1f712c45",
+   "object": "default/hello-world-5npb6",
+   "field": "spec.podGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "OnWorkflowSuccess",
+     "result": "passed"
+    },
+    "less": {
+     "to": "OnPodCompletion",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-705af6f207",
+   "object": "default/hello-world-5npb6",
+   "field": "spec.templates[].resource.manifestFrom.artifact.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    }
+   },
+   "result": "refused",
+   "why": "The request is invalid: the server rejected our request due to an error in our request"
+  },
+  {
+   "muscle_id": "F28-71004541c4",
+   "object": "/default",
+   "field": "spec.limits.memory",
+   "from": "8000Gi",
+   "directions": {
+    "more": {
+     "to": "stack x 2",
+     "result": "refused",
+     "why": "The NodePool \"default\" is invalid: spec.limits.memory: Invalid value: \"stack x 2\": spec.limits.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$'"
+    },
+    "less": {
+     "to": "stack x 0.5",
+     "result": "refused",
+     "why": "The NodePool \"default\" is invalid: spec.limits.memory: Invalid value: \"stack x 0.5\": spec.limits.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$'"
+    }
+   },
+   "result": "refused",
+   "why": "The NodePool \"default\" is invalid: spec.limits.memory: Invalid value: \"stack x 2\": spec.limits.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$'"
+  },
+  {
+   "muscle_id": "F28-727712d5a9",
+   "object": "lws-system/lws-controller-manager",
+   "field": "--kube-api-burst",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "575",
+     "result": "passed"
+    },
+    "less": {
+     "to": "485",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-765cbc5bf4",
+   "object": "default/leaderworkerset-multi-template",
+   "field": "spec.rolloutStrategy.rollingUpdateConfiguration.partition",
+   "from": 0,
+   "directions": {
+    "more": {
+     "to": 1,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-77a1800665",
+   "object": "karpenter/karpenter",
+   "field": "KUBE_CLIENT_QPS",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "230",
+     "result": "passed"
+    },
+    "less": {
+     "to": "194",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-77effb2cfd",
+   "object": "argo/workflow-controller",
+   "field": "--workflow-workers",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "37",
+     "result": "passed"
+    },
+    "less": {
+     "to": "31",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-7c6cb7146d",
+   "object": "argo/workflow-controller",
+   "field": "--pod-cleanup-workers",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "5",
+     "result": "passed"
+    },
+    "less": {
+     "to": "3",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-814ccbb6c3",
+   "object": "default/hello-world-5npb6",
+   "field": "spec.templateDefaults.data.source.artifactPaths.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    }
+   },
+   "result": "refused",
+   "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+  },
+  {
+   "muscle_id": "F28-892472bfff",
+   "object": "default/hello-world-5npb6",
+   "field": "spec.templateDefaults.resource.mergeStrategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "json",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    },
+    "less": {
+     "to": "strategic",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    }
+   },
+   "result": "refused",
+   "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+  },
+  {
+   "muscle_id": "F28-94826f25df",
+   "object": "default/startup-driver-ready",
+   "field": "spec.replicatedJobs[].template.spec.completions",
+   "from": 1,
+   "directions": {
+    "more": {
+     "to": 2,
+     "result": "passed"
+    },
+    "less": {
+     "to": 0,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-9535d614d9",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.workerGroupSpecs[].numOfHosts",
+   "from": 1,
+   "directions": {},
+   "result": "read only",
+   "why": "no rung either way"
+  },
+  {
+   "muscle_id": "F28-98f779ee59",
+   "object": "karpenter/karpenter",
+   "field": "BATCH_MAX_DURATION",
+   "from": "10s",
+   "directions": {
+    "more": {
+     "to": "12s",
+     "result": "passed"
+    },
+    "less": {
+     "to": "9s",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-9dc58b160f",
+   "object": "default/startup-driver-ready",
+   "field": "spec.replicatedJobs[].replicas",
+   "from": 1,
+   "directions": {
+    "more": {
+     "to": 2,
+     "result": "passed"
+    },
+    "less": {
+     "to": 0,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-a184e3be13",
+   "object": "argo/workflow-controller",
+   "field": "--workflow-ttl-workers",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "5",
+     "result": "passed"
+    },
+    "less": {
+     "to": "3",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-a22172c8bd",
+   "object": "karpenter/karpenter",
+   "field": "CPU_REQUESTS",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "stack x 2",
+     "result": "passed"
+    },
+    "less": {
+     "to": "stack x 0.5",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-a477ed5221",
+   "object": "default/hello-world",
+   "field": "spec.concurrencyPolicy",
+   "from": "Replace",
+   "directions": {
+    "less": {
+     "to": "Allow",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-a80b1ab9b6",
+   "object": "jobset-system/jobset-controller-manager",
+   "field": "--kube-api-qps",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "575",
+     "result": "passed"
+    },
+    "less": {
+     "to": "485",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-aba25a4ad3",
+   "object": "/default",
+   "field": "spec.limits.cpu",
+   "from": 10000,
+   "directions": {},
+   "result": "read only",
+   "why": "no rung either way"
+  },
+  {
+   "muscle_id": "F28-afbe529a00",
+   "object": "default/hello-world-5npb6",
+   "field": "spec.templates[].resource.mergeStrategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "json",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    },
+    "less": {
+     "to": "strategic",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    }
+   },
+   "result": "refused",
+   "why": "The request is invalid: the server rejected our request due to an error in our request"
+  },
+  {
+   "muscle_id": "F28-b227c7cad2",
+   "object": "argo/workflow-controller",
+   "field": "--workflow-archive-workers",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "9",
+     "result": "passed"
+    },
+    "less": {
+     "to": "7",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-b6839d64e7",
+   "object": "/default",
+   "field": "spec.weight",
+   "from": "not set",
+   "directions": {},
+   "result": "read only",
+   "why": "no rung either way"
+  },
+  {
+   "muscle_id": "F28-c0a2f962ee",
+   "object": "default/hello-world-5npb6",
+   "field": "spec.templates[].data.source.artifactPaths.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    }
+   },
+   "result": "refused",
+   "why": "The request is invalid: the server rejected our request due to an error in our request"
+  },
+  {
+   "muscle_id": "F28-c8a9e2315a",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.workerGroupSpecs[].maxReplicas",
+   "from": 10,
+   "directions": {
+    "more": {
+     "to": 12,
+     "result": "passed"
+    },
+    "less": {
+     "to": 9,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-c9b3294d8e",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.autoscalerOptions.resources.requests.memory",
+   "from": "512Mi",
+   "directions": {
+    "more": {
+     "to": "stack x 2",
+     "result": "refused",
+     "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.requests.memory: Invalid value: \"stack x 2\": spec.autoscalerOptions.resources.requests.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\"
+    },
+    "less": {
+     "to": "stack x 0.5",
+     "result": "refused",
+     "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.requests.memory: Invalid value: \"stack x 0.5\": spec.autoscalerOptions.resources.requests.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|"
+    }
+   },
+   "result": "refused",
+   "why": "The RayCluster \"raycluster-autoscaler\" is invalid: spec.autoscalerOptions.resources.requests.memory: Invalid value: \"stack x 2\": spec.autoscalerOptions.resources.requests.memory in body should match '^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\"
+  },
+  {
+   "muscle_id": "F28-cb2f9d5fee",
+   "object": "karpenter/karpenter",
+   "field": "KUBE_CLIENT_BURST",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "345",
+     "result": "passed"
+    },
+    "less": {
+     "to": "291",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-cde6147f07",
+   "object": "/default",
+   "field": "spec.disruption.budgets[].nodes",
+   "from": "100%",
+   "directions": {
+    "more": {
+     "to": "stack x 2",
+     "result": "refused",
+     "why": "The NodePool \"default\" is invalid: spec.disruption.budgets[0].nodes: Invalid value: \"stack x 2\": spec.disruption.budgets[0].nodes in body should match '^((100|[0-9]{1,2})%|[0-9]+)$'"
+    },
+    "less": {
+     "to": "stack x 0.5",
+     "result": "refused",
+     "why": "The NodePool \"default\" is invalid: spec.disruption.budgets[0].nodes: Invalid value: \"stack x 0.5\": spec.disruption.budgets[0].nodes in body should match '^((100|[0-9]{1,2})%|[0-9]+)$'"
+    }
+   },
+   "result": "refused",
+   "why": "The NodePool \"default\" is invalid: spec.disruption.budgets[0].nodes: Invalid value: \"stack x 2\": spec.disruption.budgets[0].nodes in body should match '^((100|[0-9]{1,2})%|[0-9]+)$'"
+  },
+  {
+   "muscle_id": "F28-d1721af037",
+   "object": "default/leaderworkerset-multi-template",
+   "field": "spec.leaderWorkerTemplate.size",
+   "from": 4,
+   "directions": {
+    "more": {
+     "to": 5,
+     "result": "passed"
+    },
+    "less": {
+     "to": 3,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-d20c5d049f",
+   "object": "default/startup-driver-ready",
+   "field": "spec.replicatedJobs[].template.spec.parallelism",
+   "from": 1,
+   "directions": {
+    "more": {
+     "to": 2,
+     "result": "passed"
+    },
+    "less": {
+     "to": 0,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-d4f1e4854a",
+   "object": "argo/workflow-controller",
+   "field": "--cron-workflow-workers",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "9",
+     "result": "passed"
+    },
+    "less": {
+     "to": "7",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-dd67c4c323",
+   "object": "default/hello-world",
+   "field": "spec.workflowSpec.templates[].resource.mergeStrategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "json",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    },
+    "less": {
+     "to": "strategic",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    }
+   },
+   "result": "refused",
+   "why": "The request is invalid: the server rejected our request due to an error in our request"
+  },
+  {
+   "muscle_id": "F28-deb9988b6a",
+   "object": "/default",
+   "field": "spec.disruption.consolidationPolicy",
+   "from": "WhenEmptyOrUnderutilized",
+   "directions": {
+    "more": {
+     "to": "Balanced",
+     "result": "passed"
+    },
+    "less": {
+     "to": "WhenEmpty",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-eaa774011c",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.autoscalerOptions.upscalingMode",
+   "from": "Default",
+   "directions": {
+    "more": {
+     "to": "Conservative",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-efb7b8c972",
+   "object": "default/hello-world",
+   "field": "spec.workflowSpec.templateDefaults.resource.manifestFrom.artifact.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "refused",
+     "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+    }
+   },
+   "result": "refused",
+   "why": "* <nil>: Invalid value: null: some validation rules were not checked because the object was invalid; correct the existing errors to complete validation"
+  },
+  {
+   "muscle_id": "F28-f19d54178e",
+   "object": "default/raycluster-autoscaler",
+   "field": "spec.workerGroupSpecs[].minReplicas",
+   "from": 0,
+   "directions": {
+    "more": {
+     "to": 1,
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-f3ebad6a80",
+   "object": "default/leaderworkerset-multi-template",
+   "field": "spec.podTerminationPolicy",
+   "from": "Sequential",
+   "directions": {
+    "more": {
+     "to": "Parallel",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-fc2eb33ecd",
+   "object": "ray-system/kuberay-operator",
+   "field": "--reconcile-concurrency",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "2",
+     "result": "passed"
+    },
+    "less": {
+     "to": "0",
+     "result": "passed"
+    }
+   },
+   "result": "passed"
+  },
+  {
+   "muscle_id": "F28-fcc0163126",
+   "object": "default/hello-world",
+   "field": "spec.workflowSpec.templates[].data.source.artifactPaths.artifactGC.strategy",
+   "from": "not set",
+   "directions": {
+    "more": {
+     "to": "Never",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    },
+    "less": {
+     "to": "OnWorkflowCompletion",
+     "result": "refused",
+     "why": "The request is invalid: the server rejected our request due to an error in our request"
+    }
+   },
+   "result": "refused",
+   "why": "The request is invalid: the server rejected our request due to an error in our request"
+  }
+ ]
+}
