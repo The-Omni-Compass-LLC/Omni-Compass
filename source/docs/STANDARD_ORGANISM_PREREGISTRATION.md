@@ -336,6 +336,16 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
   managers' own static is visible in both arms and never read as Omni-Compass's saving. The scorecard (6), the sizes (7)
   and the readings are unchanged; a result of this organism is never read against one of 6j's.
 
+## 6m. Amendment of 26 December 2026 (night), written before any run that carries it
+
+The engine's tenth v28 stamp (`95fda77df42a96e9`, `docs/CHANGE_CONTROL.md`): the replica governor inside the organs answers a
+response-time breach with more pods (its fail up, the target to 60% of the operator's) only for a service whose own
+application reads at or over the line in the plant's `apps.csv` (each application's newest 95th percentile); every other
+service keeps its operator's target, and a service with no reading of its own answers as before. The organs' supervisor
+waits up to 900 s for a hand-back. Why: run 51947525400, repetition C, where one body-wide breach lowered all 990 targets
+from 50% to 30% at once and the run used 2.7% more machine-hours than native; A and B, which had no such move, used 5.2% and
+6.1% fewer. Nothing else in the rules changes; every result runs again on the tenth stamp.
+
 ## 6l. Plain words of 26 December 2026: the jump generator (no rule changed)
 
 **The load the benchmarks use: the jump generator.** Every benchmark day is drawn by the founder's jump generator

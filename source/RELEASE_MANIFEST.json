@@ -1,8 +1,8 @@
 {
  "release": "Omni-Compass",
- "release_id": "omni-compass-633429f03326",
- "written_at_commit": "633429f033266b45a2a23bd3e781681e1fe312c8fced8ead328bd2a50f4a6a28",
- "written_at": "2026-12-26T16:55:03+00:00",
+ "release_id": "omni-compass-c8eb37ab534a",
+ "written_at_commit": "c8eb37ab534a88fea4653fe0904e9822ba78ac69e601c31b4c86f2cbc340d78d",
+ "written_at": "2026-12-26T21:21:31+00:00",
  "canonical_engine": "symmetric_verified (docs/CANONICAL_ENGINE.md)",
  "mechanism_id": "eeb924b0e69a546062bcb877deefa022aa98228c9583fd967889568857a24360",
  "mechanism_configuration": "symmetric_verified",
@@ -22,14 +22,14 @@
  "fingerprints": {
   "engine_sha256": "bd615f156169f6794b41439c4ce0726deb6a0b620fac76e072d24b357ab8b0a4",
   "cpp_sha256": "4a04c7d301d25c248ddaace4eb6046b322f360cdf41ed8d468d1dde6ff0c93f0",
-  "controller_sha256": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+  "controller_sha256": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
   "observation_map_sha256": "d2875fc07778b0b2d18ab242805441d4ee26f6550aef4dc7530e87dfef45d4fb",
   "authority_map_sha256": "567dc330d59b677babd0292302f739b9ea1a761b20a17c70ec1d2c9862681079",
   "actuator_map_sha256": "c9d0b93cabd8a42839b042649d26c1a7ed124b45fc658610979d6dbcd93205d6",
   "shield_sha256": "88de572557295e04eb1341e64de16b68d74e4f8fa7c2e8bbe9c1d9c0416ea6f5",
   "gpu_protocol_sha256": "7c4fdbd2262f7256dddb0c9bc7692abd852f10af2f8980b44039515a0d0372ee",
   "preregistration_sha256": "3a51ce12b2cd15e791e64f1b07e2f94b88c5d555bd2bbb4710c216f7cc98d88d",
-  "test_suite_sha256": "1fd625a70b113b68e2013f492ad5cbaf7578788787b3c9c1db9a04f6a7ba8afa"
+  "test_suite_sha256": "12c30139c68147290f6ad26320ae0e0d83be13521a1a8e0522f3ac537b99c2c2"
  },
  "files": {
   "benchmark_integrity": {
@@ -55,9 +55,9 @@
    "docs/CITYLEARN_PREREGISTRATION.md": "2c072ecf5c74abd5d55ba789020ba1c0c8c5a7cd9fff0cfa46914c17391d305e"
   },
   "engine_v28": {
-   "OMNI_V28.json": "c8fbb2e5f14ab4a8e6cafc0dccc6c1a652ce40b833344fdbc67aaedf00884352",
+   "OMNI_V28.json": "d37cb02baadc334c393ddc5cb0cf6d8dcf065cffcbfe9cbe202ed488017faf6b",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
-   "docs/OMNI_V28.md": "7634f6226a45fb404d21839e274678c707d652c58daa6f1a8112c5f543437d9a",
+   "docs/OMNI_V28.md": "12e557ef398d3fd235569152089e451ac2ffbd2f9f17b46c5de5ca8fb8a6c112",
    "omni_v28/brain.py": "fac0100fe81f6d9e0b2a80a2ccf13fef0be002ce8e78824a88f2935fd21d3db0",
    "omni_v28/wires.py": "67dcec10137f62073282dc461d07cd4e159c8295e297146af97cf47294442ba9",
    "cpp/v28/brain.hpp": "318a40b0d4b1583020d1dab588d5b4b651480433d8f0b710a35922c1bbf5f219",
@@ -78,7 +78,7 @@
    "OMNI_V26.json": "f11f2cfe7a141f5984d072b5e0301608bcd1436c62e56c1c67ab28e463ae05f5",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
    "docs/OMNI_V26.md": "ecab21fa4e01a862e83af73c042ecb376b771dde2de0d1c87c49549218446291",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "tests/test_neighbour_hold.py": "6596e4db4aa485a3d51af836698dbeef47ef083eec0924de3ca347e91d243f3a",
    "tools/batch_flip_model.py": "a7ac6b34afb588d0eecc3712862a904f85cf63203e7878cc6a083dc455eacb2d",
    "results/model_gate/BATCH_FLIP_INPUTS.json": "908662ded4c83a8601cec680ce4a9cb126e6c64b491c29c08848562be7561477",
@@ -92,7 +92,7 @@
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
    "docs/OMNI_V25.md": "17b50c1d12124fd98c3d583ca19b1fcf7b108ad1f7fd2d547ef5d0461ce9e602",
    "tools/run_kafka.py": "e367094007a7cfd391126888cc2b935131a0ab95b9dd263ec00638b74eb64f16",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    ".github/workflows/kafka.yml": "eaa07543beddda8172edac353b11ad8895692b455fab5bcab040bb56b481b68e",
    "results/model_gate/V25_VS_V24.md": "c8bd650692a25ba54bc8a4ead54762e9a1fc818a868ebb9e0bf392501889e7df"
   },
@@ -100,7 +100,7 @@
    "OMNI_V24.json": "dbc2fb52042d9bd67658fa74b635a5f9774d4d180c9d927dbbd241387cb97d70",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
    "docs/OMNI_V24.md": "6039f4f013ccb0273235b9a96e337ac32f9a55ccd43968313b7644c5d28ea388",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "scripts/factory_beat.sh": "d4090f224e01b2c618a31f9f65134d0aef975714a2018f6d5993c5492c4caa7e",
    "tests/test_pace_clocks.py": "09942e530e330d8387e05c6d51e367bf215f932ccd6652bf7a50e1e73d4f79fa",
    "tests/test_cloud_cadence.py": "0ab3eb8cccecd7d236157da55f711a4ba02f3d6f10f0cb9f4c74d52b8c80a478",
@@ -116,7 +116,7 @@
    "OMNI_V23.json": "56629bdb9025541b93cf66e448788f8e87528bac6917be79e2c5cf043b6a176a",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
    "docs/OMNI_V23.md": "d26682d79a35c2924c81c16b5bf363f2aa832e0524bf8da17d144f0295169916",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "tests/test_own_replicas.py": "eea6e648b3ee44cc7245a176df2c1cfb381420c1f7a30005e9f8d854d345d8e6",
    "results/model_gate/V23_VS_V22.md": "f3b29cbad17c8061977d938a5aa008a95f5f6e8c74ba5f66b4b4af2bb4ecf9b1",
    "results/model_gate/V23_VS_V22.json": "b720a79887163731c4aab40cd510aa4c09ae681cc8cfefaabd2b9c0c775a94b8",
@@ -181,7 +181,7 @@
    "OMNI_V19.json": "0416afb79e6b37f7e7883363e06c6c2717a999f0406ee55a14767b6f443e5e1e",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
    "docs/OMNI_V19.md": "b6cd2ec5be78e394fbd04e3e316ff9479305704d7121808122b27ba3a0fe15f0",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "realms/harness.py": "25ce2ef0399f330a2af51f9fb6473ce94c69d3bae5c24d53960d98dab705b8ff",
    "realms/plants.py": "9dc4f77a790d0cc0aebbcd2e330b477d3bd14a16b2027c28d41a54938263f466",
    "tests/test_own_replicas.py": "eea6e648b3ee44cc7245a176df2c1cfb381420c1f7a30005e9f8d854d345d8e6",
@@ -208,7 +208,7 @@
    "OMNI_V17.json": "8200d110999f891b394454e38a1f303708efac991305d95c97773c75e9a93aaa",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
    "docs/OMNI_V17.md": "90ac04e2ec01cfd3eed37b300d2b816e430c69ae946fecf9b2c2202aa02cc14a",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "tests/test_pace_clocks.py": "09942e530e330d8387e05c6d51e367bf215f932ccd6652bf7a50e1e73d4f79fa",
    "tests/test_time_correct.py": "e598d731f2d9996be5c2a21cb74b7994d66c37951b46b1d0411464e61e46b372",
    "tools/beat_ladder.py": "c45222ae8e47f36cd656d8a448d87bb13af07a9edb69c674ef5db054448c6e8a",
@@ -239,7 +239,7 @@
    "deploy/grafana/omni-compass.json": "7664a1f61210527c5ca4f939a5a58bfa26b122291f092e057718d48506cccaeb",
    "docs/OBSERVABILITY.md": "ce683819b3d0ddec5818a7a116965585ff2b1874b3ff189b067402d7101f1ce5",
    "docs/engine/build_live_engine.py": "cf74dbcac6c8cc29091e9b56c5ab0056c0c20c8f9f6784a4ce371954cf257788",
-   "docs/CHANGE_CONTROL.md": "11a7bbc2b465bbf3af11874ce5dc507907cae8cdec82ef811ad7b71f46a6087a",
+   "docs/CHANGE_CONTROL.md": "c5d0500ff57d5f984c6822d04706ff3b482c26325d6308d83af17023965089b9",
    "docs/THE_TUNE.md": "d7fb2cb4fbd8cdbbf4a79a9d70ee364a8784d150002c83b7bfd25e3057a2a365",
    "tools/tune_study.py": "8b06c049a5c73c03919b8038d03b8ff3c9aef222950b9dbd5fea956288587266",
    "tests/test_tune_study.py": "c7dbcf023a1771d7e415862183234ab9f6f5704f6e103650060da68c1116f0c5",
@@ -251,7 +251,7 @@
    "docs/OMNI_V16.md": "203c4e72289cbe014dafffacf90b812fe426d26dc507a86dc941321cbb14e6b0",
    "omnicompass/adapter.py": "f7d84f63559daf37623b79885f00a2ca749a548052b3787e5522cbd7fb4e4170",
    "omnicompass/edge.py": "1c33b98b45b196346e764aa069d71c62a2d444fbf1127dda53acb73cc91d4ddd",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "omni_controller/muscles.py": "58f0e83a690a006393011f53b7eae4422dcf11b84878c7ff54aeaf50ff3fb1fd",
    "omni_controller/capacity.py": "3c157cc35e2081b2bc4a8b7a837ecf1d0abb7c594927b2198eed8c4a7ee9c620",
    "cpp/include/omnicompass/governor.hpp": "a13a6c7c88ed420c55cf1c4f69933f608826090ff493685239bb7c21b73adc63",
@@ -270,8 +270,8 @@
    "scripts/kind_bench.sh": "f452f62a90766301c76da6293719837e185afc004086fcf4e208da716a108281",
    "tools/live_reps.py": "b75de3a6ae36c4bc42bd08ac72ac7b6fd1e5a49732f9de8851b615e780428edf",
    "tools/confirm_abc.py": "bfd506507fc977c4ae67b2ef343bbb22eb00f97562653cfa395c9ec29239b120",
-   "docs/CHANGE_CONTROL.md": "11a7bbc2b465bbf3af11874ce5dc507907cae8cdec82ef811ad7b71f46a6087a",
-   "results/SEAL.json": "6597a2b41f03c01a1176fe2df186e41a04bf92702e0608b512c1750a0cd1b3a9",
+   "docs/CHANGE_CONTROL.md": "c5d0500ff57d5f984c6822d04706ff3b482c26325d6308d83af17023965089b9",
+   "results/SEAL.json": "3abfdc8095db9f8e5f3d867aa7d5dca5854671511f7375fe7b19f9afd79adccd",
    "results/LOCK_AMENDMENTS.json": "367a98f55744af54a4c2cf32d90f37b35081cff58e44e68501d095bf5b9de367"
   },
   "engine_v15": {
@@ -293,15 +293,15 @@
    "tools/live_reps.py": "b75de3a6ae36c4bc42bd08ac72ac7b6fd1e5a49732f9de8851b615e780428edf",
    "tests/test_robust.py": "a56bcf8066c358bf5d985a1505f426f66cc7f48d01fc79e3f3bb5c39c0ad3390",
    "docs/ROBUSTNESS_PREREGISTRATION.md": "13336a5be24298ac608450387a17d5d882340c3c4788ea23cc8cce1fb563441d",
-   "docs/CHANGE_CONTROL.md": "11a7bbc2b465bbf3af11874ce5dc507907cae8cdec82ef811ad7b71f46a6087a",
+   "docs/CHANGE_CONTROL.md": "c5d0500ff57d5f984c6822d04706ff3b482c26325d6308d83af17023965089b9",
    "docs/MECHANISM_OF_ACTION.md": "1df52ddc6b41526ffdc6e230447176b78414a0415ef9449a4e943e0ff44a1c24",
-   "results/SEAL.json": "6597a2b41f03c01a1176fe2df186e41a04bf92702e0608b512c1750a0cd1b3a9"
+   "results/SEAL.json": "3abfdc8095db9f8e5f3d867aa7d5dca5854671511f7375fe7b19f9afd79adccd"
   },
   "engine_v14": {
    "OMNI_V14.json": "e371986e761541114688cc3ed9294ca2534c4b0bcfb00a997f77bcc8dc793a31",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
    "docs/OMNI_V14.md": "e50099ca4e20ecc98fe04ed1fbce952f4501f3193ad4726cd6ba5ed3108e961e",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "omni_controller/muscles.py": "58f0e83a690a006393011f53b7eae4422dcf11b84878c7ff54aeaf50ff3fb1fd",
    "tools/wall_meter.py": "2e43e623427f20653204c180028c2cdb97d6e79ae12f4e14bdbd05198abffe42",
    "tools/omni_control.py": "ff53eb10b74e891e70222858dbd4cc8fca8a3b55b7cd424e3f56f8ceecfee1f4",
@@ -319,7 +319,7 @@
    "tests/test_cpp_compass_law_parity.py": "c9f3ce2b402a0095598b5b88e09dd96a6f35fb102addfb088b2a19973f5346db",
    "docs/engine/export_cpp_twins.py": "d0d8ad03a95c9eb462a3e0bf0cc116417400fc60e2662e574343033c7cfb7a96",
    "tools/seal.py": "ecffb61e244af01c71a01ca223e0a19d6c410cc2818c7a080ad27df8d10d27d0",
-   "results/SEAL.json": "6597a2b41f03c01a1176fe2df186e41a04bf92702e0608b512c1750a0cd1b3a9"
+   "results/SEAL.json": "3abfdc8095db9f8e5f3d867aa7d5dca5854671511f7375fe7b19f9afd79adccd"
   },
   "cpp_engine_runs": {
    "cpp/include/omnicompass/verdict.hpp": "cb927b9064fa76e43cc9b06f46056516b587f6915078b39b6ab6ff141ee61447",
@@ -366,7 +366,7 @@
   },
   "engine_v11_blind_reading": {
    "OMNI_V11.json": "41cfa973d043ada063b3c4d96ed34f6c3a4bca0ce73219b123a87efb9abb17af",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "tools/omni_version.py": "c5e03501a221eeb8fc490cd4e4cb60fc4beb289ee85a0c65bf4f236550ccdec3",
    "docs/OMNI_V11.md": "3ac350b50892a771cdc8beee777d0329d5eb291faea51ba754e6dac0a27300f7",
    "docs/K8S_COMPASS_PREREGISTRATION.md": "e6f8134b73f0903eba68ebe8572e0d223dbf0ab56e6889d8fea538c48ccfc0c0",
@@ -412,7 +412,7 @@
   "engine_v6_campaign": {
    "OMNI_V6.json": "8b2be288ac0995ab27b1b9af66ba4f3ca67433bd52db1300748637a51876721f",
    "omni_controller/capacity.py": "3c157cc35e2081b2bc4a8b7a837ecf1d0abb7c594927b2198eed8c4a7ee9c620",
-   "omni_controller/controller.py": "c59be3da16ee94baedc047705b97e3f12f98191809ecae963cc3397764d55013",
+   "omni_controller/controller.py": "58a29c3f1db1ca3abcd2993dcd2a801512df8e0a174b262556f85ea2ac19a324",
    "scripts/dispatch_grid.py": "ae52ca50792f601bac7f28ac7c9ec1e97286598a6666750acf4e3f11a7df754c",
    "scripts/reruns.txt": "5b6255a5fa66f21abbdcaf997672c2a0ca3aa309ba69078e5d2f4a57180ac461",
    "scripts/benchmark_campaign.json": "1fb0df032a0ba1eb7e35464c1a08f5bfd06bc8837fd0801a09523b836e9e4942",
@@ -522,7 +522,7 @@
    "reference/PROVENANCE.json": "cb72f8ca47610ee1a01c8e2c6016ff74c5e0d8e050ae1901e6919ac16b8bc9e2"
   },
   "cpp_twins_seal": {
-   "results/SEAL.json": "6597a2b41f03c01a1176fe2df186e41a04bf92702e0608b512c1750a0cd1b3a9"
+   "results/SEAL.json": "3abfdc8095db9f8e5f3d867aa7d5dca5854671511f7375fe7b19f9afd79adccd"
   },
   "gpu_protocol": {
    "docs/GPU_PREREGISTRATION.md": "f5faa278cf6c939e426fab7f5f7a98ac0f5b681f04fdd759c7cb47adf0c7cb38",
@@ -687,7 +687,7 @@
   },
   "index_words": {
    "tools/index_words.py": "1e0d4813e1f4206c43e0da7ef279b636c591fbabd955af53d461643e7fc0d0e1",
-   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "48f99854e351d59608aa5c82b8dca318f3d82956f1cf28a0e8987ef1873cd71a",
+   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "599213198160f50368e6c382148e5f11beb5dd164207ccbb9dc3b1a61709ecf2",
    "docs/AUDIT_2026-11-02.md": "8d599ab9f60d14afc9b142dfb5880b76438cf771d23aea41b5f58b44294bb451"
   },
   "organism_words": {
@@ -695,14 +695,14 @@
   },
   "results_chapter": {
    "tools/results_chapter.py": "f3a4e93bb93c9ed3fa394ed1922c1a30d5b153a1d0d3c045993bfd17369fb610",
-   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "48f99854e351d59608aa5c82b8dca318f3d82956f1cf28a0e8987ef1873cd71a"
+   "docs/OMNI_COMPASS_OWNERS_MANUAL.md": "599213198160f50368e6c382148e5f11beb5dd164207ccbb9dc3b1a61709ecf2"
   },
   "book_faces": {
    "tests/test_book_faces.py": "4fbed67f8b67ddca2fd25eed7aad36d8c732d1caf52f94e255edee838050f8c9",
    "docs/book/build_book.py": "54fe3fbaef2a76473cba56403ff1bebb9cd446e282f5a223255e42daba8330d5",
-   "docs/OMNI_COMPASS_MANUAL.pdf": "51ff0014c37bac733b6d7103a6f9430ca24e65dbdb0025bf977ee8b8fff1c2ec",
-   "docs/OMNI_COMPASS_OWNERS_MANUAL.pdf": "9792e325d41dd7d23914384fa8992a890e9942e63d54560450d0f11ccb1ba661",
-   "docs/OMNI_COMPASS_LIVE_ENGINE_MANUAL.pdf": "1c516f75b8649af94a2b44b7434738ad46333362f579464293e4b2e866da88be"
+   "docs/OMNI_COMPASS_MANUAL.pdf": "df8826d2c5379811b49ed753a7246c68aaeabeede8709a023a4ca02fb6e2125f",
+   "docs/OMNI_COMPASS_OWNERS_MANUAL.pdf": "a42fe8fcbcbb3d76941561aa52a2422f18fb36e418baab8dd33b406ee128de91",
+   "docs/OMNI_COMPASS_LIVE_ENGINE_MANUAL.pdf": "c3f2ef8072984b4ea4edd5f8c166dec3c64ee07f09a74d9d011fb4a53f166430"
   },
   "realms": {
    "realms/catalog.csv": "0be0e05cddee6cc88caffb2547e26285d785ab12be96b21170f43a38735d2f92",
@@ -762,7 +762,7 @@
  "physical_meter_results": "NVIDIA A100 SXM4 40 GB on Lambda, 2026-10-24, omni-v18's card governor (commit e3b05dc), one run of 10 paired repetitions (results/gpu/run-20261024T091235Z/GPU_REPS.md): every service gauge STEADY (work per energy up 0.2%, the 95th percentile up 0.2%, requests served the same), the temperature up 1.4% to 1.5% (power given); the governor wrote nothing, both knobs at their top on native (at its limit on native). The NVIDIA A10 run of 2026-10-02 (results/gpu/run-20261002T082232Z, the card controller of commit c908054, replaced since) stays as its own record",
  "verification_receipt": {
   "file": "results/VERIFY_RECEIPT.txt",
-  "sha256": "d8c4829d21dcdc93001547b41771050ffeeb1c6759b5cc63c68aac250906fda6",
+  "sha256": "34e7e43cc91d0e3be34dc719d30531ca68d185ae80f64949727d7cdabcb73eab",
   "passed": true
  }
 }

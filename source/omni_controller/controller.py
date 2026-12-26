@@ -572,6 +572,42 @@ class Controller:
         ref = (h.get("spec", {}).get("scaleTargetRef", {}) or {}).get("name", "")
         return not sel or f'{h["metadata"]["namespace"]}/{ref}' in sel
 
+    def _app_slow_now(self):
+        """{application: its newest 95th percentile (ms)} from --app-latency-file, read once a decision from the file's
+        last 512 KiB (the newest tick of every application). {} without the file or with nothing readable."""
+        path = getattr(self.a, "app_latency_file", "")
+        if not path:
+            return {}
+        try:
+            with open(path, "rb") as f:
+                f.seek(0, 2)
+                size = f.tell()
+                f.seek(max(0, size - 512 * 1024))
+                tail = f.read().decode("utf-8", "replace").splitlines()
+            with open(path, encoding="utf-8") as f:
+                head = f.readline().strip().split(",")
+            ia, ip = head.index("app"), head.index("p95_ms")
+        except (OSError, ValueError):
+            return {}
+        out = {}
+        for line in tail:
+            parts = line.split(",")
+            if len(parts) != len(head) or parts[ia] == "app":
+                continue
+            try:
+                out[parts[ia]] = float(parts[ip])
+            except ValueError:
+                continue
+        return out
+
+    def _slow_here(self, ns, apps):
+        """Whether a breach is this service's to answer with more pods. A service is spared only when its own
+        application (its namespace) has a reading of its own and that reading is under the line; with no per-application
+        file, no reading for it, or no line, the one response time speaks for it, as before omni-v28's tenth stamp."""
+        slo = float(getattr(self.a, "slo_ms", 0) or 0)
+        v = (apps or {}).get(ns)
+        return slo <= 0 or v is None or v >= slo
+
     def _app_demand(self, h):
         """The demand on an HPA's service, read from the autoscaler's own status: its pods' mean CPU utilisation (of
         their request) times the pods running, i.e. the CPU used in units of one pod's request. None if not reported."""
@@ -1816,6 +1852,7 @@ class Controller:
             self.strict_step(s, obs)
             self.m.push(d, obs)
         elif self.a.mode in ("target", "nodepool"):
+            app_p95 = None
             for h in s["hpas"]:
                 idx, cur = cpu_target(h)
                 if cur is None:
@@ -1823,6 +1860,8 @@ class Controller:
                 ns, name = h["metadata"]["namespace"], h["metadata"]["name"]
                 if not self._sensed(h):
                     continue     # a service the probe does not sense: its HPA stays at the operator's own target
+                if app_p95 is None:
+                    app_p95 = self._app_slow_now()     # each application's own response time, once a decision
                 orig = int(h["metadata"].get("annotations", {}).get(ANNOTATION, cur))
                 # the muscle's own clock: the autoscaler's scale-down window (300 s unless the operator set one)
                 win = float(((h["spec"].get("behavior") or {}).get("scaleDown") or {}).get("stabilizationWindowSeconds", 300))
@@ -1850,8 +1889,10 @@ class Controller:
                     g_ = self._gain(h); hi_t = orig * g_; lo_t = max(10.0, 0.6 * orig) * g_
                     x = self.compass_law_x.get((ns, name), hi_t)
                     load = not any(blind.values()) and s["pending"] == 0 and not obs["slo_clean"]
-                    if self.compass_law.p >= self.compass_law.band.wall_high and load:
-                        # fail up: the most pods the cover allows (placed below as far as the machines can hold them)
+                    if self.compass_law.p >= self.compass_law.band.wall_high and load and self._slow_here(ns, app_p95):
+                        # fail up: the most pods the cover allows (placed below as far as the machines can hold them),
+                        # only for a service whose own application is slow where each application's response time is read
+                        # (omni-v28): a breach in one application never sends every other service to more pods
                         x = lo_t
                     elif self.compass_law.p >= self.compass_law.band.wall_high:
                         # past the wall, but not from load: a blind sense, or pods waiting for a machine that is gone.
@@ -2029,6 +2070,10 @@ def parser():
     ap.add_argument("--sensed", default="",
                     help="ns/deployment,... whose response time the --latency-file measures; only their HPAs are moved "
                          "(empty: every HPA, the single-service case)")
+    ap.add_argument("--app-latency-file", default="",
+                    help="each application's own response time (CSV with columns app and p95_ms, newest rows last; the "
+                         "plant's apps.csv): with it, a response-time breach sends a service to more pods (fail up) only "
+                         "where its own application is slow; every other service keeps its operator's target (omni-v28)")
     ap.add_argument("--closure", default="", help="JSON with the closure-law setting (e.g. tuning/GLOBAL_LEAGUE_PREREGISTRATION.json): the benchmarked law decides the node count")
     ap.add_argument("--strict-replicas", action="store_true", help="strict C: Omni-Compass sets replica counts; the HPA is pinned")
     ap.add_argument("--pod-reflex-writes", action="store_true",
