@@ -81,7 +81,8 @@ def check_writes(writes, wires_more, direction):
                 bad.append({"write": w, "why": "outside the safe range"})
         f = quantity(w["from"]) if w.get("from", NOT_SET) != NOT_SET else None
         sign = wires_more[w["muscle_id"]]
-        want = (1 if direction == "more" else -1) * (1 if sign == "+" else -1)
+        # a numeric choice has no capacity side: "more" is the higher number (omni_v28.wires.step)
+        want = (1 if direction == "more" else -1) * (-1 if sign == "-" else 1)
         if f and q and (q[0] - f[0]) * want < 0:
             bad.append({"write": w, "why": "the wrong way"})
     return bad

@@ -128,6 +128,10 @@ std::string not_built(const std::map<std::string, std::string>& wh) {
   return "";
 }
 
+// a setting its maker lets be set only beside another field (v28/wire_needs_v28.csv, beside the wires table): the
+// companion's path, read on each object; the wire never creates it (tools/wire_v28.py needs_unmet, word for word)
+std::map<std::string, std::vector<std::string>> NEEDS;
+
 const std::map<std::string, std::string>* where(const std::map<std::string, std::string>& w) {
   const std::map<std::string, std::string>* best = nullptr;
   auto get = [](const std::map<std::string, std::string>& m, const char* k) {
@@ -289,6 +293,18 @@ std::vector<Loc> locate(const J& obj, const std::string& field) {
     found = nxt;
   }
   return found;
+}
+
+std::string needs_unmet(const std::map<std::string, std::string>& w, const J& o) {
+  auto it = NEEDS.find(w.at("muscle_id"));
+  if (it == NEEDS.end()) return "";
+  for (auto& need : it->second) {
+    auto locs = locate(o, need);
+    bool set = false;
+    for (auto& l : locs) if (l.v) set = true;
+    if (!set) return "it needs " + need + ", which the operator has not set; left native";
+  }
+  return "";
 }
 
 std::string field_path(const std::string& kind, const std::string& field) {
@@ -605,6 +621,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         ++kept;
         continue;
       }
+      if (std::string why = needs_unmet(w, o); !why.empty()) { sn.refused.emplace_back(w.at("muscle_id"), why); ++kept; continue; }
       objs.push_back(&o);
     }
     if (objs.empty()) { if (!kept) sn.refused.emplace_back(w.at("muscle_id"), "object absent"); continue; }
@@ -1307,6 +1324,8 @@ int main(int argc, char** argv) {
   if (std::ifstream(more_path).good()) { auto more = read_csv(more_path); all_rows.insert(all_rows.end(), more.begin(), more.end()); }
   std::string objects_path = more_path.substr(0, more_path.size() - std::string("wires_more_v28.csv").size()) + "wire_objects_v28.csv";
   for (auto& r : read_csv(objects_path)) OBJECT_ROWS.push_back(r);
+  for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "wire_needs_v28.csv"))
+    NEEDS[r.at("muscle_id")].push_back(r.at("needs"));
   for (auto& r : read_csv(objects_path.substr(0, objects_path.size() - std::string("wire_objects_v28.csv").size()) + "list_defaults_v28.csv"))
     DEFAULT_ROWS.push_back(r);
   if (OBJECT_ROWS.empty()) { std::cerr << "omni_wire: no object table at " << objects_path << "\n"; return 2; }

@@ -43,6 +43,25 @@ from omni_v28.wires import (ARGS, ENV, ITEM, YAML, duration_unit, jstr, restart_
 
 OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource; a named object's namespace and name
 _ROWS = []
+NEEDS = "wire_needs_v28.csv"         # a setting its maker lets be set only beside another field (the companion's path)
+_NEEDS = {}
+
+
+def needs_unmet(w, o):
+    """Why a setting cannot be moved on this object: a field its maker requires beside it that the operator has not set
+    (v28/wire_needs_v28.csv), or "". The wire never creates the companion; the setting stays native until it is set."""
+    if not _NEEDS:
+        p = ROOT / "v28" / NEEDS
+        if p.exists():
+            with p.open(newline="") as f:
+                for r in csv.DictReader(f):
+                    _NEEDS.setdefault(r["muscle_id"], []).append(r["needs"])
+        _NEEDS.setdefault("", [])
+    for need in _NEEDS.get(w["muscle_id"], []):
+        locs = locate(o, need)
+        if not locs or all(v == NOT_SET for _, v, _ in locs):
+            return f"it needs {need}, which the operator has not set; left native"
+    return ""
 
 
 def where(w):
@@ -234,6 +253,11 @@ def snapshot(cluster, wires):
         if not found:
             refused.append({"muscle_id": w["muscle_id"], "why": "object absent"})
             continue
+        held = [(o, needs_unmet(w, o)) for o in objs]
+        for o, why in held:
+            if why:
+                refused.append({"muscle_id": w["muscle_id"], "object": o["metadata"]["name"], "why": why})
+        objs = [o for o, why in held if not why]
         if not objs:
             continue
         wh = where(w)

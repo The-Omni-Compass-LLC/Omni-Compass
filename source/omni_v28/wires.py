@@ -167,6 +167,12 @@ def bound(text, base, copies):
     return None
 
 
+def _decimal_text(t):
+    """A plain number written with a decimal point ("1.0", "0.5"), not a multiple of the snapshot's value ("0.5x")."""
+    t = (t or "").strip()
+    return bool(re.match(r"-?\d+\.\d+", t)) and "x" not in t
+
+
 def choices(wire):
     """A named choice's documented alternatives, in order: its low, its native default where that is neither, its high;
     a number among them carries the setting's own duration unit ("720" of a setting in hours reads "720h", as the object
@@ -218,7 +224,9 @@ def plan_move(wire, value, copies, direction, step):
         if sq is not None and base == sq[0]:
             return {"refused": "the present value means no limit; a step would set one"}
     if value == NOT_SET:                    # a field the operator never set: a plain number, or a string where the
-        integral = float(base).is_integer()  # object holds only strings (the wire's write_as)
+        # object holds only strings (the wire's write_as); a decimal native default or bound ("1.0", "0.5") keeps it decimal
+        integral = float(base).is_integer() and not any(
+            _decimal_text(t) for t in (nd.split(" ")[0], wire["low"], wire["high"]))
         if wire.get("write_as") == "string":
             kind, suffix = ("str-int" if integral else "str-float"), ""
         else:

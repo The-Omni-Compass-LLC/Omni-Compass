@@ -29,3 +29,19 @@ JobSet Configuration,jobset,results/organism_v28/live_wire_host_cpp/LIVE_WIRE_TE
 LeaderWorkerSet Configuration,jobset,results/organism_v28/live_wire_host_cpp/LIVE_WIRE_TEST.json
 KubeSchedulerConfiguration,kube-scheduler,results/organism_v28/live_wire_host_cpp/LIVE_WIRE_TEST.json
 kube-controller-manager flag,hpa-controller,results/organism_v28/live_wire_host_cpp/LIVE_WIRE_TEST.json
+BackendTrafficPolicy,envoy-gateway,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+ClientTrafficPolicy,envoy-gateway,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+EnvoyProxy,envoy-gateway,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+DestinationRule,istio,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+istiod env,istio,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+Cluster,cloudnative-pg,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+Cluster spec.postgresql.parameters,cloudnative-pg,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+Pooler,cloudnative-pg,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+Pooler spec.pgbouncer.parameters,cloudnative-pg,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+Kafka spec.kafka.config,strimzi,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+KafkaNodePool,strimzi,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+CephCluster spec.cephConfig.osd,rook-ceph,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+CephFilesystem,rook-ceph,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+ImagePullJob,openkruise,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+WorkloadSpread,openkruise,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json
+kruise-daemon flag,openkruise,results/organism_v28/live_wire_data_mesh/LIVE_WIRE_TEST.json

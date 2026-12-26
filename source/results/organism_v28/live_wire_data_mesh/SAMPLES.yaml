@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+apiVersion: v1
+kind: Namespace
+metadata: {name: data}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: istio-system}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: rook-ceph}
+---
+apiVersion: v1
+kind: Namespace
+metadata: {name: kruise-system}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: {name: pg, namespace: data}
+spec:
+  instances: 1
+  storage: {size: 1Gi}
+  postgresql:
+    parameters:
+      max_connections: "100"
+      shared_buffers: "128MB"
+      work_mem: "4MB"
+      max_parallel_workers: "32"
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata: {name: pg-pool, namespace: data}
+spec:
+  cluster: {name: pg}
+  instances: 1
+  type: rw
+  pgbouncer:
+    poolMode: session
+    parameters:
+      default_pool_size: "20"
+      max_client_conn: "100"
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata: {name: kafka, namespace: data}
+spec:
+  kafka:
+    listeners:
+    - {name: plain, port: 9092, type: internal, tls: false}
+    config:
+      num.io.threads: 8
+      num.network.threads: 3
+      queued.max.requests: 500
+---
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata: {name: pool-a, namespace: data, labels: {strimzi.io/cluster: kafka}}
+spec:
+  replicas: 3
+  roles: [broker, controller]
+  storage: {type: ephemeral}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata: {name: btp, namespace: data}
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: HTTPRoute, name: shop}
+  circuitBreaker: {maxConnections: 1024, maxPendingRequests: 1024, maxParallelRequests: 1024}
+  loadBalancer: {type: LeastRequest}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata: {name: ctp, namespace: data}
+spec:
+  targetRefs:
+  - {group: gateway.networking.k8s.io, kind: Gateway, name: front}
+  http2: {maxConcurrentStreams: 100}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata: {name: proxy, namespace: data}
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment: {replicas: 1}
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata: {name: dr, namespace: data}
+spec:
+  host: shop.data.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      http: {idleTimeout: 3600s, h2UpgradePolicy: DEFAULT}
+    loadBalancer: {simple: LEAST_REQUEST}
+---
+apiVersion: ceph.rook.io/v1
+kind: CephCluster
+metadata: {name: rook-ceph, namespace: rook-ceph}
+spec:
+  cephVersion: {image: "quay.io/ceph/ceph:v20.2.4"}
+  dataDirHostPath: /var/lib/rook
+  mon: {count: 3}
+  cephConfig:
+    osd:
+      osd_memory_target: "4"
+---
+apiVersion: ceph.rook.io/v1
+kind: CephFilesystem
+metadata: {name: fs, namespace: rook-ceph}
+spec:
+  metadataPool: {replicated: {size: 3}}
+  dataPools: [{name: data0, replicated: {size: 3}}]
+  metadataServer: {activeCount: 1}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: istiod, namespace: istio-system}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: istiod}}
+  template:
+    metadata: {labels: {app: istiod}}
+    spec:
+      containers:
+      - name: discovery
+        image: docker.io/istio/pilot:1.32.2
+        env:
+        - {name: PILOT_DEBOUNCE_AFTER, value: "100ms"}
+        - {name: PILOT_DEBOUNCE_MAX, value: "10s"}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: kruise-daemon, namespace: kruise-system}
+spec:
+  selector: {matchLabels: {app: kruise-daemon}}
+  template:
+    metadata: {labels: {app: kruise-daemon}}
+    spec:
+      containers:
+      - name: kruise-daemon
+        image: openkruise/kruise-manager:v1.9.3
+        args: ["--logtostderr=true", "-v=5", "--max-workers-for-pull-image=2"]
+---
+apiVersion: apps.kruise.io/v1beta1
+kind: ImagePullJob
+metadata: {name: prepull, namespace: data}
+spec:
+  image: "nginx:alpine"
+  parallelism: 1
+  completionPolicy: {type: Never}
+---
+apiVersion: apps.kruise.io/v1alpha1
+kind: WorkloadSpread
+metadata: {name: spread, namespace: data}
+spec:
+  targetRef: {apiVersion: apps/v1, kind: Deployment, name: shop}
+  subsets:
+  - name: on-demand
+    maxReplicas: 3
+  - name: spot

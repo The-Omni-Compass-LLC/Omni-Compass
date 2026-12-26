@@ -1,0 +1,97 @@
+{
+ "managers": "cloudnative-pg,strimzi,envoy-gateway,istio,rook-ceph,openkruise",
+ "1 watch": {
+  "settings read": 73,
+  "objects": 14,
+  "copies": 1,
+  "left native": 2,
+  "left native, why": [
+   "it needs spec.trafficPolicy.loadBalancer.warmup.duration, which the operator has not set; left native",
+   "not set inside a list: no item to move it in; stays native"
+  ]
+ },
+ "2 recommend": {
+  "moves planned": 53,
+  "examples": [
+   "  V28-0431 data/btp spec.circuitBreaker.maxConnections: 1024 -> 1818 (range 256..8192)",
+   "  V28-0432 data/btp spec.circuitBreaker.maxPendingRequests: 1024 -> 1818 (range 256..8192)",
+   "  V28-0433 data/btp spec.circuitBreaker.maxParallelRequests: 1024 -> 1818 (range 256..8192)",
+   "  V28-0435 data/btp spec.circuitBreaker.perEndpoint.maxConnections: not set -> 1837 (range 64..8192)",
+   "  V28-0436 data/btp spec.loadBalancer.type: LeastRequest -> RoundRobin (range LeastRequest..RoundRobin)",
+   "  V28-0441 data/ctp spec.http2.maxConcurrentStreams: 100 -> 195 (range 50..1000)"
+  ],
+  "C++ against Python, more": {
+   "lines": 55,
+   "identical": true,
+   "first differences": []
+  },
+  "C++ against Python, less": {
+   "lines": 49,
+   "identical": true,
+   "first differences": []
+  },
+  "cluster unchanged": {
+   "settings": 73,
+   "objects": 14,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "3 auto, then the kill switch": {
+  "writes": 100,
+  "write steps": [
+   1,
+   2
+  ],
+  "settings moved while running": 53,
+  "objects changed while running": 13,
+  "writes outside range, the wrong way or refused": [],
+  "switch off took s": 5.1,
+  "switch exit": 0,
+  "hand-back": {
+   "why": "signal 15",
+   "settings": 73,
+   "written": 53,
+   "hand-back commands": 50,
+   "failed_writes": 0,
+   "settings_not_back": 0,
+   "specs_not_back": 0,
+   "at_first_read": {
+    "settings_not_back": 0,
+    "specs_not_back": 0
+   }
+  },
+  "after": {
+   "settings": 73,
+   "objects": 14,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  },
+  "wire log": [
+   "auto: 75 wires, 73 settings read in 1 copies, 2 left native (['it needs spec.trafficPolicy.loadBalancer.warmup.duration, which the operator has not set; left native', 'not set inside a list: no item to move it in; stays native'])",
+   "auto step 1: 53 writes",
+   "auto step 2: 47 writes",
+   "handback (signal 15): 73 settings, 53 written, 0 failed writes, 0 not back"
+  ]
+ },
+ "4 auto, then SIGKILL; the watchdog restores": {
+  "writes before the kill": 66,
+  "settings moved while running": 47,
+  "writes outside range, the wrong way or refused": [],
+  "watchdog exit": 0,
+  "watchdog said": [
+   "{\"watchdog\": \"handed back\", \"name\": \"omni-v28 wire (C++)\", \"pid\": 24235, \"hung\": false, \"ok\": true, \"commands\": [{\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"backendtrafficpolicies.gateway.envoyproxy.io\", \"btp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"circuitBreaker\\\":{\\\"maxConnections\\\":1024}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"backendtrafficpolicies.gateway.envoyproxy.io\", \"btp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"circuitBreaker\\\":{\\\"maxPendingRequests\\\":1024}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"backendtrafficpolicies.gateway.envoyproxy.io\", \"btp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"circuitBreaker\\\":{\\\"maxParallelRequests\\\":1024}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"backendtrafficpolicies.gateway.envoyproxy.io\", \"btp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"circuitBreaker\\\":{\\\"perEndpoint\\\":null}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clienttrafficpolicies.gateway.envoyproxy.io\", \"ctp\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"http2\\\":{\\\"maxConcurrentStreams\\\":100}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"destinationrules.networking.istio.io\", \"dr\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"trafficPolicy\\\":{\\\"connectionPool\\\":{\\\"http\\\":{\\\"maxRequestsPerConnection\\\":null}}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"destinationrules.networking.istio.io\", \"dr\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"trafficPolicy\\\":{\\\"connectionPool\\\":{\\\"http\\\":{\\\"idleTimeout\\\":\\\"3600s\\\"}}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"destinationrules.networking.istio.io\", \"dr\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"trafficPolicy\\\":{\\\"connectionPool\\\":{\\\"http\\\":{\\\"h2UpgradePolicy\\\":\\\"DEFAULT\\\"}}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"deployments.apps\", \"istiod\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"add\\\",\\\"path\\\":\\\"/spec/template/spec/containers/0/env\\\",\\\"value\\\":[{\\\"name\\\":\\\"PILOT_DEBOUNCE_AFTER\\\",\\\"value\\\":\\\"100ms\\\"},{\\\"name\\\":\\\"PILOT_DEBOUNCE_MAX\\\",\\\"value\\\":\\\"10s\\\"}]}]\", \"-n\", \"istio-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"max_connections\\\":\\\"100\\\"}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"max_parallel_workers_per_gather\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"max_parallel_workers\\\":\\\"32\\\"}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"max_worker_processes\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"max_parallel_maintenance_workers\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"random_page_cost\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"effective_io_concurrency\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"checkpoint_completion_target\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"autovacuum_max_workers\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"clusters.postgresql.cnpg.io\", \"pg\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"postgresql\\\":{\\\"parameters\\\":{\\\"commit_delay\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"default_pool_size\\\":\\\"20\\\"}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"max_client_conn\\\":\\\"100\\\"}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"min_pool_size\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"reserve_pool_size\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"reserve_pool_timeout\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"max_db_connections\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"server_idle_timeout\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"server_lifetime\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"poolers.postgresql.cnpg.io\", \"pg-pool\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"pgbouncer\\\":{\\\"parameters\\\":{\\\"max_prepared_statements\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"num.io.threads\\\":8}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"num.network.threads\\\":3}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"queued.max.requests\\\":500}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"num.replica.fetchers\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"background.threads\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"socket.send.buffer.bytes\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"socket.receive.buffer.bytes\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"replica.fetch.max.bytes\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"replica.fetch.wait.max.ms\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"kafkas.kafka.strimzi.io\", \"kafka\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"kafka\\\":{\\\"config\\\":{\\\"compression.type\\\":null}}}}\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"cephclusters.ceph.rook.io\", \"rook-ceph\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cephConfig\\\":{\\\"osd\\\":{\\\"osd_memory_target\\\":\\\"4\\\"}}}}\", \"-n\", \"rook-ceph\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"cephclusters.ceph.rook.io\", \"rook-ceph\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cephConfig\\\":{\\\"osd\\\":{\\\"osd_op_num_shards_ssd\\\":null}}}}\", \"-n\", \"rook-ceph\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"cephclusters.ceph.rook.io\", \"rook-ceph\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cephConfig\\\":{\\\"osd\\\":{\\\"osd_op_num_threads_per_shard_ssd\\\":null}}}}\", \"-n\", \"rook-ceph\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"cephclusters.ceph.rook.io\", \"rook-ceph\", \"--type\", \"merge\", \"-p\", \"{\\\"spec\\\":{\\\"cephConfig\\\":{\\\"osd\\\":{\\\"osd_mclock_profile\\\":null}}}}\", \"-n\", \"rook-ceph\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"daemonsets.apps\", \"kruise-daemon\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"add\\\",\\\"path\\\":\\\"/spec/template/spec/containers/0/args\\\",\\\"value\\\":[\\\"--logtostderr=true\\\",\\\"-v=5\\\",\\\"--max-workers-for-pull-image=2\\\"]}]\", \"-n\", \"kruise-system\"], \"rc\": 0, \"stderr\": \"\"}, {\"cmd\": [\"/root/kwokwork/o10/kwok/cache/https/dl.k8s.io/release/v1.37.4/bin/linux/amd64/kubectl\", \"patch\", \"workloadspreads.apps.kruise.io\", \"spread\", \"--type\", \"json\", \"-p\", \"[{\\\"op\\\":\\\"test\\\",\\\"path\\\":\\\"/spec/subsets/0/name\\\",\\\"value\\\":\\\"on-demand\\\"},{\\\"op\\\":\\\"replace\\\",\\\"path\\\":\\\"/spec/subsets/0/maxReplicas\\\",\\\"value\\\":3}]\", \"-n\", \"data\"], \"rc\": 0, \"stderr\": \"\"}], \"time\": 1798244511.004327}"
+  ],
+  "after": {
+   "settings": 73,
+   "objects": 14,
+   "settings_differ": [],
+   "specs_differ": [],
+   "equal": true
+  }
+ },
+ "engine": "C++ (omni_wire)",
+ "all held": true
+}

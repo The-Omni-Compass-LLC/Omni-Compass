@@ -53,6 +53,26 @@ class ObjectTable(unittest.TestCase):
         for r in pending:
             self.assertTrue(r["resource"] == "host" or r["embed"] in W.NOT_BUILT_EMBEDS or "@ds/" in r["key"], r)
 
+    def test_a_setting_its_maker_requires_a_companion_for_stays_native_without_it(self):
+        """v28/wire_needs_v28.csv: every row names a wired muscle; the setting is refused on an object where the companion
+        is not set (the wire never creates it) and read where it is; the C++ twin reads the same table."""
+        import wire_v28 as W
+        with (ROOT / "v28" / "wire_needs_v28.csv").open(newline="") as f:
+            needs = list(csv.DictReader(f))
+        with (ROOT / "v28" / "wires_v28.csv").open(newline="") as f:
+            ids = {r["muscle_id"] for r in csv.DictReader(f)}
+        self.assertTrue(needs)
+        for r in needs:
+            self.assertIn(r["muscle_id"], ids, r)
+            self.assertTrue(r["source"], r)
+        w = {"muscle_id": "V28-0452"}
+        off = {"spec": {"trafficPolicy": {"loadBalancer": {"simple": "LEAST_REQUEST"}}}}
+        on = {"spec": {"trafficPolicy": {"loadBalancer": {"warmup": {"duration": "60s"}}}}}
+        self.assertIn("which the operator has not set", W.needs_unmet(w, off))
+        self.assertEqual(W.needs_unmet(w, on), "")
+        self.assertEqual(W.needs_unmet({"muscle_id": "V28-0451"}, off), "")
+        self.assertIn("wire_needs_v28.csv", (ROOT / "cpp" / "v28" / "omni_wire.cpp").read_text())
+
     def test_a_configuration_file_names_the_deployment_restarted_on_it(self):
         sys.path.insert(0, str(ROOT / "tools"))
         import wire_v28 as W
