@@ -41,6 +41,7 @@ ORGAN_OF = {"replicas": "k8s", "chip": "chip"}
 K8S_BEAT_S = 60.0       # a decision a minute (the pace receipts above)
 CHIP_BEAT_S = 2.0       # scripts/gpu_paired.sh: INTERVAL=2
 SLO_MS = 500.0          # the plant's line (standard/plant.py SLO_MS), the rigs' SLO_MS
+STOP_WAIT_S = 900.0     # an organ handing back a thousand autoscalers takes minutes (run 51947525400 C: 991 writes, 200 s)
 
 
 def organ_of(wire):
@@ -105,7 +106,7 @@ class Organ:
                 p.send_signal(signal.SIGTERM)
         for p in self.procs:
             try:
-                p.wait(timeout=180)
+                p.wait(timeout=STOP_WAIT_S)   # a governor handing back every one of a thousand autoscalers takes minutes
             except subprocess.TimeoutExpired:
                 p.kill()
                 p.wait()
@@ -193,6 +194,7 @@ class KubeOrgan(Organ):
                          "--min-nodes", "2", "--max-node-step", "1",
                          "--node-scale-cmd", lever + " {n}", "--node-restore-cmd", lever + " 1000000",
                          "--sensed", ",".join(sensed), "--latency-file", str(self.feed / "latency.csv"),
+                         "--app-latency-file", str(self.feed / "apps.csv"),
                          "--slo-ms", f"{self.slo_ms:g}", "--law", "compass", "--dial", "max",
                          "--closure", str(ROOT / "tuning" / "GLOBAL_LEAGUE_PREREGISTRATION.json"),
                          "--audit", str(self.dir / "audit.jsonl"), "--kill-file", str(self.dir / "kill")]
