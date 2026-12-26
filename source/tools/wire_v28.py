@@ -195,12 +195,36 @@ def kept_by(o):
     return ""
 
 
+# kinds of wiring the table names that are built next (the node agent for a machine's own files, the Corefile editor,
+# the command channel into a pod, the API server's levels with their keep-as-written annotation, a DaemonSet restarted
+# on its ConfigMap): until each is built and live-tested, its wires are refused before any read and stay native, never
+# written by a path that does not fit them
+NOT_BUILT_EMBEDS = ("corefile", "exec", "sysctl", "file", "apf")
+
+
+def not_built(wh):
+    """Why a wire's kind of wiring is not built yet, or ""."""
+    if wh is None:
+        return ""
+    if wh.get("resource") == "host":
+        return "its setting lives in the machine's own files: the node agent that writes them is built next; left native"
+    if wh.get("embed") in NOT_BUILT_EMBEDS:
+        return f"its kind of wiring ({wh['embed']}) is built next; left native"
+    if "@ds/" in wh.get("key", ""):
+        return "it takes effect when its DaemonSet restarts, and that restart is built next; left native"
+    return ""
+
+
 def snapshot(cluster, wires):
     entries, refused = [], []
     suffixes = {o["metadata"].get("namespace", "").rsplit("-", 1)[-1] for o in cluster.items(HPA)}
     copies = len({s for s in suffixes if s.isdigit()}) or 1
     objects = {}
     for w in wires:
+        why = not_built(where(w))
+        if why:
+            refused.append({"muscle_id": w["muscle_id"], "why": why})
+            continue
         found = objects_for(cluster, w)
         objs = [o for o in found if not kept_by(o)]
         for o in found:

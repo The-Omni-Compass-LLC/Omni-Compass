@@ -721,16 +721,16 @@ SETTINGS = [
     # OpenMessaging load, its brokers and their threads. Out, with their reasons: the log flush settings (they decide what
     # survives a crash: never moved); num.partitions (the workload's own topics); the recovery threads (start-up, e);
     # socket.request.max.bytes (a refusal limit, a). On real machines.
-    S("strimzi", "kafka_num_io_threads", "Kafka spec.kafka.config", "num.io.threads", "threads", 8, 4, 32, "+", "capacity", note="the threads that serve requests from disk", added=DEC25M),
-    S("strimzi", "kafka_num_network_threads", "Kafka spec.kafka.config", "num.network.threads", "threads", 3, 2, 16, "+", "capacity", added=DEC25M),
-    S("strimzi", "kafka_queued_max_requests", "Kafka spec.kafka.config", "queued.max.requests", "requests", 500, 250, 5000, "+", "admission", added=DEC25M),
-    S("strimzi", "kafka_num_replica_fetchers", "Kafka spec.kafka.config", "num.replica.fetchers", "threads", 1, 1, 8, "+", "capacity", added=DEC25M),
-    S("strimzi", "kafka_background_threads", "Kafka spec.kafka.config", "background.threads", "threads", 10, 4, 32, "choice", "capacity", added=DEC25M),
-    S("strimzi", "kafka_socket_send_buffer_bytes", "Kafka spec.kafka.config", "socket.send.buffer.bytes", "bytes", 102400, 65536, 1048576, "+", "capacity", added=DEC25M),
-    S("strimzi", "kafka_socket_receive_buffer_bytes", "Kafka spec.kafka.config", "socket.receive.buffer.bytes", "bytes", 102400, 65536, 1048576, "+", "capacity", added=DEC25M),
-    S("strimzi", "kafka_replica_fetch_max_bytes", "Kafka spec.kafka.config", "replica.fetch.max.bytes", "bytes", 1048576, 524288, 16777216, "+", "capacity", added=DEC25M),
-    S("strimzi", "kafka_replica_fetch_wait_max_ms", "Kafka spec.kafka.config", "replica.fetch.wait.max.ms", "ms", 500, 100, 1000, "choice", "setpoint", added=DEC25M),
-    S("strimzi", "kafka_compression_type", "Kafka spec.kafka.config", "compression.type", "choice", "producer", "producer", "zstd", "choice", "capacity", note="producer, lz4 or zstd: disk and network against the cores", added=DEC25M),
+    S("strimzi", "kafka_num_io_threads", "Kafka spec.kafka.config", "{num.io.threads}", "threads", 8, 4, 32, "+", "capacity", note="the threads that serve requests from disk", added=DEC25M),
+    S("strimzi", "kafka_num_network_threads", "Kafka spec.kafka.config", "{num.network.threads}", "threads", 3, 2, 16, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_queued_max_requests", "Kafka spec.kafka.config", "{queued.max.requests}", "requests", 500, 250, 5000, "+", "admission", added=DEC25M),
+    S("strimzi", "kafka_num_replica_fetchers", "Kafka spec.kafka.config", "{num.replica.fetchers}", "threads", 1, 1, 8, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_background_threads", "Kafka spec.kafka.config", "{background.threads}", "threads", 10, 4, 32, "choice", "capacity", added=DEC25M),
+    S("strimzi", "kafka_socket_send_buffer_bytes", "Kafka spec.kafka.config", "{socket.send.buffer.bytes}", "bytes", 102400, 65536, 1048576, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_socket_receive_buffer_bytes", "Kafka spec.kafka.config", "{socket.receive.buffer.bytes}", "bytes", 102400, 65536, 1048576, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_replica_fetch_max_bytes", "Kafka spec.kafka.config", "{replica.fetch.max.bytes}", "bytes", 1048576, 524288, 16777216, "+", "capacity", added=DEC25M),
+    S("strimzi", "kafka_replica_fetch_wait_max_ms", "Kafka spec.kafka.config", "{replica.fetch.wait.max.ms}", "ms", 500, 100, 1000, "choice", "setpoint", added=DEC25M),
+    S("strimzi", "kafka_compression_type", "Kafka spec.kafka.config", "{compression.type}", "choice", "producer", "producer", "zstd", "choice", "capacity", note="producer, lz4 or zstd: disk and network against the cores", added=DEC25M),
     S("strimzi", "node_pool_replicas", "KafkaNodePool", "spec.replicas", "brokers", "as the operator set it", 3, 9, "+", "capacity", note="the brokers of a node pool; Strimzi moves partitions with Cruise Control when they change", added=DEC25M),
     # Valkey 9.2.2 (src/config.c: each setting's default and limits; every one below is changed live with CONFIG SET and
     # handed back the same way): the cache the memtier load drives. Out, with their reasons: maxmemory and
@@ -798,7 +798,7 @@ SETTINGS = [
     S("cloudnative-pg", "pg_synchronous_commit", "Cluster spec.postgresql.parameters", "synchronous_commit", "choice", "on", "off", "on", "choice", "capacity", out=SEMANTIC, note="off loses the last commits in a crash", added=DEC25M),
     S("cloudnative-pg", "pgbouncer_pool_mode", "Pooler", "spec.pgbouncer.poolMode", "choice", "session", "session", "transaction", "choice", "capacity", out=SEMANTIC, note="transaction mode breaks what a session relies on", added=DEC25M),
     S("cloudnative-pg", "pg_huge_pages", "Cluster spec.postgresql.parameters", "huge_pages", "choice", "try", "off", "on", "choice", "capacity", out=SWITCH, added=DEC25M),
-    S("strimzi", "kafka_log_flush_interval_messages", "Kafka spec.kafka.config", "log.flush.interval.messages", "messages", "Long.MAX (the OS decides)", 1000, 100000, "choice", "capacity", out=SEMANTIC, note="decides what survives a crash", added=DEC25M),
+    S("strimzi", "kafka_log_flush_interval_messages", "Kafka spec.kafka.config", "{log.flush.interval.messages}", "messages", "Long.MAX (the OS decides)", 1000, 100000, "choice", "capacity", out=SEMANTIC, note="decides what survives a crash", added=DEC25M),
     S("valkey", "maxmemory_policy", "valkey CONFIG SET (valkey.conf)", "maxmemory-policy", "choice", "noeviction", "noeviction", "allkeys-lru", "choice", "capacity", out=SEMANTIC, note="decides which stored data is dropped", added=DEC25M),
     S("valkey", "maxmemory", "valkey CONFIG SET (valkey.conf)", "maxmemory", "bytes", "0 (no limit)", "1GB", "64GB", "+", "capacity", out=SEMANTIC, note="with noeviction, a write past it fails", added=DEC25M),
     S("rook-ceph", "pool_replicated_size", "CephBlockPool", "spec.replicated.size", "copies", 3, 2, 3, "-", "capacity", out=SEMANTIC, note="decides what survives a lost disk", added=DEC25M),
@@ -950,6 +950,8 @@ def write_as(obj, field):
     if obj == "ScaledObject" and ".metadata." in field:
         return "string"
     if obj.endswith(" flag") or obj.endswith(" env"):   # a manager's start-up flag or variable: text, always
+        return "string"
+    if obj.endswith(".parameters") or "cephConfig" in obj:   # PostgreSQL's, PgBouncer's and Ceph's settings: text maps
         return "string"
     return "string" if obj in _flat_configmap_objects() else ""
 

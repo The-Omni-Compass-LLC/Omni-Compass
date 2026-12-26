@@ -114,6 +114,20 @@ std::string run(const std::vector<std::string>& argv, int& rc, std::string* err 
 // object its namespace and name; the Python twin reads the same table (tools/wire_v28.py where)
 std::vector<std::map<std::string, std::string>> OBJECT_ROWS;
 const std::string HPA = "horizontalpodautoscalers.autoscaling";
+// kinds of wiring the table names that are built next (tools/wire_v28.py not_built, word for word): refused before any
+// read and left native, never written by a path that does not fit them
+std::string not_built(const std::map<std::string, std::string>& wh) {
+  auto get = [&](const char* k) { auto it = wh.find(k); return it == wh.end() ? std::string() : it->second; };
+  if (get("resource") == "host")
+    return "its setting lives in the machine's own files: the node agent that writes them is built next; left native";
+  const std::string e = get("embed");
+  if (e == "corefile" || e == "exec" || e == "sysctl" || e == "file" || e == "apf")
+    return "its kind of wiring (" + e + ") is built next; left native";
+  if (get("key").find("@ds/") != std::string::npos)
+    return "it takes effect when its DaemonSet restarts, and that restart is built next; left native";
+  return "";
+}
+
 const std::map<std::string, std::string>* where(const std::map<std::string, std::string>& w) {
   const std::map<std::string, std::string>* best = nullptr;
   auto get = [](const std::map<std::string, std::string>& m, const char* k) {
@@ -192,23 +206,48 @@ std::string kept_by(const J& o) {
 // ---------------------------------------------------------------------------------------------------------------
 // step 2: read (the twin of omni_v28.wires.locate, field_path, guard_for, absent_from)
 std::vector<std::pair<std::string, std::string>> segments(const std::string& field) {
-  std::string f = field, cur;
-  std::vector<std::string> parts;
-  for (size_t k = 0; k < f.size(); ++k) {
-    if (f[k] == '.' && (k == 0 || f[k - 1] != ']')) { parts.push_back(cur); cur.clear(); continue; }
-    if (f[k] == '.') continue;          // "]." : the part already ended at "]"
-    cur += f[k];
-    if (f[k] == ']') { parts.push_back(cur); cur.clear(); }
-  }
-  if (!cur.empty()) parts.push_back(cur);
+  // the twin of omni_v28.wires._segments: a key in braces is one key whatever it holds ("{num.io.threads}"); a dot
+  // splits only outside a list selector ("requirements[karpenter.sh/capacity-type]" is one selector)
   std::vector<std::pair<std::string, std::string>> out;
-  for (auto& p : parts) {
-    if (p.empty()) continue;
+  auto one = [&](const std::string& p) {
     auto b = p.find('[');
     if (b == std::string::npos) out.emplace_back(p, "\x01");     // \x01: a plain key
-    else out.emplace_back(p.substr(0, b), p.substr(b + 1, p.size() - b - 2));
+    else {
+      std::string sel = p.substr(b + 1);
+      while (!sel.empty() && sel.back() == ']') sel.pop_back();
+      out.emplace_back(p.substr(0, b), sel);
+    }
+  };
+  std::string cur;
+  size_t k = 0;
+  while (k < field.size()) {
+    char c = field[k];
+    if (c == '{' && cur.empty()) {
+      size_t end = field.find('}', k);
+      out.emplace_back(field.substr(k + 1, end - k - 1), "\x01");
+      k = end + 1;
+      if (k < field.size() && field[k] == '.') ++k;
+      continue;
+    }
+    bool inside = cur.find('[') != std::string::npos && cur.back() != ']';
+    if (c == '.' && !inside) {
+      if (!cur.empty()) one(cur);
+      cur.clear(); ++k; continue;
+    }
+    cur += c; ++k;
   }
+  if (!cur.empty()) one(cur);
   return out;
+}
+
+std::string join_segments(const std::vector<std::pair<std::string, std::string>>& segs, size_t a, size_t b) {
+  std::string o;
+  for (size_t k = a; k < b; ++k) {
+    if (!o.empty()) o += ".";
+    if (segs[k].second == "\x01") o += segs[k].first.find('.') != std::string::npos ? "{" + segs[k].first + "}" : segs[k].first;
+    else o += segs[k].first + "[" + segs[k].second + "]";
+  }
+  return o;
 }
 
 bool item_matches(const J& item, const std::string& sel) {
@@ -361,14 +400,7 @@ std::optional<std::tuple<std::string, std::string, std::string>> split_item_fiel
   auto segs = segments(field);
   for (size_t i = 0; i < segs.size(); ++i) {
     if (segs[i].second == "\x01") continue;
-    auto part = [&](size_t a, size_t b) {
-      std::string o;
-      for (size_t k = a; k < b; ++k) {
-        if (!o.empty()) o += ".";
-        o += segs[k].second == "\x01" ? segs[k].first : segs[k].first + "[" + segs[k].second + "]";
-      }
-      return o;
-    };
+    auto part = [&](size_t a, size_t b) { return join_segments(segs, a, b); };
     std::string lst = part(0, i);
     lst += (lst.empty() ? "" : ".") + segs[i].first;
     return std::make_tuple(lst, segs[i].second, part(i + 1, segs.size()));
@@ -546,6 +578,7 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
   for (auto& w : wires) {
     const auto& wh = *where(w);
     const std::string res = wh.at("resource");
+    if (std::string why = not_built(wh); !why.empty()) { sn.refused.emplace_back(w.at("muscle_id"), why); continue; }
     std::vector<const J*> objs;
     int kept = 0;
     const bool anywhere = wh.at("namespace") == "*";

@@ -32,17 +32,41 @@ SIDE = {"+": 1, "-": -1}
 # step 2: read
 def _segments(field):
     """wires_v28.csv's field notation, cut into (key, selector) pairs. selector: None for a plain key, "" for every item
-    of a list, or a name: the list item whose name, type or resource name it is."""
-    out = []
-    for part in field.replace("].", "]/").replace(".", "/").split("/"):
-        if not part:
+    of a list, or a name: the list item whose name, type or resource name it is. A key in braces is one key whatever it
+    holds ("spec.kafka.config.{num.io.threads}": Kafka's settings are named with dots)."""
+    out, cur, k = [], "", 0
+    while k < len(field):
+        c = field[k]
+        if c == "{" and not cur:
+            end = field.index("}", k)
+            out.append((field[k + 1:end], None))
+            k = end + 1
+            if k < len(field) and field[k] == ".":
+                k += 1
             continue
-        if "[" in part:
-            key, sel = part.split("[", 1)
-            out.append((key, sel.rstrip("]")))
-        else:
-            out.append((part, None))
+        if c == "." and not cur.endswith("]") and "[" not in cur or (c == "." and cur.endswith("]")):
+            if cur:
+                out.append(_one(cur))
+            cur = ""
+            k += 1
+            continue
+        cur += c
+        k += 1
+    if cur:
+        out.append(_one(cur))
     return out
+
+
+def _one(part):
+    if "[" in part:
+        key, sel = part.split("[", 1)
+        return key, sel.rstrip("]")
+    return part, None
+
+
+def _join(segs):
+    """The notation back from (key, selector) pairs; a key holding a dot goes back into braces."""
+    return ".".join(("{" + k + "}" if "." in k else k) if s is None else f"{k}[{s}]" for k, s in segs)
 
 
 def _item_matches(item, sel):
@@ -481,8 +505,8 @@ def split_item_field(field):
     segs = _segments(field)
     for i, (key, sel) in enumerate(segs):
         if sel is not None:
-            lst = ".".join(k if s is None else f"{k}[{s}]" for k, s in segs[:i]) + ("." if i else "") + key
-            rest = ".".join(k if s is None else f"{k}[{s}]" for k, s in segs[i + 1:])
+            lst = _join(segs[:i]) + ("." if i else "") + key
+            rest = _join(segs[i + 1:])
             return lst, sel, rest
     return None
 

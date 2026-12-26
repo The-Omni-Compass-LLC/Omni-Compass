@@ -40,8 +40,25 @@ class ObjectTable(unittest.TestCase):
             key = r["key"].split("@", 1)[0].split("#", 1)[0]
             self.assertNotIn(".", key, f"{r['object']}: a dot in the key cuts the wire's path ({r['key']})")
 
+    def test_a_kind_built_next_is_refused_by_both_governors(self):
+        """A row whose kind of wiring is not built yet (a machine's own file, the Corefile, a command in a pod, the API
+        server's levels, a DaemonSet restart) is refused before any read, in both twins, and stays native."""
+        sys.path.insert(0, str(ROOT / "tools"))
+        import wire_v28 as W
+        pending = [r for r in rows() if W.not_built(r)]
+        self.assertTrue(pending)
+        src = (ROOT / "cpp" / "v28" / "omni_wire.cpp").read_text()
+        for kind in W.NOT_BUILT_EMBEDS:
+            self.assertIn(f'e == "{kind}"', src, kind)
+        for r in pending:
+            self.assertTrue(r["resource"] == "host" or r["embed"] in W.NOT_BUILT_EMBEDS or "@ds/" in r["key"], r)
+
     def test_a_configuration_file_names_the_deployment_restarted_on_it(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import wire_v28 as W
         for r in rows():
+            if W.not_built(r):
+                continue
             if r["embed"] == "yaml":
                 key, at, dep = r["key"].partition("@")
                 self.assertTrue(key and at and dep, r)
@@ -49,15 +66,19 @@ class ObjectTable(unittest.TestCase):
                 self.assertEqual(r["resource"], "configmaps", r)
 
     def test_a_restart_only_on_a_configuration_file(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import wire_v28 as W
         for r in rows():
+            if W.not_built(r):
+                continue
             if "@" in r["key"]:
                 self.assertIn(r["embed"], ("json", "yaml"), r)
                 self.assertEqual(r["resource"], "configmaps", r)
 
-    def test_start_up_lists_live_in_a_deployment(self):
+    def test_start_up_lists_live_in_a_workload(self):
         for r in rows():
             if r["embed"] in ("args", "env"):
-                self.assertEqual(r["resource"], "deployments.apps", r)
+                self.assertIn(r["resource"], ("deployments.apps", "daemonsets.apps"), r)
 
     def test_every_object_a_wire_names_has_a_row(self):
         objs = {r["object"] for r in rows()}
