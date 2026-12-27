@@ -35,7 +35,7 @@ inline const std::string BODY = "body";
 struct Params {
   double slo_ms = 500.0, center = 0.5, cushion = 0.05, tau_s = 60.0, tick_s = 5.0, release = -0.2, fail_line = 0.01,
          settle_s = 120.0, settle_floor_s = 10.0, settle_cap_s = 600.0, batch_ticks = 6.0, batches = 6.0, limit = 3.0,
-         tol = 0.005, allow = 0.02, part_cushion = 0.05, recheck_s = 1800.0;
+         tol = 0.005, allow = 0.02, part_cushion = 0.05, recheck_s = 1800.0, alarm_s = 900.0;
 };
 
 inline double num(const J* v, double dflt = 0.0) {
@@ -53,7 +53,7 @@ inline Params params_from(const J* p) {
       {"slo_ms", &o.slo_ms}, {"center", &o.center}, {"cushion", &o.cushion}, {"tau_s", &o.tau_s},
       {"tick_s", &o.tick_s}, {"release", &o.release}, {"fail_line", &o.fail_line}, {"settle_s", &o.settle_s},
       {"settle_floor_s", &o.settle_floor_s}, {"settle_cap_s", &o.settle_cap_s}, {"batch_ticks", &o.batch_ticks}, {"batches", &o.batches}, {"limit", &o.limit}, {"tol", &o.tol}, {"allow", &o.allow},
-      {"part_cushion", &o.part_cushion}, {"recheck_s", &o.recheck_s}};
+      {"part_cushion", &o.part_cushion}, {"recheck_s", &o.recheck_s}, {"alarm_s", &o.alarm_s}};
   for (auto& [k, dst] : keys)
     if (const J* v = p->get(k)) *dst = num(v, *dst);
   return o;
@@ -160,6 +160,9 @@ class Brain {
   std::map<std::string, Law> laws;
   std::optional<Trial> trial;
   std::vector<std::vector<Mem>> queue;   // the halves of refused wholes, tried next, first half first
+  std::optional<double> calm_since;      // when the body's present calm began
+  double last_give = -INFINITY;          // when a step giving capacity back was last tried
+  double alarmed = -INFINITY;            // when the push-without-pull alarm was last raised
   double smooth = 0.3, kd = 0.0;
 
   Brain(std::vector<Muscle> muscles, Params p) : P(p), ms(std::move(muscles)) {
@@ -323,6 +326,7 @@ class Brain {
         }
       }
     }
+    self_check(t, calm, events);
     if (trial) run_trial(t, cost, write, events);
     if (!wall && !had_trial && !trial) grant(t, F, F_body, calm, walled, events);
 
@@ -459,6 +463,24 @@ class Brain {
     }
   }
 
+  // push without pull: calm held for alarm_s, a kept spend standing and no give-back tried in that time raise the alarm
+  // once a window, and every kept spend's recheck is brought forward to now
+  void self_check(double t, bool calm, std::vector<std::string>& events) {
+    if (!calm) { calm_since.reset(); return; }
+    if (!calm_since) calm_since = t;
+    std::vector<size_t> spent;
+    for (size_t i = 0; i < ms.size(); ++i) if (depth[i] > 0) spent.push_back(i);
+    if (!spent.empty() && t - *calm_since >= P.alarm_s && t - last_give >= P.alarm_s && t - alarmed >= P.alarm_s) {
+      std::string o = "{\"kind\":\"alarm\",\"what\":\"push without pull\",\"muscles\":[";
+      for (size_t k = 0; k < spent.size(); ++k) {
+        judged[spent[k]] = -INFINITY;
+        o += (k ? "," : "") + jstr(ms[spent[k]].id);
+      }
+      alarmed = t;
+      events.push_back(o + "]}");
+    }
+  }
+
   double refused_until(int i, int d) const {
     auto it = refused.find({i, d});
     return it == refused.end() ? -INFINITY : it->second;
@@ -520,6 +542,8 @@ class Brain {
     if (mem.empty()) return;
     bool same = true;
     for (auto& m : mem) if (m.side != mem[0].side) same = false;
+    for (auto& m : mem)                                 // a step giving capacity back is tried
+      if (m.side == "give-back" || (m.side == "recheck" && m.d0 > 0)) { last_give = t; break; }
     double st = 0.0;
     for (size_t k = 0; k < mem.size(); ++k) {           // the slowest wire's own wait: every reaction inside it
       double w = settle[static_cast<size_t>(mem[k].i)];

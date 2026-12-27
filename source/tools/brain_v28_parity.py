@@ -54,7 +54,7 @@ def make_case(rng):
               "limit": rng.choice([1.0, 2.0, 3.0]), "tol": rng.choice([0.005, 0.02]), "allow": rng.choice([0.02, 0.05, 1.0]),
               "part_cushion": rng.choice([0.05, 0.2]), "center": rng.choice([0.3, 0.4, 0.5]),
               "release": rng.choice([-0.2, -0.05, 0.0]), "settle_floor_s": rng.choice([0.0, 5.0, 10.0]),
-              "settle_cap_s": rng.choice([10.0, 30.0, 60.0, 600.0])}
+              "settle_cap_s": rng.choice([10.0, 30.0, 60.0, 600.0]), "alarm_s": rng.choice([0.0, 30.0, 120.0, 900.0])}
     # each wire's effect per step (+ toward more capacity): machines and response time
     eff = [{"nodes": rng.choice([0.0, 0.0, 0.5, 1.0, -0.5]), "speed": rng.choice([0.0, -0.03, -0.01, 0.02, 0.05])}
            for _ in range(n)]

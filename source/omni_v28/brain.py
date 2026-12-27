@@ -28,6 +28,10 @@ brain says which way, from what the body shows, under the rules of docs/OMNI_V4_
                  trials: B and A2 each read in two halves; a body cost still moving between them doubles the wait of every
                  wire in the trial, halves that agree halve it, between 10 s and 600 s; a trial waits for its slowest wire.
                  A fast wire's trial shortens to its own speed, a slow one's lengthens until its reaction is inside the wait
+  self-check     (fourteenth stamp) push without pull: when the body has been calm for alarm_s with a kept step toward more
+                 capacity standing and no step giving capacity back tried in that time, the brain raises the alarm (an event
+                 naming every kept spend) and brings each one's recheck forward to now, so each is stepped back and kept
+                 only if it still pays; once a window
   reflex rule    a trial runs to its full measurement: A (as it stands), B (one step moved), A again, each phase after a
                  settling time; never ended by the calm it causes; only the wall or the engine's own time limit ends it
   body's cost    judged on the body's own arithmetic per piece of work: machines per unit of work served, energy per unit of
@@ -86,6 +90,7 @@ PARAMS = {
     "allow": 0.02,          # and its 95% upper bound at most +2% (the 2% verdict): no cost shown to be worse past it
     "part_cushion": 0.05,   # a part's own LOSS beyond 5% refuses the step
     "recheck_s": 1800.0,    # a kept step is re-tested, and a refused one may be asked again, after this
+    "alarm_s": 900.0,       # calm this long with kept spends and nothing given back: the push-without-pull alarm
 }
 
 
@@ -172,6 +177,9 @@ class Brain:
         self.laws = {}
         self.trial = None
         self.queue = []                         # the halves of refused wholes, tried next, first half first
+        self.calm_since = None                  # when the body's present calm began
+        self.last_give = -math.inf              # when a step giving capacity back was last tried
+        self.alarmed = -math.inf                # when the push-without-pull alarm was last raised
         pace = self.P["tick_s"] / 60.0
         self.smooth = 0.3 if pace == 1.0 else 0.3 ** pace
         kd = max(0.0, 2.0 * math.sqrt(1.0 * self.P["tau_s"] / 60.0) - 1.0) * 60.0
@@ -287,6 +295,7 @@ class Brain:
                     self.judged[i] = t
                     write(i, self.depth[i])
                     events.append({"kind": "brake", "muscle": self.ms[i]["id"], "to": self.depth[i]})
+        self._self_check(t, calm, events)
         if self.trial is not None:
             self._run_trial(t, cost, write, events)
         if not wall and not had_trial and self.trial is None:
@@ -295,6 +304,23 @@ class Brain:
         return {"t": t, "p": body_law.p, "F": F_body, "wall": wall,
                 "trial": self.ms[self.trial["m"][0][0]]["id"] if self.trial is not None else None,
                 "writes": [[self.ms[i]["id"], d] for i, d in out_writes.items()], "events": events}
+
+    def _self_check(self, t, calm, events):
+        """Push without pull: calm held for alarm_s, a kept spend standing and no give-back tried in that time raise the
+        alarm once a window, and every kept spend's recheck is brought forward to now."""
+        P = self.P
+        if not calm:
+            self.calm_since = None
+            return
+        if self.calm_since is None:
+            self.calm_since = t
+        spent = [i for i in range(len(self.ms)) if self.depth[i] > 0]
+        if (spent and t - self.calm_since >= P["alarm_s"] and t - self.last_give >= P["alarm_s"]
+                and t - self.alarmed >= P["alarm_s"]):
+            for i in spent:
+                self.judged[i] = -math.inf
+            self.alarmed = t
+            events.append({"kind": "alarm", "what": "push without pull", "muscles": [self.ms[i]["id"] for i in spent]})
 
     def _ev(self, kind, tr, side=False):
         m = tr["m"]
@@ -485,6 +511,8 @@ class Brain:
             return
         sides = {m[3] for m in mem}
         side = mem[0][3] if len(sides) == 1 else "mixed"
+        if any(m[3] == "give-back" or (m[3] == "recheck" and m[1] > 0) for m in mem):
+            self.last_give = t                  # a step giving capacity back is tried
         st = float(max(self.settle[m[0]] for m in mem))    # the slowest wire's own wait: every reaction inside it
         self.trial = {"m": mem, "side": side, "phase": "A1", "t0": t, "settle": st, "batch": [], "A1": [], "B": [],
                       "A2": []}
