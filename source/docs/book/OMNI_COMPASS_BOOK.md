@@ -809,6 +809,34 @@ stack. If Omni-Compass cannot wire something on your stack, the report says what
 
 The full list of what a company stack runs, what the organism has today and the order the rest is added, with each component's licence, is kept in `docs/ORGANISM_GAP_REGISTER.md`.
 
+### 1.8 What came before, and how Omni-Compass differs
+
+Omni-Compass did not appear from nothing, and a reader who knows the field will ask what it adds. This section names the
+published work closest to it, each from its own paper or public report, and says plainly where Omni-Compass is the same,
+where it differs, and where the comparison has not been measured. The detailed count of other people's benchmarks (what
+ran, what was moved, what was measured) is `docs/PUBLISHED_BENCHMARKS_COUNTED.md`.
+
+| Work | What it does | Same as Omni-Compass | Different |
+|---|---|---|---|
+| IBM autonomic computing (Kephart and Chess, 2003; the MAPE-K loop) | A vision: systems that monitor, analyze, plan and execute on their own, around shared knowledge | One loop over the system; acts on settings | A blueprint, not one law; no do-no-harm trial; no hand-back by construction |
+| Google Borg and Autopilot (Verma et al., EuroSys 2015; Rzadca et al., EuroSys 2020) | Google's own cluster manager and its learned job sizing | Sizes work from what it shows | Inside Google, replacing the native, not on top of a customer's managers; not public code |
+| Meta Twine (Tang et al., OSDI 2020) | Meta's own cluster manager across regions | One system over many machines | In-house, a replacement of the native layer |
+| Plug-and-play distributed MPC (Riverso, Farina and Ferrari-Trecate, 2013) | Controllers that join and leave a network of controllers, each re-designed on joining | Parts join and leave; local and global | Each part's controller is re-designed; no one law over unlike managers |
+| Microsoft SelfTune (Karthikeyan et al., NSDI 2023) | Tunes a cluster manager's settings online (Bluefin) | Moves a native manager's settings, keeps the manager | One manager at a time, settings named by its developers; no trial against the body's whole cost |
+| Microsoft Autothrottle (Wang et al., NSDI 2024) | Two levels: a controller per container's CPU limit, a bandit setting their targets | Two layers, local and collective | One kind of setting in one application |
+| Commercial optimizers (vendor-reported) | Recommend or apply sizing across a stack | On top of what runs | Closed; their published savings are vendor claims, not paired, repeated, public benchmarks |
+
+What Omni-Compass adds, as built (each tied to its file): one law, the compass law, the same in every domain
+(`omnicompass/compass_law.py`); two layers, every silo naming its own move and one top judging the whole body's cost, the
+whole moved at once and halved when it does not pay (`omni_v28/brain.py`, both twins); a trial that keeps a step only when
+it pays and harms nothing, the 2% verdict; each wire's own clock; the self-check that pulls back capacity added and never
+given back; everything handed back to native on the kill switch, on stop and by the watchdog; self-wiring from a table of
+signals, so the operator does not name the settings; and the same arithmetic in Python and C++, held to the last bit.
+
+What is not shown yet, said plainly: no paired benchmark yet puts Omni-Compass on top of SelfTune, Autothrottle or a
+commercial optimizer (the methods stack is built for it, `docs/OMNI_V28.md` section 3e); the organism's gains on GitHub's
+machines are inside the noise so far; and nothing here says another system falls short of its own published purpose.
+
 
 ## 2. Your Stack as One Body: Muscles and Organisms
 
