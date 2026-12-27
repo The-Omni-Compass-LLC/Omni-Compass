@@ -336,6 +336,23 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
   managers' own static is visible in both arms and never read as Omni-Compass's saving. The scorecard (6), the sizes (7)
   and the readings are unchanged; a result of this organism is never read against one of 6j's.
 
+## 6o. Amendment of 27 December 2026, written before any run that carries it
+
+Run 51985250939 (omni-v28, ninth stamp, full stack) gave back no machine in any of its three runs: its machine organ asked
+for one machine more than it saw in every decision (A 45, B 44, C 43), and the brain's 50 to 60 writes all went toward more
+copies, none kept. The cause is the dial: the organs run at `--dial max` ("the most work, faster; never a machine given back
+below the cluster's own", `omni_controller/controller.py`), and so did version 26 in the harness of 6n. On this organism the
+work is all done in both arms (useful work within 0.2%) and the response time stands well inside the line most of the day
+(160 to 310 ms against 500), so the max dial has nothing to win and the dial that gives machines back was off. One choice of
+the workflow, the same rules otherwise:
+
+- **The dial** (`omni_dial`), with `omni_engine: v26`: `max` (as in 6n) or `save`: version 26's own tune-down, unchanged
+  from the saved copy, machines given back only after their own trial and woken on a breach, the copies never fewer than
+  the operator's target gives. omni-v28's organs keep their own dial (`max`) until the engine's next stamp; the harness
+  refuses `save` with `cpp` or `python`.
+
+Each dial is its own three-run table against its own native arm on the same jump-generator days, never pooled.
+
 ## 6n. Amendment of 26 December 2026 (late night), written before any run that carries it
 
 The founder's order of 26 December, night: "run version 26 ... on the same ... organism ... and tell me what happens", and

@@ -294,12 +294,12 @@ class Arm:
                "--active-nodes-only", "--interval", "60", "--floor-interval", "5", "--reflex-window-s", "15",
                "--min-nodes", "2", "--max-node-step", "1", "--node-scale-cmd", lever + " {n}",
                "--node-restore-cmd", lever + " 1000000", "--sensed", ",".join(sensed),
-               "--latency-file", str(self.out / "latency.csv"), "--slo-ms", "500", "--law", "compass", "--dial", "max",
+               "--latency-file", str(self.out / "latency.csv"), "--slo-ms", "500", "--law", "compass", "--dial", self.a.omni_dial,
                "--closure", str(ROOT / "tuning" / "GLOBAL_LEAGUE_PREREGISTRATION.json"),
                "--audit", str(gov_state / "audit.jsonl"), "--kill-file", str(gov_state / "kill")]
         env = dict(self.env, PYTHONPATH=str(v26), KUBECTL=self.kubectl, WORKER_SEL=sel,
                    OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"), OMNI_REGISTRY=str(self.out / "switch" / "running"))
-        (gov_state / "v26.json").write_text(json.dumps({"engine": "omni-v26", "sensed": len(sensed), "selector": sel,
+        (gov_state / "v26.json").write_text(json.dumps({"engine": "omni-v26", "dial": self.a.omni_dial, "sensed": len(sensed), "selector": sel,
                                                          "command": ctl}, indent=1) + "\n")
         print(f"omni: version 26 on top (versions/v26), {len(sensed)} autoscalers and the machines", flush=True)
         return self.spawn("omni", ctl, env=env)
@@ -741,6 +741,9 @@ def main(argv=None) -> int:
                          "(hpa-controller,karpenter,...): those only, every other manager native")
     ap.add_argument("--omni-split", action="store_true",
                     help="with a list: one omni-v28 governor per manager (one Omni per silo), all reading the same body")
+    ap.add_argument("--omni-dial", choices=["max", "save"], default="max",
+                    help="with --omni-engine v26: max (the most work, faster; never a machine given back below the cluster's "
+                         "own) or save (machines given back where the response time allows); omni-v28's organs carry their own")
     ap.add_argument("--omni-engine", choices=["cpp", "python", "v26"], default="cpp", help="the v28 governor: C++ (omni_wire) or "
                     "its Python twin (tools/govern_v28.py)")
     ap.add_argument("--omni-wire", default="", help="the C++ governor (default: omni_wire beside the managers)")
@@ -766,6 +769,8 @@ def main(argv=None) -> int:
         ap.add_argument(f"--{m}", action="store_true", help=what)
         ap.add_argument(f"--{m}-src", default="", help=f"{m}'s release source tree (its CRDs)")
     a = ap.parse_args(argv)
+    if a.omni_dial != "max" and a.omni_engine != "v26":
+        ap.error("--omni-dial save is for --omni-engine v26; omni-v28's organs carry their own dial")
     sys.path.insert(0, str(HERE))
     arm = Arm(a)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))     # a stopped run still tears its cluster down
