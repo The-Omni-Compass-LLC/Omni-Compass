@@ -44,6 +44,7 @@ for arm in $order; do
   [ -n "${OMNI_ENGINE:-}" ] && extra+=(--omni-engine "$OMNI_ENGINE")
   [ -n "${OMNI_MANAGERS:-}" ] && [ "${OMNI_MANAGERS}" != "auto" ] && extra+=(--omni-managers "$OMNI_MANAGERS")
   [ "${OMNI_SPLIT:-}" = "yes" ] && extra+=(--omni-split)
+  [ -n "${STD_OMNI_DIAL:-}" ] && extra+=(--omni-dial "$STD_OMNI_DIAL")
   # one manager a job, each with work of its own in the organism, never two doing the same job (the founder's orders of
   # 25 December: "only the best"; never stack managers that do the same job: their static would be native's cost and a
   # saving on it a saving on waste), and nothing a real stack runs left out (25 December, late night: "if it's something that's used
