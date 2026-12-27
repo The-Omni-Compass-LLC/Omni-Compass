@@ -338,6 +338,13 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
 
 What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
 
+## 6w. Amendment of 27 December 2026 (morning, New York), written before any run that carries it
+
+The engine's sixteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3h): the organs (the engine's proven
+governors inside the v28 governor) write only while the brain keeps their switch, a muscle tried and judged like any wire;
+they start native. The first runs on the fourteenth stamp (39 and 40) stay as they read, a loss, with every row; nothing run
+on an earlier stamp is read as this stamp's result, and every stack runs again on it.
+
 ## 6v. Amendment of 28 December 2026, written before any run that carries it
 
 The harness, not the engine (`docs/ORGANISM_GAP_REGISTER.md`, "machines arriving at cloud speed"): a KWOK machine was Ready

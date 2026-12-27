@@ -110,5 +110,15 @@ class SourceFolders(unittest.TestCase):
         self.assertEqual(named - kept, set(), "a stack names a source folder the build does not keep")
 
 
+class ArtifactHygiene(unittest.TestCase):
+    def test_the_node_bodys_keys_never_reach_the_artifact(self):
+        """27 December: run 41's A and C stopped at the artifact upload, unable to read the key the node body's kubelet
+        check wrote as root under work/node/kroot; the rehearsal removes that folder (as root where it was made so)."""
+        rehearsal = (ROOT / "standard" / "rehearsal.sh").read_text()
+        bodies = (ROOT / "standard" / "bodies_local.py").read_text()
+        self.assertIn('--cert-dir="{nd}/kroot/pki"', bodies)
+        self.assertIn('sudo -n rm -rf "$RUN/$arm/work/node/kroot"', rehearsal)
+
+
 if __name__ == "__main__":
     unittest.main()

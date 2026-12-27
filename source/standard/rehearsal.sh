@@ -108,6 +108,11 @@ for arm in $order; do
     else for d in "$RUN"/omni/gov/*/; do [ -d "$d" ] && python3 tools/gov_summary_v28.py "$d" || true; done; fi
   fi
   rm -rf "$RUN/$arm/kwok" "$RUN/$arm/work"/objs-* "$RUN/$arm/work/organism.yaml"
+  # the node body's kubelet check writes its own keys as root (standard/bodies_local.py, --cert-dir): never in the artifact
+  # (27 December: run 41's A and C stopped at the upload, unable to read work/node/kroot/pki/kubelet.key)
+  if [ -d "$RUN/$arm/work/node/kroot" ]; then
+    sudo -n rm -rf "$RUN/$arm/work/node/kroot" 2>/dev/null || rm -rf "$RUN/$arm/work/node/kroot" || true
+  fi
 done
 rm -rf "$OUT/trace-cache"
 python3 standard/score.py "$RUN" --out "$RUN/SCORE.json" | tee "$RUN/SCORE.txt" || echo "scorecard failed" | tee -a "$RUN/ERRORS.txt"
