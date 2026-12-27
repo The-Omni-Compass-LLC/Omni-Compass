@@ -338,6 +338,14 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
 
 What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
 
+## 6r. Amendment of 27 December 2026 (afternoon), written before any run that carries it
+
+The engine's twelfth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3d), on the founder's order of 27
+December: each wire's own clock. Each wire waits its own settling time before a phase's samples count, learned from its trials
+(doubled when a body cost still moved between the two halves of B or A2, halved when they agree, between 10 s and 600 s); a
+trial waits for its slowest wire. The samples, the judge and every other rule are unchanged. Every stack's result runs again
+on this stamp; nothing run on an earlier stamp is read as its result.
+
 ## 6q. Amendment of 27 December 2026 (night), written before any run that carries it
 
 The founder's order of 27 December: the organism must be the stack a company runs, not the managers alone

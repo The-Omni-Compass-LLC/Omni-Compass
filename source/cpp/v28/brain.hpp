@@ -34,8 +34,8 @@ inline const std::string BODY = "body";
 
 struct Params {
   double slo_ms = 500.0, center = 0.5, cushion = 0.05, tau_s = 60.0, tick_s = 5.0, release = -0.2, fail_line = 0.01,
-         settle_s = 120.0, batch_ticks = 6.0, batches = 6.0, limit = 3.0, tol = 0.005, allow = 0.02,
-         part_cushion = 0.05, recheck_s = 1800.0;
+         settle_s = 120.0, settle_floor_s = 10.0, settle_cap_s = 600.0, batch_ticks = 6.0, batches = 6.0, limit = 3.0,
+         tol = 0.005, allow = 0.02, part_cushion = 0.05, recheck_s = 1800.0;
 };
 
 inline double num(const J* v, double dflt = 0.0) {
@@ -52,7 +52,7 @@ inline Params params_from(const J* p) {
   std::pair<const char*, double*> keys[] = {
       {"slo_ms", &o.slo_ms}, {"center", &o.center}, {"cushion", &o.cushion}, {"tau_s", &o.tau_s},
       {"tick_s", &o.tick_s}, {"release", &o.release}, {"fail_line", &o.fail_line}, {"settle_s", &o.settle_s},
-      {"batch_ticks", &o.batch_ticks}, {"batches", &o.batches}, {"limit", &o.limit}, {"tol", &o.tol}, {"allow", &o.allow},
+      {"settle_floor_s", &o.settle_floor_s}, {"settle_cap_s", &o.settle_cap_s}, {"batch_ticks", &o.batch_ticks}, {"batches", &o.batches}, {"limit", &o.limit}, {"tol", &o.tol}, {"allow", &o.allow},
       {"part_cushion", &o.part_cushion}, {"recheck_s", &o.recheck_s}};
   for (auto& [k, dst] : keys)
     if (const J* v = p->get(k)) *dst = num(v, *dst);
@@ -142,7 +142,7 @@ struct Mem { int i = 0, d0 = 0, d1 = 0; std::string side; };
 struct Trial {
   std::vector<Mem> m;
   std::string side, phase;
-  double t0 = 0.0;
+  double t0 = 0.0, settle = 0.0;   // settle: the slowest wire's own wait
   std::vector<Cost> batch, A1, B, A2;
   std::vector<Cost>& cur() { return phase == "A1" ? A1 : phase == "B" ? B : A2; }
 };
@@ -155,6 +155,7 @@ class Brain {
   std::vector<Muscle> ms;
   std::vector<int> depth;
   std::vector<double> judged, last_trial;
+  std::vector<double> settle;            // each wire's own settling time, learned from its trials
   std::map<std::pair<int, int>, double> refused;
   std::map<std::string, Law> laws;
   std::optional<Trial> trial;
@@ -165,6 +166,7 @@ class Brain {
     depth.assign(ms.size(), 0);
     judged.assign(ms.size(), 0.0);
     last_trial.assign(ms.size(), -INFINITY);
+    settle.assign(ms.size(), P.settle_s);
     double pace = P.tick_s / 60.0;
     smooth = pace == 1.0 ? 0.3 : std::pow(0.3, pace);
     double k = std::max(0.0, 2.0 * std::sqrt(1.0 * P.tau_s / 60.0) - 1.0) * 60.0;
@@ -376,9 +378,9 @@ class Brain {
   template <class W>
   void run_trial(double t, const Cost& cost, W& write, std::vector<std::string>& events) {
     Trial& tr = *trial;
-    double span = P.settle_s + P.limit * P.batches * P.batch_ticks * P.tick_s;
+    double span = tr.settle + P.limit * P.batches * P.batch_ticks * P.tick_s;
     if (t - tr.t0 > span) { end_trial(t, write, events, "abandon"); return; }
-    if (t < tr.t0 + P.settle_s) return;
+    if (t < tr.t0 + tr.settle) return;
     tr.batch.push_back(cost);
     if (static_cast<double>(tr.batch.size()) < P.batch_ticks) return;
     tr.cur().push_back(batch_mean(tr.batch));
@@ -423,9 +425,38 @@ class Brain {
       queue.insert(queue.begin(), second);
       queue.insert(queue.begin(), first);
     }
+    clock(tr);
     events.push_back(ev_judged(kind.c_str(), tr, j));
     for (auto& m : mem) last_trial[m.i] = t;
     trial.reset();
+  }
+
+  // each wire's own clock: B and A2 each read in two halves; a body cost still moving between them (its 95% interval
+  // clear of zero) doubles every trial wire's wait, halves that agree everywhere halve it; within the floor and the cap
+  void clock(const Trial& tr) {
+    bool moving = false;
+    for (const std::vector<Cost>* xs : {&tr.B, &tr.A2}) {
+      size_t h = xs->size() / 2;
+      std::set<std::string> keys;
+      for (auto& b : *xs) for (auto& kv : b) keys.insert(kv.first);
+      for (auto& k : keys) {
+        if (k.rfind("~", 0) == 0 || k.find(':') != std::string::npos) continue;
+        std::vector<std::optional<double>> first, second;
+        for (size_t q = 0; q < xs->size(); ++q) {
+          auto it = (*xs)[q].find(k);
+          std::optional<double> v;
+          if (it != (*xs)[q].end()) v = it->second;
+          (q < h ? first : second).push_back(v);
+        }
+        auto iv = interval(first, second);
+        if (iv && (std::get<1>(*iv) > 0.0 || std::get<2>(*iv) < 0.0)) moving = true;
+      }
+    }
+    double st = tr.settle;
+    for (auto& m : tr.m) {
+      double& w = settle[static_cast<size_t>(m.i)];
+      w = moving ? std::max(w, std::min(P.settle_cap_s, 2.0 * st)) : std::min(w, std::max(P.settle_floor_s, 0.5 * st));
+    }
   }
 
   double refused_until(int i, int d) const {
@@ -489,10 +520,15 @@ class Brain {
     if (mem.empty()) return;
     bool same = true;
     for (auto& m : mem) if (m.side != mem[0].side) same = false;
+    double st = 0.0;
+    for (size_t k = 0; k < mem.size(); ++k) {           // the slowest wire's own wait: every reaction inside it
+      double w = settle[static_cast<size_t>(mem[k].i)];
+      if (k == 0 || w > st) st = w;
+    }
     Trial tr;
-    tr.m = mem; tr.side = same ? mem[0].side : std::string("mixed"); tr.phase = "A1"; tr.t0 = t;
+    tr.m = mem; tr.side = same ? mem[0].side : std::string("mixed"); tr.phase = "A1"; tr.t0 = t; tr.settle = st;
     trial = tr;
-    events.push_back(ev("trial", *trial, true) + "}");
+    events.push_back(ev("trial", *trial, true) + ",\"settle\":" + fnum(st) + "}");
   }
 };
 

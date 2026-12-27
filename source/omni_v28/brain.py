@@ -24,6 +24,10 @@ brain says which way, from what the body shows, under the rules of docs/OMNI_V4_
                  refuses is halved and each half tried again, down to one wire, so the wires that pay are kept together
                  and a wire that costs is found and refused on its own; one silo may lose where the whole gains. Kept
                  steps due their recheck are re-tested together the same way. One trial at a time in the body
+  own clock      (twelfth stamp) each wire waits its own settling time before a phase's samples count, learned from its
+                 trials: B and A2 each read in two halves; a body cost still moving between them doubles the wait of every
+                 wire in the trial, halves that agree halve it, between 10 s and 600 s; a trial waits for its slowest wire.
+                 A fast wire's trial shortens to its own speed, a slow one's lengthens until its reaction is inside the wait
   reflex rule    a trial runs to its full measurement: A (as it stands), B (one step moved), A again, each phase after a
                  settling time; never ended by the calm it causes; only the wall or the engine's own time limit ends it
   body's cost    judged on the body's own arithmetic per piece of work: machines per unit of work served, energy per unit of
@@ -72,7 +76,9 @@ PARAMS = {
     "tick_s": 5.0,          # one tick, the plant's gauge
     "release": -0.2,        # the body is calm enough to give back below this force (omni-v27's COMPASS_RELEASE)
     "fail_line": 0.01,      # a failed share at or past 1% reads as past the wall
-    "settle_s": 120.0,      # each phase's settling time before its samples count
+    "settle_s": 120.0,      # each phase's settling time before its samples count: every wire's first, before its own clock
+    "settle_floor_s": 10.0,  # a wire's own settling time never below two ticks
+    "settle_cap_s": 600.0,  # nor above ten minutes (a pod scaler's five-minute give-back window, with room)
     "batch_ticks": 6,       # ticks per batch mean (30 s)
     "batches": 6,           # batch means per phase (3 minutes of samples)
     "limit": 3.0,           # a phase longer than settle + limit x its sample time is abandoned (the engine's time limit)
@@ -161,6 +167,7 @@ class Brain:
         self.depth = [0] * n                    # the kept step: + toward more capacity, - toward less, 0 native
         self.judged = [0.0] * n                 # when the kept step was last judged
         self.last_trial = [-math.inf] * n
+        self.settle = [float(self.P["settle_s"])] * n  # each wire's own settling time, learned from its trials
         self.refused = {}                       # (muscle, depth) -> time before which that step is not asked again
         self.laws = {}
         self.trial = None
@@ -315,11 +322,11 @@ class Brain:
     def _run_trial(self, t, cost, write, events):
         P = self.P
         tr = self.trial
-        span = P["settle_s"] + P["limit"] * P["batches"] * P["batch_ticks"] * P["tick_s"]
+        span = tr["settle"] + P["limit"] * P["batches"] * P["batch_ticks"] * P["tick_s"]
         if t - tr["t0"] > span:
             self._end(t, write, events, "abandon")
             return
-        if t < tr["t0"] + P["settle_s"]:
+        if t < tr["t0"] + tr["settle"]:
             return
         tr["batch"].append(cost)
         if len(tr["batch"]) < P["batch_ticks"]:
@@ -377,6 +384,7 @@ class Brain:
             # the whole did not pay: each half is tried again on its own, the first half first, before anything new
             h = (len(mem) + 1) // 2
             self.queue = [mem[:h], mem[h:]] + self.queue
+        self._clock(tr)
         e = self._ev(kind, tr)
         e["body"] = body
         e["harm"] = harm
@@ -384,6 +392,31 @@ class Brain:
         for m in mem:
             self.last_trial[m[0]] = t
         self.trial = None
+
+    def _clock(self, tr):
+        """Each wire's own clock. B and A2 are each read in two halves; a body cost that still moved between the halves
+        (its 95% interval clear of zero) means the reaction outlasted the settling time, and every wire of the trial waits
+        twice as long next time; a trial whose halves agree everywhere lets each of its wires wait half as long. Never
+        below the floor, never above the cap. A fast wire's trial shortens to its own speed; a slow one's lengthens until
+        its reaction is inside the wait, so the measurement reads the reaction, not its start."""
+        P = self.P
+        moving = False
+        for ph in ("B", "A2"):
+            xs = tr[ph]
+            h = len(xs) // 2
+            for k in sorted({k for b in xs for k in b}):
+                if k.startswith("~") or ":" in k:
+                    continue
+                iv = interval([b.get(k) for b in xs[:h]], [b.get(k) for b in xs[h:]])
+                if iv is not None and (iv[1] > 0.0 or iv[2] < 0.0):
+                    moving = True
+        st = tr["settle"]
+        for m in tr["m"]:
+            i = m[0]
+            if moving:
+                self.settle[i] = max(self.settle[i], min(float(P["settle_cap_s"]), 2.0 * st))
+            else:
+                self.settle[i] = min(self.settle[i], max(float(P["settle_floor_s"]), 0.5 * st))
 
     def balanced(self, tr):
         """B's mean work inside the span of the two A's, widened by the allowance on each side; False if a phase read
@@ -452,8 +485,12 @@ class Brain:
             return
         sides = {m[3] for m in mem}
         side = mem[0][3] if len(sides) == 1 else "mixed"
-        self.trial = {"m": mem, "side": side, "phase": "A1", "t0": t, "batch": [], "A1": [], "B": [], "A2": []}
-        events.append(self._ev("trial", self.trial, side=True))
+        st = float(max(self.settle[m[0]] for m in mem))    # the slowest wire's own wait: every reaction inside it
+        self.trial = {"m": mem, "side": side, "phase": "A1", "t0": t, "settle": st, "batch": [], "A1": [], "B": [],
+                      "A2": []}
+        e = self._ev("trial", self.trial, side=True)
+        e["settle"] = st
+        events.append(e)
 
 
 def main(argv=None):

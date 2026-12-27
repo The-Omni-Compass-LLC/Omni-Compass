@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `ebccf73490542f45`, 102 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `9082829423aee316`, 102 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
@@ -132,6 +132,28 @@ Brain parity: 400 of 400 cases identical, 166,716 ticks, every path (trial, keep
 back, wall, brake, abandon, load moved) taken.
 
 What the organism does not have yet (optimizers, control methods as rivals, company platform layers, hardware domains), with each component's licence and the order of work: `docs/ORGANISM_GAP_REGISTER.md`.
+
+## 3d. Each wire's own clock (27 December, the twelfth stamp)
+
+The founder's question of 27 December: why does a published scheduler test last 99 seconds and an Omni-Compass trial 15
+minutes? The 99 seconds is one scheduler placing 5,000 pods once (Apache YuniKorn's test): no setting is moved and nothing is
+judged. An Omni-Compass trial reads the body three times, as it stands (A), with the step moved (B) and as it stands again
+(A), so that a step is kept only when it shows a gain and harms nothing, against the A before and the A after alike. Each
+phase waited 120 s for the reaction to settle and then read 3 minutes of samples: 15 minutes, the same for every wire. That
+was the fault: a scheduler's request rate shows its effect in seconds, a pod scaler gives machines back only after its own
+five-minute window, so one fixed wait was too long for the first and too short for the second.
+
+| What changed | How |
+|---|---|
+| Each wire's wait is its own | Every wire starts at 120 s. After each judged trial, B and A2 are each read in two halves; if a body cost still moved between the halves (its 95% interval clear of zero), the reaction outlasted the wait and every wire of the trial waits twice as long next time (at most 600 s); if the halves agree everywhere, each wire of the trial waits half as long (at least 10 s, two ticks) |
+| A trial waits for its slowest wire | The top layer moves every silo's wire at once; the trial's wait is the longest of its wires' own, so every reaction is inside it |
+| Unchanged | The samples (six batch means of 30 s a phase), the judge, the 2% verdict, the wall, the recheck and every other rule |
+
+What it does: a fast wire's trial falls from 15 minutes to about 9.5 (three phases of 10 s and 3 minutes); a slow wire's grows
+until its reaction is inside the wait (at most three phases of 10 and 3 minutes: 39 minutes). The 3 minutes of samples a phase
+stay: they are what reads a 2% change against the body's own noise, and on a real cluster the gauges arrive every 15 to 30
+seconds. Brain parity: 400 of 400 cases identical, 167,481 ticks; `tests/test_clock_v28.py` holds the three behaviours (a fast
+wire's wait halves down to 10 s, a slow wire's doubles up to 600 s, a trial waits for its slowest wire).
 
 ## 4. The twins, proved before the declaration
 
