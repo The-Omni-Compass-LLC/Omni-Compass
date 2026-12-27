@@ -338,6 +338,18 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
 
 What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
 
+## 6v. Amendment of 28 December 2026, written before any run that carries it
+
+The harness, not the engine (`docs/ORGANISM_GAP_REGISTER.md`, "machines arriving at cloud speed"): a KWOK machine was Ready
+the moment it was made, where a cloud's takes one to two minutes from launch to Ready. Each new machine now starts for 90
+seconds before it is Ready (`standard/rehearsal.sh`, `STD_BOOT_S`; `standard/run_arm.py --boot-s`), the same in both arms: KWOK
+reads a new node Ready False at once and Ready after the boot time (`standard/usage.py`, stages node-boot and
+node-initialize); Karpenter puts the not-ready mark on its new nodes as a kubelet registers with it, and the cluster
+autoscaler's template is born starting, so nothing is placed on a machine before it is Ready, while the machine counts from
+its launch as a cloud bills it. Checked live on a KWOK cluster (Karpenter: the waiting pods placed only when the node turned
+Ready, 31 s after launch with a 30 s boot); `tests/test_machine_start.py`. A run made before this amendment had machines
+Ready at once; no result on it is read beside a result with the boot time.
+
 ## 6u. Amendment of 28 December 2026, written before any run that carries it
 
 The engine's fifteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3g). The brain's verdict reads each body

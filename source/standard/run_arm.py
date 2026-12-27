@@ -34,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 KUBE_VERSION = "v1.37.4"
 KWOK_TAG = "v0.8.0"
+BOOTING = "OmniMachineStarting"   # a starting machine's Ready reason; standard/usage.py's BOOTING, the same word
 VPA_TAG = "vertical-pod-autoscaler-1.8.1"
 DESCHED_TAG = "v0.37.0"
 KEDA_TAG = "v2.21.2"
@@ -328,7 +329,11 @@ class Arm:
         for n, d in (("pod-ready", "pod/fast"), ("pod-complete", "pod/fast"), ("pod-delete", "pod/fast"),
                      ("node-initialize", "node/fast"), ("node-heartbeat-with-lease", "node/heartbeat-with-lease")):
             fetch(f"{base}/{d}/{n}.yaml", src / f"{n}.yaml")
-        sh([sys.executable, str(HERE / "usage.py"), "stages", "--kwok-src", str(src), "--out", str(self.work / "kwok-config.yaml")])
+        sh([sys.executable, str(HERE / "usage.py"), "stages", "--kwok-src", str(src), "--out", str(self.work / "kwok-config.yaml"),
+            "--boot-s", str(self.a.boot_s)])
+        if self.a.boot_s > 0:
+            self.ran["machine start"] = (f"each new machine starts for {self.a.boot_s:g} s before it is Ready, as a cloud's does "
+                                         "(KWOK stages node-boot and node-initialize; the same in both arms)")
         cmd = [self.kwokctl, "create", "cluster", "--name", self.name, "--runtime", "binary", "--enable-metrics-server",
                "--enable-crds=Metric,ClusterResourceUsage,ResourceUsage" + (",Exec" if self.a.bodies else ""), "--config", str(self.work / "kwok-config.yaml"),
                "--kubeconfig", str(self.kubeconfig), "--wait", "5m"]
@@ -410,6 +415,12 @@ class Arm:
             "status": {"allocatable": {"cpu": NODE_CPU, "memory": NODE_MEM, "pods": "110"},
                        "capacity": {"cpu": NODE_CPU, "memory": NODE_MEM, "pods": "110"},
                        "nodeInfo": {"architecture": "amd64", "operatingSystem": "linux"}}}]}
+        if self.a.boot_s > 0:
+            # a machine born starting, as a kubelet registers one: Ready False at once (so nothing is placed on it before the
+            # node controller marks it not-ready), Ready after the boot time (standard/usage.py, node-initialize)
+            node = tmpl["items"][0]
+            node["status"]["conditions"] = [{"type": "Ready", "status": "False", "reason": BOOTING,
+                                             "message": "the machine is starting"}]
         cfg = ("apiVersion: v1alpha1\nreadNodesFrom: configmap\nnodegroups:\n  fromNodeLabelKey: kwok-nodegroup\n"
                "nodes:\n  skipTaint: true\nconfigmap:\n  name: kwok-provider-templates\nkwok:\n  install: false\n")
         cms = [{"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "kwok-provider-config", "namespace": "kube-system"},
@@ -769,6 +780,8 @@ def main(argv=None) -> int:
                     "its Python twin (tools/govern_v28.py)")
     ap.add_argument("--omni-wire", default="", help="the C++ governor (default: omni_wire beside the managers)")
     ap.add_argument("--plant-port", type=int, default=8090)
+    ap.add_argument("--boot-s", type=float, default=0.0,
+                    help="seconds each new machine starts before it is Ready, as a cloud's does (0: at once); both arms")
     ap.add_argument("--node-manager", choices=["ca", "karpenter"], default="ca",
                     help="the native machine manager: the cluster autoscaler (default) or Karpenter")
     ap.add_argument("--karpenter-src", default="", help="Karpenter's release source tree (for its CRDs)")

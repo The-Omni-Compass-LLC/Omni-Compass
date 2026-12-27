@@ -109,7 +109,7 @@ Each runs as a native optimizer on the stack, then with Omni-Compass on top, on 
 | 13 stacked standard benchmarks (DeathStarBench three, Online Boutique, Sock Shop, TeaStore, TrainTicket, TPC-C, YCSB, pgbench, memtier, OpenMessaging, functions) | IN (modelled load, class S) |
 | Kube-burner, K-Bench, ClusterLoader2 (Kubernetes at scale) | ADD |
 | Newer AI-era traffic recordings (2023 to 2026) | ADD (licence check first) |
-| Machines arriving at cloud speed (1 to 2 minutes) | ADD (harness setting, both arms) |
+| Machines arriving at cloud speed (1 to 2 minutes) | IN (28 December: 90 s from launch to Ready, both arms; preregistration 6v) |
 | Longer days so more trials fit | IN (step_s setting; 80-minute days next) |
 
 The day's recordings (27 December, night): every base recording of the jump generator is now from 2024 to 2026 (Wikipedia

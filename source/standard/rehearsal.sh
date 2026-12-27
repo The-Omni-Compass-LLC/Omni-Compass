@@ -92,8 +92,11 @@ for arm in $order; do
     python3 -m pip install --quiet numpy \
       "selftune_core @ git+https://github.com/microsoft/SelfTune@aa62e7ddef8f4d3c91cc03a184aaaaef140debff#subdirectory=python"
   fi
+  # each new machine starts for STD_BOOT_S seconds (90) before it is Ready, as a cloud's does, the same in both arms
+  # (preregistration 6v)
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
        --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" "${mc[@]}" \
+       --boot-s "${STD_BOOT_S:-90}" \
        > "$RUN/$arm.log" 2>&1; then
     echo "arm $arm ended with an error (its log is kept: $arm.log)" | tee -a "$RUN/ERRORS.txt"
   fi
