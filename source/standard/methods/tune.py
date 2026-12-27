@@ -91,8 +91,8 @@ class Momentum(_TwoPoint):
 
 class Adam(_TwoPoint):
     NAME, FAMILY, REF = "adam", "gradient optimization", "Kingma and Ba (2015), Adam: a method for stochastic optimization"
-    PARAMS = dict(_TwoPoint.PARAMS, lr=(0.05, 1e-4, 1.0), b1=(0.9, 0.0, 0.999), b2=(0.999, 0.9, 0.99999),
-                  eps=(1e-8, 1e-12, 1e-3))
+    PARAMS = dict(_TwoPoint.PARAMS, lr=(0.05, 1e-4, 1.0), b1=(0.9, 0.0, 0.999), b2=(0.999, 0.9, 0.9999),
+                  eps=(1e-8, 1e-8, 1e-8))
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -126,7 +126,7 @@ class AdamW(Adam):
 
 class RMSProp(_TwoPoint):
     NAME, FAMILY, REF = "rmsprop", "gradient optimization", "Tieleman and Hinton (2012), Lecture 6.5, RMSProp"
-    PARAMS = dict(_TwoPoint.PARAMS, lr=(0.02, 1e-4, 1.0), rho=(0.9, 0.0, 0.999), eps=(1e-8, 1e-12, 1e-3))
+    PARAMS = dict(_TwoPoint.PARAMS, lr=(0.02, 1e-4, 1.0), rho=(0.9, 0.0, 0.999), eps=(1e-8, 1e-8, 1e-8))
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -140,7 +140,7 @@ class RMSProp(_TwoPoint):
 
 class AdaGrad(_TwoPoint):
     NAME, FAMILY, REF = "adagrad", "gradient optimization", "Duchi, Hazan and Singer (2011), Adaptive subgradient methods"
-    PARAMS = dict(_TwoPoint.PARAMS, lr=(0.1, 1e-4, 1.0), eps=(1e-8, 1e-12, 1e-3))
+    PARAMS = dict(_TwoPoint.PARAMS, lr=(0.1, 1e-4, 1.0), eps=(1e-8, 1e-8, 1e-8))
 
     def __init__(self, **kw):
         super().__init__(**kw)

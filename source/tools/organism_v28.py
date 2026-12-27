@@ -165,6 +165,10 @@ MANAGERS = [
     ("rook-ceph", "Rook (v1.21.5) with Ceph v20.2.4 (storage: blocks, files and objects)", "crd:cephclusters.ceph.rook.io", False, "data"),
     ("linux-host", "Linux 7.4 (the host's own kernel: its network queues, memory and scheduler)", "host:/proc/sys", False, "cpu_host"),
     ("openkruise", "OpenKruise (v1.9.3; image pre-pull and workload spread; found by the unseen-stack reader)", "crd:imagepulljobs.apps.kruise.io", False, "server"),
+    # 27 December 2026, the founder's order ("PID, MPC, Adam, Kalman filters ... and Omni on top of them"): the rival methods
+    # (standard/methods), our own implementations of published methods, run as native managers of the organism; Omni-Compass
+    # governs each method's own parameters, held in one ConfigMap, one JSON document a method
+    ("methods", "Omni-Compass rival methods (our own implementations of 75 published control, estimation, optimization and allocation methods)", "configmap:omni-methods/method-params", True, "server"),
 ]
 MANAGER_KEYS = [m[0] for m in MANAGERS]
 
@@ -817,6 +821,31 @@ SETTINGS = [
     S("rook-ceph", "pool_replicated_size", "CephBlockPool", "spec.replicated.size", "copies", 3, 2, 3, "-", "capacity", out=SEMANTIC, note="decides what survives a lost disk", added=DEC25M),
     S("rook-ceph", "mon_count", "CephCluster", "spec.mon.count", "monitors", 3, 3, 5, "+", "capacity", out=FAIL, note="quorum", added=DEC25M),
 ]
+
+
+# 27 December 2026: every rival method's own parameters (standard/methods), each a setting of the method's manager, in the
+# methods' order and each method's parameter order; numbered after every setting before them, so no muscle's number moves.
+# A parameter with no range (fixed by the method's form: P has no integral) is not a setting.
+DEC27 = "2026-12-27"
+
+
+def _method_settings():
+    sys.path.insert(0, str(ROOT / "standard"))
+    import methods as RM  # noqa: PLC0415  standard/methods
+    from methods.control import Predictive  # noqa: PLC0415
+    out = []
+    rows = [(n, RM.REGISTRY[n][0], RM.REGISTRY[n][2]) for n in sorted(RM.REGISTRY)]
+    rows.append(("predictive", "state estimation", Predictive))
+    for name, fam, cls in rows:
+        for k, (d, lo, hi) in cls.PARAMS.items():
+            if lo == hi:
+                continue
+            out.append(S("methods", f"{name}_{k}", "rival methods ConfigMap", f"{name}.{k}", "value", d, lo, hi, "choice",
+                         "capacity", note=f"{fam}; {cls.REF or 'the predictive scaler around any estimator'}", added=DEC27))
+    return out
+
+
+SETTINGS += _method_settings()
 
 CATALOG_FIELDS = ["muscle_id", "family_id", "family", "muscle", "realm", "realms", "template", "preset", "knob"]
 WIRE_FIELDS = ["muscle_id", "group", "software", "body", "object", "field", "unit", "native_default", "low", "high",

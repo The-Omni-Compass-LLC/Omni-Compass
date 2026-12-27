@@ -15,8 +15,10 @@ benchmarks. Source-available licences that are not open source are left out and 
 (not Terraform), OpenBao (not Vault), Valkey (not Redis), OpenSearch where a search store is needed. Every component's
 licence is written beside it in the organism's register before its first run.
 
-What the 1,566 counts: the catalog of muscles (settings and mechanisms) Omni-Compass can turn, across every domain. It does
+What the 1,749 counts (27 December, evening; it was 1,556 before the rival methods' 193 parameters): the catalog of muscles (settings and mechanisms) Omni-Compass can turn, across every domain. It does
 not count rival controllers or optimizers. Those are listed here.
+
+Other people's benchmarks taken apart and counted against Omni-Compass's: `docs/PUBLISHED_BENCHMARKS_COUNTED.md`.
 
 ## A. Native managers (the 26 in the organism)
 
@@ -48,24 +50,27 @@ not count rival controllers or optimizers. Those are listed here.
 | Crane | Load forecasting; sets copy targets and sizes | ADD (built for an earlier side test) |
 | Koordinator manager | Quality of service, colocation, lending spare capacity | ADD (programs on hand) |
 | Goldilocks | Recommends only, never acts | not a rival (nothing to beat) |
+| SelfTune and its successor OPPerTune (Microsoft, MIT) | Tunes a manager's settings online from a reward (Bluefin, a two-point gradient method; OPPerTune adds Bayesian optimization, DDPG, exponential weights and more) | ADD (source read; `docs/PUBLISHED_BENCHMARKS_COUNTED.md`) |
+| Autothrottle (Microsoft, MIT) | Two levels: a controller on each container's CPU limit, an application-wide bandit setting their targets | ADD (source read; its three applications are already in the organism) |
+| MLOS (Microsoft, MIT) | Tuning experiments: Bayesian optimizers and a benchmark runner | ADD |
 | Paid optimizers | Commercial | never installed, run or named (the benchmark rule) |
 
-## D. Control and optimizing methods as rival optimizers (missing)
+## D. Control and optimizing methods as rival optimizers (built 27 December: `standard/methods`, the `methods` stack)
 
 Each runs as a native optimizer on the stack, then with Omni-Compass on top, on the same day.
 
 | Method | What it does | Status |
 |---|---|---|
-| PID | Corrects by error, its sum and its rate | BUILD (an early side test exists, not on the organism) |
-| MPC (model predictive control) | Predicts ahead, plans the next moves under limits | BUILD |
-| Kalman filter (with a predictive scaler) | Estimates the true load and trend from noisy readings | BUILD |
-| LQR | Textbook optimal control on a linear model | BUILD |
-| Adam and gradient tuners | Steps downhill on the cost, adapting step sizes | BUILD |
-| Bayesian optimization | Tries settings smartly, learns which pay | BUILD |
-| Reinforcement learning | Learns a policy from trial and reward | BUILD |
-| Forecasting (Holt-Winters, ARIMA) | Predicts load, scales ahead | BUILD (Crane covers one form) |
-| Fuzzy-logic control | Rules on graded readings | BUILD |
-| Genetic algorithms, simulated annealing | Search for good settings and placements | BUILD |
+| PID | Corrects by error, its sum and its rate | IN (P, PI, PD, PID, cascade, feedforward) |
+| MPC (model predictive control) | Predicts ahead, plans the next moves under limits | IN (nonlinear, economic, tube) |
+| Kalman filter (with a predictive scaler) | Estimates the true load and trend from noisy readings | IN (Kalman, extended, unscented, particle, moving-horizon) |
+| LQR | Textbook optimal control on a linear model | IN (LQR, LQG) |
+| Adam and gradient tuners | Steps downhill on the cost, adapting step sizes | IN (SGD, momentum, Adam, AdamW, RMSProp, AdaGrad, L-BFGS) |
+| Bayesian optimization | Tries settings smartly, learns which pay | IN (our own GP form); MLOS and OPPerTune ADD |
+| Reinforcement learning | Learns a policy from trial and reward | IN (Q-learning, discrete SAC, PPO, multi-agent) |
+| Forecasting (Holt-Winters, ARIMA) | Predicts load, scales ahead | IN (Holt, Holt-Winters, ARIMA, Gaussian process, neural) |
+| Fuzzy-logic control | Rules on graded readings | IN (Mamdani) |
+| Genetic algorithms, simulated annealing | Search for good settings and placements | IN (genetic, differential evolution, sep-CMA-ES, particle swarm, ant colony, annealing) |
 | Bin-packing heuristics | Fewest machines for the pods | IN (inside Karpenter and the scheduler) |
 
 ## E. Company platform layers (missing)
@@ -73,9 +78,9 @@ Each runs as a native optimizer on the stack, then with Omni-Compass on top, on 
 | Layer | What it does | Why it matters for Omni | Status |
 |---|---|---|---|
 | Git-driven deployment (Argo CD, Flux) | Puts settings back to what is in Git | Can undo Omni's moves; Omni must detect it and report | ADD |
-| Disruption budgets, priority classes, preemption | Limit evictions; rank workloads | Block giving machines back | ADD |
-| Namespace quotas, limit ranges | Team ceilings | Cap all scaling | ADD |
-| Several machine types; spot machines mixed in | Size and price choice; spot can be taken away | Real machine savings | ADD (Karpenter's own catalog on KWOK) |
+| Disruption budgets, priority classes, preemption | Limit evictions; rank workloads | Block giving machines back | IN (the company stack, `--company`) |
+| Namespace quotas, limit ranges | Team ceilings | Cap all scaling | IN (the company stack, `--company`) |
+| Several machine types; spot machines mixed in | Size and price choice; spot can be taken away | Real machine savings | IN (five sizes, on-demand and spot, priced: `standard/prices.py`, `standard/karpenter_local.py`) |
 | Monitoring (Prometheus and its adapter, OpenTelemetry) | Feeds the scaling numbers; uses resources | Real copy managers scale on these | ADD |
 | Policy engines (Kyverno, OPA Gatekeeper) | Refuse changes that break rules | Can refuse Omni's writes | ADD |
 | Release tools (Argo Rollouts, Flagger) | Gradual rollouts | Mid-day load shifts | ADD |
@@ -115,27 +120,27 @@ itself; it never replaces it.
 
 | Family | Methods | Status |
 |---|---|---|
-| Classical control | P, PI, PD, PID, cascade, feedforward | BUILD |
-| Optimal control | LQR, LQG, nonlinear MPC, economic MPC | BUILD |
-| Distributed control | distributed and decentralized MPC, consensus control | BUILD |
-| Adaptive control | model-reference adaptive control, self-tuning regulators | BUILD |
-| Robust control | H-infinity, sliding mode, tube MPC | BUILD |
-| State estimation | Kalman, extended Kalman, unscented Kalman, particle filters, moving-horizon estimation | BUILD |
-| Stability and safety | Lyapunov-based control, control barrier functions, passivity-based control | BUILD |
-| Online optimization | online convex optimization, mirror descent, multiplicative weights | BUILD |
-| Gradient optimization | SGD, momentum, Adam, AdamW, RMSProp, AdaGrad, L-BFGS | BUILD |
-| Mathematical programming | linear, quadratic, nonlinear, mixed-integer programming | BUILD |
-| Distributed optimization | ADMM, primal-dual, dual decomposition | BUILD |
-| Stochastic optimization | stochastic approximation, SPSA, stochastic programming | BUILD |
-| Evolutionary and swarm | genetic algorithms, differential evolution, CMA-ES, particle swarm, ant colony | BUILD |
-| Learning-based control | Q-learning, PPO, SAC, multi-agent reinforcement learning | BUILD |
-| Decision theory | Markov decision processes, contextual bandits | BUILD |
-| Forecasting | ARIMA, exponential smoothing (Holt-Winters), Gaussian processes, neural forecasting | BUILD (Crane covers one form) |
+| Classical control | P, PI, PD, PID, cascade, feedforward | IN |
+| Optimal control | LQR, LQG, nonlinear MPC, economic MPC | IN |
+| Distributed control | distributed and decentralized MPC, consensus control | IN |
+| Adaptive control | model-reference adaptive control, self-tuning regulators | IN |
+| Robust control | H-infinity, sliding mode, tube MPC | IN (sliding mode, tube MPC); H-infinity BUILD (needs a multivariable model) |
+| State estimation | Kalman, extended Kalman, unscented Kalman, particle filters, moving-horizon estimation | IN |
+| Stability and safety | Lyapunov-based control, control barrier functions, passivity-based control | IN (Lyapunov, barrier filter); passivity BUILD |
+| Online optimization | online convex optimization, mirror descent, multiplicative weights | IN |
+| Gradient optimization | SGD, momentum, Adam, AdamW, RMSProp, AdaGrad, L-BFGS | IN |
+| Mathematical programming | linear, quadratic, nonlinear, mixed-integer programming | IN (exact for the budget forms used) |
+| Distributed optimization | ADMM, primal-dual, dual decomposition | IN |
+| Stochastic optimization | stochastic approximation, SPSA, stochastic programming | IN |
+| Evolutionary and swarm | genetic algorithms, differential evolution, CMA-ES, particle swarm, ant colony | IN |
+| Learning-based control | Q-learning, PPO, SAC, multi-agent reinforcement learning | IN |
+| Decision theory | Markov decision processes, contextual bandits | IN |
+| Forecasting | ARIMA, exponential smoothing (Holt-Winters), Gaussian processes, neural forecasting | IN |
 | Scheduling | bin packing, constraint programming, earliest deadline first, fair share | IN (bin packing, fair share in the schedulers); the rest BUILD |
-| Networks and queues | max-weight, backpressure, congestion control, admission control, load balancing | BUILD |
-| Economic allocation | utility maximization, resource pricing, auctions | BUILD |
-| Self-organizing | consensus, gossip | BUILD |
-| Hybrid and supervisory | switching, supervisory, event-triggered control | BUILD |
+| Networks and queues | max-weight, backpressure, congestion control, admission control, load balancing | IN |
+| Economic allocation | utility maximization, resource pricing, auctions | IN |
+| Self-organizing | consensus, gossip | IN |
+| Hybrid and supervisory | switching, supervisory, event-triggered control | IN |
 
 ## I. More infrastructure silos
 
@@ -167,7 +172,7 @@ itself; it never replaces it.
 
 Physical resources; muscles (settings and mechanisms); managers; sub-managers; optimizers; mathematical controllers;
 estimators; solvers; wires (read and write interfaces); Omni-Compass brains (independently running instances of the law);
-collective brains. The 1,566 is the muscles' catalog. Each other count is kept in its own column of the organism's register.
+collective brains. The 1,749 is the muscles' catalog. Each other count is kept in its own column of the organism's register.
 
 ## K. One master organism, many configurations
 

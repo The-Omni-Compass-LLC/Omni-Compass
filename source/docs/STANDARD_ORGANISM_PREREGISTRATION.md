@@ -338,6 +338,17 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
 
 What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
 
+## 6s. Amendment of 27 December 2026 (evening), written before any run that carries it
+
+The engine's thirteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3e): the rival methods wired. A sixth
+stack, `methods`: the company stack with the rival methods' manager (`standard/methods_local.py`) on half the pod scaler's
+services, the same plan in both arms (each service's controller drawn by the run's Monte Carlo seed from the 39 controllers
+and predictive scalers, Adam tuning their use target each 5-minute round from the stack's own cost, utility maximization
+dividing each team's ceiling of copies). In the omni arm Omni-Compass governs every method's parameters through
+omni-methods/method-params (193 muscles) besides every other wire. The manager's own processor time counts as a manager's,
+the same in both arms. The organism is 1,749 muscles. Each stack is its own three-run table, never pooled; nothing run on an
+earlier stamp is read as this stamp's result.
+
 ## 6r. Amendment of 27 December 2026 (afternoon), written before any run that carries it
 
 The engine's twelfth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3d), on the founder's order of 27

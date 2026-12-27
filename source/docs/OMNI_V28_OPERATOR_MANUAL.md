@@ -44,7 +44,7 @@ presented as proof.
   after a hard kill); the card's 5 are the card governor's; the 4 not live-tested are named in part B, section B10.
 - The planner's two twins (Python and C++) agree on 444,816 of 444,816 wire cases; their discovery on 502 of 502.
 - Benchmarks: every receipt, on the engine it ran on, losses included, is in `results/RECEIPTS.md`. omni-v28's organism
-  (1,556 muscles: 1,107 modelled, 103 scaled services, 346 real manager settings) runs on GitHub's machines as class S;
+  (1,749 muscles: 1,107 modelled, 103 scaled services, 539 real manager settings, 193 of them the rival methods' own parameters) runs on GitHub's machines as class S;
   it has no standing receipt yet. No result is read across engine versions.
 
 **The load the benchmarks use: the jump generator.** Every benchmark day is drawn by the founder's jump generator

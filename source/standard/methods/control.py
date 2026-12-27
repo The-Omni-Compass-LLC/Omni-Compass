@@ -132,11 +132,11 @@ class LQG(_Controller):
     """LQR on the shortfall estimated by a Kalman filter on the work (level and trend), the separation principle."""
     NAME, FAMILY, REF = "lqg", "optimal control", "Athans (1971), the LQG problem; Anderson and Moore (1990), ch. 8"
     PARAMS = {"q": (1.0, 0.01, 100.0), "rho": (2.0, 0.01, 100.0), "lead_s": (60.0, 0.0, 600.0),
-              "q_level": (0.05, 1e-4, 10.0), "r_meas": (1.0, 1e-3, 100.0)}
+              "log_q_level": (-1.301, -4.0, 1.0), "r_meas": (1.0, 1e-3, 100.0)}
 
     def __init__(self, **kw):
         super().__init__(**kw)
-        self.kf = E.Kalman(q_level=self.p["q_level"], r_meas=self.p["r_meas"])
+        self.kf = E.Kalman(log_q_level=self.p["log_q_level"], r_meas=self.p["r_meas"])
 
     def act(self, obs):
         self.kf.update(obs["t"], demand(obs))

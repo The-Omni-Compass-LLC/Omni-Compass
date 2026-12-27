@@ -4147,8 +4147,8 @@
    "version": "omni-v27"
   },
   {
-   "change": "stamped a twelfth time (the eleventh in the row above, never released or run) on the founder's order of 27 December (\"Why is their test lasting 99 seconds and mine is lasting 15 minutes? ... Fix that\"): each wire's own clock, in both twins. Every trial waited the same 120 s before each phase's samples counted (three phases of 120 s and 180 s: 15 minutes), whether the wire's effect shows in seconds (the scheduler's request rate) or in minutes (a pod scaler gives back after its five-minute window). Now each wire waits its own time, learned from its trials: B and A2 are each read in two halves; a body cost still moving between them doubles the wait of every wire in the trial, halves that agree halve it, between 10 s and 600 s; a trial waits for its slowest wire. The judge, the samples and every other rule unchanged. Brain parity 400 of 400 cases, 167,481 ticks; `tests/test_clock_v28.py` (`docs/OMNI_V28.md`, section 3d; `docs/STANDARD_ORGANISM_PREREGISTRATION.md`, section 6r). Every result runs again on it",
-   "digest": "9082829423aee316",
+   "change": "stamped a thirteenth time (the twelfth in the row above, never released or run) on the founder's orders of 27 December (\"PID, MPC, Adam, Kalman filters ... every method ... put Omni-Compass on top of them\"; \"go through everything I gave you, add, build ... put it in the engine\"): the rival methods wired. 75 published control, estimation, optimization and allocation methods in 21 families, our own implementations (`standard/methods`, each citing its paper), run as a native manager of the organism (`standard/methods_local.py`): it takes a share of the pod scaler's services and decides their copies from the same reading the pod scaler uses, a tuner tunes their use target, an allocator divides each team's ceiling. Every method's own parameters live in the ConfigMap omni-methods/method-params, and Omni-Compass governs them on top: 193 new muscles (V28-0529 to V28-0721; the organism 1,749 = 1,107 tower + 103 scaled services + 539 manager settings), a discovery signal and the ConfigMap's JSON wire; live-tested on a cluster through both executors (193 settings read, 125 to 139 moved, handed back on the kill switch and by the watchdog after a hard kill, the C++ plan identical to the Python's). Parameters finer than the wires' four decimals are held on a log scale (the filters' noises) or fixed (the gradient methods' numerical guard). Every result runs again on it",
+   "digest": "1f4c77a818b071a7",
    "files": 102,
    "gate": {
     "against": "omni-v27",
@@ -4158,7 +4158,7 @@
     },
     "record": "results/model_gate/V28_VS_V27.md"
    },
-   "landed": "27 December, afternoon",
+   "landed": "27 December, evening",
    "table_readings": {},
    "tables": [],
    "version": "omni-v28"
