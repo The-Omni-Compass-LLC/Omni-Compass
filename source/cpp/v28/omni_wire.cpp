@@ -116,6 +116,7 @@ std::string run(const std::vector<std::string>& argv, int& rc, std::string* err 
 // object its namespace and name; the Python twin reads the same table (tools/wire_v28.py where)
 std::vector<std::map<std::string, std::string>> OBJECT_ROWS;
 const std::string HPA = "horizontalpodautoscalers.autoscaling";
+const std::string ORGANS = "organs";   // the organs' switch, a muscle of the brain (sixteenth stamp; tools/govern_v28.py ORGANS)
 // kinds of wiring not built yet, none today (tools/wire_v28.py not_built, word for word): refused before any
 // read and left native, never written by a path that does not fit them
 std::string not_built(const std::map<std::string, std::string>& wh) {
@@ -1596,19 +1597,24 @@ int main(int argc, char** argv) {
                 << (sensed_why.empty() ? std::string(" (not among those signed)") : " (" + sensed_why + ")") << std::endl;
   }
   build_claims(all_rows);
+  auto chosen = [&](Row& w, const std::set<std::string>& ms) {
+    if (w["group"] == "sensed setting")
+      return ms.count("sensed") && where(w) && (!may_write || sensed_ok.count(w["muscle_id"]));
+    std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
+    if (w["object"].rfind("HorizontalPodAutoscaler", 0) == 0) key = "hpa";   // every wire on the HPA objects: the pod scaler's
+    return ms.count(key) > 0 && where(w);
+  };
   auto wires_for = [&](const std::set<std::string>& ms) {
     std::vector<Row> out;
-    for (auto& w : all_rows) {
-      if (organ_of(w)) continue;
-      if (w["group"] == "sensed setting") {
-        if (ms.count("sensed") && where(w) && (!may_write || sensed_ok.count(w["muscle_id"]))) out.push_back(w);
-        continue;
-      }
-      std::string key = w["group"] == "manager setting" ? w["body"] : (w["object"] == "HorizontalPodAutoscaler" ? "hpa" : "keda");
-      if (w["object"].rfind("HorizontalPodAutoscaler", 0) == 0) key = "hpa";   // every wire on the HPA objects: the pod scaler's
-      if (ms.count(key) && where(w)) out.push_back(w);
-    }
+    for (auto& w : all_rows)
+      if (!organ_of(w) && chosen(w, ms)) out.push_back(w);
     return out;
+  };
+  // the organs have knobs among the managers wired (the Python: omni_v28/organs.py split of the same wires)
+  auto organs_wired = [&](const std::set<std::string>& ms) {
+    for (auto& w : all_rows)
+      if (organ_of(w) && w["group"] != "sensed setting" && chosen(w, ms)) return true;
+    return false;
   };
   wires = wires_for(want);
   if (struct stat sd {}; stat(state.c_str(), &sd) != 0 || !S_ISDIR(sd.st_mode)) {
@@ -1756,6 +1762,7 @@ int main(int argc, char** argv) {
     std::map<std::string, std::vector<size_t>> entries_of;
     std::vector<std::vector<Val>> lad_more, lad_less;
     std::vector<brain::Muscle> muscles;
+    bool organ_gate = false;                  // the organs write only while the brain keeps their switch on
     J pj = parse(params_json);
     std::unique_ptr<brain::Brain> b;
     std::map<std::string, long> counts;
@@ -1816,6 +1823,16 @@ int main(int argc, char** argv) {
               ",\"max_more\":" + std::to_string(m.max_more) + ",\"max_less\":" + std::to_string(m.max_less) + "}";
         muscles.push_back(m);
       }
+      // the organs' switch (sixteenth stamp): the engine's proven governors write only while the brain keeps this muscle
+      // at one step toward more, tried A/B/A and judged on the body's cost like any wire (tools/govern_v28.py ORGANS)
+      if (organs_wired(want)) {
+        brain::Muscle m;
+        m.id = ORGANS; m.part = brain::BODY; m.silo = ORGANS; m.max_more = 1; m.max_less = 0;
+        mj += std::string(muscles.empty() ? "" : ",") + "{\"id\":" + jstr(m.id) + ",\"part\":" + jstr(m.part) + ",\"silo\":" +
+              jstr(m.silo) + ",\"max_more\":1,\"max_less\":0}";
+        muscles.push_back(m);
+      }
+      organ_gate = false;
       std::ofstream(state + "/muscles.json") << mj << "]\n";
       current.clear();
       for (auto& e : sn.entries) current.push_back(e.original);
@@ -1851,6 +1868,16 @@ int main(int argc, char** argv) {
       return lad[n - 1];
     };
     auto apply = [&](double t, const std::string& id, int depth) {
+      if (id == ORGANS) {                     // the organs' switch: no setting of its own; the loop turns the organs to it
+        wlog << "{\"t\":" << brain::fnum(t) << ",\"muscle_id\":" << jstr(id) << ",\"depth\":" << depth
+             << ",\"object\":\"the organs\",\"from\":" << (organ_gate ? "true" : "false") << ",\"to\":"
+             << (depth > 0 ? "true" : "false") << ",\"ok\":true,\"error\":\"\"}\n";
+        wlog.flush();
+        organ_gate = depth > 0;
+        depth_now[id] = depth;
+        counts[depth > 0 ? "organs on" : "organs off"] += 1;
+        return;
+      }
       // the guard (cpp/v28/guard.hpp): a move away from native is checked again on its own, apart from the brain, before
       // anything is sent; a move toward native, the safe direction, never waits on it
       if (gd) {
@@ -2156,7 +2183,7 @@ int main(int argc, char** argv) {
           }
         if (brain::num(s.get("t")) >= until_s) return finish("end of run", 0);
       }
-      organs_to(w ? "write" : "watch", w ? "govern" : "watch");
+      organs_to(w && organ_gate ? "write" : "watch", w && organ_gate ? "govern" : (w ? "the brain keeps them native" : "watch"));
       if (w) omniagent::master::heartbeat();
       std::this_thread::sleep_for(std::chrono::seconds(1));
     }

@@ -212,8 +212,11 @@ and refusals, the hand-backs, the proven governors' own record, and how the run 
 
 The engine's earlier governors, proven on their own receipts, run unchanged inside omni-v28 on the knobs the tables give
 them (`omni_v28/organs.py`): the Kubernetes replica governor (`omni_controller/controller.py`) and the card governor
-(`omni_controller/gpu_compass.py`). They are stopped at every hand-back and started again when governing resumes. Their
-own records are under `organ_k8s/` and `organ_chip/` in the state directory.
+(`omni_controller/gpu_compass.py`). They write only while the brain keeps their switch on (the muscle `organs`, sixteenth
+stamp): at the start they watch, deciding and never writing; the brain tries them A/B/A like any wire and keeps them only
+where the body's cost shows they pay, re-tests them and questions them in its self-check. They are stopped at every
+hand-back and started again when governing resumes. Their own records are under `organ_k8s/` and `organ_chip/` in the
+state directory; the governor's log counts `organs on` and `organs off`.
 
 ### B7. Security
 

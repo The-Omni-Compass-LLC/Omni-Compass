@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `e1a0614f4bbe44b7`, 102 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `e0fec040e9f902a0`, 102 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
@@ -211,6 +211,28 @@ services, 541 real manager settings, 195 of them the rival methods' own. The liv
 moved within range, every one handed back on the kill switch and restored by the watchdog after a hard kill, the C++ plan
 identical to the Python's (`results/organism_v28/live_wire_methods*/`). Brain parity on this stamp: 1,500 of 1,500 cases
 identical, 637,325 ticks, 186,149 writes (`results/organism_v28/BRAIN_PARITY.json`).
+
+## 3h. The organs under the brain's verdict (27 December, the sixteenth stamp)
+
+The first GitHub runs on the fourteenth stamp (runs 39 and 40, 27 December, class S, 10 copies, A, B and C) read a loss: on
+the small stack Omni-Compass paid 10.5% more machine-hours and 12.8% more dollars for the same work, on the typical stack 6.2%
+more machine-hours and 9.9% more dollars, the dollars and the energy worse in all three runs on both (every row:
+`results/organism_v28/runs/STAMP14_RUNS_39_41.md`). The brain had kept
+nothing; every one of its writes ended native. The machines came from the Kubernetes organ, the engine's proven governor that
+v28 runs unchanged on the knobs the wires table gives it (`omni_v28/organs.py`): on its own rule, at the max dial, it asked for
+more machines than it saw in 77 of its 83 decisions, and nothing judged it. It was a push without a pull, outside the one
+brain.
+
+Now the organs write only while the brain keeps one muscle, the organs' switch (`organs`: one step toward more, none toward
+less), in both twins (`tools/govern_v28.py`, `cpp/v28/omni_wire.cpp`). At zero, the start and native, the organs watch:
+they decide and never write, and every setting of theirs is handed back. The brain tries the switch like any wire, A with the
+organs watching, B with them writing, A again, judged on the body's cost by the same verdict (Student's t, Holm's
+correction, the 2% allowance, no part worse); it is kept only where it pays, re-tested after the recheck time, and the
+self-check questions it like any kept spend. An organ that only adds machines is refused and stays native; one that buys a
+real gain without costing the body is kept (`tests/test_organs_switch_v28.py`). Checked live on KWOK with the C++ governor:
+91 muscles for the brain, the organs' switch among them; the organs watched all day (no machine written, where the fourteenth
+stamp's run had written the node pool 77 times), and the hand-back left nothing out. One body, one brain: nothing in the
+engine writes now that the brain has not judged.
 
 ## 4. The twins, proved before the declaration
 

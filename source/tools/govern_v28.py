@@ -60,6 +60,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from omnicompass import master  # noqa: E402
 from omni_v28.brain import BODY, Brain, dump  # noqa: E402
+
+# the organs' switch (sixteenth stamp): the engine's proven governors write only while the brain keeps this muscle at one
+# step toward more, tried A/B/A and judged on the body's cost like any wire, re-tested and under the self-check; at zero
+# (native, the start) they watch and every setting of theirs is handed back
+ORGANS = "organs"
 from omni_v28.wires import NOT_SET, plan_handback, plan_move, patch_for  # noqa: E402
 from omni_v28 import organs as O  # noqa: E402
 from omni_v28 import guard as G  # noqa: E402
@@ -173,7 +178,7 @@ class Governor:
         self.restore, self.touched = [], set()
         self.counts = Counter()
         self.registered = False
-        self.organs, self.organ_mode, self.organ_sets = [], None, {}
+        self.organs, self.organ_mode, self.organ_sets, self.organ_gate = [], None, {}, False
         self.guard, self.depth_now = None, {}
         self.split(wires)
         self.fresh()
@@ -244,6 +249,9 @@ class Governor:
         self.muscles = [{"id": m, "part": part_of(self.wmap[m]), "silo": self.wmap[m].get("software", ""),
                          "max_more": max(len(self.ladders[k]["more"]) for k in entries_of[m]),
                          "max_less": max(len(self.ladders[k]["less"]) for k in entries_of[m])} for m in order]
+        if self.organ_sets:
+            self.muscles.append({"id": ORGANS, "part": BODY, "silo": ORGANS, "max_more": 1, "max_less": 0})
+        self.organ_gate = False
         (self.state / "muscles.json").write_text(json.dumps(self.muscles, indent=1) + "\n")
         self.brain = Brain(self.muscles, json.loads(a.params))
         self.current = {k: e["original"] for k, e in enumerate(self.snap["entries"])}
@@ -287,6 +295,15 @@ class Governor:
         return False
 
     def apply(self, t, muscle, depth, wlog):
+        if muscle == ORGANS:                # the organs' switch: no setting of its own; the loop turns the organs to it
+            rec = {"t": t, "muscle_id": muscle, "depth": depth, "object": "the organs", "from": self.organ_gate,
+                   "to": depth > 0, "ok": True, "error": ""}
+            self.organ_gate = depth > 0
+            self.depth_now[muscle] = depth
+            self.counts["organs on" if depth > 0 else "organs off"] += 1
+            wlog.write(json.dumps(rec) + "\n")
+            wlog.flush()
+            return
         # the guard (omni_v28/guard.py): a move away from native is checked again on its own, apart from the brain, before
         # anything is sent; a move toward native, the safe direction, never waits on it
         if self.guard is not None:
@@ -572,7 +589,8 @@ def main():
                             finish(f"the guard tripped after {g.guard.limits.refusals} refused writes", 4)
                 if s["t"] >= a.until_s:
                     finish("end of run")
-            g.organs_to("write" if writing else "watch", "watch" if not writing else "govern")
+            g.organs_to("write" if writing and g.organ_gate else "watch",
+                        "govern" if writing and g.organ_gate else ("the brain keeps them native" if writing else "watch"))
             if writing:
                 master.heartbeat()
             time.sleep(1.0)

@@ -43,6 +43,7 @@ from four recordings, now all from 2024 to 2026 (amendment 6t).
 | Finding F4, fixed in the tests | The first PID was positional on the relative error and went unstable on the multiplicative plant (y = d / u): rewritten on the logarithm of use, where the plant is linear; the UKF forecast read the median of a lognormal and ran 2% low: it now returns the predictive mean |
 | Finding F6, fixed | The first GitHub runs of the together, company and methods stacks (runs 42 to 45, 27 December) stopped in both arms before any load: the stacks named scheduler-plugins' files under a folder the build does not keep (`$S/scheduler-plugins` where `standard/build_managers.sh` keeps `$S/schedplug`). Fixed; `tests/test_machine_start.py` now checks that every source folder a stack names is one the build makes and keeps. No row was produced, so none is missing |
 | Finding F7, fixed before any run | With machines that start before they are Ready (preregistration 6v), the plant counted, billed and powered only Ready machines, so a starting one would have been free. It now counts every machine from its launch, at its idle power, as a cloud bills it; only a Ready one takes pods (`standard/plant.py`; the test above) |
+| Finding F8, fixed in the sixteenth stamp | The first results on the fourteenth stamp (runs 39 and 40) read a loss on cost, worse in all three runs: 10.5% and 6.2% more machine-hours, 12.8% and 9.9% more dollars, for the same work. The brain kept nothing; the Kubernetes organ, the engine's proven governor run unchanged inside v28, asked for more machines than it saw in 77 of its 83 decisions, outside the brain's verdict and its self-check. Now the organs write only while the brain keeps their switch, tried and judged like any wire, native at the start (`docs/OMNI_V28.md`, section 3h; `tests/test_organs_switch_v28.py`) |
 | The methods' manager | `tests/test_methods_local.py` against an in-memory API: takeover, defaults, parameters read back inside their ranges, scaling both ways inside the HPA's bounds |
 
 ## 4. The wiring
@@ -68,8 +69,9 @@ managers carry on and every setting is handed back); the card governor's clip.
 
 ## 7. Verdict
 
-Sound as built, with two statistical faults fixed (F1, F2), four code faults fixed (F3, F4, F6, F7) and one run
-risk named (F5). No result yet stands on the fourteenth or fifteenth stamp: the runs on GitHub are the first.
+Sound as built, with two statistical faults fixed (F1, F2), five code faults fixed (F3, F4, F6, F7, F8) and one run
+risk named (F5). The first results on the fourteenth stamp read a loss on cost and are kept with every row; the cause (F8) is fixed in the
+sixteenth stamp, and every stack runs again on it.
 
 ---
 
