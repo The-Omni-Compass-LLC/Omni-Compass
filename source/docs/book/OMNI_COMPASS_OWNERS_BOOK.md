@@ -935,6 +935,68 @@ where each can be benchmarked, and who owns Omni-Compass and on what terms it is
 Governor over the Muscles* (`docs/THE_SEAT.md`); the distinction between one governor and a collection of tools is
 stated formally in *The Max, Formally* (`docs/FORMAL_V5.md`, Definition 2 and Proposition 1).
 
+### 1.7 Reading Omni-Compass by Picture: the Compass, the Octopus, the Fungus and Clark Kent
+
+This section is an interpretation. It gives engineers, operators and owners four pictures for what Omni-Compass does, and
+ties every picture to the part of the engine that does it. The pictures are analogies, not scientific claims about the
+engine; where a part is not yet built, the table says so.
+
+**The compass: direction, not the journey.** A compass does not walk the road; it says which way to go. Omni-Compass does
+none of the customer's work. The muscles already in the stack (the schedulers, the autoscalers, the machine managers, the
+databases, the cards, the machines' own kernels) do all the work. Omni-Compass reads what the body shows and says which way
+each muscle should move: more, less, hold, or back to native. Its law is the compass law (`omnicompass/compass_law.py`): a
+band with 5% cushions, two antagonist forces pushing toward the middle, smooth (tanh), never hammering.
+
+**The octopus: a brain in every arm and a brain over the arms.** An octopus has a central brain, and most of its nerve cells
+sit in its arms; each arm senses and moves on its own, and the central brain coordinates the arms. Omni-Compass is meant to
+work the same way: the same law runs inside each arm (each manager and its muscles), bringing that arm to its best within
+its bounds, and the same law runs again over all the arms, judging the whole body. One arm may give a little where another
+gains more; the whole body's total decides. The octopus sits on top of the body that is already there and pulls its strings;
+it does not replace the body.
+
+**The mycorrhizal fungus: wiring itself into what it lands on.** A mycorrhizal fungus grows fine threads through the soil,
+finds the roots of the plants already there, tests and makes a connection, trades with the plant, spreads to new roots and
+pulls back where a connection does not suit it. It does not replace the plant. Omni-Compass wires itself the same way: it
+reads what is running, recognizes the managers, tests each setting before it uses it, connects, keeps reading, adds what
+appears, drops what leaves, and withdraws from any move that does harm. Nobody wires it by hand.
+
+**Clark Kent and Superman: the same body, brought to its best.** Omni-Compass does not own the stack, replace a manager or
+require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman: more work,
+faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
+switched off, killed or removed, every setting goes back to native and the native managers keep running as they always did.
+
+#### 1.7.1 What each picture means in the engine
+
+| Picture | What it means | Where it is in the engine | Status (omni-v28, eleventh stamp) |
+|---|---|---|---|
+| The compass needle | Which way each muscle should move: more, less, hold, native | The compass law, `omnicompass/compass_law.py`, unchanged since it was written | Built |
+| The octopus head | One law over the whole body; a move stays only if the whole body gains and nothing is made worse past the 2% verdict | The brain's body law and its judgement, `omni_v28/brain.py` and its C++ twin `cpp/v28/brain.hpp` | Built |
+| The octopus arms | Every silo (the software a muscle belongs to) names its own loudest move; the head moves all the arms at once, and a whole that does not pay is halved and tried again | The two layers, `omni_v28/brain.py` (`_grant`, `_run_trial`) | Built: each arm proposes from its services' own compass |
+| An arm's own brain and memory | Each manager runs its own instance of the law with its own state, decides for itself within its bounds, and the head can tell it to go on, hold, reverse or go native | — | Not yet built: today the arms propose and the head decides |
+| An arm that keeps governing when cut off | If the head stops, each arm keeps governing inside its bounds or hands back to native; it rejoins when the head returns | The organs run on their own (`omni_v28/organs.py`), and everything hands back on the kill switch | Partly built: the organs govern on their own; the arms do not yet |
+| The fungus feeling its way | Reading what runs: programs, their start settings, the locks each manager holds, every object type installed | Self-wiring, `omni_v28/wires.py`, `tools/selfwire_v28.py`, `cpp/v28/discover.cpp` | Built |
+| The fungus recognizing a root | Matching the managers in the catalog | The wires tables, `v28/wires_v28.csv` | Built |
+| The fungus testing a connection | One small step, read back, put back, before a setting is used for real: push and pull, push only, pull only, or read only | Commissioning, in both governors | Built |
+| The fungus spreading and pulling back | Reading the stack again every few minutes: new managers wired, gone ones dropped | Rediscovery (`--rediscover-s`) | Built |
+| The fungus meeting a root it has never seen | Reading an unknown program's own description of its settings and proposing safe ranges inside the maker's limits | `tools/unseen_v28.py` | Built, advising only; acting on its own (tested, then governed by the law) is not yet built |
+| The organism knowing it is sick | An alarm if Omni keeps pushing and never pulls, if the body is calm and no give-back is tried, or if no move is ever kept | — | Not yet built |
+| Clark Kent stays Clark Kent | Every setting read once at the start and put back at the end, on the kill switch, on any fault | The hand-back, the master switch and the watchdog, `omnicompass/master.py`, `tools/omni_switch.py` | Built |
+
+#### 1.7.2 Push and pull
+
+A governor that only adds is half a governor. Omni-Compass must both expand and contract: add capacity where the body
+needs it and give it back where the body is calm. The runs before the eleventh stamp showed the brain adding and never
+giving back; the eleventh stamp's two layers, balance point and save dial are the repair (`docs/OMNI_V28.md`, section 3c).
+Some settings move only one way because native already stands at the end of the setting's range (a wait of 0 seconds cannot
+go lower), or because the do-no-harm rule forbids fewer copies than the owner set; each still moves away from native and
+back.
+
+#### 1.7.3 What the pictures do not claim
+
+The pictures explain the design. They do not prove a gain: only the paired runs, native against Omni on the same day, read
+by the three-run rule, show what Omni-Compass does on a given body. A tested connection is not a proven saving, and a gain
+in one part is reported beside every other part, so a loss anywhere is never hidden inside a total.
+
 
 ## 2. The Referee's Summary: Each Claim, Its Evidence, and What Is Undetermined
 
