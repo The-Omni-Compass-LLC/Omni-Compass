@@ -59,7 +59,7 @@ J_PEAK = 2
 JOB_SHAPES = [("hibench-wordcount", 4, 120), ("hibench-kmeans", 4, 240), ("terasort", 8, 300), ("tpcds-q", 4, 180)]
 IDLE_W, MAX_W = 100.0, 300.0
 PATCH_WORKERS, PATCH_BATCH = 8, 3000    # the share writes go out 8 at a time, at most 3,000 a pass
-TRACE_NAMES = ["wikipedia", "azure2019", "alibaba2018", "google2011"]
+TRACE_NAMES = ["wikipedia2026", "azurellm2024", "azurepods2026", "azurelmm2024"]
 
 
 def milli(q) -> float:
@@ -111,6 +111,11 @@ class Api:
     def post(self, path, body):
         req = urllib.request.Request(self.base + path, data=json.dumps(body).encode(), method="POST",
                                      headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            r.read()
+
+    def delete(self, path):
+        req = urllib.request.Request(self.base + path, method="DELETE")
         with urllib.request.urlopen(req, timeout=30) as r:
             r.read()
 
@@ -325,16 +330,18 @@ class Plant:
         p95 = sum(g["p95_ms"] * g["weight"] for g in lat.values()) / wsum
         fail = sum(g["fail"] * g["weight"] for g in lat.values()) / wsum
         n_ready = [n for n, v in nodes.items() if v["ready"]]
-        # a machine's power scales with its size: 100 W idle and 300 W busy for every 8 cores (the menu's 8-core type, the
-        # one machine of every earlier run, reads exactly as before)
+        # a machine counts from its launch, as a cloud bills it: one still starting (preregistration 6v) is paid for and
+        # draws its idle power before it is Ready; only a Ready machine takes pods. A machine's power scales with its size:
+        # 100 W idle and 300 W busy for every 8 cores (the menu's 8-core type, the one machine of every earlier run, reads
+        # exactly as before)
         power = sum((IDLE_W + (MAX_W - IDLE_W) * min(1.0, node_use.get(n, 0.0) / max(1.0, nodes[n]["cpu_m"])))
-                    * nodes[n]["cpu_m"] / 8000.0 for n in n_ready)
+                    * nodes[n]["cpu_m"] / 8000.0 for n in nodes)
         pending = sum(1 for p in pods if p["phase"] == "Pending")
-        return {"p95": p95, "fail": fail, "apps": apps, "nodes": len(n_ready),
+        return {"p95": p95, "fail": fail, "apps": apps, "nodes": len(nodes), "starting": len(nodes) - len(n_ready),
                 "schedulable": sum(1 for n in n_ready if nodes[n]["schedulable"]),
                 "alloc_m": sum(nodes[n]["cpu_m"] for n in n_ready), "use_m": sum(node_use.values()),
                 "power_w": power, "pending": pending, "pods": len(pods),
-                "price_h": sum(nodes[n].get("price_h", 0.0) for n in n_ready)}
+                "price_h": sum(nodes[n].get("price_h", 0.0) for n in nodes)}
 
     # ---- KEDA's metrics-api ----
     def prom_text(self):
@@ -353,7 +360,7 @@ class Plant:
                 out.append(f"{name}{lab} {float(v):.6g}")
         gauge("omni_plant_p95_ms", "the organism's 95th percentile response time (ms)", [({}, g["p95"])])
         gauge("omni_plant_fail_share", "the organism's failed share of requests", [({}, g["fail"])])
-        gauge("omni_plant_nodes", "machines ready", [({}, g["nodes"])])
+        gauge("omni_plant_nodes", "machines launched (paid for from launch; a starting one included)", [({}, g["nodes"])])
         gauge("omni_plant_pending_pods", "pods waiting for a place", [({}, g["pending"])])
         gauge("omni_plant_power_watts", "the machines' modelled power (W)", [({}, g["power_w"])])
         apps = sorted(g["apps"].items())

@@ -34,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 KUBE_VERSION = "v1.37.4"
 KWOK_TAG = "v0.8.0"
+BOOTING = "OmniMachineStarting"   # a starting machine's Ready reason; standard/usage.py's BOOTING, the same word
 VPA_TAG = "vertical-pod-autoscaler-1.8.1"
 DESCHED_TAG = "v0.37.0"
 KEDA_TAG = "v2.21.2"
@@ -328,7 +329,11 @@ class Arm:
         for n, d in (("pod-ready", "pod/fast"), ("pod-complete", "pod/fast"), ("pod-delete", "pod/fast"),
                      ("node-initialize", "node/fast"), ("node-heartbeat-with-lease", "node/heartbeat-with-lease")):
             fetch(f"{base}/{d}/{n}.yaml", src / f"{n}.yaml")
-        sh([sys.executable, str(HERE / "usage.py"), "stages", "--kwok-src", str(src), "--out", str(self.work / "kwok-config.yaml")])
+        sh([sys.executable, str(HERE / "usage.py"), "stages", "--kwok-src", str(src), "--out", str(self.work / "kwok-config.yaml"),
+            "--boot-s", str(self.a.boot_s)])
+        if self.a.boot_s > 0:
+            self.ran["machine start"] = (f"each new machine starts for {self.a.boot_s:g} s before it is Ready, as a cloud's does "
+                                         "(KWOK stages node-boot and node-initialize; the same in both arms)")
         cmd = [self.kwokctl, "create", "cluster", "--name", self.name, "--runtime", "binary", "--enable-metrics-server",
                "--enable-crds=Metric,ClusterResourceUsage,ResourceUsage" + (",Exec" if self.a.bodies else ""), "--config", str(self.work / "kwok-config.yaml"),
                "--kubeconfig", str(self.kubeconfig), "--wait", "5m"]
@@ -410,6 +415,12 @@ class Arm:
             "status": {"allocatable": {"cpu": NODE_CPU, "memory": NODE_MEM, "pods": "110"},
                        "capacity": {"cpu": NODE_CPU, "memory": NODE_MEM, "pods": "110"},
                        "nodeInfo": {"architecture": "amd64", "operatingSystem": "linux"}}}]}
+        if self.a.boot_s > 0:
+            # a machine born starting, as a kubelet registers one: Ready False at once (so nothing is placed on it before the
+            # node controller marks it not-ready), Ready after the boot time (standard/usage.py, node-initialize)
+            node = tmpl["items"][0]
+            node["status"]["conditions"] = [{"type": "Ready", "status": "False", "reason": BOOTING,
+                                             "message": "the machine is starting"}]
         cfg = ("apiVersion: v1alpha1\nreadNodesFrom: configmap\nnodegroups:\n  fromNodeLabelKey: kwok-nodegroup\n"
                "nodes:\n  skipTaint: true\nconfigmap:\n  name: kwok-provider-templates\nkwok:\n  install: false\n")
         cms = [{"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "kwok-provider-config", "namespace": "kube-system"},
@@ -478,7 +489,7 @@ class Arm:
     def organism(self):
         objs = self.work / "organism.yaml"
         sh([sys.executable, str(HERE / "render.py"), "--sources", self.a.sources, "--copies", str(self.a.copies),
-            "--out", str(objs), "--manifest", str(self.out / "organism.json")])
+            "--out", str(objs), "--manifest", str(self.out / "organism.json")] + (["--company"] if self.a.company else []))
         man = json.loads((self.out / "organism.json").read_text())
         # namespaces first, then everything (server-side, in parts the API server takes comfortably)
         import yaml
@@ -515,7 +526,9 @@ class Arm:
                 if d["kind"] not in ("Deployment", "StatefulSet"):
                     continue
                 key = (d["metadata"]["namespace"], d["metadata"]["name"])
-                res = ["memory"] if key in hpa_on else ["cpu", "memory"]
+                # the together stack (--vpa-full, preregistration 6p): VPA sets CPU and memory on every workload, the HPA's
+                # services too, as many companies run the two: both act on the same service's CPU
+                res = ["memory"] if key in hpa_on and not self.a.vpa_full else ["cpu", "memory"]
                 vpas.append({"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
                              "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
                              "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": d["kind"], "name": d["metadata"]["name"]},
@@ -625,6 +638,23 @@ class Arm:
                      "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else []) + \
                     (["--scheduler", batch_scheduler] if batch_scheduler else [])
         plant = self.spawn("plant", plant_cmd)
+        if self.a.methods:
+            # the rival methods (standard/methods_local.py, preregistration 6s): a share of the HPA's services handed to the
+            # published methods, the same plan in both arms; their parameters in omni-methods/method-params, which
+            # Omni-Compass governs on top in the omni arm
+            plan = self.a.methods
+            if plan in ("mc", "default", "selftune"):
+                # mc: our Adam tunes the targets; selftune: Microsoft's SelfTune does (installed from its source)
+                plan = json.dumps({"share": 0.5, "seed": self.a.mc_base or 1, "controllers": "all",
+                                   "tuner": "selftune" if plan == "selftune" else "adam",
+                                   "allocator": "utility_max", "round_s": 300, "tick_s": 15})
+            elif Path(plan).exists():
+                plan = Path(plan).read_text()
+            (self.work / "methods_plan.json").write_text(plan)
+            self.spawn("methods", [sys.executable, str(HERE / "methods_local.py"), "--kubectl", self.kubectl,
+                                   "--port", str(self.a.plant_port + 7), "--out", str(self.out),
+                                   "--plan", str(self.work / "methods_plan.json"), "--ticks", str(self.out / "ticks.csv")])
+            self.ran["methods"] = "the rival methods (standard/methods): " + plan
         # who owns what (standard/owners.py; the founder's question of 25 December), read inside the warm-up, 150 s before
         # bin 0 and before Omni-Compass starts, the same in both arms: a workload whose copies two managers set stops the arm
         # here, never a whole day measured on a native that fights itself
@@ -638,9 +668,11 @@ class Arm:
         two = (self.owners.get("copies") or {}).get("two_setters") or []
         print(f"owners: {(self.owners.get('copies') or {}).get('by_owner', self.owners.get('error'))}, two setters {len(two)}, "
               f"overlaps {len(self.owners.get('overlaps') or [])}", flush=True)
-        if two:
+        if two and not self.a.vpa_full:
             plant.terminate()
             raise RuntimeError(f"two managers set the same copies: {two[:5]}")
+        # the together stack (--vpa-full, preregistration 6p): the HPA and VPA on the same service's CPU is the overlap asked
+        # for; it is written in owners.json and the run goes on, the same in both arms
         omni = None
         if self.a.arm == "omni":
             # Omni-Compass on top: the omni-v28 governor (docs/OMNI_V28.md), self-wiring (--managers auto: it reads the
@@ -748,6 +780,8 @@ def main(argv=None) -> int:
                     "its Python twin (tools/govern_v28.py)")
     ap.add_argument("--omni-wire", default="", help="the C++ governor (default: omni_wire beside the managers)")
     ap.add_argument("--plant-port", type=int, default=8090)
+    ap.add_argument("--boot-s", type=float, default=0.0,
+                    help="seconds each new machine starts before it is Ready, as a cloud's does (0: at once); both arms")
     ap.add_argument("--node-manager", choices=["ca", "karpenter"], default="ca",
                     help="the native machine manager: the cluster autoscaler (default) or Karpenter")
     ap.add_argument("--karpenter-src", default="", help="Karpenter's release source tree (for its CRDs)")
@@ -757,6 +791,13 @@ def main(argv=None) -> int:
     ap.add_argument("--no-descheduler", action="store_true", help="leave the descheduler out (the 9-best stack: Karpenter packs)")
     ap.add_argument("--vpa-apply", action="store_true", help="VPA applies its recommendations (updater and admission "
                     "controller; memory only where the HPA scales by CPU)")
+    ap.add_argument("--methods", default="", help="the rival methods as native managers (standard/methods_local.py): a plan "
+                    "as JSON, a file holding one, or 'mc' (half the HPA's services, every controller drawn by the run's seed, "
+                    "Adam tuning their target, utility maximization dividing each team's ceiling)")
+    ap.add_argument("--company", action="store_true", help="the company layers in the organism: priority classes, disruption "
+                    "budgets, team quotas and limit ranges (render.py --company; preregistration 6q)")
+    ap.add_argument("--vpa-full", action="store_true", help="with --vpa-apply: VPA sets CPU and memory on the HPA's services "
+                    "too (the together stack: two managers on the same service's CPU, as many companies run them)")
     ap.add_argument("--schedplug", action="store_true", help="the batch layer scheduled by scheduler-plugins (Capacity "
                     "Scheduling, an ElasticQuota per batch namespace)")
     ap.add_argument("--schedplug-src", default="", help="scheduler-plugins' release source tree (its manifests)")

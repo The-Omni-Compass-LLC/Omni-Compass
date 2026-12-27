@@ -1807,11 +1807,12 @@ int main(int argc, char** argv) {
         brain::Muscle m;
         m.id = id;
         m.part = w.at("group") == "scaled service" ? w.at("body").substr(0, w.at("body").find("-NNN/")) : brain::BODY;
+        if (auto sw = w.find("software"); sw != w.end()) m.silo = sw->second;   // the silo: the software the wire belongs to (eleventh stamp, the two layers)
         for (size_t k : entries_of[id]) {
           m.max_more = std::max(m.max_more, static_cast<int>(lad_more[k].size()));
           m.max_less = std::max(m.max_less, static_cast<int>(lad_less[k].size()));
         }
-        mj += std::string(muscles.empty() ? "" : ",") + "{\"id\":" + jstr(m.id) + ",\"part\":" + jstr(m.part) +
+        mj += std::string(muscles.empty() ? "" : ",") + "{\"id\":" + jstr(m.id) + ",\"part\":" + jstr(m.part) + ",\"silo\":" + jstr(m.silo) +
               ",\"max_more\":" + std::to_string(m.max_more) + ",\"max_less\":" + std::to_string(m.max_less) + "}";
         muscles.push_back(m);
       }

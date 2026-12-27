@@ -195,7 +195,10 @@ class KubeOrgan(Organ):
                          "--node-scale-cmd", lever + " {n}", "--node-restore-cmd", lever + " 1000000",
                          "--sensed", ",".join(sensed), "--latency-file", str(self.feed / "latency.csv"),
                          "--app-latency-file", str(self.feed / "apps.csv"),
-                         "--slo-ms", f"{self.slo_ms:g}", "--law", "compass", "--dial", "max",
+                         # the save dial (eleventh stamp): machines given back after their own trial where the
+                         # response time allows, woken on a breach; the copies never fewer than the operator's target
+                         # gives. The max dial (until the tenth stamp) never gave a machine back below the cluster's own
+                         "--slo-ms", f"{self.slo_ms:g}", "--law", "compass", "--dial", "save",
                          "--closure", str(ROOT / "tuning" / "GLOBAL_LEAGUE_PREREGISTRATION.json"),
                          "--audit", str(self.dir / "audit.jsonl"), "--kill-file", str(self.dir / "kill")]
             if self.resize_served():

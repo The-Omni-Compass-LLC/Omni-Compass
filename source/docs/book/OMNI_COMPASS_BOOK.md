@@ -722,6 +722,121 @@ Every muscle keeps its own control, and Omni-Compass sets what that control alre
 When Omni-Compass stops, every one of those values goes back to what it was before Omni-Compass acted: not to the last
 value it wrote, but to the value it read once, before its first write.
 
+### 1.6 Reading Omni-Compass by Picture: the Compass, the Octopus, the Fungus and Clark Kent
+
+This section is an interpretation. It gives engineers, operators and owners four pictures for what Omni-Compass does, and
+ties every picture to the part of the engine that does it. The pictures are analogies, not scientific claims about the
+engine; where a part is not yet built, the table says so.
+
+**The compass: direction, not the journey.** A compass does not walk the road; it says which way to go. Omni-Compass does
+none of the customer's work. The muscles already in the stack (the schedulers, the autoscalers, the machine managers, the
+databases, the cards, the machines' own kernels) do all the work. Omni-Compass reads what the body shows and says which way
+each muscle should move: more, less, hold, or back to native. Its law is the compass law (`omnicompass/compass_law.py`): a
+band with 5% cushions, two antagonist forces pushing toward the middle, smooth (tanh), never hammering.
+
+**The octopus: a brain in every arm and a brain over the arms.** An octopus has a central brain, and most of its nerve cells
+sit in its arms; each arm senses and moves on its own, and the central brain coordinates the arms. Omni-Compass is meant to
+work the same way: the same law runs inside each arm (each manager and its muscles), bringing that arm to its best within
+its bounds, and the same law runs again over all the arms, judging the whole body. One arm may give a little where another
+gains more; the whole body's total decides. The octopus sits on top of the body that is already there and pulls its strings;
+it does not replace the body.
+
+**The mycorrhizal fungus: wiring itself into what it lands on.** A mycorrhizal fungus grows fine threads through the soil,
+finds the roots of the plants already there, tests and makes a connection, trades with the plant, spreads to new roots and
+pulls back where a connection does not suit it. It does not replace the plant. Omni-Compass wires itself the same way: it
+reads what is running, recognizes the managers, tests each setting before it uses it, connects, keeps reading, adds what
+appears, drops what leaves, and withdraws from any move that does harm. Nobody wires it by hand.
+
+**Clark Kent and Superman: the same body, brought to its best.** Omni-Compass does not own the stack, replace a manager or
+require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman,
+toward the founder's aim: more work, faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
+switched off, killed or removed, every setting goes back to native and the native managers keep running as they always did.
+
+#### 1.6.1 What each picture means in the engine
+
+| Picture | What it means | Where it is in the engine | Status (omni-v28, eleventh stamp) |
+|---|---|---|---|
+| The compass needle | Which way each muscle should move: more, less, hold, native | The compass law, `omnicompass/compass_law.py`, unchanged since it was written | Built |
+| The octopus head | One law over the whole body; a move stays only if the whole body gains and nothing is made worse past the 2% verdict | The brain's body law and its judgement, `omni_v28/brain.py` and its C++ twin `cpp/v28/brain.hpp` | Built |
+| The octopus arms | Every silo (the software a muscle belongs to) names its own loudest move; the head moves all the arms at once, and a whole that does not pay is halved and tried again | The two layers, `omni_v28/brain.py` (`_grant`, `_run_trial`) | Built: each arm proposes from its services' own compass |
+| An arm's own brain and memory | Each manager runs its own instance of the law with its own state, decides for itself within its bounds, and the head can tell it to go on, hold, reverse or go native | — | Not yet built: today the arms propose and the head decides |
+| An arm that keeps governing when cut off | If the head stops, each arm keeps governing inside its bounds or hands back to native; it rejoins when the head returns | The organs run on their own (`omni_v28/organs.py`), and everything hands back on the kill switch | Partly built: the organs govern on their own; the arms do not yet |
+| The fungus feeling its way | Reading what runs: programs, their start settings, the locks each manager holds, every object type installed | Self-wiring, `omni_v28/wires.py`, `tools/selfwire_v28.py`, `cpp/v28/discover.cpp` | Built |
+| The fungus recognizing a root | Matching the managers in the catalog | The wires tables, `v28/wires_v28.csv` | Built |
+| The fungus testing a connection | One small step, read back, put back, before a setting is used for real: push and pull, push only, pull only, or read only | Commissioning, in both governors | Built |
+| The fungus spreading and pulling back | Reading the stack again every few minutes: new managers wired, gone ones dropped | Rediscovery (`--rediscover-s`) | Built |
+| The fungus meeting a root it has never seen | Reading an unknown program's own description of its settings and proposing safe ranges inside the maker's limits | `tools/unseen_v28.py` | Built, advising only; acting on its own (tested, then governed by the law) is not yet built |
+| The organism knowing it is sick | An alarm if Omni keeps pushing and never pulls, if the body is calm and no give-back is tried, or if no move is ever kept | — | Not yet built |
+| Clark Kent stays Clark Kent | Every setting read once at the start and put back at the end, on the kill switch, on any fault | The hand-back, the master switch and the watchdog, `omnicompass/master.py`, `tools/omni_switch.py` | Built |
+
+#### 1.6.2 Push and pull
+
+A governor that only adds is half a governor. Omni-Compass must both expand and contract: add capacity where the body
+needs it and give it back where the body is calm. The runs before the eleventh stamp showed the brain adding and never
+giving back; the eleventh stamp's two layers, balance point and save dial are the repair (`docs/OMNI_V28.md`, section 3c).
+Some settings move only one way because native already stands at the end of the setting's range (a wait of 0 seconds cannot
+go lower), or because the do-no-harm rule forbids fewer copies than the owner set; each still moves away from native and
+back.
+
+#### 1.6.3 What the pictures do not claim
+
+The pictures explain the design. They do not prove a gain: only the paired runs, native against Omni on the same day, read
+by the three-run rule, show what Omni-Compass does on a given body. A tested connection is not a proven saving, and a gain
+in one part is reported beside every other part, so a loss anywhere is never hidden inside a total.
+
+### 1.7 Why the benchmarks use open-source software, and how to try Omni-Compass on your own stack
+
+**Why open source.** Every benchmark Omni-Compass publishes runs on software whose source code is open and whose licence
+allows running it and publishing the results. That is what makes a benchmark defensible: anyone can download the same
+software, the same harness and the same jump-generator seeds, run it again and get the same answer. Paid and closed products
+are never installed, run or named in a published result; we have no licence to run them, and many of their licences forbid
+publishing benchmarks. Where a product is only source-available, its open fork is used instead (OpenTofu, OpenBao, Valkey,
+OpenSearch). Control methods that have no open product (PID, MPC, Kalman filters, LQR, gradient tuners and the rest) are
+written from their published method and named as our implementation of that method, never as anyone's product.
+
+**What that does not limit.** The engine itself is not limited to open source. It sits on top of whatever runs on your
+stack, paid products included, and wires itself up three ways: through the same interfaces the open versions share with
+their paid originals; by reading what any software publishes about its own settings in your cluster and testing each one
+before using it; and from its catalog of known products. A setting owned by one of your paid optimizers is governed through
+that optimizer, never fought over.
+
+**Try it on your own stack, as it sits.** Install the harness on your own cluster, leave every manager, optimizer and licence
+exactly as it is, and start Omni-Compass in watch mode: it wires itself up and reports, manager by manager, every setting it
+sensed, which ones it can push and pull, push only, pull only or only read, and why. Nothing is written in watch mode. Then
+run the paired test on your own system: the same load, native one day and Omni-Compass on top the next, scored by the same
+rules as the published benchmarks, under your own licences. The result is yours; it is the only result that speaks for your
+stack. If Omni-Compass cannot wire something on your stack, the report says what and why, so nothing is hidden.
+
+The full list of what a company stack runs, what the organism has today and the order the rest is added, with each component's licence, is kept in `docs/ORGANISM_GAP_REGISTER.md`.
+
+### 1.8 What came before, and how Omni-Compass differs
+
+Omni-Compass did not appear from nothing, and a reader who knows the field will ask what it adds. This section names the
+published work closest to it, each from its own paper or public report, and says plainly where Omni-Compass is the same,
+where it differs, and where the comparison has not been measured. The detailed count of other people's benchmarks (what
+ran, what was moved, what was measured) is `docs/PUBLISHED_BENCHMARKS_COUNTED.md`.
+
+| Work | What it does | Same as Omni-Compass | Different |
+|---|---|---|---|
+| IBM autonomic computing (Kephart and Chess, 2003; the MAPE-K loop) | A vision: systems that monitor, analyze, plan and execute on their own, around shared knowledge | One loop over the system; acts on settings | A blueprint, not one law; no do-no-harm trial; no hand-back by construction |
+| Google Borg and Autopilot (Verma et al., EuroSys 2015; Rzadca et al., EuroSys 2020) | Google's own cluster manager and its learned job sizing | Sizes work from what it shows | Inside Google, replacing the native, not on top of a customer's managers; not public code |
+| Meta Twine (Tang et al., OSDI 2020) | Meta's own cluster manager across regions | One system over many machines | In-house, a replacement of the native layer |
+| Plug-and-play distributed MPC (Riverso, Farina and Ferrari-Trecate, 2013) | Controllers that join and leave a network of controllers, each re-designed on joining | Parts join and leave; local and global | Each part's controller is re-designed; no one law over unlike managers |
+| Microsoft SelfTune (Karthikeyan et al., NSDI 2023) | Tunes a cluster manager's settings online (Bluefin) | Moves a native manager's settings, keeps the manager | One manager at a time, settings named by its developers; no trial against the body's whole cost |
+| Microsoft Autothrottle (Wang et al., NSDI 2024) | Two levels: a controller per container's CPU limit, a bandit setting their targets | Two layers, local and collective | One kind of setting in one application |
+| Commercial optimizers (vendor-reported) | Recommend or apply sizing across a stack | On top of what runs | Closed; their published savings are vendor claims, not paired, repeated, public benchmarks |
+
+What Omni-Compass adds, as built (each tied to its file): one law, the compass law, the same in every domain
+(`omnicompass/compass_law.py`); two layers, every silo naming its own move and one top judging the whole body's cost, the
+whole moved at once and halved when it does not pay (`omni_v28/brain.py`, both twins); a trial that keeps a step only when
+it pays and harms nothing, the 2% verdict; each wire's own clock; the self-check that pulls back capacity added and never
+given back; everything handed back to native on the kill switch, on stop and by the watchdog; self-wiring from a table of
+signals, so the operator does not name the settings; and the same arithmetic in Python and C++, held to the last bit.
+
+What is not shown yet, said plainly: no paired benchmark yet puts Omni-Compass on top of SelfTune, Autothrottle or a
+commercial optimizer (the methods stack is built for it, `docs/OMNI_V28.md` section 3e); the organism's gains on GitHub's
+machines are inside the noise so far; and nothing here says another system falls short of its own published purpose.
+
 
 ## 2. Your Stack as One Body: Muscles and Organisms
 
@@ -1597,7 +1712,7 @@ python3 tools/run_gpu_card.py results/sim/gpu_two_wire/eval                  # t
 ```
 
 Pass: `VERIFICATION: PASS`. Nothing in your systems is touched.
-What you should see: `verify.py` ends `VERIFICATION: PASS`, and `python3 tools/omni_version.py` prints `omni-v28 (digest 95fda77df42a96e9, 102 files)`; the modelled run writes a receipt whose organism rows read GAIN on misses with power given beside them, as `results/realms_v5/REALMS_V5.md` does on the same seeds. Anything else means the copy is not the copy: chapter 33.
+What you should see: `verify.py` ends `VERIFICATION: PASS`, and `python3 tools/omni_version.py` prints `omni-v28 (digest e1a0614f4bbe44b7, 102 files)`; the modelled run writes a receipt whose organism rows read GAIN on misses with power given beside them, as `results/realms_v5/REALMS_V5.md` does on the same seeds. Anything else means the copy is not the copy: chapter 33.
 
 **Level 1 - Watch (read-only).**
 
@@ -8694,7 +8809,7 @@ presented as proof.
   after a hard kill); the card's 5 are the card governor's; the 4 not live-tested are named in part B, section B10.
 - The planner's two twins (Python and C++) agree on 444,816 of 444,816 wire cases; their discovery on 502 of 502.
 - Benchmarks: every receipt, on the engine it ran on, losses included, is in `results/RECEIPTS.md`. omni-v28's organism
-  (1,556 muscles: 1,107 modelled, 103 scaled services, 346 real manager settings) runs on GitHub's machines as class S;
+  (1,751 muscles: 1,107 modelled, 103 scaled services, 541 real manager settings, 195 of them the rival methods' own parameters, SelfTune's two among them) runs on GitHub's machines as class S;
   it has no standing receipt yet. No result is read across engine versions.
 
 **The load the benchmarks use: the jump generator.** Every benchmark day is drawn by the founder's jump generator
@@ -8724,7 +8839,7 @@ draw.
 
 | Risk | Control |
 | --- | --- |
-| it makes something worse | the verdict: a step is kept only with a gain somewhere and no loss anywhere, every cost's estimated change within +0.5% and its 95% upper bound within +2%; anything else is undone (part C) |
+| it makes something worse | the verdict: a step is kept only with a gain somewhere (one that passes Holm's correction across the costs read at once) and no loss anywhere, every cost's estimated change within +0.5% and its 95% upper bound within +2%; anything else is undone (part C) |
 | it is taken over | the tables are sealed by the release's fingerprint; writing needs an arming token signed with the owner's key; every write is checked again apart from the brain (range, rate, how many settings away from native); every action is on a signed, chained audit file (part B, section B7) |
 | it cannot be stopped | off needs nothing and wins every race: the kill switch, a scale to zero, a WATCH mode, an expired arming, a broken seal, a lost feed each put every setting back; a switch it cannot read, or one in a directory another user could control, reads as off; a separate watchdog puts back what a dead governor wrote |
 | it leaves something moved | before each setting's first write, its hand-back command is on disk; a governor that cannot record it does not write |
@@ -8922,8 +9037,9 @@ antagonist forces push the position toward the centre; the force is smooth (tanh
 - **One trial at a time**, granted to the wire asking loudest. Each trial runs A (as it stands), B (one step moved), A
   again, each phase after a 120 s settling time, 3 minutes of samples a phase (six batch means of six 5 s ticks).
 - **The verdict.** For each cost (machines per unit of work, energy per unit of work, response time, failed share), the
-  change in log cost and its 95% interval (Welch's error on batch means). A step is kept only if it shows a gain somewhere
-  and no loss anywhere, against the A before and the A after alike, every cost's estimated change within +0.5% and its 95%
+  change in log cost and its 95% interval (Welch's error on batch means, Student's t at its degrees of freedom). A step is
+  kept only if it shows a gain somewhere that also passes Holm's correction across the costs read at once (so one cost
+  among several cannot pass for a gain on noise) and no loss anywhere (a loss read uncorrected), against the A before and the A after alike, every cost's estimated change within +0.5% and its 95%
   upper bound within +2%, and no part's own response time or failed share worse beyond 5%. A trial whose load moved
   outside its two A's (widened by 2%) is not judged.
 - **Nothing permanent.** Every kept step is re-tested after 30 minutes and pulled back unless it still pays. At the wall,

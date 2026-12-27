@@ -65,12 +65,38 @@ for arm in $order; do
   case "${STD_STACK:-full}" in
     small) stack=(--no-descheduler --node-manager karpenter --karpenter-src "$S/karpenter") ;;
     typical) stack=(--keda --kueue --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter" --cpa) ;;
+    # together: every kind once, as full, and where real stacks run more than one manager on the same silo, both work
+    # on it (preregistration 6p): the descheduler moves pods beside the scheduler and Karpenter, VPA sets CPU beside the
+    # HPA on the same services, and scheduler-plugins' capacity plugin schedules the batch jobs Kueue admits
+    together) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
+              --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/schedplug") ;;
+    # company: the together stack inside the layers a company's platform team sets around every workload (priority classes,
+    # disruption budgets, team quotas, limit ranges; preregistration 6q), the same in both arms
+    company) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
+              --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/schedplug" --company) ;;
+    # methods: the company stack with the rival methods running as native managers (preregistration 6s): half the HPA's
+    # services handed to the published methods (every controller drawn by the run's seed), Adam tuning their use target,
+    # utility maximization dividing each team's ceiling; Omni-Compass governs every method's own parameters on top
+    methods) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
+              --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/schedplug" --company
+              --methods "${STD_METHODS:-mc}") ;;
     *) stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
               --argo --argo-src "$S/argo" --bodies) ;;
   esac
+  if [ "${STD_STACK:-}" = methods ] && [ "${STD_METHODS:-mc}" = selftune ] && ! python3 -c "import selftune_core" 2>/dev/null; then
+    # Microsoft's SelfTune (MIT), from its own source at a pinned commit, and the numpy it needs
+    python3 -m pip install --quiet numpy \
+      "selftune_core @ git+https://github.com/microsoft/SelfTune@aa62e7ddef8f4d3c91cc03a184aaaaef140debff#subdirectory=python"
+  fi
+  # each new machine starts for STD_BOOT_S seconds (90) before it is Ready, as a cloud's does, the same in both arms
+  # (preregistration 6v)
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
        --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" "${mc[@]}" \
+       --boot-s "${STD_BOOT_S:-90}" \
        > "$RUN/$arm.log" 2>&1; then
     echo "arm $arm ended with an error (its log is kept: $arm.log)" | tee -a "$RUN/ERRORS.txt"
   fi

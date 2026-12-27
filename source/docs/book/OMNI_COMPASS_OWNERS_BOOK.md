@@ -638,7 +638,7 @@ installed is a quarter off the bill.
 
 **Where things stand, read from the result files.** Written by `python3 tools/summary.py --fix` from the files it names; `verify.py` fails a push in which this block no longer matches them. Nothing in it is typed by hand. The live results run on the engines named in their own tables, and every one of them runs again on the newest engine.
 
-- **The engine on this checkout:** omni-v28, fingerprint 95fda77df42a96e9 (102 files).
+- **The engine on this checkout:** omni-v28, fingerprint e1a0614f4bbe44b7 (102 files).
 - The muscles and the seven organisms on engine omni-v8 at the max (evidence class S, our own models; run 2026-10-17 15:39 UTC, commit 9819a903cba3, 1107 muscles; source: results/realms_v5/REALMS_V5.md):
   - every muscle alone, over its loads: STEADY 577, GAIN 530
   - the organisms under the normal load: the spine: GAIN (fewer misses), misses down 0.145 pp, energy STEADY, up 0.011% (under the 0.5% floor); Compute / AI / Cloud: GAIN (fewer misses), misses down 0.070 pp, energy STEADY, up 0.009% (under the 0.5% floor); Physics / Robotics / Autonomous: GAIN (fewer misses), misses down 0.121 pp, energy STEADY, up 0.010% (under the 0.5% floor); Energy / Facility / Industrial: GAIN (fewer misses), misses down 0.118 pp, energy the same; Distribution / Specialized: GAIN (fewer misses), misses down 0.067 pp, energy STEADY, up 0.002% (under the 0.5% floor); the four stacked: GAIN (fewer misses), misses down 0.092 pp, energy the same; the whole tower: GAIN (fewer misses), misses down 0.051 pp, energy the same
@@ -934,6 +934,121 @@ Runtime, the Cluster Autoscaler with the commercial layers above it), nine open-
 where each can be benchmarked, and who owns Omni-Compass and on what terms it is seen, are set out in *The Seat: One
 Governor over the Muscles* (`docs/THE_SEAT.md`); the distinction between one governor and a collection of tools is
 stated formally in *The Max, Formally* (`docs/FORMAL_V5.md`, Definition 2 and Proposition 1).
+
+### 1.7 Reading Omni-Compass by Picture: the Compass, the Octopus, the Fungus and Clark Kent
+
+This section is an interpretation. It gives engineers, operators and owners four pictures for what Omni-Compass does, and
+ties every picture to the part of the engine that does it. The pictures are analogies, not scientific claims about the
+engine; where a part is not yet built, the table says so.
+
+**The compass: direction, not the journey.** A compass does not walk the road; it says which way to go. Omni-Compass does
+none of the customer's work. The muscles already in the stack (the schedulers, the autoscalers, the machine managers, the
+databases, the cards, the machines' own kernels) do all the work. Omni-Compass reads what the body shows and says which way
+each muscle should move: more, less, hold, or back to native. Its law is the compass law (`omnicompass/compass_law.py`): a
+band with 5% cushions, two antagonist forces pushing toward the middle, smooth (tanh), never hammering.
+
+**The octopus: a brain in every arm and a brain over the arms.** An octopus has a central brain, and most of its nerve cells
+sit in its arms; each arm senses and moves on its own, and the central brain coordinates the arms. Omni-Compass is meant to
+work the same way: the same law runs inside each arm (each manager and its muscles), bringing that arm to its best within
+its bounds, and the same law runs again over all the arms, judging the whole body. One arm may give a little where another
+gains more; the whole body's total decides. The octopus sits on top of the body that is already there and pulls its strings;
+it does not replace the body.
+
+**The mycorrhizal fungus: wiring itself into what it lands on.** A mycorrhizal fungus grows fine threads through the soil,
+finds the roots of the plants already there, tests and makes a connection, trades with the plant, spreads to new roots and
+pulls back where a connection does not suit it. It does not replace the plant. Omni-Compass wires itself the same way: it
+reads what is running, recognizes the managers, tests each setting before it uses it, connects, keeps reading, adds what
+appears, drops what leaves, and withdraws from any move that does harm. Nobody wires it by hand.
+
+**Clark Kent and Superman: the same body, brought to its best.** Omni-Compass does not own the stack, replace a manager or
+require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman,
+toward the founder's aim: more work, faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
+switched off, killed or removed, every setting goes back to native and the native managers keep running as they always did.
+
+#### 1.7.1 What each picture means in the engine
+
+| Picture | What it means | Where it is in the engine | Status (omni-v28, eleventh stamp) |
+|---|---|---|---|
+| The compass needle | Which way each muscle should move: more, less, hold, native | The compass law, `omnicompass/compass_law.py`, unchanged since it was written | Built |
+| The octopus head | One law over the whole body; a move stays only if the whole body gains and nothing is made worse past the 2% verdict | The brain's body law and its judgement, `omni_v28/brain.py` and its C++ twin `cpp/v28/brain.hpp` | Built |
+| The octopus arms | Every silo (the software a muscle belongs to) names its own loudest move; the head moves all the arms at once, and a whole that does not pay is halved and tried again | The two layers, `omni_v28/brain.py` (`_grant`, `_run_trial`) | Built: each arm proposes from its services' own compass |
+| An arm's own brain and memory | Each manager runs its own instance of the law with its own state, decides for itself within its bounds, and the head can tell it to go on, hold, reverse or go native | — | Not yet built: today the arms propose and the head decides |
+| An arm that keeps governing when cut off | If the head stops, each arm keeps governing inside its bounds or hands back to native; it rejoins when the head returns | The organs run on their own (`omni_v28/organs.py`), and everything hands back on the kill switch | Partly built: the organs govern on their own; the arms do not yet |
+| The fungus feeling its way | Reading what runs: programs, their start settings, the locks each manager holds, every object type installed | Self-wiring, `omni_v28/wires.py`, `tools/selfwire_v28.py`, `cpp/v28/discover.cpp` | Built |
+| The fungus recognizing a root | Matching the managers in the catalog | The wires tables, `v28/wires_v28.csv` | Built |
+| The fungus testing a connection | One small step, read back, put back, before a setting is used for real: push and pull, push only, pull only, or read only | Commissioning, in both governors | Built |
+| The fungus spreading and pulling back | Reading the stack again every few minutes: new managers wired, gone ones dropped | Rediscovery (`--rediscover-s`) | Built |
+| The fungus meeting a root it has never seen | Reading an unknown program's own description of its settings and proposing safe ranges inside the maker's limits | `tools/unseen_v28.py` | Built, advising only; acting on its own (tested, then governed by the law) is not yet built |
+| The organism knowing it is sick | An alarm if Omni keeps pushing and never pulls, if the body is calm and no give-back is tried, or if no move is ever kept | — | Not yet built |
+| Clark Kent stays Clark Kent | Every setting read once at the start and put back at the end, on the kill switch, on any fault | The hand-back, the master switch and the watchdog, `omnicompass/master.py`, `tools/omni_switch.py` | Built |
+
+#### 1.7.2 Push and pull
+
+A governor that only adds is half a governor. Omni-Compass must both expand and contract: add capacity where the body
+needs it and give it back where the body is calm. The runs before the eleventh stamp showed the brain adding and never
+giving back; the eleventh stamp's two layers, balance point and save dial are the repair (`docs/OMNI_V28.md`, section 3c).
+Some settings move only one way because native already stands at the end of the setting's range (a wait of 0 seconds cannot
+go lower), or because the do-no-harm rule forbids fewer copies than the owner set; each still moves away from native and
+back.
+
+#### 1.7.3 What the pictures do not claim
+
+The pictures explain the design. They do not prove a gain: only the paired runs, native against Omni on the same day, read
+by the three-run rule, show what Omni-Compass does on a given body. A tested connection is not a proven saving, and a gain
+in one part is reported beside every other part, so a loss anywhere is never hidden inside a total.
+
+### 1.8 Why the benchmarks use open-source software, and how to try Omni-Compass on your own stack
+
+**Why open source.** Every benchmark Omni-Compass publishes runs on software whose source code is open and whose licence
+allows running it and publishing the results. That is what makes a benchmark defensible: anyone can download the same
+software, the same harness and the same jump-generator seeds, run it again and get the same answer. Paid and closed products
+are never installed, run or named in a published result; we have no licence to run them, and many of their licences forbid
+publishing benchmarks. Where a product is only source-available, its open fork is used instead (OpenTofu, OpenBao, Valkey,
+OpenSearch). Control methods that have no open product (PID, MPC, Kalman filters, LQR, gradient tuners and the rest) are
+written from their published method and named as our implementation of that method, never as anyone's product.
+
+**What that does not limit.** The engine itself is not limited to open source. It sits on top of whatever runs on your
+stack, paid products included, and wires itself up three ways: through the same interfaces the open versions share with
+their paid originals; by reading what any software publishes about its own settings in your cluster and testing each one
+before using it; and from its catalog of known products. A setting owned by one of your paid optimizers is governed through
+that optimizer, never fought over.
+
+**Try it on your own stack, as it sits.** Install the harness on your own cluster, leave every manager, optimizer and licence
+exactly as it is, and start Omni-Compass in watch mode: it wires itself up and reports, manager by manager, every setting it
+sensed, which ones it can push and pull, push only, pull only or only read, and why. Nothing is written in watch mode. Then
+run the paired test on your own system: the same load, native one day and Omni-Compass on top the next, scored by the same
+rules as the published benchmarks, under your own licences. The result is yours; it is the only result that speaks for your
+stack. If Omni-Compass cannot wire something on your stack, the report says what and why, so nothing is hidden.
+
+The full list of what a company stack runs, what the organism has today and the order the rest is added, with each component's licence, is kept in `docs/ORGANISM_GAP_REGISTER.md`.
+
+### 1.9 What came before, and how Omni-Compass differs
+
+Omni-Compass did not appear from nothing, and a reader who knows the field will ask what it adds. This section names the
+published work closest to it, each from its own paper or public report, and says plainly where Omni-Compass is the same,
+where it differs, and where the comparison has not been measured. The detailed count of other people's benchmarks (what
+ran, what was moved, what was measured) is `docs/PUBLISHED_BENCHMARKS_COUNTED.md`.
+
+| Work | What it does | Same as Omni-Compass | Different |
+|---|---|---|---|
+| IBM autonomic computing (Kephart and Chess, 2003; the MAPE-K loop) | A vision: systems that monitor, analyze, plan and execute on their own, around shared knowledge | One loop over the system; acts on settings | A blueprint, not one law; no do-no-harm trial; no hand-back by construction |
+| Google Borg and Autopilot (Verma et al., EuroSys 2015; Rzadca et al., EuroSys 2020) | Google's own cluster manager and its learned job sizing | Sizes work from what it shows | Inside Google, replacing the native, not on top of a customer's managers; not public code |
+| Meta Twine (Tang et al., OSDI 2020) | Meta's own cluster manager across regions | One system over many machines | In-house, a replacement of the native layer |
+| Plug-and-play distributed MPC (Riverso, Farina and Ferrari-Trecate, 2013) | Controllers that join and leave a network of controllers, each re-designed on joining | Parts join and leave; local and global | Each part's controller is re-designed; no one law over unlike managers |
+| Microsoft SelfTune (Karthikeyan et al., NSDI 2023) | Tunes a cluster manager's settings online (Bluefin) | Moves a native manager's settings, keeps the manager | One manager at a time, settings named by its developers; no trial against the body's whole cost |
+| Microsoft Autothrottle (Wang et al., NSDI 2024) | Two levels: a controller per container's CPU limit, a bandit setting their targets | Two layers, local and collective | One kind of setting in one application |
+| Commercial optimizers (vendor-reported) | Recommend or apply sizing across a stack | On top of what runs | Closed; their published savings are vendor claims, not paired, repeated, public benchmarks |
+
+What Omni-Compass adds, as built (each tied to its file): one law, the compass law, the same in every domain
+(`omnicompass/compass_law.py`); two layers, every silo naming its own move and one top judging the whole body's cost, the
+whole moved at once and halved when it does not pay (`omni_v28/brain.py`, both twins); a trial that keeps a step only when
+it pays and harms nothing, the 2% verdict; each wire's own clock; the self-check that pulls back capacity added and never
+given back; everything handed back to native on the kill switch, on stop and by the watchdog; self-wiring from a table of
+signals, so the operator does not name the settings; and the same arithmetic in Python and C++, held to the last bit.
+
+What is not shown yet, said plainly: no paired benchmark yet puts Omni-Compass on top of SelfTune, Autothrottle or a
+commercial optimizer (the methods stack is built for it, `docs/OMNI_V28.md` section 3e); the organism's gains on GitHub's
+machines are inside the noise so far; and nothing here says another system falls short of its own published purpose.
 
 
 ## 2. The Referee's Summary: Each Claim, Its Evidence, and What Is Undetermined
@@ -3580,7 +3695,7 @@ Generated by `python3 tools/sbom.py` from `requirements-lock.txt` (Omni-Compass 
 
 
 
-Omni v28 (`OMNI_V28.json`, digest `95fda77df42a96e9`, 102 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `e1a0614f4bbe44b7`, 102 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
@@ -3692,7 +3807,105 @@ section 6i). Four changes, the same in both governors:
 | One manager per job | The organism's stack: the scheduler, the HPA, KEDA, VPA, Karpenter, Kueue, KubeRay, LeaderWorkerSet, JobSet, Argo Workflows and the cluster-proportional autoscaler, each with work of its own, none doing another's job; the cluster autoscaler is the machines' manager on Google's cloud (never beside Karpenter). Nothing a real stack runs leaves the organism: it stays at 1,385 (amendment 6j, 25 December, late night) |
 | The guard (`omni_v28/guard.py`, `cpp/v28/guard.hpp`) | The tables' seal and the operator's signed, one-use, expiring arming token, both needed to write; every move away from native checked again apart from the brain (inside the safe range, commissioned, not barred, at most 30 writes a minute, at most half the muscles away from native; three refusals hand everything back and stop it); every write, refusal, hand-back and stop on a hash-chained, signed audit line; impossible readings refused. A move toward native never waits on it |
 
-### 26.6 The twins, proved before the declaration
+### 26.6 The two layers (27 December, the eleventh stamp)
+
+The founder's order of 27 December: Omni sits on every silo and on top of the whole together; one silo may gain and another
+lose, the whole is what counts; the top moves them all at once. What the runs before it showed (runs 51927023877 and
+51985250939, read back): the brain tried 30 steps in five runs and kept none; 13 of run 51985250939's 20 trials were ended by
+one application's burst past its own line, a trial that had no wire of that application among them; the organs ran at the
+max dial, which never gives a machine back below the cluster's own. Three changes, the same in both governors:
+
+| Change | What it is |
+|---|---|
+| The two layers (`omni_v28/brain.py`, `cpp/v28/brain.hpp`) | Every silo, the software a wire belongs to (the wires table's own column, read by self-wiring; nobody names it), names its one wire asking loudest. The top layer moves every silo's wire at once as one trial (A, B, A) and judges the body's total by the same rule as before. A whole that pays is kept together; a whole refused is halved and each half tried again, first half first, down to one wire, so a wire that costs is found and refused on its own. Kept steps due their recheck are re-tested together the same way. One trial at a time in the body |
+| The wall belongs to the body | The body at its line ends the trial in flight and brakes every give-back, as before. One part at its own line ends a trial only if a wire of the trial answers to that part, and brakes only that part's give-backs; its harm is still refused by the part's cushion in the judgement |
+| The balance point and the dial | The brain's balance point is the band's middle (0.5), the compass law's own, where it stood at 0.3; the Kubernetes organ runs at the save dial: machines given back after their own trial where the response time allows, woken on a breach, the copies never fewer than the operator's target gives |
+
+Brain parity: 400 of 400 cases identical, 166,716 ticks, every path (trial, keep, refuse, split, recheck, step stays, pulled
+back, wall, brake, abandon, load moved) taken.
+
+What the organism does not have yet (optimizers, control methods as rivals, company platform layers, hardware domains), with each component's licence and the order of work: `docs/ORGANISM_GAP_REGISTER.md`.
+
+### 26.7 Each wire's own clock (27 December, the twelfth stamp)
+
+The founder's question of 27 December: why does a published scheduler test last 99 seconds and an Omni-Compass trial 15
+minutes? The 99 seconds is one scheduler placing 5,000 pods once (Apache YuniKorn's test): no setting is moved and nothing is
+judged. An Omni-Compass trial reads the body three times, as it stands (A), with the step moved (B) and as it stands again
+(A), so that a step is kept only when it shows a gain and harms nothing, against the A before and the A after alike. Each
+phase waited 120 s for the reaction to settle and then read 3 minutes of samples: 15 minutes, the same for every wire. That
+was the fault: a scheduler's request rate shows its effect in seconds, a pod scaler gives machines back only after its own
+five-minute window, so one fixed wait was too long for the first and too short for the second.
+
+| What changed | How |
+|---|---|
+| Each wire's wait is its own | Every wire starts at 120 s. After each judged trial, B and A2 are each read in two halves; if a body cost still moved between the halves (its 95% interval clear of zero), the reaction outlasted the wait and every wire of the trial waits twice as long next time (at most 600 s); if the halves agree everywhere, each wire of the trial waits half as long (at least 10 s, two ticks) |
+| A trial waits for its slowest wire | The top layer moves every silo's wire at once; the trial's wait is the longest of its wires' own, so every reaction is inside it |
+| Unchanged | The samples (six batch means of 30 s a phase), the judge, the 2% verdict, the wall, the recheck and every other rule |
+
+What it does: a fast wire's trial falls from 15 minutes to about 9.5 (three phases of 10 s and 3 minutes); a slow wire's grows
+until its reaction is inside the wait (at most three phases of 10 and 3 minutes: 39 minutes). The 3 minutes of samples a phase
+stay: they are what reads a 2% change against the body's own noise, and on a real cluster the gauges arrive every 15 to 30
+seconds. Brain parity: 400 of 400 cases identical, 167,481 ticks; `tests/test_clock_v28.py` holds the three behaviours (a fast
+wire's wait halves down to 10 s, a slow wire's doubles up to 600 s, a trial waits for its slowest wire).
+
+### 26.8 The rival methods, wired (27 December, the thirteenth stamp)
+
+The founder's order of 27 December: the organism must carry the methods real stacks and laboratories use to control and
+optimize (PID, MPC, Kalman filters, Adam and the rest), each running natively, and Omni-Compass on top of them, governing
+each method without replacing it. Built:
+
+| Part | What it is |
+|---|---|
+| The methods (`standard/methods`) | 75 published methods in 21 families, each our own implementation of the paper it cites (the benchmark rule: no product's name on a method that has no open product): classical (P, PI, PD, PID, cascade, feedforward), optimal (LQR, LQG, nonlinear and economic MPC), robust (sliding mode, tube MPC), adaptive (MRAC, self-tuning regulator), stability and safety (Lyapunov, control barrier filter), hybrid (switching, supervisory, event-triggered), fuzzy, learning (Q-learning, discrete SAC, PPO, multi-agent), decision (MDP, LinUCB), estimation (Kalman, extended and unscented Kalman, particle filter, moving-horizon), forecasting (Holt, Holt-Winters, ARIMA, Gaussian process, neural), gradient (SGD, momentum, Adam, AdamW, RMSProp, AdaGrad, L-BFGS), stochastic (Kiefer-Wolfowitz, SPSA, stochastic programming, Bayesian), online (online gradient, mirror descent, multiplicative weights), evolutionary and swarm (genetic, differential evolution, sep-CMA-ES, particle swarm, ant colony, annealing), mathematical programming (linear, quadratic, nonlinear, integer), distributed optimization (dual decomposition, primal-dual, ADMM), economic (utility maximization, pricing, auction), distributed control (decentralized and distributed MPC), self-organizing (consensus, gossip), networks and queues (AIMD, admission, max-weight, backpressure, load balancing) |
+| The manager (`standard/methods_local.py`) | The same in both arms: takes a share of the pod scaler's services (each one's HPA removed), decides their copies every 15 s from the reading the HPA uses (CPU per copy over its request, from the metrics API), within the HPA's own bounds; a tuner tunes their use target each round from the stack's cost; an allocator divides each team's ceiling |
+| What Omni-Compass governs | Every method's own parameters, in the ConfigMap omni-methods/method-params (one JSON document a method), read by the manager every tick: 193 muscles, V28-0529 to V28-0721, found by discovery (`v28/discovery_v28.csv`) and written through the ConfigMap's JSON wire (`v28/wire_objects_v28.csv`) |
+| Live test | Both executors on a cluster (`results/organism_v28/live_wire_methods/`, `live_wire_methods_cpp/`): 193 settings read, 125 to 139 moved within their ranges, every one handed back on the kill switch and restored by the watchdog after a hard kill; the C++ plan identical to the Python's |
+| The stack | `methods`: the company stack with the manager on half the pod scaler's services, each controller drawn by the run's seed, Adam tuning their target, utility maximization dividing each team's ceiling (`standard/rehearsal.sh`, preregistration 6s) |
+
+A parameter finer than the wires' four decimals is held on its base-10 logarithm (the Kalman filters' process noises) or
+fixed (the gradient methods' numerical guard, epsilon, a constant of the arithmetic, not a control): the C++ live test
+sensed it, where the two twins printed 1e-08 differently. The organism is now 1,749 muscles: 1,107 tower, 103 scaled
+services, 539 manager settings. The open-source optimizers Microsoft publishes (SelfTune and OPPerTune, Autothrottle, MLOS;
+all MIT) are next, installed as rivals of their own with Omni-Compass on top (`docs/ORGANISM_GAP_REGISTER.md`, section C).
+
+### 26.9 The self-check: push without pull (27 December, the fourteenth stamp)
+
+The founder's order: a governor that only ever adds capacity and never gives it back is broken, and it must sense that in
+itself. The brain now does (both twins, `omni_v28/brain.py`, `cpp/v28/brain.hpp`): when the body has been calm for
+`alarm_s` (900 s) while a step toward more capacity it kept is still standing, and no step giving capacity back has been
+tried in that time, it raises an alarm, an event naming every kept spend, and brings each one's recheck forward to now. The
+recheck steps the spend back and keeps it only if it still pays, by the same judge and the same 2% verdict; nothing is
+forced back without that measurement. Once a window, so it does not hammer. Brain parity: 400 of 400 cases identical,
+162,093 ticks, the alarm raised 1,309 times across them; `tests/test_selfcheck_v28.py` holds it (calm, a kept spend and
+nothing given back raise it and the recheck follows; a busy body or no kept spend raise nothing).
+
+### 26.10 Student's t and Holm's correction in the verdict, and SelfTune's settings (27 to 28 December, the fifteenth stamp)
+
+The referee consensus audit of 27 December (`docs/audits/REFEREE_CONSENSUS_AUDIT_2026-12-27.md`, finding F1) sensed that the
+brain read each body cost's 95% interval with 1.96, the point for very many samples. A phase gives six batch means (three a
+half for the clock), and for so few the exact two-sided 95% point of Student's t at the Welch-Satterthwaite degrees of freedom
+is 2.2 to 2.8: the intervals were up to 30% too narrow, so a step could read as a gain or a loss on noise. The verdict now
+reads Student's t, from the engine's own sealed twin (`omnicompass/student_t.py`, `cpp/src/student_t.cpp`, held to each other
+by `tests/test_cpp_student_t_parity.py`), in both twins of the brain. Each wire's clock keeps 1.96 for its drift check on
+purpose: there a drift missed is the unsafe side, so the clock errs toward "still moving" and waits longer. The same audit (finding F2) sensed that a step was kept on a gain in any one of
+the body costs read at once, so with four costs the chance of one gain on noise was up to four times the single cost's. A
+gain now stands only where Holm's step-down correction across every body cost read in the trial also rejects "no better"
+(one-sided, 2.5% for the family; each cost's p-value the larger of its two, against the A before and the A after); a loss
+is still read at full sensitivity, uncorrected, so harm is sensed as fast as before. Over the 1,500 parity bodies the brain
+keeps 597 steps where the fourteenth stamp kept 707 (774 with Student's t alone), raises the self-check 995 times, and every
+decision is identical in both twins: fewer steps kept on noise, and the wire stays native where no gain can be shown
+(`tests/test_holm_v28.py`).
+
+Microsoft SelfTune (MIT, `github.com/microsoft/SelfTune`, pinned at commit aa62e7d) runs in the methods stack when a run asks
+for it (`--methods selftune`): its one-point bandit tunes each service's use target from the stack's own cost. Its two
+settings, the step size eta (0.0001 to 0.5) and the probe radius delta (0.01 to 0.5), are wires V28-0722 and V28-0723 in the
+rival methods' ConfigMap, so Omni-Compass governs SelfTune itself. The organism is 1,751 muscles: 1,107 tower, 103 scaled
+services, 541 real manager settings, 195 of them the rival methods' own. The live wire test, both executors: 195 settings read,
+moved within range, every one handed back on the kill switch and restored by the watchdog after a hard kill, the C++ plan
+identical to the Python's (`results/organism_v28/live_wire_methods*/`). Brain parity on this stamp: 1,500 of 1,500 cases
+identical, 637,325 ticks, 186,149 writes (`results/organism_v28/BRAIN_PARITY.json`).
+
+### 26.11 The twins, proved before the declaration
 
 | Check | Result |
 |---|---|
@@ -3702,7 +3915,7 @@ section 6i). Four changes, the same in both governors:
 | Governor feed test | 7 of 7 cases |
 | The governor live over every wired manager | 112 of 112 decisions identical; the kill switch 0 failed, 0 not back |
 
-### 26.7 How the stamp changes
+### 26.12 How the stamp changes
 
 A manager added, a wire built or a setting added changes the fingerprint. While the founder's manager list is worked down the
 stamp is written again with `python3 tools/omni_version.py --write v28` on each such change, and the commit it was written in
@@ -3846,8 +4059,13 @@ declared engine.
 | omni-v28, sixth stamp | 26 December, morning (04:53 UTC) | `70812156f44807dd` | 98 | stamped a sixth time (the fifth stamp in the row above) on the founder's order to wire every kind of setting a real stack runs, in both twins, live-tested: the brain, the guard and the organs byte for byte; the API server's priority levels (each write carrying the keep-as-written annotation, its value put back on the hand-back), CoreDNS's settings inside its Corefile (the root zone's server block read as CoreDNS reads it, one word of one line written, what the file does not write taken at CoreDNS's own fixed values, `v28/corefile_defaults_v28.csv`; CoreDNS 1.15.0 itself took every Corefile written), Valkey's live settings through its own command in its pod (valkey-cli -e CONFIG GET and SET, exec only in the namespaces the operator names, never the pod object), and the cluster autoscaler's node group sizes inside its templates' JSON; three faults the live runs found, fixed: a duration written in another unit than its wire's is read in the wire's unit ("2m" was read as 2 of a setting in seconds), JSON pointer keys escape "/" and "~" (RFC 6901), and a step the server itself refuses ends that setting's steps that way in both governors; 412 of the 449 real settings wired and live-tested (`docs/audits/REFEREE_CONSENSUS_AUDIT_2026-12-25.md`, section 6) |
 | omni-v28, seventh stamp | 26 December, morning (05:57 UTC) | `baa967dc36df150f` | 100 | stamped a seventh time (the sixth stamp in the row above; its release check passed) on the founder's order to wire every kind of setting a real stack runs, in both twins, live-tested: the brain, the guard and the organs byte for byte; llm-d's scheduler through its configuration file's YAML lists (a list-aware editor in both twins, each list item a setting of its own); a machine's own settings through the node agent (`cpp/v28/node.cpp`: the kubelet's file, sysctls, /sys files; reached only through its own command in its pod, touching only what its table names, `v28/node_fields_v28.csv`; the installer's opt-in DaemonSet and its image); every one of the 444 real settings outside the card now wired, 442 live-tested (the scheduler's two debugfs files wired the same way, not reachable on the test machine); three more faults the live runs found, fixed: the value the operator runs stays inside its range (a value above it was clamped down on a step toward more), a Go duration in milliseconds is written with its unit, and a native that describes is no choice of its own; every live run of 26 December repeated on this code, Kubernetes 1.37.4, both twins, all held (`docs/audits/REFEREE_CONSENSUS_AUDIT_2026-12-25.md`, section 6) |
 | omni-v28, eighth stamp (never released) | 26 December, afternoon | `c0d311b9b6b8fe7c` | 100 | stamped an eighth time (the seventh stamp in the row above; its release check passed) on the founder's order of 26 December to put everything wired into the organism on GitHub's machines, native and Omni on top, mapped and navigated: self-wiring now senses every software the wires reach (discovery signals for CoreDNS, Cilium, Valkey, the kubelet and the machine through the node agent, CloudNativePG, Strimzi, Envoy Gateway, Istio, Rook, OpenKruise and the API server's priority levels; a StatefulSet's ready replica read as a running sign, in both twins, discovery parity 502 of 502); vLLM and the Power Manager live-tested in both twins, and the DNS autoscaler's and Kueue's Ray queue's later settings; three faults found and fixed in both twins (vLLM v0.36.0 has no --swap-space: retired under V28-0230, --kv-offloading-size takes V28-0528, the organism stays 1,556; a step at the end of its range written again at the same number in the operator-directed mode; Kueue's Ray queue reached by two muscles, now one: a wire that names its object owns that field of it); the count of live-tested settings corrected to 440 of 444 (it was written 442, 21 too high); wire parity 444,816 of 444,816 (`docs/audits/REFEREE_CONSENSUS_AUDIT_2026-12-25.md`, section 6) Its release check was stopped before it finished, when the owners' notice and the kill switch's two fixes went in; it was never pushed or run: the ninth stamp, in the row below, carries all of it |
-| omni-v28 | 26 December, evening | `41a3edb48c9055ea` | 102 | stamped a ninth time (the eighth in the row above, never released) on the founder's order of 26 December, evening ("all disclosures are built in the engine also regarding who owns it ... it better have its kill switch ... nobody should be able to hack the brain"): the owners' notice built into every engine program in both twins (`omni_v28/notice.py`, `cpp/v28/notice.hpp`: printed on --notice, on the log at start, and in the governor's state directory as NOTICE.txt; the node agent on `omni_node notice`, never on a reading; `tests/test_notice_v28.py` holds both copies to `tools/legal.py`'s words); the kill switch: a switch that cannot be read reads as OFF in the Python twin too (it read as ON there), and a switch whose directory another user owns or every user can write reads as OFF, in both twins, its directories made with no access for any other user (`tests/test_switch_trust.py`, `tests/test_cpp_gpu_agent_switch.py`); the threat model's rows for the seal, the arming, the limits, the chain, the feed, the kill switch and the node agent written (`docs/THREAT_MODEL.md`, T13 to T19); and, on the founder's order that whatever reads a stack learns who owns this software and on what terms, the owner, the license (its SPDX identifier) and the terms on every object the installer writes and every pod it starts, on the Helm chart (its maintainers, home and license annotations) and in both container images' OCI labels, beside the files already there for scanners and crawlers (every file's SPDX header, `REUSE.toml`, the SPDX and CycloneDX software bills of materials, `CITATION.cff`, `codemeta.json`, `llms.txt`, the site's robots.txt naming the AI crawlers) |
-| omni-v28 | 26 December, night | `95fda77df42a96e9` | 102 | stamped a tenth time on the founder's order of 26 December, night ("what's not built yet ... fix so replica managers add copy ... Do that"): the replica governor (`omni_controller/controller.py`) answers a response-time breach with more pods only for a service whose own application reads at or over the line, where each application's response time is read (`--app-latency-file`, the plant's `apps.csv`); a service with no reading of its own answers as before. Run 51947525400 C: one body-wide breach had lowered all 990 autoscalers' targets from 50% to 30% at once, 2.7% more machine-hours. The organs' supervisor waits 900 s for a hand-back (it killed run C's at 180 s, 991 writes in 200 s). Every result runs again on it |
+| omni-v28, ninth stamp | 26 December, evening | `41a3edb48c9055ea` | 102 | stamped a ninth time (the eighth in the row above, never released) on the founder's order of 26 December, evening ("all disclosures are built in the engine also regarding who owns it ... it better have its kill switch ... nobody should be able to hack the brain"): the owners' notice built into every engine program in both twins (`omni_v28/notice.py`, `cpp/v28/notice.hpp`: printed on --notice, on the log at start, and in the governor's state directory as NOTICE.txt; the node agent on `omni_node notice`, never on a reading; `tests/test_notice_v28.py` holds both copies to `tools/legal.py`'s words); the kill switch: a switch that cannot be read reads as OFF in the Python twin too (it read as ON there), and a switch whose directory another user owns or every user can write reads as OFF, in both twins, its directories made with no access for any other user (`tests/test_switch_trust.py`, `tests/test_cpp_gpu_agent_switch.py`); the threat model's rows for the seal, the arming, the limits, the chain, the feed, the kill switch and the node agent written (`docs/THREAT_MODEL.md`, T13 to T19); and, on the founder's order that whatever reads a stack learns who owns this software and on what terms, the owner, the license (its SPDX identifier) and the terms on every object the installer writes and every pod it starts, on the Helm chart (its maintainers, home and license annotations) and in both container images' OCI labels, beside the files already there for scanners and crawlers (every file's SPDX header, `REUSE.toml`, the SPDX and CycloneDX software bills of materials, `CITATION.cff`, `codemeta.json`, `llms.txt`, the site's robots.txt naming the AI crawlers) |
+| omni-v28, tenth stamp | 26 December, night | `95fda77df42a96e9` | 102 | stamped a tenth time on the founder's order of 26 December, night ("what's not built yet ... fix so replica managers add copy ... Do that"): the replica governor (`omni_controller/controller.py`) answers a response-time breach with more pods only for a service whose own application reads at or over the line, where each application's response time is read (`--app-latency-file`, the plant's `apps.csv`); a service with no reading of its own answers as before. Run 51947525400 C: one body-wide breach had lowered all 990 autoscalers' targets from 50% to 30% at once, 2.7% more machine-hours. The organs' supervisor waits 900 s for a hand-back (it killed run C's at 180 s, 991 writes in 200 s). Every result runs again on it |
+| omni-v28 | 27 to 28 December, night | `e1a0614f4bbe44b7` | 102 | stamped a fifteenth time (the fourteenth in the row above, pushed and never run) on the founder's orders of 27 December ("referee, bulletproof"), from the referee consensus audit of that day (`docs/audits/REFEREE_CONSENSUS_AUDIT_2026-12-27.md`, finding F1): the brain's verdict reads each body cost's 95% interval with Student's t at the Welch-Satterthwaite degrees of freedom, the engine's own sealed twin (`omnicompass/student_t.py`, `cpp/src/student_t.cpp`), in place of the large-sample 1.96, in both twins; each wire's clock keeps 1.96 for its drift check on purpose, where a missed drift is the unsafe side. A gain must also pass Holm's correction across the body costs read at once (one-sided, 2.5% for the family; finding F2), so one cost among several cannot carry a step on noise; a loss is read uncorrected. Microsoft SelfTune's two settings (its step size and its probe radius, V28-0722 and V28-0723) join the rival methods' wires: the organism is 1,751 muscles. Brain parity 1,500 of 1,500 cases, 637,325 ticks; `tests/test_holm_v28.py`; the live wire test of the rival methods' ConfigMap 195 settings, both executors, every one handed back (`docs/OMNI_V28.md`, section 3g; preregistration 6u). Every result runs again on it |
+| omni-v28, fourteenth stamp | 27 December, night | `91315f0fdf6976d7` | 102 | stamped a fourteenth time (the thirteenth in the row above, pushed and never run) on the founder's orders of 27 December: the brain's self-check, push without pull, in both twins: when the body has been calm for 900 s with a kept step toward more capacity standing and no step giving capacity back tried in that time, the brain raises the alarm (an event naming every kept spend) and brings each one's recheck forward to now, so each is stepped back and kept only if it still pays; once a window. Brain parity 400 of 400 cases, 162,093 ticks, the alarm raised 1,309 times across them; `tests/test_selfcheck_v28.py` (`docs/OMNI_V28.md`, section 3f). With it the jump generator draws from recordings of 2024 to 2026 only (preregistration 6t). Every result runs again on it |
+| omni-v28, thirteenth stamp | 27 December, evening | `1f4c77a818b071a7` | 102 | stamped a thirteenth time (the twelfth in the row above, never released or run) on the founder's orders of 27 December ("PID, MPC, Adam, Kalman filters ... every method ... put Omni-Compass on top of them"; "go through everything I gave you, add, build ... put it in the engine"): the rival methods wired. 75 published control, estimation, optimization and allocation methods in 21 families, our own implementations (`standard/methods`, each citing its paper), run as a native manager of the organism (`standard/methods_local.py`): it takes a share of the pod scaler's services and decides their copies from the same reading the pod scaler uses, a tuner tunes their use target, an allocator divides each team's ceiling. Every method's own parameters live in the ConfigMap omni-methods/method-params, and Omni-Compass governs them on top: 193 new muscles (V28-0529 to V28-0721; the organism 1,749 = 1,107 tower + 103 scaled services + 539 manager settings), a discovery signal and the ConfigMap's JSON wire; live-tested on a cluster through both executors (193 settings read, 125 to 139 moved, handed back on the kill switch and by the watchdog after a hard kill, the C++ plan identical to the Python's). Parameters finer than the wires' four decimals are held on a log scale (the filters' noises) or fixed (the gradient methods' numerical guard). Every result runs again on it |
+| omni-v28, twelfth stamp (never released) | 27 December, afternoon | `9082829423aee316` | 102 | stamped a twelfth time (the eleventh in the row above, never released or run) on the founder's order of 27 December ("Why is their test lasting 99 seconds and mine is lasting 15 minutes? ... Fix that"): each wire's own clock, in both twins. Every trial waited the same 120 s before each phase's samples counted (three phases of 120 s and 180 s: 15 minutes), whether the wire's effect shows in seconds (the scheduler's request rate) or in minutes (a pod scaler gives back after its five-minute window). Now each wire waits its own time, learned from its trials: B and A2 are each read in two halves; a body cost still moving between them doubles the wait of every wire in the trial, halves that agree halve it, between 10 s and 600 s; a trial waits for its slowest wire. The judge, the samples and every other rule unchanged. Brain parity 400 of 400 cases, 167,481 ticks; `tests/test_clock_v28.py` (`docs/OMNI_V28.md`, section 3d; `docs/STANDARD_ORGANISM_PREREGISTRATION.md`, section 6r). Every result runs again on it |
+| omni-v28, eleventh stamp (never released) | 27 December, early morning | `ebccf73490542f45` | 102 | stamped an eleventh time (the tenth in the row above) on the founder's order of 27 December ("Do, fix, wire, build": Omni on every silo and on top of the whole together, the whole judged, all moved at once): the brain's two layers, in both twins (every silo, the software a wire belongs to, names its own loudest wire; the top layer moves them all at once as one trial and judges the body's total by the unchanged rule; a whole refused is halved and each half tried again, down to one wire); one part at its own line ends only a trial with a wire of that part (the body at its line ends any); the brain's balance point the band's middle (0.5, where it stood at 0.3); the Kubernetes organ at the save dial (machines given back after their own trial, the copies never fewer than the operator's target gives). Runs 51927023877 and 51985250939 kept none of their 30 trials; 13 of the later run's 20 were ended by one application's burst outside the trial's own wires; the max dial never gave a machine back. Brain parity 400 of 400 cases, 166,716 ticks (`docs/OMNI_V28.md`, section 3c; `docs/STANDARD_ORGANISM_PREREGISTRATION.md`, section 6p). Every result runs again on it |
 
 Each version through omni-v15 was a fault found in a real run and fixed, omni-v16 made the decision pace a clean setting
 and set the heartbeat at 15 s on the founder's word, and omni-v17 made the heartbeat a dial with the main engine at 60 s on his
@@ -15649,7 +15867,7 @@ the live evidence and the verification receipt), which `verify.py` checks agains
 
 **Where things stand, read from the result files.** Written by `python3 tools/summary.py --fix` from the files it names; `verify.py` fails a push in which this block no longer matches them. Nothing in it is typed by hand. The live results run on the engines named in their own tables, and every one of them runs again on the newest engine.
 
-- **The engine on this checkout:** omni-v28, fingerprint 95fda77df42a96e9 (102 files).
+- **The engine on this checkout:** omni-v28, fingerprint e1a0614f4bbe44b7 (102 files).
 - The muscles and the seven organisms on engine omni-v8 at the max (evidence class S, our own models; run 2026-10-17 15:39 UTC, commit 9819a903cba3, 1107 muscles; source: results/realms_v5/REALMS_V5.md):
   - every muscle alone, over its loads: STEADY 577, GAIN 530
   - the organisms under the normal load: the spine: GAIN (fewer misses), misses down 0.145 pp, energy STEADY, up 0.011% (under the 0.5% floor); Compute / AI / Cloud: GAIN (fewer misses), misses down 0.070 pp, energy STEADY, up 0.009% (under the 0.5% floor); Physics / Robotics / Autonomous: GAIN (fewer misses), misses down 0.121 pp, energy STEADY, up 0.010% (under the 0.5% floor); Energy / Facility / Industrial: GAIN (fewer misses), misses down 0.118 pp, energy the same; Distribution / Specialized: GAIN (fewer misses), misses down 0.067 pp, energy STEADY, up 0.002% (under the 0.5% floor); the four stacked: GAIN (fewer misses), misses down 0.092 pp, energy the same; the whole tower: GAIN (fewer misses), misses down 0.051 pp, energy the same
@@ -15700,9 +15918,13 @@ Run and scored by Dubra Software Inc. / The Omni-Compass LLC's own code. No outs
 
 <!-- end of where things stand -->
 
+**What the organism does not have yet, and the order it is added:** `docs/ORGANISM_GAP_REGISTER.md`.
+
 ### 75.1 The engine that stands
 
-**omni-v28** (`OMNI_V28.json`, digest `34548e45437a05bd`, 65 files; `docs/OMNI_V27.md`), on main from 15 November: omni-v26 with four faults fixed in the Kubernetes governor (`omni_controller/controller.py`, `omni_controller/muscles.py`), on the founder's orders of 14 and 15 November ("we don't want to make pods scale up when we can't give it to them"; "if it's scaling up, it should be looking forward 3 steps"). On omni-v26 the Azure work meter read work per dollar GAIN in all three runs and the pods waiting for a machine three to four times native's: the replica room raised the cap onto machines not yet made, and the pods Omni-Compass asked for waited. Now no pod is asked for that no machine in service can take, and the pods Omni-Compass asked for that wait are withdrawn to native's own count at once (the decision and the fast check); the scale-up looks three beats ahead, never nearer than a machine's delivery measured live, at the rate the demand has risen at every one of the last three beats, where omni-v19's memory held the largest rise ever seen; through a cloud, stand-ins of the lowest priority (`deploy/kind/omni-headroom.yaml`) ask the cloud's own autoscaler for the machines ahead and any real pod displaces them; and the conveyance gives what is owed and steps by the band. The look-ahead and the stand-ins' arithmetic have a C++ twin held to the Python to the last bit (`cpp/src/lookahead.cpp`). The model gate against omni-v26 (`results/model_gate/V27_VS_V26.md`, eight seeds, twelve models, class S, never proof): against native the cloud and on-site models read GAIN or STEADY on every service gauge but one, the minutes the autoscaler wanted more pods than its cap allowed in the cloud at 60 s (up 0.8%, about two seconds an hour, inside the seeds' noise), with the machines power given; against omni-v26 the pods waiting read GAIN (down 28.4% in the cloud at its factory 60 s, beyond the seeds' noise; down 76.2% at 15 s), and the 95th percentile and the alert minutes read LOSS (in the cloud at 60 s up 5.0% and 9.7%, inside the seeds' noise; at 15 s up 8.5% and 67.5%; on site at 10 s up 1.4% and 2.5 minutes a day): omni-v26's speed came from the two things the founder ordered out, the pods it asked for waiting for a machine and the largest rise ever seen held as a reserve; the conveyance, card and verdict models read omni-v26's numbers to the digit, its rows against native among them (LOSS: the conveyance models' pod start wait up 9.0%, the batch model's requests served down 2.1% and alert minutes up 9.8%, the card's 95th percentile up 2.4%), on the next version's list
+**omni-v28** (`OMNI_V28.json`, digest `e1a0614f4bbe44b7`, 102 files; `docs/OMNI_V28.md`), declared by the founder on 25 December and stamped fifteen times since (`docs/CHANGE_CONTROL.md`): the multi-stack governor on top of every manager a stack runs, its brain in Python and C++ held to each other decision by decision (two layers, each wire's own clock, the self-check, Student's t and Holm's correction in the verdict), wired to an organism of 1,751 muscles. No organism result stands on this fifteenth stamp yet (the results on earlier stamps stay theirs, `results/RECEIPTS.md`); its runs on GitHub's machines are the first, class S.
+
+Before it, **omni-v27** (`OMNI_V27.json`, digest `34548e45437a05bd`, 65 files; `docs/OMNI_V27.md`), on main from 15 November: omni-v26 with four faults fixed in the Kubernetes governor (`omni_controller/controller.py`, `omni_controller/muscles.py`), on the founder's orders of 14 and 15 November ("we don't want to make pods scale up when we can't give it to them"; "if it's scaling up, it should be looking forward 3 steps"). On omni-v26 the Azure work meter read work per dollar GAIN in all three runs and the pods waiting for a machine three to four times native's: the replica room raised the cap onto machines not yet made, and the pods Omni-Compass asked for waited. Now no pod is asked for that no machine in service can take, and the pods Omni-Compass asked for that wait are withdrawn to native's own count at once (the decision and the fast check); the scale-up looks three beats ahead, never nearer than a machine's delivery measured live, at the rate the demand has risen at every one of the last three beats, where omni-v19's memory held the largest rise ever seen; through a cloud, stand-ins of the lowest priority (`deploy/kind/omni-headroom.yaml`) ask the cloud's own autoscaler for the machines ahead and any real pod displaces them; and the conveyance gives what is owed and steps by the band. The look-ahead and the stand-ins' arithmetic have a C++ twin held to the Python to the last bit (`cpp/src/lookahead.cpp`). The model gate against omni-v26 (`results/model_gate/V27_VS_V26.md`, eight seeds, twelve models, class S, never proof): against native the cloud and on-site models read GAIN or STEADY on every service gauge but one, the minutes the autoscaler wanted more pods than its cap allowed in the cloud at 60 s (up 0.8%, about two seconds an hour, inside the seeds' noise), with the machines power given; against omni-v26 the pods waiting read GAIN (down 28.4% in the cloud at its factory 60 s, beyond the seeds' noise; down 76.2% at 15 s), and the 95th percentile and the alert minutes read LOSS (in the cloud at 60 s up 5.0% and 9.7%, inside the seeds' noise; at 15 s up 8.5% and 67.5%; on site at 10 s up 1.4% and 2.5 minutes a day): omni-v26's speed came from the two things the founder ordered out, the pods it asked for waiting for a machine and the largest rise ever seen held as a reserve; the conveyance, card and verdict models read omni-v26's numbers to the digit, its rows against native among them (LOSS: the conveyance models' pod start wait up 9.0%, the batch model's requests served down 2.1% and alert minutes up 9.8%, the card's 95th percentile up 2.4%), on the next version's list
 
 Before it, **omni-v26** (`OMNI_V26.json`, digest `75d3c22eed4473b9`, 65 files; `docs/OMNI_V26.md`), on main from 7 to 15 November: omni-v25 with one fault fixed in the Kubernetes governor: when a service's target stood below native's and pods waited, the decision returned native's target without starting the immune hand-back's hold, so the next decision with no pod waiting failed up again and a batch queue's normal waiting flipped the web service's target every one or two decisions; the decision now starts the hold itself when the waiting pods include those of a workload no autoscaler governs, and the fail-up is not taken again while it runs (`docs/LOSS_CAUSES_2026-11-06.md`; the model gate against omni-v25 identical on all 104 readings, no LOSS). Everything else it runs is omni-v25's (`docs/OMNI_V25.md`, on main from 3 to 7 November: the Kafka wire's producer started before the governor's thread) and omni-v24's (`docs/OMNI_V24.md`, on main from 1 to 3 November): omni-v23 with the heartbeat
 it ships with read from the place it runs in, on the founder's orders that the factory beat is the best beat the sweeps read and that
@@ -15999,7 +16221,7 @@ is published as Omni-Compass 1.0, with the older fingerprints kept as the road t
 "Versioned" has a precise meaning here. The engine is a fixed set of files (63 on v21), and `OMNI_V21.json` holds one
 SHA-256 for each of them and one digest over all of them; `OMNI_V20.json` back to `OMNI_V5.json`, `OMNI_V3.json`, `OMNI_V2.json`
 and `OMNI_V1.json` do the same for the earlier sets. `python3 tools/omni_version.py` hashes the files in a checkout and prints
-which fingerprint they match (for this edition, `omni-v28 (digest 95fda77df42a96e9, 102 files)`), or, when they match none,
+which fingerprint they match (for this edition, `omni-v28 (digest e1a0614f4bbe44b7, 102 files)`), or, when they match none,
 which files differ from the nearest; with `--commit <sha>` it asks the same of any pushed commit, which is how every
 three-run table checks that its runs A, B and C were on the same engine before it combines them, and refuses if they were
 not. The versions differ in exactly the ways their records name, and a reader can check that from the fingerprints rather
@@ -22163,7 +22385,7 @@ Each is a motor-driven axis: a robot joint, a flight-control surface, a reaction
 
 ## Appendix H. Source of the Engine
 
-The full source of every Python file of the engine that stands, omni-v28 (`OMNI_V28.json`, digest 95fda77df42a96e9), 73 files, as the printed book carries it: `omni_controller/__init__.py`, `omni_controller/capacity.py`, `omni_controller/controller.py`, `omni_controller/gpu_compass.py`, `omni_controller/gpu_governor.py`, `omni_controller/muscles.py`, `omni_controller/quota.py`, `omni_orchestrator/__init__.py`, `omni_orchestrator/agent.py`, `omni_orchestrator/brain.py`, `omni_orchestrator/cgroup.py`, `omni_orchestrator/control.py`, `omni_orchestrator/front.py`, `omni_orchestrator/scheduler.py`, `omni_v28/__init__.py`, `omni_v28/brain.py`, `omni_v28/guard.py`, `omni_v28/notice.py`, `omni_v28/organs.py`, `omni_v28/wires.py`, `omnicompass/__init__.py`, `omnicompass/adapter.py`, `omnicompass/authority_contract.py`, `omnicompass/ce_score.py`, `omnicompass/closure.py`, `omnicompass/compass.py`, `omnicompass/compass_law.py`, `omnicompass/configurations.py`, `omnicompass/conveyance.py`, `omnicompass/core.py`, `omnicompass/disruption_budget.py`, `omnicompass/edge.py`, `omnicompass/immune.py`, `omnicompass/master.py`, `omnicompass/mathdrive.py`, `omnicompass/muscle_sdk.py`, `omnicompass/muscles.py`, `omnicompass/nervous.py`, `omnicompass/nervous_system.py`, `omnicompass/pools.py`, `omnicompass/shield.py`, `omnicompass/speed.py`, `omnicompass/stack_sim.py`, `omnicompass/storage.py`, `omnicompass/student_t.py`, `omnicompass/verdict.py`, `realms/__init__.py`, `realms/compass_arm.py`, `realms/compass_arm_v5.py`, `realms/gpu_card.py`, `realms/harness.py`, `realms/plants.py`, `realms/presets.py`, `tools/discover_v28.py`, `tools/feed_prom_v28.py`, `tools/govern_v28.py`, `tools/install_v28.py`, `tools/knob_verdict.py`, `tools/organism_v28.py`, `tools/run_citylearn.py`, `tools/run_cpu_power.py`, `tools/run_kafka.py`, `tools/run_kil.py`, `tools/run_mujoco.py`, `tools/run_pandapower.py`, `tools/run_pgbench.py`, `tools/run_redis.py`, `tools/run_swarm.py`, `tools/run_sysbench.py`, `tools/run_ycsb.py`, `tools/snapshot_v28.py`, `tools/store_brain.py`, `tools/wire_v28.py`.
+The full source of every Python file of the engine that stands, omni-v28 (`OMNI_V28.json`, digest e1a0614f4bbe44b7), 73 files, as the printed book carries it: `omni_controller/__init__.py`, `omni_controller/capacity.py`, `omni_controller/controller.py`, `omni_controller/gpu_compass.py`, `omni_controller/gpu_governor.py`, `omni_controller/muscles.py`, `omni_controller/quota.py`, `omni_orchestrator/__init__.py`, `omni_orchestrator/agent.py`, `omni_orchestrator/brain.py`, `omni_orchestrator/cgroup.py`, `omni_orchestrator/control.py`, `omni_orchestrator/front.py`, `omni_orchestrator/scheduler.py`, `omni_v28/__init__.py`, `omni_v28/brain.py`, `omni_v28/guard.py`, `omni_v28/notice.py`, `omni_v28/organs.py`, `omni_v28/wires.py`, `omnicompass/__init__.py`, `omnicompass/adapter.py`, `omnicompass/authority_contract.py`, `omnicompass/ce_score.py`, `omnicompass/closure.py`, `omnicompass/compass.py`, `omnicompass/compass_law.py`, `omnicompass/configurations.py`, `omnicompass/conveyance.py`, `omnicompass/core.py`, `omnicompass/disruption_budget.py`, `omnicompass/edge.py`, `omnicompass/immune.py`, `omnicompass/master.py`, `omnicompass/mathdrive.py`, `omnicompass/muscle_sdk.py`, `omnicompass/muscles.py`, `omnicompass/nervous.py`, `omnicompass/nervous_system.py`, `omnicompass/pools.py`, `omnicompass/shield.py`, `omnicompass/speed.py`, `omnicompass/stack_sim.py`, `omnicompass/storage.py`, `omnicompass/student_t.py`, `omnicompass/verdict.py`, `realms/__init__.py`, `realms/compass_arm.py`, `realms/compass_arm_v5.py`, `realms/gpu_card.py`, `realms/harness.py`, `realms/plants.py`, `realms/presets.py`, `tools/discover_v28.py`, `tools/feed_prom_v28.py`, `tools/govern_v28.py`, `tools/install_v28.py`, `tools/knob_verdict.py`, `tools/organism_v28.py`, `tools/run_citylearn.py`, `tools/run_cpu_power.py`, `tools/run_kafka.py`, `tools/run_kil.py`, `tools/run_mujoco.py`, `tools/run_pandapower.py`, `tools/run_pgbench.py`, `tools/run_redis.py`, `tools/run_swarm.py`, `tools/run_sysbench.py`, `tools/run_ycsb.py`, `tools/snapshot_v28.py`, `tools/store_brain.py`, `tools/wire_v28.py`.
 
 ## Appendix I. The License
 

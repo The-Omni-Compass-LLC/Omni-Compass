@@ -39,16 +39,22 @@ def make_case(rng):
     n_parts = rng.randint(1, 6)
     parts = rng.sample(PARTS, n_parts)
     n = rng.randint(1, 40)
+    silos = [f"s{k}" for k in range(rng.randint(1, 8))]
     muscles = []
     for k in range(n):
         part = "body" if rng.random() < 0.4 else rng.choice(parts + ["gone"])
-        muscles.append({"id": f"m{k:03d}", "part": part, "max_more": rng.choice([0, 1, 2, 3, 5, 10]),
-                        "max_less": rng.choice([0, 1, 2, 3, 5, 10])})
+        mu = {"id": f"m{k:03d}", "part": part}
+        if rng.random() < 0.85:                    # the silo (the software a wire belongs to); absent: the wire is its own
+            mu["silo"] = rng.choice(silos)
+        mu["max_more"] = rng.choice([0, 1, 2, 3, 5, 10])
+        mu["max_less"] = rng.choice([0, 1, 2, 3, 5, 10])
+        muscles.append(mu)
     params = {"settle_s": rng.choice([0, 5, 10, 30]), "batch_ticks": rng.choice([1, 2, 3]),
               "batches": rng.choice([2, 3, 4]), "recheck_s": rng.choice([30.0, 60.0, 300.0]),
               "limit": rng.choice([1.0, 2.0, 3.0]), "tol": rng.choice([0.005, 0.02]), "allow": rng.choice([0.02, 0.05, 1.0]),
-              "part_cushion": rng.choice([0.05, 0.2]), "center": rng.choice([0.3, 0.4]),
-              "release": rng.choice([-0.2, -0.05, 0.0])}
+              "part_cushion": rng.choice([0.05, 0.2]), "center": rng.choice([0.3, 0.4, 0.5]),
+              "release": rng.choice([-0.2, -0.05, 0.0]), "settle_floor_s": rng.choice([0.0, 5.0, 10.0]),
+              "settle_cap_s": rng.choice([10.0, 30.0, 60.0, 600.0]), "alarm_s": rng.choice([0.0, 30.0, 120.0, 900.0])}
     # each wire's effect per step (+ toward more capacity): machines and response time
     eff = [{"nodes": rng.choice([0.0, 0.0, 0.5, 1.0, -0.5]), "speed": rng.choice([0.0, -0.03, -0.01, 0.02, 0.05])}
            for _ in range(n)]

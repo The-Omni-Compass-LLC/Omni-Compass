@@ -38,10 +38,33 @@ def usage(traces: dict, t0: float) -> dict:
                                                                               "memory": {"value": "128Mi"}}}]}}
 
 
-def stages(src: Path) -> list:
+BOOTING = "OmniMachineStarting"
+
+
+def boot_stage() -> dict:
+    """A new machine reads Ready False at once, as a real one does while it starts (the node controller then marks it
+    not-ready, so nothing is placed on it); node-initialize turns it Ready after the boot time."""
+    return {"apiVersion": "kwok.x-k8s.io/v1alpha1", "kind": "Stage", "metadata": {"name": "node-boot"},
+            "spec": {"resourceRef": {"apiGroup": "v1", "kind": "Node"},
+                     "selector": {"matchExpressions": [
+                         {"key": '.status.conditions.[] | select( .type == "Ready" ) | .status', "operator": "DoesNotExist"}]},
+                     "next": {"statusTemplate": (
+                         "{{ $now := Now }}\nconditions:\n- lastHeartbeatTime: {{ $now | Quote }}\n"
+                         "  lastTransitionTime: {{ $now | Quote }}\n  message: \"the machine is starting\"\n"
+                         f"  reason: \"{BOOTING}\"\n  status: \"False\"\n  type: \"Ready\"\n")}}}
+
+
+def stages(src: Path, boot_s: float = 0.0) -> list:
     """KWOK's default stages as kwokctl loads them for the binary runtime (node-initialize, the heartbeat with a lease,
-    and the three fast pod stages), with the one change: a Job's pod completes after its omni.io/run-ms."""
+    and the three fast pod stages), with two changes: a Job's pod completes after its omni.io/run-ms; and with boot_s
+    above zero a new machine starts for boot_s seconds before it is Ready, as a cloud's does (the same in both arms)."""
     out = [yaml.safe_load((src / f"{n}.yaml").read_text()) for n in ("node-initialize", "node-heartbeat-with-lease")]
+    if boot_s > 0:
+        init = out[0]
+        init["spec"]["selector"] = {"matchExpressions": [
+            {"key": '.status.conditions.[] | select( .type == "Ready" ) | .reason', "operator": "In", "values": [BOOTING]}]}
+        init["spec"]["delay"] = {"durationMilliseconds": int(round(boot_s * 1000))}
+        out.insert(0, boot_stage())
     for name in ("pod-ready", "pod-complete", "pod-delete"):
         d = yaml.safe_load((src / f"{name}.yaml").read_text())
         if name == "pod-complete":
@@ -57,13 +80,14 @@ def main(argv=None) -> int:
     u = sub.add_parser("usage"); u.add_argument("--traces", required=True); u.add_argument("--t0", type=float, required=True)
     u.add_argument("--out", required=True)
     s = sub.add_parser("stages"); s.add_argument("--kwok-src", required=True); s.add_argument("--out", required=True)
+    s.add_argument("--boot-s", type=float, default=0.0)
     a = ap.parse_args(argv)
     if a.cmd == "usage":
         doc = usage(json.loads(Path(a.traces).read_text())["traces"], a.t0)
         doc["spec"].pop("selector")
         Path(a.out).write_text(yaml.safe_dump(doc, width=100000))
     else:
-        Path(a.out).write_text("---\n".join(yaml.safe_dump(d, sort_keys=False) for d in stages(Path(a.kwok_src))))
+        Path(a.out).write_text("---\n".join(yaml.safe_dump(d, sort_keys=False) for d in stages(Path(a.kwok_src), a.boot_s)))
     return 0
 
 

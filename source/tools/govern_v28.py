@@ -241,7 +241,7 @@ class Governor:
         self.ladders = {k: {d: ([] if d in self.barred.get(e["muscle_id"], ()) else  # a direction the server refused
                                 ladder(self.wmap[e["muscle_id"]], e["original"], self.snap["copies"], d))
                             for d in ("more", "less")} for k, e in enumerate(self.snap["entries"])}
-        self.muscles = [{"id": m, "part": part_of(self.wmap[m]),
+        self.muscles = [{"id": m, "part": part_of(self.wmap[m]), "silo": self.wmap[m].get("software", ""),
                          "max_more": max(len(self.ladders[k]["more"]) for k in entries_of[m]),
                          "max_less": max(len(self.ladders[k]["less"]) for k in entries_of[m])} for m in order]
         (self.state / "muscles.json").write_text(json.dumps(self.muscles, indent=1) + "\n")

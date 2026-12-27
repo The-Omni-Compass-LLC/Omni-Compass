@@ -336,6 +336,95 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
   managers' own static is visible in both arms and never read as Omni-Compass's saving. The scorecard (6), the sizes (7)
   and the readings are unchanged; a result of this organism is never read against one of 6j's.
 
+What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
+
+## 6v. Amendment of 28 December 2026, written before any run that carries it
+
+The harness, not the engine (`docs/ORGANISM_GAP_REGISTER.md`, "machines arriving at cloud speed"): a KWOK machine was Ready
+the moment it was made, where a cloud's takes one to two minutes from launch to Ready. Each new machine now starts for 90
+seconds before it is Ready (`standard/rehearsal.sh`, `STD_BOOT_S`; `standard/run_arm.py --boot-s`), the same in both arms: KWOK
+reads a new node Ready False at once and Ready after the boot time (`standard/usage.py`, stages node-boot and
+node-initialize); Karpenter puts the not-ready mark on its new nodes as a kubelet registers with it, and the cluster
+autoscaler's template is born starting, so nothing is placed on a machine before it is Ready, while the machine counts from
+its launch as a cloud bills it. Checked live on a KWOK cluster (Karpenter: the waiting pods placed only when the node turned
+Ready, 31 s after launch with a 30 s boot); `tests/test_machine_start.py`. A run made before this amendment had machines
+Ready at once; no result on it is read beside a result with the boot time.
+
+## 6u. Amendment of 28 December 2026, written before any run that carries it
+
+The engine's fifteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3g). The brain's verdict reads each body
+cost's 95% interval with Student's t at the Welch-Satterthwaite degrees of freedom in place of 1.96, and a gain must also
+pass Holm's correction across the body costs read at once (one-sided, 2.5% for the family; a loss uncorrected); the judge, the samples, the
+two references, the 2% verdict and every other rule are unchanged. A second plan for the methods stack, `selftune`: the same
+manager with Microsoft SelfTune's one-point bandit (its own code, installed from its source at a pinned commit, named as itself)
+tuning each service's use target in place of Adam, the same plan in both arms; in the omni arm Omni-Compass governs SelfTune's
+step size and probe radius besides every method's parameters (195 muscles). The organism is 1,751 muscles. The `mc` and
+`selftune` plans are separate tables, never pooled; nothing run on an earlier stamp is read as this stamp's result.
+
+## 6t. Amendment of 27 December 2026 (night), written before any run that carries it
+
+The founder's order of 27 December: the benchmark days come from recordings of 2024 to 2026 only. The jump generator's four
+base recordings (`standard/traces.py`) are now English Wikipedia page views of 1 December 2026 (the web applications), the
+Azure LLM inference trace of 10 May 2024 (the functions), the Azure Pod Trace 2026 (the batch layer: AKS pods created each
+hour) and the Azure multimodal inference trace of 15 October 2024 (the databases and the queue); the Azure ones under CC BY
+4.0, Wikipedia's under CC0. Each gives the 24 hourly counts of its first day, placed on the eight load levels by the
+repository's unchanged rule; the large ones are read as a stream and only their first day is read, the bytes read and their
+SHA-256 kept in TRACES.json. The 2011 to 2019 recordings stay only for the receipts already made on them; no result on them
+is read beside a result on these.
+
+## 6s. Amendment of 27 December 2026 (evening), written before any run that carries it
+
+The engine's thirteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3e): the rival methods wired. A sixth
+stack, `methods`: the company stack with the rival methods' manager (`standard/methods_local.py`) on half the pod scaler's
+services, the same plan in both arms (each service's controller drawn by the run's Monte Carlo seed from the 39 controllers
+and predictive scalers, Adam tuning their use target each 5-minute round from the stack's own cost, utility maximization
+dividing each team's ceiling of copies). In the omni arm Omni-Compass governs every method's parameters through
+omni-methods/method-params (193 muscles) besides every other wire. The manager's own processor time counts as a manager's,
+the same in both arms. The organism is 1,749 muscles. Each stack is its own three-run table, never pooled; nothing run on an
+earlier stamp is read as this stamp's result.
+
+## 6r. Amendment of 27 December 2026 (afternoon), written before any run that carries it
+
+The engine's twelfth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3d), on the founder's order of 27
+December: each wire's own clock. Each wire waits its own settling time before a phase's samples count, learned from its trials
+(doubled when a body cost still moved between the two halves of B or A2, halved when they agree, between 10 s and 600 s); a
+trial waits for its slowest wire. The samples, the judge and every other rule are unchanged. Every stack's result runs again
+on this stamp; nothing run on an earlier stamp is read as its result.
+
+## 6q. Amendment of 27 December 2026 (night), written before any run that carries it
+
+The founder's order of 27 December: the organism must be the stack a company runs, not the managers alone
+(`docs/ORGANISM_GAP_REGISTER.md`). A fifth stack, `company`: the together stack inside the layers a company's platform team
+sets around every workload, the same in both arms (`standard/render.py --company`): three priority classes by role (the
+services people wait on at 100,000, the stores and queues at 1,000, batch at 100 and never preempting; the day's batch jobs,
+naming none, run at 0); a disruption budget of at most one pod away on every workload that runs or may run more than one pod,
+which Karpenter's consolidation, the descheduler and VPA's updater respect; a quota in each team's namespace sized to what its
+workloads reach at their autoscalers' ceilings with a quarter more as headroom (CPU requests and pods); a limit range giving
+defaults to containers that set none. These layers can refuse or slow a move, native's and Omni-Compass's alike; a write the
+API server refuses is recorded as refused. The machine menu (five sizes, on-demand and spot, `standard/prices.py`) is already
+in every stack. Each stack is its own three-run table, never pooled.
+
+## 6p. Amendment of 27 December 2026 (later), written before any run that carries it
+
+The engine's eleventh v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3c), on the founder's order of 27
+December: Omni on every silo and on top of the whole together, the whole judged, all moved at once. In the brain (both
+twins): every silo (the software a wire belongs to) names its own loudest wire and the top layer moves them all at once as
+one trial, judged on the body's total by the unchanged rule; a whole refused is halved and each half tried again, down to one
+wire; one part at its own line ends only a trial with a wire of that part (the body at its line ends any); the balance point
+is the band's middle (0.5). The Kubernetes organ runs at the save dial. Why: runs 51927023877 and 51985250939 kept none of
+their 30 trials, 13 of the later run's 20 were ended by one application's burst outside the trial's own wires, and the max
+dial never gave a machine back. The score gains two judged rows, the stack's own cost, read like every other row: the
+processor seconds of every process of the arm over the measured day (the managers, Omni-Compass's own and the plant's, so
+Omni's own cost counts against it), and the API server's requests (`standard/score.py`, from each arm's `static.json`).
+A fourth stack, `together` (the founder's order of 27 December: "if there's more than one that can work per silo ...
+maybe they all can work in each silo"): every kind once, as `full`, and where real stacks run more than one manager on the
+same silo, both work on it: the descheduler (its chart's default policy) moves pods beside the scheduler and Karpenter; VPA
+sets CPU and memory on the HPA's services too, both acting on the same service's CPU; scheduler-plugins' capacity plugin
+schedules the batch jobs Kueue admits. The same stack runs in both arms; `standard/owners.py` writes each overlap into the
+run's record. Each pairing is its own three-run table, never pooled. Nothing else in the rules changes; the jump-generator
+days, the arms and the three-run reading stay as written; every result runs again on the eleventh stamp, and no
+tenth-stamp result is read as one of its.
+
 ## 6o. Amendment of 27 December 2026, written before any run that carries it
 
 Run 51985250939 (omni-v28, ninth stamp, full stack) gave back no machine in any of its three runs: its machine organ asked

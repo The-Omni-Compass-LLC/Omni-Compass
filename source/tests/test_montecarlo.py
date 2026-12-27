@@ -21,10 +21,10 @@ from tools.engine_runs import jump  # noqa: E402
 
 def recorded():
     """A recorded day of the four recordings' shape: levels 1..8 of 8, 24 bins."""
-    rows = {"wikipedia": [1, 1, 2, 3, 4, 5, 6, 7, 8, 8, 7, 6, 5, 5, 6, 7, 8, 8, 7, 6, 4, 3, 2, 1],
-            "azure2019": [2] * 12 + [4] * 12,
-            "alibaba2018": [8, 7, 6, 5, 4, 3, 2, 1] * 3,
-            "google2011": [2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 2, 2, 2, 3, 2, 3, 4, 4, 3, 4, 5, 6, 5, 4]}
+    rows = {"wikipedia2026": [1, 1, 2, 3, 4, 5, 6, 7, 8, 8, 7, 6, 5, 5, 6, 7, 8, 8, 7, 6, 4, 3, 2, 1],
+            "azurellm2024": [2] * 12 + [4] * 12,
+            "azurepods2026": [8, 7, 6, 5, 4, 3, 2, 1] * 3,
+            "azurelmm2024": [2, 3, 3, 3, 3, 4, 4, 3, 2, 2, 2, 2, 2, 3, 2, 3, 4, 4, 3, 4, 5, 6, 5, 4]}
     return {"rule": "levels 1..8; multiplier = step/8", "bins": 24,
             "traces": {n: {"layer": n, "multiplier": [v / 8 for v in r]} for n, r in rows.items()}}
 
@@ -73,7 +73,7 @@ class MonteCarlo(unittest.TestCase):
         import usage
         day = MC.draw_day(recorded(), 20261225, 5)
         expr = usage.usage(day["traces"], 0.0)["spec"]["usages"][0]["usage"]["cpu"]["expression"]
-        self.assertIn(",".join(f"{v:.4f}" for v in day["traces"]["wikipedia"]["multiplier"]), expr)
+        self.assertIn(",".join(f"{v:.4f}" for v in day["traces"]["wikipedia2026"]["multiplier"]), expr)
 
 
 if __name__ == "__main__":

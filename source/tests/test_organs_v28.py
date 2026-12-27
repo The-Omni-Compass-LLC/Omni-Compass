@@ -80,7 +80,7 @@ class Organs(unittest.TestCase):
             kc = fake_kubectl(d, [hpa("boutique-001", "adservice")], [node("n1", "kwok-v0.8.0")])
             org = O.KubeOrgan(d / "state", O.split(wires())[1]["k8s"], kc, d / "feed")
             (argv, restore), = org.commands(True)
-            for flag, value in (("--law", "compass"), ("--dial", "max"), ("--interval", "60"), ("--mode", "nodepool")):
+            for flag, value in (("--law", "compass"), ("--dial", "save"), ("--interval", "60"), ("--mode", "nodepool")):
                 self.assertEqual(argv[argv.index(flag) + 1], value)
             self.assertIn("--closure", argv)
             self.assertNotIn("--cap-deployments", argv)      # a kubelet it cannot read as v1.27 or later: no resize

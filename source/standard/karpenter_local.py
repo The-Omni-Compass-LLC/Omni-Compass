@@ -40,15 +40,23 @@ def _menu_names():
     return list(prices.MENU)
 
 
-def objects(max_nodes, cpu):
+# a machine that starts for a while before it is Ready (run_arm.py --boot-s): Karpenter puts this mark on the node in the same
+# write that takes its unregistered mark off, as a kubelet registers with it, and the node controller lifts it when the node
+# turns Ready; Karpenter's own planning reads it as a startup mark that will go
+BOOT_TAINT = {"key": "node.kubernetes.io/not-ready", "effect": "NoSchedule"}
+
+
+def objects(max_nodes, cpu, boot=False):
+    spec = {"nodeClassRef": {"group": "karpenter.kwok.sh", "kind": "KWOKNodeClass", "name": "default"},
+            "requirements": [{"key": "node.kubernetes.io/instance-type", "operator": "In", "values": _menu_names()},
+                             {"key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"]}],
+            "expireAfter": "720h"}
+    if boot:
+        spec["startupTaints"] = [dict(BOOT_TAINT)]
     return [
         {"apiVersion": "karpenter.kwok.sh/v1alpha1", "kind": "KWOKNodeClass", "metadata": {"name": "default"}, "spec": {}},
         {"apiVersion": "karpenter.sh/v1", "kind": "NodePool", "metadata": {"name": "std8"}, "spec": {
-            "template": {"metadata": {"labels": {"type": "kwok"}},
-                         "spec": {"nodeClassRef": {"group": "karpenter.kwok.sh", "kind": "KWOKNodeClass", "name": "default"},
-                                  "requirements": [{"key": "node.kubernetes.io/instance-type", "operator": "In", "values": _menu_names()},
-                                                   {"key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"]}],
-                                  "expireAfter": "720h"}},
+            "template": {"metadata": {"labels": {"type": "kwok"}}, "spec": spec},
             "disruption": {"consolidationPolicy": "WhenEmptyOrUnderutilized", "consolidateAfter": "0s",
                            "budgets": [{"nodes": "10%"}]},
             "limits": {"cpu": str(max_nodes * int(cpu))}}},
@@ -66,7 +74,8 @@ def start(arm, max_nodes, src, cpu="8", mem_gi=32):
     it = w / "karpenter-instance-types.json"
     it.write_text(json.dumps(instance_types(cpu, mem_gi)))
     p = w / "karpenter-objects.json"
-    p.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": objects(max_nodes, cpu)}))
+    boot = float(getattr(arm.a, "boot_s", 0) or 0) > 0
+    p.write_text(json.dumps({"apiVersion": "v1", "kind": "List", "items": objects(max_nodes, cpu, boot)}))
     arm.k("apply", "-f", str(p))
     off = arm.port_off
     env = dict(arm.env, SYSTEM_NAMESPACE="kube-system", DISABLE_LEADER_ELECTION="false",
