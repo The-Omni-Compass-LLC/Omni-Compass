@@ -131,6 +131,8 @@ max dial, which never gives a machine back below the cluster's own. Three change
 Brain parity: 400 of 400 cases identical, 166,716 ticks, every path (trial, keep, refuse, split, recheck, step stays, pulled
 back, wall, brake, abandon, load moved) taken.
 
+What the organism does not have yet (optimizers, control methods as rivals, company platform layers, hardware domains), with each component's licence and the order of work: `docs/ORGANISM_GAP_REGISTER.md`.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |

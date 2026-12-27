@@ -336,6 +336,8 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
   managers' own static is visible in both arms and never read as Omni-Compass's saving. The scorecard (6), the sizes (7)
   and the readings are unchanged; a result of this organism is never read against one of 6j's.
 
+What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
+
 ## 6p. Amendment of 27 December 2026 (later), written before any run that carries it
 
 The engine's eleventh v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3c), on the founder's order of 27

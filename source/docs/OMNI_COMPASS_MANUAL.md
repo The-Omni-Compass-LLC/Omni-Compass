@@ -941,8 +941,8 @@ reads what is running, recognizes the managers, tests each setting before it use
 appears, drops what leaves, and withdraws from any move that does harm. Nobody wires it by hand.
 
 **Clark Kent and Superman: the same body, brought to its best.** Omni-Compass does not own the stack, replace a manager or
-require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman: more work,
-faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
+require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman, toward the founder's aim:
+more work, faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
 switched off, killed or removed, every setting goes back to native and the native managers keep running as they always did.
 
 #### What each picture means in the engine
@@ -976,6 +976,31 @@ back.
 The pictures explain the design. They do not prove a gain: only the paired runs, native against Omni on the same day, read
 by the three-run rule, show what Omni-Compass does on a given body. A tested connection is not a proven saving, and a gain
 in one part is reported beside every other part, so a loss anywhere is never hidden inside a total.
+
+### Why the benchmarks use open-source software, and how to try Omni-Compass on your own stack
+
+**Why open source.** Every benchmark Omni-Compass publishes runs on software whose source code is open and whose licence
+allows running it and publishing the results. That is what makes a benchmark defensible: anyone can download the same
+software, the same harness and the same jump-generator seeds, run it again and get the same answer. Paid and closed products
+are never installed, run or named in a published result; we have no licence to run them, and many of their licences forbid
+publishing benchmarks. Where a product is only source-available, its open fork is used instead (OpenTofu, OpenBao, Valkey,
+OpenSearch). Control methods that have no open product (PID, MPC, Kalman filters, LQR, gradient tuners and the rest) are
+written from their published method and named as our implementation of that method, never as anyone's product.
+
+**What that does not limit.** The engine itself is not limited to open source. It sits on top of whatever runs on your
+stack, paid products included, and wires itself up three ways: through the same interfaces the open versions share with
+their paid originals; by reading what any software publishes about its own settings in your cluster and testing each one
+before using it; and from its catalog of known products. A setting owned by one of your paid optimizers is governed through
+that optimizer, never fought over.
+
+**Try it on your own stack, as it sits.** Install the harness on your own cluster, leave every manager, optimizer and licence
+exactly as it is, and start Omni-Compass in watch mode: it wires itself up and reports, manager by manager, every setting it
+sensed, which ones it can push and pull, push only, pull only or only read, and why. Nothing is written in watch mode. Then
+run the paired test on your own system: the same load, native one day and Omni-Compass on top the next, scored by the same
+rules as the published benchmarks, under your own licences. The result is yours; it is the only result that speaks for your
+stack. If Omni-Compass cannot wire something on your stack, the report says what and why, so nothing is hidden.
+
+The full list of what a company stack runs, what the organism has today and the order the rest is added, with each component's licence, is kept in `docs/ORGANISM_GAP_REGISTER.md`.
 
 ## 2. Your Stack as One Body: Muscles and Organisms
 
