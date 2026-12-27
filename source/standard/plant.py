@@ -59,7 +59,7 @@ J_PEAK = 2
 JOB_SHAPES = [("hibench-wordcount", 4, 120), ("hibench-kmeans", 4, 240), ("terasort", 8, 300), ("tpcds-q", 4, 180)]
 IDLE_W, MAX_W = 100.0, 300.0
 PATCH_WORKERS, PATCH_BATCH = 8, 3000    # the share writes go out 8 at a time, at most 3,000 a pass
-TRACE_NAMES = ["wikipedia", "azure2019", "alibaba2018", "google2011"]
+TRACE_NAMES = ["wikipedia2026", "azurellm2024", "azurepods2026", "azurelmm2024"]
 
 
 def milli(q) -> float:

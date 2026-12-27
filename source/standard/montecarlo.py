@@ -13,7 +13,7 @@ and Omni-Compass on top meet the very same day, and run k is the same day on any
 The stream is the engine's own (tools/engine_runs.py, the live engine's page draws the same): seed_k = base + k x 0x9E3779B9
 (mod 2^32), the jump generator; the draws come from a mulberry32 stream on that seed, in one fixed order:
 
-  for each recording, in the plant's order (wikipedia, azure2019, alibaba2018, google2011):
+  for each recording, in the plant's order (wikipedia2026, azurellm2024, azurepods2026, azurelmm2024):
       scale     uniform(0.85, 1.15)                          the day busier or quieter than the recorded one
       shift     one of (-1, 0, 0, +1) bins                    the day's shape a bin early or late
       then for each bin b = 0..23:
@@ -50,7 +50,7 @@ sys.path.insert(0, str(HERE))
 
 from tools.engine_runs import Draw, jump  # noqa: E402  the live engine's own jump generator and stream
 
-TRACE_NAMES = ["wikipedia", "azure2019", "alibaba2018", "google2011"]   # standard/plant.py's order
+TRACE_NAMES = ["wikipedia2026", "azurellm2024", "azurepods2026", "azurelmm2024"]   # standard/plant.py's order
 BINS = 24
 MODEL = {"scale": [0.85, 1.15], "shift": [-1, 0, 0, 1], "noise_sigma": 0.08, "burst_p": 0.05,
          "burst_height": [1.3, 2.0], "burst_bins": [1, 2, 3], "floor": 0.0625, "ceiling": 2.0, "decimals": 4}

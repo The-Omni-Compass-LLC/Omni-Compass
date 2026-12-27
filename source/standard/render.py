@@ -44,9 +44,9 @@ DATA_IMAGES = {"mongo", "mysql", "mariadb", "postgres", "redis", "memcached", "c
 INFRA_IMAGES = {"consul", "all-in-one", "jaeger", "teastore-registry", "rabbitmq-exporter"}
 LOAD_RE = re.compile(r"^(loadgenerator|locust|wrk2|ycsb|hammerdb|pgbench|memtier|openmessaging)")
 U100 = {"web": 200, "data": 60, "infra": 60, "load": 80, "queue": 200, "function": 200, "batch": 100}
-TRACE_OF = {"web": "wikipedia", "data": "google2011", "infra": "wikipedia", "load": "wikipedia",
-            "queue": "google2011", "function": "azure2019", "batch": "alibaba2018"}
-TRACE_INDEX = {"wikipedia": 0, "azure2019": 1, "alibaba2018": 2, "google2011": 3}
+TRACE_OF = {"web": "wikipedia2026", "data": "azurelmm2024", "infra": "wikipedia2026", "load": "wikipedia2026",
+            "queue": "azurelmm2024", "function": "azurellm2024", "batch": "azurepods2026"}
+TRACE_INDEX = {"wikipedia2026": 0, "azurellm2024": 1, "azurepods2026": 2, "azurelmm2024": 3}
 KWOK_TOL = {"key": "kwok.x-k8s.io/node", "operator": "Exists", "effect": "NoSchedule"}
 DEFAULT_REQ = {"cpu": "100m", "memory": "128Mi"}
 HPA_TARGET, HPA_MAX = 50, 10
