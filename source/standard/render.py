@@ -50,6 +50,53 @@ TRACE_INDEX = {"wikipedia": 0, "azure2019": 1, "alibaba2018": 2, "google2011": 3
 KWOK_TOL = {"key": "kwok.x-k8s.io/node", "operator": "Exists", "effect": "NoSchedule"}
 DEFAULT_REQ = {"cpu": "100m", "memory": "128Mi"}
 HPA_TARGET, HPA_MAX = 50, 10
+# the company layers (--company, preregistration 6q): what a company's platform team sets around every workload, the same in
+# both arms. Priority classes by role (the services people wait on first, then the stores and queues, then batch, which never
+# preempts); a disruption budget on every workload that runs or may run more than one pod (at most one pod away at a time,
+# which Karpenter's consolidation, the descheduler and VPA's updater all respect); a quota in each team's namespace sized to
+# what its workloads may reach at their autoscalers' ceilings, with a quarter more as headroom; a limit range giving defaults
+# to any container that sets none
+PRIORITY = {"web": "omni-critical", "function": "omni-critical", "data": "omni-standard", "infra": "omni-standard",
+            "queue": "omni-standard", "load": "omni-standard", "batch": "omni-batch"}
+PRIORITY_VALUE = {"omni-critical": 100000, "omni-standard": 1000, "omni-batch": 100}
+QUOTA_HEADROOM = 1.25
+
+
+def company_cluster_objects():
+    """The priority classes, once for the cluster. No global default: a pod that names none (the day's batch jobs, made
+    by the plant) runs at priority 0, below every class."""
+    return [{"apiVersion": "scheduling.k8s.io/v1", "kind": "PriorityClass",
+             "metadata": {"name": n, "labels": {"omni.io/organism": "standard", "omni.io/layer": "company"}},
+             "value": v, "globalDefault": False,
+             "preemptionPolicy": "Never" if n == "omni-batch" else "PreemptLowerPriority",
+             "description": "the standard organism's company layer (render.py --company)"} for n, v in PRIORITY_VALUE.items()]
+
+
+def company_namespace_objects(ns, workloads):
+    """workloads: [(object, role, req_m, ceiling_replicas)] of one namespace. Returns its disruption budgets, quota and limit
+    range, and sets each workload's priority class."""
+    out, cpu_m, pods = [], 0, 0
+    for o, role, req_m, ceiling in workloads:
+        o["spec"]["template"]["spec"]["priorityClassName"] = PRIORITY.get(role, "omni-standard")
+        cpu_m += req_m * ceiling
+        pods += ceiling
+        if ceiling >= 2:
+            out.append({"apiVersion": "policy/v1", "kind": "PodDisruptionBudget",
+                        "metadata": {"name": o["metadata"]["name"] + "-pdb", "namespace": ns,
+                                     "labels": {"omni.io/organism": "standard", "omni.io/layer": "company"}},
+                        "spec": {"maxUnavailable": 1, "selector": copy.deepcopy(o["spec"]["selector"])}})
+    if workloads:
+        out.append({"apiVersion": "v1", "kind": "ResourceQuota",
+                    "metadata": {"name": "team-quota", "namespace": ns,
+                                 "labels": {"omni.io/organism": "standard", "omni.io/layer": "company"}},
+                    "spec": {"hard": {"requests.cpu": f"{int(cpu_m * QUOTA_HEADROOM) + 100}m",
+                                      "pods": str(int(pods * QUOTA_HEADROOM) + 10)}}})
+    out.append({"apiVersion": "v1", "kind": "LimitRange",
+                "metadata": {"name": "team-defaults", "namespace": ns,
+                             "labels": {"omni.io/organism": "standard", "omni.io/layer": "company"}},
+                "spec": {"limits": [{"type": "Container", "defaultRequest": {"cpu": "100m", "memory": "128Mi"},
+                                     "default": {"cpu": "1", "memory": "1Gi"}}]}})
+    return out
 
 
 def milli(q) -> int:
@@ -106,7 +153,8 @@ def workload(kind, name, ns, image, n, cpu, mem):
 
 
 class Renderer:
-    def __init__(self, src: Path):
+    def __init__(self, src: Path, company: bool = False):
+        self.company = company
         self.src = src
         self.count = Counter()
         self.apps = {}
@@ -173,6 +221,7 @@ class Renderer:
             ns = f"{app}-{i:03d}"
             out.append({"apiVersion": "v1", "kind": "Namespace",
                         "metadata": {"name": ns, "labels": {"omni.io/organism": "standard", "omni.io/app": app}}})
+            team = []
             for d in self.apps[app]:
                 k = d["kind"]
                 if k not in KEEP:
@@ -184,12 +233,15 @@ class Renderer:
                 if k in ("Deployment", "StatefulSet"):
                     images = [c.get("image", "") for c in o["spec"]["template"]["spec"]["containers"]]
                     role = image_role(images, o["metadata"]["name"])
-                    self.place(o, app, i, role)
+                    req_m = self.place(o, app, i, role)
                     out.append(o)
                     self.count[f"{app} {role}"] += 1
+                    ceiling = max(1, int(o["spec"].get("replicas", 1) or 1))
                     if role == "web" and k == "Deployment":
                         out.append(self.hpa(o, ns))
                         services.append(f"{ns}/{o['metadata']['name']}")
+                        ceiling = max(ceiling, HPA_MAX)
+                    team.append((o, role, req_m, ceiling))
                 else:
                     if k == "Service":
                         o.get("spec", {}).pop("clusterIP", None)
@@ -199,19 +251,27 @@ class Renderer:
                             for p in o["spec"].get("ports", []):
                                 p.pop("nodePort", None)
                     out.append(o)
+            if self.company:
+                out += company_namespace_objects(ns, team)
         for layer, items in layer_docs().items():
             ns = f"{layer}-{i:03d}"
             out.append({"apiVersion": "v1", "kind": "Namespace",
                         "metadata": {"name": ns, "labels": {"omni.io/organism": "standard", "omni.io/app": layer}}})
+            team = []
             for it in items:
                 kind, name, image, n, cpu, mem = it[:6]
                 o = workload(kind, name, ns, image, n, cpu, mem)
                 role = it[6] if len(it) > 6 else image_role([image], name)
-                self.place(o, layer, i, role)
+                req_m = self.place(o, layer, i, role)
                 out.append(o)
                 self.count[f"{layer} {role}"] += 1
+                ceiling = max(1, int(n))
                 if role in ("queue", "function"):
                     services.append(f"{ns}/{name}")
+                    ceiling = max(ceiling, HPA_MAX)
+                team.append((o, role, req_m, ceiling))
+            if self.company:
+                out += company_namespace_objects(ns, team)
         out.append({"apiVersion": "v1", "kind": "Namespace",       # the batch jobs arrive here during the day (plant.py)
                     "metadata": {"name": f"batch-{i:03d}", "labels": {"omni.io/organism": "standard", "omni.io/app": "batch"}}})
         return out, services
@@ -223,10 +283,16 @@ def main(argv=None) -> int:
     ap.add_argument("--copies", type=int, required=True)
     ap.add_argument("--out", required=True, help="the objects, one YAML stream")
     ap.add_argument("--manifest", required=True, help="JSON: counts, rules applied, scaled services")
+    ap.add_argument("--company", action="store_true", help="the company layers: priority classes, disruption budgets, "
+                    "team quotas and limit ranges (preregistration 6q)")
     a = ap.parse_args(argv)
-    r = Renderer(Path(a.sources))
+    r = Renderer(Path(a.sources), company=a.company)
     total, services, req = Counter(), [], 0
     with open(a.out, "w") as f:
+        if a.company:
+            for o in company_cluster_objects():
+                total[o["kind"]] += 1
+                f.write("---\n" + yaml.safe_dump(o, sort_keys=False))
         for i in range(1, a.copies + 1):
             objs, svc = r.copy_objects(i)
             services += svc

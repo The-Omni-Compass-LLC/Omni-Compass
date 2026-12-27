@@ -71,6 +71,11 @@ for arm in $order; do
     together) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
               --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/scheduler-plugins") ;;
+    # company: the together stack inside the layers a company's platform team sets around every workload (priority classes,
+    # disruption budgets, team quotas, limit ranges; preregistration 6q), the same in both arms
+    company) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
+              --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/scheduler-plugins" --company) ;;
     *) stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
               --argo --argo-src "$S/argo" --bodies) ;;

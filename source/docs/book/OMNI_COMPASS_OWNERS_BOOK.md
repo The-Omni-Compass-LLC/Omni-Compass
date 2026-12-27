@@ -961,8 +961,8 @@ reads what is running, recognizes the managers, tests each setting before it use
 appears, drops what leaves, and withdraws from any move that does harm. Nobody wires it by hand.
 
 **Clark Kent and Superman: the same body, brought to its best.** Omni-Compass does not own the stack, replace a manager or
-require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman: more work,
-faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
+require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman,
+toward the founder's aim: more work, faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
 switched off, killed or removed, every setting goes back to native and the native managers keep running as they always did.
 
 #### 1.7.1 What each picture means in the engine
@@ -996,6 +996,31 @@ back.
 The pictures explain the design. They do not prove a gain: only the paired runs, native against Omni on the same day, read
 by the three-run rule, show what Omni-Compass does on a given body. A tested connection is not a proven saving, and a gain
 in one part is reported beside every other part, so a loss anywhere is never hidden inside a total.
+
+### 1.8 Why the benchmarks use open-source software, and how to try Omni-Compass on your own stack
+
+**Why open source.** Every benchmark Omni-Compass publishes runs on software whose source code is open and whose licence
+allows running it and publishing the results. That is what makes a benchmark defensible: anyone can download the same
+software, the same harness and the same jump-generator seeds, run it again and get the same answer. Paid and closed products
+are never installed, run or named in a published result; we have no licence to run them, and many of their licences forbid
+publishing benchmarks. Where a product is only source-available, its open fork is used instead (OpenTofu, OpenBao, Valkey,
+OpenSearch). Control methods that have no open product (PID, MPC, Kalman filters, LQR, gradient tuners and the rest) are
+written from their published method and named as our implementation of that method, never as anyone's product.
+
+**What that does not limit.** The engine itself is not limited to open source. It sits on top of whatever runs on your
+stack, paid products included, and wires itself up three ways: through the same interfaces the open versions share with
+their paid originals; by reading what any software publishes about its own settings in your cluster and testing each one
+before using it; and from its catalog of known products. A setting owned by one of your paid optimizers is governed through
+that optimizer, never fought over.
+
+**Try it on your own stack, as it sits.** Install the harness on your own cluster, leave every manager, optimizer and licence
+exactly as it is, and start Omni-Compass in watch mode: it wires itself up and reports, manager by manager, every setting it
+sensed, which ones it can push and pull, push only, pull only or only read, and why. Nothing is written in watch mode. Then
+run the paired test on your own system: the same load, native one day and Omni-Compass on top the next, scored by the same
+rules as the published benchmarks, under your own licences. The result is yours; it is the only result that speaks for your
+stack. If Omni-Compass cannot wire something on your stack, the report says what and why, so nothing is hidden.
+
+The full list of what a company stack runs, what the organism has today and the order the rest is added, with each component's licence, is kept in `docs/ORGANISM_GAP_REGISTER.md`.
 
 
 ## 2. The Referee's Summary: Each Claim, Its Evidence, and What Is Undetermined
@@ -3770,6 +3795,8 @@ max dial, which never gives a machine back below the cluster's own. Three change
 
 Brain parity: 400 of 400 cases identical, 166,716 ticks, every path (trial, keep, refuse, split, recheck, step stays, pulled
 back, wall, brake, abandon, load moved) taken.
+
+What the organism does not have yet (optimizers, control methods as rivals, company platform layers, hardware domains), with each component's licence and the order of work: `docs/ORGANISM_GAP_REGISTER.md`.
 
 ### 26.7 The twins, proved before the declaration
 
@@ -15730,6 +15757,7 @@ the live evidence and the verification receipt), which `verify.py` checks agains
 **Where things stand, read from the result files.** Written by `python3 tools/summary.py --fix` from the files it names; `verify.py` fails a push in which this block no longer matches them. Nothing in it is typed by hand. The live results run on the engines named in their own tables, and every one of them runs again on the newest engine.
 
 - **The engine on this checkout:** omni-v28, fingerprint ebccf73490542f45 (102 files).
+- **What the organism does not have yet, and the order it is added:** `docs/ORGANISM_GAP_REGISTER.md`.
 - The muscles and the seven organisms on engine omni-v8 at the max (evidence class S, our own models; run 2026-10-17 15:39 UTC, commit 9819a903cba3, 1107 muscles; source: results/realms_v5/REALMS_V5.md):
   - every muscle alone, over its loads: STEADY 577, GAIN 530
   - the organisms under the normal load: the spine: GAIN (fewer misses), misses down 0.145 pp, energy STEADY, up 0.011% (under the 0.5% floor); Compute / AI / Cloud: GAIN (fewer misses), misses down 0.070 pp, energy STEADY, up 0.009% (under the 0.5% floor); Physics / Robotics / Autonomous: GAIN (fewer misses), misses down 0.121 pp, energy STEADY, up 0.010% (under the 0.5% floor); Energy / Facility / Industrial: GAIN (fewer misses), misses down 0.118 pp, energy the same; Distribution / Specialized: GAIN (fewer misses), misses down 0.067 pp, energy STEADY, up 0.002% (under the 0.5% floor); the four stacked: GAIN (fewer misses), misses down 0.092 pp, energy the same; the whole tower: GAIN (fewer misses), misses down 0.051 pp, energy the same

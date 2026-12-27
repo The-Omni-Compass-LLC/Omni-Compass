@@ -941,8 +941,8 @@ reads what is running, recognizes the managers, tests each setting before it use
 appears, drops what leaves, and withdraws from any move that does harm. Nobody wires it by hand.
 
 **Clark Kent and Superman: the same body, brought to its best.** Omni-Compass does not own the stack, replace a manager or
-require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman, toward the founder's aim:
-more work, faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
+require new hardware. The same Clark Kent, the same machines and managers, is helped to perform as Superman,
+toward the founder's aim: more work, faster, on fewer machines, with less energy, where the body allows it, and native wherever it does not. If Omni-Compass is
 switched off, killed or removed, every setting goes back to native and the native managers keep running as they always did.
 
 #### What each picture means in the engine

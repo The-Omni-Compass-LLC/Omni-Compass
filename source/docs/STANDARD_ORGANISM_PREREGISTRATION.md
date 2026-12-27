@@ -338,6 +338,19 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
 
 What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
 
+## 6q. Amendment of 27 December 2026 (night), written before any run that carries it
+
+The founder's order of 27 December: the organism must be the stack a company runs, not the managers alone
+(`docs/ORGANISM_GAP_REGISTER.md`). A fifth stack, `company`: the together stack inside the layers a company's platform team
+sets around every workload, the same in both arms (`standard/render.py --company`): three priority classes by role (the
+services people wait on at 100,000, the stores and queues at 1,000, batch at 100 and never preempting; the day's batch jobs,
+naming none, run at 0); a disruption budget of at most one pod away on every workload that runs or may run more than one pod,
+which Karpenter's consolidation, the descheduler and VPA's updater respect; a quota in each team's namespace sized to what its
+workloads reach at their autoscalers' ceilings with a quarter more as headroom (CPU requests and pods); a limit range giving
+defaults to containers that set none. These layers can refuse or slow a move, native's and Omni-Compass's alike; a write the
+API server refuses is recorded as refused. The machine menu (five sizes, on-demand and spot, `standard/prices.py`) is already
+in every stack. Each stack is its own three-run table, never pooled.
+
 ## 6p. Amendment of 27 December 2026 (later), written before any run that carries it
 
 The engine's eleventh v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3c), on the founder's order of 27

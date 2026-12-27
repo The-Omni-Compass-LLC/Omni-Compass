@@ -478,7 +478,7 @@ class Arm:
     def organism(self):
         objs = self.work / "organism.yaml"
         sh([sys.executable, str(HERE / "render.py"), "--sources", self.a.sources, "--copies", str(self.a.copies),
-            "--out", str(objs), "--manifest", str(self.out / "organism.json")])
+            "--out", str(objs), "--manifest", str(self.out / "organism.json")] + (["--company"] if self.a.company else []))
         man = json.loads((self.out / "organism.json").read_text())
         # namespaces first, then everything (server-side, in parts the API server takes comfortably)
         import yaml
@@ -761,6 +761,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-descheduler", action="store_true", help="leave the descheduler out (the 9-best stack: Karpenter packs)")
     ap.add_argument("--vpa-apply", action="store_true", help="VPA applies its recommendations (updater and admission "
                     "controller; memory only where the HPA scales by CPU)")
+    ap.add_argument("--company", action="store_true", help="the company layers in the organism: priority classes, disruption "
+                    "budgets, team quotas and limit ranges (render.py --company; preregistration 6q)")
     ap.add_argument("--vpa-full", action="store_true", help="with --vpa-apply: VPA sets CPU and memory on the HPA's services "
                     "too (the together stack: two managers on the same service's CPU, as many companies run them)")
     ap.add_argument("--schedplug", action="store_true", help="the batch layer scheduled by scheduler-plugins (Capacity "
