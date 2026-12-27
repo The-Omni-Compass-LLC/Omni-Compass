@@ -17,8 +17,13 @@ brain says which way, from what the body shows, under the rules of docs/OMNI_V4_
   no forcing     a spend (a wire moved toward more capacity) is tried only where the wire's own part pushes up (force > 0);
                  a give-back (toward less capacity) only where its part pulls down and the whole body is calm (the body's
                  force below the release line, -0.2, and the body below the centre)
-  one trial      one new trial at a time in the body, granted to the wire asking loudest (the largest force on its side);
-                 ties go to the wire tried longest ago, then to the table's order
+  two layers     (omni-v28, eleventh stamp) every silo (the software a wire belongs to) is its own Omni: it names the one
+                 wire of its own asking loudest (the largest force on its side; ties to the wire tried longest ago, then
+                 the table's order). The top layer, one Omni over the whole body, moves every silo's wire at once as one
+                 trial and judges the body's total: a step is kept only as part of a whole that pays. A whole the body
+                 refuses is halved and each half tried again, down to one wire, so the wires that pay are kept together
+                 and a wire that costs is found and refused on its own; one silo may lose where the whole gains. Kept
+                 steps due their recheck are re-tested together the same way. One trial at a time in the body
   reflex rule    a trial runs to its full measurement: A (as it stands), B (one step moved), A again, each phase after a
                  settling time; never ended by the calm it causes; only the wall or the engine's own time limit ends it
   body's cost    judged on the body's own arithmetic per piece of work: machines per unit of work served, energy per unit of
@@ -33,10 +38,12 @@ brain says which way, from what the body shows, under the rules of docs/OMNI_V4_
                  judged at all: the reaction cannot be told from the load's; the wire stays where it stood
   nothing        every kept step is re-tested after the recheck time (one step back toward native, A B A again); it stays
   permanent      only if it still pays by the same rule, else it is pulled back
-  the wall       any part at its line: the trial in flight ends and its step is undone, and the brake turns on across the
-                 body: every give-back step walks one step back toward native each tick while the wall holds (the law's
-                 brake, a ramp, not a reset)
-
+  the wall       the body at its line: the trial in flight ends and its steps are undone, and the brake turns on across
+                 the body: every give-back step walks one step back toward native each tick while the wall holds (the law's
+                 brake, a ramp, not a reset). One part at its own line ends a trial only if a wire of the trial answers to
+                 that part, and brakes only that part's give-backs (eleventh stamp: a burst in one application, which the
+                 body's own load brings, never ends the whole body's trial; a part's own harm is still refused by its
+                 cushion)
 The brain only decides. It knows each wire by its id, its part and how many steps it has each way; the executor
 (tools/govern_v28.py, cpp/v28/omni_wire.cpp --mode govern) turns a depth into a value, writes it under the master switch
 and hands everything back at the end. The C++ twin is cpp/v28/brain.hpp; tools/brain_v28_parity.py proves they decide the
@@ -59,7 +66,7 @@ Z95 = 1.96
 BODY = "body"
 PARAMS = {
     "slo_ms": 500.0,        # the line (the plant's SLO)
-    "center": 0.3,          # the cluster's balance point (omni-v27, the max dial)
+    "center": 0.5,          # the balance point: the band's middle, the compass law's own (eleventh stamp; 0.3 before)
     "cushion": 0.05,        # the compass's cushions: the wall at 0.95
     "tau_s": 60.0,          # the damping (the time a service takes to follow a lever)
     "tick_s": 5.0,          # one tick, the plant's gauge
@@ -149,7 +156,7 @@ class Brain:
     def __init__(self, muscles, params=None):
         self.P = dict(PARAMS)
         self.P.update(params or {})
-        self.ms = muscles                       # [{"id", "part", "max_more", "max_less"}], the table's order
+        self.ms = muscles                       # [{"id", "part", "silo", "max_more", "max_less"}], the table's order
         n = len(muscles)
         self.depth = [0] * n                    # the kept step: + toward more capacity, - toward less, 0 native
         self.judged = [0.0] * n                 # when the kept step was last judged
@@ -157,6 +164,7 @@ class Brain:
         self.refused = {}                       # (muscle, depth) -> time before which that step is not asked again
         self.laws = {}
         self.trial = None
+        self.queue = []                         # the halves of refused wholes, tried next, first half first
         pace = self.P["tick_s"] / 60.0
         self.smooth = 0.3 if pace == 1.0 else 0.3 ** pace
         kd = max(0.0, 2.0 * math.sqrt(1.0 * self.P["tau_s"] / 60.0) - 1.0) * 60.0
@@ -229,7 +237,8 @@ class Brain:
         body_pos = self.position(float(s["p95"]), float(s["fail"]), int(s["pending"]), int(s.get("pods", 0)))
         F_body = self.law(BODY).force(body_pos)
         wall_line = 1.0 - P["cushion"]
-        wall = body_pos >= wall_line
+        wall = body_pos >= wall_line            # the body at its line
+        walled = set()                          # the parts at their own line
         F = {}
         cost = {}
         work = float(s["work"])
@@ -249,51 +258,66 @@ class Brain:
             pp = self.position(p95, float(q["fail"]), 0)
             F[name] = self.law(name).force(pp)
             if pp >= wall_line:
-                wall = True
+                walled.add(name)
             cost["speed:" + name] = p95
             cost["failed:" + name] = float(q["fail"]) + 0.001
         body_law = self.laws[BODY]
         calm = (not wall) and F_body < P["release"] and body_law.p < P["center"]
         had_trial = self.trial is not None
 
+        def hit(i):
+            return wall or self.ms[i]["part"] in walled
+
+        if self.trial is not None and any(hit(m[0]) for m in self.trial["m"]):
+            self._end(t, write, events, "wall")
         if wall:
-            tr = self.trial
-            if tr is not None:
-                i = tr["i"]
-                if tr["phase"] == "B":
-                    write(i, tr["d0"])
-                if tr["side"] != "recheck":
-                    self.refused[(i, tr["d1"])] = t + P["recheck_s"]
-                self.last_trial[i] = t
-                events.append({"kind": "wall", "muscle": self.ms[i]["id"], "from": tr["d0"], "to": tr["d1"]})
-                self.trial = None
+            self.queue = []
+        if wall or walled:
             for i in range(len(self.ms)):
-                if self.depth[i] < 0:
+                if self.depth[i] < 0 and hit(i):
                     self.refused[(i, self.depth[i])] = t + P["recheck_s"]
                     self.depth[i] += 1
                     self.judged[i] = t
                     write(i, self.depth[i])
                     events.append({"kind": "brake", "muscle": self.ms[i]["id"], "to": self.depth[i]})
-        elif self.trial is not None:
+        if self.trial is not None:
             self._run_trial(t, cost, write, events)
         if not wall and not had_trial and self.trial is None:
-            self._grant(t, F, F_body, calm, events)
+            self._grant(t, F, F_body, calm, walled, events)
 
         return {"t": t, "p": body_law.p, "F": F_body, "wall": wall,
-                "trial": self.ms[self.trial["i"]]["id"] if self.trial is not None else None,
+                "trial": self.ms[self.trial["m"][0][0]]["id"] if self.trial is not None else None,
                 "writes": [[self.ms[i]["id"], d] for i, d in out_writes.items()], "events": events}
+
+    def _ev(self, kind, tr, side=False):
+        m = tr["m"]
+        e = {"kind": kind, "muscle": self.ms[m[0][0]]["id"], "muscles": [self.ms[x[0]]["id"] for x in m]}
+        if side:
+            e["side"] = tr["side"]
+        e["from"] = m[0][1]
+        e["to"] = m[0][2]
+        return e
+
+    def _end(self, t, write, events, kind):
+        """The trial ends unjudged: its steps undone if they stand, every wire's turn spent; at the wall, each moved
+        step (not a recheck's) is refused until its recheck time."""
+        tr = self.trial
+        if tr["phase"] == "B":
+            for m in tr["m"]:
+                write(m[0], m[1])
+        for m in tr["m"]:
+            if kind == "wall" and m[3] != "recheck":
+                self.refused[(m[0], m[2])] = t + self.P["recheck_s"]
+            self.last_trial[m[0]] = t
+        events.append(self._ev(kind, tr))
+        self.trial = None
 
     def _run_trial(self, t, cost, write, events):
         P = self.P
         tr = self.trial
-        i = tr["i"]
         span = P["settle_s"] + P["limit"] * P["batches"] * P["batch_ticks"] * P["tick_s"]
         if t - tr["t0"] > span:
-            if tr["phase"] == "B":
-                write(i, tr["d0"])
-            self.last_trial[i] = t
-            events.append({"kind": "abandon", "muscle": self.ms[i]["id"], "from": tr["d0"], "to": tr["d1"]})
-            self.trial = None
+            self._end(t, write, events, "abandon")
             return
         if t < tr["t0"] + P["settle_s"]:
             return
@@ -306,47 +330,59 @@ class Brain:
             return
         if tr["phase"] == "A1":
             tr["phase"], tr["t0"] = "B", t
-            write(i, tr["d1"])
+            for m in tr["m"]:
+                write(m[0], m[2])
             return
         if tr["phase"] == "B":
             tr["phase"], tr["t0"] = "A2", t
-            write(i, tr["d0"])
+            for m in tr["m"]:
+                write(m[0], m[1])
             return
-        m = self.ms[i]["id"]
         if not self.balanced(tr):
             # the load moved under the trial: B ran at a load outside the two A's (widened by the 2% verdict), so the
-            # reaction cannot be told from the load's; the step is not judged, the wire stays where it stood
-            self.last_trial[i] = t
-            events.append({"kind": "load moved", "muscle": m, "from": tr["d0"], "to": tr["d1"]})
-            self.trial = None
+            # reaction cannot be told from the load's; the steps are not judged, the wires stay where they stood
+            self._end(t, write, events, "load moved")
             return
+        mem = tr["m"]
         if tr["side"] == "recheck":
-            # the kept step (A, before and after) against one step back (B): still paying?
+            # the kept steps (A, before and after) against one step back each (B): still paying, together?
             stays, body, harm = self.judge([(tr["B"], tr["A1"]), (tr["B"], tr["A2"])])
             if stays:
+                for m in mem:
+                    self.judged[m[0]] = t
+                kind = "step stays"
+            elif len(mem) == 1:
+                i, d0, d1 = mem[0][0], mem[0][1], mem[0][2]
+                self.refused[(i, d0)] = t + P["recheck_s"]
+                self.depth[i] = d1
                 self.judged[i] = t
-                events.append({"kind": "step stays", "muscle": m, "from": tr["d0"], "to": tr["d1"], "body": body,
-                               "harm": harm})
+                write(i, d1)
+                kind = "pulled back"
             else:
-                self.refused[(i, tr["d0"])] = t + P["recheck_s"]
-                self.depth[i] = tr["d1"]
-                self.judged[i] = t
-                write(i, tr["d1"])
-                events.append({"kind": "pulled back", "muscle": m, "from": tr["d0"], "to": tr["d1"], "body": body,
-                               "harm": harm})
+                kind = "split"
         else:
             keep, body, harm = self.judge([(tr["A1"], tr["B"]), (tr["A2"], tr["B"])])
             if keep:
-                self.depth[i] = tr["d1"]
-                self.judged[i] = t
-                write(i, tr["d1"])
-                events.append({"kind": "keep", "muscle": m, "from": tr["d0"], "to": tr["d1"], "body": body,
-                               "harm": harm})
+                for m in mem:
+                    self.depth[m[0]] = m[2]
+                    self.judged[m[0]] = t
+                    write(m[0], m[2])
+                kind = "keep"
+            elif len(mem) == 1:
+                self.refused[(mem[0][0], mem[0][2])] = t + P["recheck_s"]
+                kind = "refuse"
             else:
-                self.refused[(i, tr["d1"])] = t + P["recheck_s"]
-                events.append({"kind": "refuse", "muscle": m, "from": tr["d0"], "to": tr["d1"], "body": body,
-                               "harm": harm})
-        self.last_trial[i] = t
+                kind = "split"
+        if kind == "split":
+            # the whole did not pay: each half is tried again on its own, the first half first, before anything new
+            h = (len(mem) + 1) // 2
+            self.queue = [mem[:h], mem[h:]] + self.queue
+        e = self._ev(kind, tr)
+        e["body"] = body
+        e["harm"] = harm
+        events.append(e)
+        for m in mem:
+            self.last_trial[m[0]] = t
         self.trial = None
 
     def balanced(self, tr):
@@ -362,23 +398,43 @@ class Brain:
         hi = max(w[0], w[2]) * (1.0 + self.P["allow"])
         return lo <= w[1] <= hi
 
-    def _grant(self, t, F, F_body, calm, events):
+    def _force(self, i, F, F_body):
+        part = self.ms[i]["part"]
+        return F_body if part == BODY else F.get(part, F_body)
+
+    def _grant(self, t, F, F_body, calm, walled, events):
         P = self.P
-        pick = None
-        best_j = None
-        for i in range(len(self.ms)):                        # a kept step due its recheck comes first, oldest first
-            d = self.depth[i]
-            if d == 0 or t - self.judged[i] < P["recheck_s"]:
-                continue
-            if d > 0 and not calm:                           # stepping a spend back gives capacity back: calm only
-                continue
-            if best_j is None or self.judged[i] < best_j:
-                pick, best_j = (i, "recheck", d - (1 if d > 0 else -1)), self.judged[i]
-        if pick is None:
-            best_u = best_l = None
+
+        def still(m):
+            # a queued step is tried only while it still stands where it was proposed and its side is still asked for
+            i, d0, d1, side = m
+            if self.depth[i] != d0 or self.ms[i]["part"] in walled:
+                return False
+            if side == "recheck":
+                return not (d0 > 0 and not calm)
+            if self.refused.get((i, d1), -math.inf) > t:
+                return False
+            f = self._force(i, F, F_body)
+            return f > 0.0 if side == "spend" else (calm and f < 0.0)
+
+        mem = []
+        while self.queue and not mem:                        # the halves of a whole the body refused come first
+            mem = [m for m in self.queue.pop(0) if still(m)]
+        if not mem:                                          # then every kept step due its recheck, together
+            for i in range(len(self.ms)):
+                d = self.depth[i]
+                if d == 0 or t - self.judged[i] < P["recheck_s"] or self.ms[i]["part"] in walled:
+                    continue
+                if d > 0 and not calm:                       # stepping a spend back gives capacity back: calm only
+                    continue
+                mem.append([i, d, d - (1 if d > 0 else -1), "recheck"])
+        if not mem:                                          # then each silo's own loudest wire, all at once
+            best = {}
             for i in range(len(self.ms)):
                 mu = self.ms[i]
-                f = F_body if mu["part"] == BODY else F.get(mu["part"], F_body)
+                if mu["part"] in walled:
+                    continue
+                f = self._force(i, F, F_body)
                 d = self.depth[i]
                 cand = None
                 if f > 0.0 and d >= 0 and d < mu["max_more"] and self.refused.get((i, d + 1), -math.inf) <= t:
@@ -387,15 +443,17 @@ class Brain:
                     cand = (-f, "give-back", d - 1)
                 if cand is None:
                     continue
-                if best_u is None or cand[0] > best_u or (cand[0] == best_u and self.last_trial[i] < best_l):
-                    best_u, best_l = cand[0], self.last_trial[i]
-                    pick = (i, cand[1], cand[2])
-        if pick is None:
+                silo = mu.get("silo") or mu["id"]
+                b = best.get(silo)
+                if b is None or cand[0] > b[0] or (cand[0] == b[0] and self.last_trial[i] < b[1]):
+                    best[silo] = (cand[0], self.last_trial[i], i, cand[1], cand[2])
+            mem = sorted([b[2], self.depth[b[2]], b[4], b[3]] for b in best.values())
+        if not mem:
             return
-        i, side, d1 = pick
-        self.trial = {"i": i, "side": side, "d0": self.depth[i], "d1": d1, "phase": "A1", "t0": t, "batch": [],
-                      "A1": [], "B": [], "A2": []}
-        events.append({"kind": "trial", "muscle": self.ms[i]["id"], "side": side, "from": self.depth[i], "to": d1})
+        sides = {m[3] for m in mem}
+        side = mem[0][3] if len(sides) == 1 else "mixed"
+        self.trial = {"m": mem, "side": side, "phase": "A1", "t0": t, "batch": [], "A1": [], "B": [], "A2": []}
+        events.append(self._ev("trial", self.trial, side=True))
 
 
 def main(argv=None):
@@ -404,7 +462,7 @@ def main(argv=None):
         print(N.NOTICE)
         return 0
     ap = argparse.ArgumentParser(description="the omni-v28 brain: senses in, decisions out (one JSON line each)")
-    ap.add_argument("--config", required=True, help='{"params": {...}, "muscles": [{"id", "part", "max_more", "max_less"}]}')
+    ap.add_argument("--config", required=True, help='{"params": {...}, "muscles": [{"id", "part", "silo", "max_more", "max_less"}]}')
     a = ap.parse_args(argv)
     cfg = json.loads(Path(a.config).read_text())
     brain = Brain(cfg["muscles"], cfg.get("params"))

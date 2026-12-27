@@ -11,6 +11,7 @@
 // past the 2% verdict; a trial whose load moved is not judged; kept steps re-tested; at the wall the trial ends and every
 // give-back walks back one step a tick. tools/brain_v28_parity.py proves the two twins decide the same, tick for tick.
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -30,7 +31,7 @@ constexpr double Z95 = 1.96;
 inline const std::string BODY = "body";
 
 struct Params {
-  double slo_ms = 500.0, center = 0.3, cushion = 0.05, tau_s = 60.0, tick_s = 5.0, release = -0.2, fail_line = 0.01,
+  double slo_ms = 500.0, center = 0.5, cushion = 0.05, tau_s = 60.0, tick_s = 5.0, release = -0.2, fail_line = 0.01,
          settle_s = 120.0, batch_ticks = 6.0, batches = 6.0, limit = 3.0, tol = 0.005, allow = 0.02,
          part_cushion = 0.05, recheck_s = 1800.0;
 };
@@ -128,15 +129,17 @@ inline std::string fnum(double x) {
   return b;
 }
 
-struct Muscle { std::string id, part; int max_more = 0, max_less = 0; };
+struct Muscle { std::string id, part, silo; int max_more = 0, max_less = 0; };
 
 struct Reading { std::string word; std::vector<double> bounds; };
 struct Judgement { bool ok; std::vector<std::pair<std::string, Reading>> body; std::vector<std::string> harm; };
 
+struct Mem { int i = 0, d0 = 0, d1 = 0; std::string side; };
+
+// one trial of the top layer: every silo's wire at once (or one half of a whole the body refused)
 struct Trial {
-  int i = 0;
+  std::vector<Mem> m;
   std::string side, phase;
-  int d0 = 0, d1 = 0;
   double t0 = 0.0;
   std::vector<Cost> batch, A1, B, A2;
   std::vector<Cost>& cur() { return phase == "A1" ? A1 : phase == "B" ? B : A2; }
@@ -153,6 +156,7 @@ class Brain {
   std::map<std::pair<int, int>, double> refused;
   std::map<std::string, Law> laws;
   std::optional<Trial> trial;
+  std::vector<std::vector<Mem>> queue;   // the halves of refused wholes, tried next, first half first
   double smooth = 0.3, kd = 0.0;
 
   Brain(std::vector<Muscle> muscles, Params p) : P(p), ms(std::move(muscles)) {
@@ -269,7 +273,8 @@ class Brain {
     double body_pos = position(p95, fail, pending, pods);
     double F_body = law(BODY).force(body_pos);
     double wall_line = 1.0 - P.cushion;
-    bool wall = body_pos >= wall_line;
+    bool wall = body_pos >= wall_line;                 // the body at its line
+    std::set<std::string> walled;                      // the parts at their own line
     std::map<std::string, double> F;
     Cost cost;
     double work = num(s.get("work"));
@@ -288,25 +293,24 @@ class Brain {
       if (!(pp95 > 0.0)) continue;
       double pp = position(pp95, pfail, 0);
       F[name] = law(name).force(pp);
-      if (pp >= wall_line) wall = true;
+      if (pp >= wall_line) walled.insert(name);
       cost["speed:" + name] = pp95;
       cost["failed:" + name] = pfail + 0.001;
     }
     Law& body_law = laws.at(BODY);
     bool calm = !wall && F_body < P.release && body_law.p < P.center;
     bool had_trial = trial.has_value();
+    auto hit = [&](size_t i) { return wall || walled.count(ms[i].part) > 0; };
 
-    if (wall) {
-      if (trial) {
-        int i = trial->i;
-        if (trial->phase == "B") write(i, trial->d0);
-        if (trial->side != "recheck") refused[{i, trial->d1}] = t + P.recheck_s;
-        last_trial[i] = t;
-        events.push_back(ev_move("wall", i, trial->d0, trial->d1));
-        trial.reset();
-      }
+    if (trial) {
+      bool any = false;
+      for (auto& m : trial->m) if (hit(static_cast<size_t>(m.i))) { any = true; break; }
+      if (any) end_trial(t, write, events, "wall");
+    }
+    if (wall) queue.clear();
+    if (wall || !walled.empty()) {
       for (size_t i = 0; i < ms.size(); ++i) {
-        if (depth[i] < 0) {
+        if (depth[i] < 0 && hit(i)) {
           refused[{static_cast<int>(i), depth[i]}] = t + P.recheck_s;
           depth[i] += 1;
           judged[i] = t;
@@ -314,13 +318,12 @@ class Brain {
           events.push_back("{\"kind\":\"brake\",\"muscle\":" + jstr(ms[i].id) + ",\"to\":" + std::to_string(depth[i]) + "}");
         }
       }
-    } else if (trial) {
-      run_trial(t, cost, write, events);
     }
-    if (!wall && !had_trial && !trial) grant(t, F, F_body, calm, events);
+    if (trial) run_trial(t, cost, write, events);
+    if (!wall && !had_trial && !trial) grant(t, F, F_body, calm, walled, events);
 
     std::string o = "{\"t\":" + fnum(t) + ",\"p\":" + fnum(body_law.p) + ",\"F\":" + fnum(F_body) +
-                    ",\"wall\":" + (wall ? "1" : "0") + ",\"trial\":" + (trial ? jstr(ms[trial->i].id) : "null") +
+                    ",\"wall\":" + (wall ? "1" : "0") + ",\"trial\":" + (trial ? jstr(ms[trial->m[0].i].id) : "null") +
                     ",\"writes\":[";
     for (size_t k = 0; k < writes.size(); ++k)
       o += (k ? "," : "") + std::string("[") + jstr(ms[writes[k].muscle].id) + "," + std::to_string(writes[k].depth) + "]";
@@ -333,13 +336,16 @@ class Brain {
   std::vector<Write> last_writes;      // the last tick's writes, for the executor
 
  private:
-  std::string ev_move(const char* kind, int i, int d0, int d1) const {
-    return std::string("{\"kind\":\"") + kind + "\",\"muscle\":" + jstr(ms[i].id) + ",\"from\":" + std::to_string(d0) +
-           ",\"to\":" + std::to_string(d1) + "}";
+  // an event of a trial, without its closing brace: the first wire, every wire, the side (a grant), the first step
+  std::string ev(const char* kind, const Trial& tr, bool side = false) const {
+    std::string o = std::string("{\"kind\":\"") + kind + "\",\"muscle\":" + jstr(ms[tr.m[0].i].id) + ",\"muscles\":[";
+    for (size_t k = 0; k < tr.m.size(); ++k) o += (k ? "," : "") + jstr(ms[tr.m[k].i].id);
+    o += "]";
+    if (side) o += ",\"side\":" + jstr(tr.side);
+    return o + ",\"from\":" + std::to_string(tr.m[0].d0) + ",\"to\":" + std::to_string(tr.m[0].d1);
   }
-  std::string ev_judged(const char* kind, int i, int d0, int d1, const Judgement& j) const {
-    std::string o = std::string("{\"kind\":\"") + kind + "\",\"muscle\":" + jstr(ms[i].id) + ",\"from\":" +
-                    std::to_string(d0) + ",\"to\":" + std::to_string(d1) + ",\"body\":{";
+  std::string ev_judged(const char* kind, const Trial& tr, const Judgement& j) const {
+    std::string o = ev(kind, tr) + ",\"body\":{";
     for (size_t k = 0; k < j.body.size(); ++k)
     {
       o += (k ? "," : "") + jstr(j.body[k].first) + ":[" + jstr(j.body[k].second.word);
@@ -351,57 +357,72 @@ class Brain {
     return o + "]}";
   }
 
+  // the trial ends unjudged: its steps undone if they stand, every wire's turn spent; at the wall each moved step (not a
+  // recheck's) is refused until its recheck time
+  template <class W>
+  void end_trial(double t, W& write, std::vector<std::string>& events, const std::string& kind) {
+    Trial& tr = *trial;
+    if (tr.phase == "B") for (auto& m : tr.m) write(m.i, m.d0);
+    for (auto& m : tr.m) {
+      if (kind == "wall" && m.side != "recheck") refused[{m.i, m.d1}] = t + P.recheck_s;
+      last_trial[m.i] = t;
+    }
+    events.push_back(ev(kind.c_str(), tr) + "}");
+    trial.reset();
+  }
+
   template <class W>
   void run_trial(double t, const Cost& cost, W& write, std::vector<std::string>& events) {
     Trial& tr = *trial;
-    int i = tr.i;
     double span = P.settle_s + P.limit * P.batches * P.batch_ticks * P.tick_s;
-    if (t - tr.t0 > span) {
-      if (tr.phase == "B") write(i, tr.d0);
-      last_trial[i] = t;
-      events.push_back(ev_move("abandon", i, tr.d0, tr.d1));
-      trial.reset();
-      return;
-    }
+    if (t - tr.t0 > span) { end_trial(t, write, events, "abandon"); return; }
     if (t < tr.t0 + P.settle_s) return;
     tr.batch.push_back(cost);
     if (static_cast<double>(tr.batch.size()) < P.batch_ticks) return;
     tr.cur().push_back(batch_mean(tr.batch));
     tr.batch.clear();
     if (static_cast<double>(tr.cur().size()) < P.batches) return;
-    if (tr.phase == "A1") { tr.phase = "B"; tr.t0 = t; write(i, tr.d1); return; }
-    if (tr.phase == "B") { tr.phase = "A2"; tr.t0 = t; write(i, tr.d0); return; }
-    if (!balanced(tr)) {
-      last_trial[i] = t;
-      events.push_back(ev_move("load moved", i, tr.d0, tr.d1));
-      trial.reset();
-      return;
-    }
+    if (tr.phase == "A1") { tr.phase = "B"; tr.t0 = t; for (auto& m : tr.m) write(m.i, m.d1); return; }
+    if (tr.phase == "B") { tr.phase = "A2"; tr.t0 = t; for (auto& m : tr.m) write(m.i, m.d0); return; }
+    if (!balanced(tr)) { end_trial(t, write, events, "load moved"); return; }
+    std::vector<Mem> mem = tr.m;
+    std::string kind;
+    Judgement j;
     if (tr.side == "recheck") {
-      Judgement j = judge({{&tr.B, &tr.A1}, {&tr.B, &tr.A2}});
+      j = judge({{&tr.B, &tr.A1}, {&tr.B, &tr.A2}});
       if (j.ok) {
-        judged[i] = t;
-        events.push_back(ev_judged("step stays", i, tr.d0, tr.d1, j));
+        for (auto& m : mem) judged[m.i] = t;
+        kind = "step stays";
+      } else if (mem.size() == 1) {
+        refused[{mem[0].i, mem[0].d0}] = t + P.recheck_s;
+        depth[mem[0].i] = mem[0].d1;
+        judged[mem[0].i] = t;
+        write(mem[0].i, mem[0].d1);
+        kind = "pulled back";
       } else {
-        refused[{i, tr.d0}] = t + P.recheck_s;
-        depth[i] = tr.d1;
-        judged[i] = t;
-        write(i, tr.d1);
-        events.push_back(ev_judged("pulled back", i, tr.d0, tr.d1, j));
+        kind = "split";
       }
     } else {
-      Judgement j = judge({{&tr.A1, &tr.B}, {&tr.A2, &tr.B}});
+      j = judge({{&tr.A1, &tr.B}, {&tr.A2, &tr.B}});
       if (j.ok) {
-        depth[i] = tr.d1;
-        judged[i] = t;
-        write(i, tr.d1);
-        events.push_back(ev_judged("keep", i, tr.d0, tr.d1, j));
+        for (auto& m : mem) { depth[m.i] = m.d1; judged[m.i] = t; write(m.i, m.d1); }
+        kind = "keep";
+      } else if (mem.size() == 1) {
+        refused[{mem[0].i, mem[0].d1}] = t + P.recheck_s;
+        kind = "refuse";
       } else {
-        refused[{i, tr.d1}] = t + P.recheck_s;
-        events.push_back(ev_judged("refuse", i, tr.d0, tr.d1, j));
+        kind = "split";
       }
     }
-    last_trial[i] = t;
+    if (kind == "split") {
+      // the whole did not pay: each half is tried again on its own, the first half first, before anything new
+      size_t h = (mem.size() + 1) / 2;
+      std::vector<Mem> first(mem.begin(), mem.begin() + static_cast<long>(h)), second(mem.begin() + static_cast<long>(h), mem.end());
+      queue.insert(queue.begin(), second);
+      queue.insert(queue.begin(), first);
+    }
+    events.push_back(ev_judged(kind.c_str(), tr, j));
+    for (auto& m : mem) last_trial[m.i] = t;
     trial.reset();
   }
 
@@ -410,28 +431,43 @@ class Brain {
     return it == refused.end() ? -INFINITY : it->second;
   }
 
-  void grant(double t, const std::map<std::string, double>& F, double F_body, bool calm, std::vector<std::string>& events) {
-    std::optional<std::tuple<int, std::string, int>> pick;
-    std::optional<double> best_j;
-    for (size_t i = 0; i < ms.size(); ++i) {
-      int d = depth[i];
-      if (d == 0 || t - judged[i] < P.recheck_s) continue;
-      if (d > 0 && !calm) continue;
-      if (!best_j || judged[i] < *best_j) {
-        pick = std::make_tuple(static_cast<int>(i), std::string("recheck"), d - (d > 0 ? 1 : -1));
-        best_j = judged[i];
+  double force(size_t i, const std::map<std::string, double>& F, double F_body) const {
+    if (ms[i].part == BODY) return F_body;
+    auto it = F.find(ms[i].part);
+    return it != F.end() ? it->second : F_body;
+  }
+
+  void grant(double t, const std::map<std::string, double>& F, double F_body, bool calm, const std::set<std::string>& walled,
+             std::vector<std::string>& events) {
+    // a queued step is tried only while it still stands where it was proposed and its side is still asked for
+    auto still = [&](const Mem& m) {
+      if (depth[m.i] != m.d0 || walled.count(ms[m.i].part)) return false;
+      if (m.side == "recheck") return !(m.d0 > 0 && !calm);
+      if (refused_until(m.i, m.d1) > t) return false;
+      double f = force(static_cast<size_t>(m.i), F, F_body);
+      return m.side == "spend" ? f > 0.0 : (calm && f < 0.0);
+    };
+    std::vector<Mem> mem;
+    while (!queue.empty() && mem.empty()) {             // the halves of a whole the body refused come first
+      std::vector<Mem> q = queue.front();
+      queue.erase(queue.begin());
+      for (auto& m : q) if (still(m)) mem.push_back(m);
+    }
+    if (mem.empty()) {                                  // then every kept step due its recheck, together
+      for (size_t i = 0; i < ms.size(); ++i) {
+        int d = depth[i];
+        if (d == 0 || t - judged[i] < P.recheck_s || walled.count(ms[i].part)) continue;
+        if (d > 0 && !calm) continue;                   // stepping a spend back gives capacity back: calm only
+        mem.push_back({static_cast<int>(i), d, d - (d > 0 ? 1 : -1), "recheck"});
       }
     }
-    if (!pick) {
-      std::optional<double> best_u;
-      double best_l = 0.0;
+    if (mem.empty()) {                                  // then each silo's own loudest wire, all at once
+      struct Best { double u, l; int i; std::string side; int d1; };
+      std::map<std::string, Best> best;
       for (size_t i = 0; i < ms.size(); ++i) {
         const Muscle& mu = ms[i];
-        double f = F_body;
-        if (mu.part != BODY) {
-          auto it = F.find(mu.part);
-          if (it != F.end()) f = it->second;
-        }
+        if (walled.count(mu.part)) continue;
+        double f = force(i, F, F_body);
         int d = depth[i];
         std::optional<std::tuple<double, std::string, int>> cand;
         if (f > 0.0 && d >= 0 && d < mu.max_more && refused_until(static_cast<int>(i), d + 1) <= t)
@@ -439,21 +475,22 @@ class Brain {
         else if (calm && f < 0.0 && d <= 0 && -d < mu.max_less && refused_until(static_cast<int>(i), d - 1) <= t)
           cand = std::make_tuple(-f, std::string("give-back"), d - 1);
         if (!cand) continue;
+        std::string silo = mu.silo.empty() ? mu.id : mu.silo;
         double u = std::get<0>(*cand);
-        if (!best_u || u > *best_u || (u == *best_u && last_trial[i] < best_l)) {
-          best_u = u;
-          best_l = last_trial[i];
-          pick = std::make_tuple(static_cast<int>(i), std::get<1>(*cand), std::get<2>(*cand));
-        }
+        auto it = best.find(silo);
+        if (it == best.end() || u > it->second.u || (u == it->second.u && last_trial[i] < it->second.l))
+          best[silo] = Best{u, last_trial[i], static_cast<int>(i), std::get<1>(*cand), std::get<2>(*cand)};
       }
+      for (auto& kv : best) mem.push_back({kv.second.i, depth[kv.second.i], kv.second.d1, kv.second.side});
+      std::sort(mem.begin(), mem.end(), [](const Mem& x, const Mem& y) { return x.i < y.i; });
     }
-    if (!pick) return;
-    auto [i, side, d1] = *pick;
+    if (mem.empty()) return;
+    bool same = true;
+    for (auto& m : mem) if (m.side != mem[0].side) same = false;
     Trial tr;
-    tr.i = i; tr.side = side; tr.d0 = depth[i]; tr.d1 = d1; tr.phase = "A1"; tr.t0 = t;
+    tr.m = mem; tr.side = same ? mem[0].side : std::string("mixed"); tr.phase = "A1"; tr.t0 = t;
     trial = tr;
-    events.push_back("{\"kind\":\"trial\",\"muscle\":" + jstr(ms[i].id) + ",\"side\":" + jstr(side) + ",\"from\":" +
-                     std::to_string(depth[i]) + ",\"to\":" + std::to_string(d1) + "}");
+    events.push_back(ev("trial", *trial, true) + "}");
   }
 };
 
@@ -464,6 +501,7 @@ inline std::vector<Muscle> muscles_from(const J* arr) {
     Muscle x;
     if (const J* v = m.get("id")) x.id = v->s;
     if (const J* v = m.get("part")) x.part = v->s;
+    if (const J* v = m.get("silo"); v && v->t == J::STR) x.silo = v->s;
     x.max_more = static_cast<int>(num(m.get("max_more")));
     x.max_less = static_cast<int>(num(m.get("max_less")));
     out.push_back(x);
