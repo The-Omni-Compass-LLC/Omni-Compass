@@ -640,9 +640,11 @@ class Arm:
         two = (self.owners.get("copies") or {}).get("two_setters") or []
         print(f"owners: {(self.owners.get('copies') or {}).get('by_owner', self.owners.get('error'))}, two setters {len(two)}, "
               f"overlaps {len(self.owners.get('overlaps') or [])}", flush=True)
-        if two:
+        if two and not self.a.vpa_full:
             plant.terminate()
             raise RuntimeError(f"two managers set the same copies: {two[:5]}")
+        # the together stack (--vpa-full, preregistration 6p): the HPA and VPA on the same service's CPU is the overlap asked
+        # for; it is written in owners.json and the run goes on, the same in both arms
         omni = None
         if self.a.arm == "omni":
             # Omni-Compass on top: the omni-v28 governor (docs/OMNI_V28.md), self-wiring (--managers auto: it reads the
