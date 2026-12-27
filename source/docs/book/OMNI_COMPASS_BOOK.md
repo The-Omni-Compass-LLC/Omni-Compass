@@ -1712,7 +1712,7 @@ python3 tools/run_gpu_card.py results/sim/gpu_two_wire/eval                  # t
 ```
 
 Pass: `VERIFICATION: PASS`. Nothing in your systems is touched.
-What you should see: `verify.py` ends `VERIFICATION: PASS`, and `python3 tools/omni_version.py` prints `omni-v28 (digest e1a0614f4bbe44b7, 102 files)`; the modelled run writes a receipt whose organism rows read GAIN on misses with power given beside them, as `results/realms_v5/REALMS_V5.md` does on the same seeds. Anything else means the copy is not the copy: chapter 33.
+What you should see: `verify.py` ends `VERIFICATION: PASS`, and `python3 tools/omni_version.py` prints `omni-v28 (digest e0fec040e9f902a0, 102 files)`; the modelled run writes a receipt whose organism rows read GAIN on misses with power given beside them, as `results/realms_v5/REALMS_V5.md` does on the same seeds. Anything else means the copy is not the copy: chapter 33.
 
 **Level 1 - Watch (read-only).**
 
@@ -8977,8 +8977,11 @@ and refusals, the hand-backs, the proven governors' own record, and how the run 
 
 The engine's earlier governors, proven on their own receipts, run unchanged inside omni-v28 on the knobs the tables give
 them (`omni_v28/organs.py`): the Kubernetes replica governor (`omni_controller/controller.py`) and the card governor
-(`omni_controller/gpu_compass.py`). They are stopped at every hand-back and started again when governing resumes. Their
-own records are under `organ_k8s/` and `organ_chip/` in the state directory.
+(`omni_controller/gpu_compass.py`). They write only while the brain keeps their switch on (the muscle `organs`, sixteenth
+stamp): at the start they watch, deciding and never writing; the brain tries them A/B/A like any wire and keeps them only
+where the body's cost shows they pay, re-tests them and questions them in its self-check. They are stopped at every
+hand-back and started again when governing resumes. Their own records are under `organ_k8s/` and `organ_chip/` in the
+state directory; the governor's log counts `organs on` and `organs off`.
 
 #### U.2.7 B7. Security
 

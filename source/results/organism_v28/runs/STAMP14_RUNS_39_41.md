@@ -1,5 +1,7 @@
 # The first organism runs on omni-v28's fourteenth stamp: runs 39, 40 and 41 (27 December 2026)
 
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
 The GitHub workflow `benchmark-reps.yml` on commit 07d1050 (the fourteenth v28 stamp, `91315f0fdf6976d7`), the standard organism
 at 10 copies, a 24-hour jump-generator day at 200 s an hour (`STD_MC_BASE` 20261225), Omni-Compass's C++ governor on every
 manager (`OMNI_MANAGERS` auto), native and Omni-Compass on top back to back on each runner, three runs A, B and C. Class S: the
@@ -140,3 +142,7 @@ printed changes are rounded to 0.01 points.
 | tpcc | 58320290 → 58324029 | +0.01% | 0.0000 → 0.0000 | 0.0 → 0.0 |
 | trainticket | 145068950 → 144620537 | -0.31% | 0.0043 → 0.0075 | 223.6 → 242.5 |
 | ycsb | 29169665 → 29165933 | -0.01% | 0.0000 → 0.0000 | 0.0 → 0.0 |
+
+---
+
+*© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com*
