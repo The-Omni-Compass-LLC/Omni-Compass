@@ -37,7 +37,9 @@ brain says which way, from what the body shows, under the rules of docs/OMNI_V4_
   body's cost    judged on the body's own arithmetic per piece of work: machines per unit of work served, energy per unit of
                  work, response time, failed share; each read as the reports read a row (the 95% interval of the change in
                  log cost, Welch's error and Student's t at its degrees of freedom, batch means against the ticks' own
-                 correlation): GAIN, STEADY or LOSS
+                 correlation): GAIN, STEADY or LOSS; a GAIN must also pass Holm's correction across the body costs read
+                 at once (one-sided, 2.5% for the family), so one cost among several cannot pass for a gain on noise; a
+                 LOSS is read at full sensitivity, uncorrected
   keep           a step is kept only if it shows a GAIN somewhere and no LOSS anywhere, against the A before and the A
                  after alike (a load that drifts across the trial cannot pass for a gain), every body cost's estimated
                  change within +0.5% and its 95% upper bound within +2% (the 2% verdict), and no part's own response time
@@ -70,9 +72,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from omnicompass.compass_law import Band, CompassLaw  # noqa: E402  the engine's law, unchanged
-from omnicompass.student_t import t95  # noqa: E402  the engine's Student's t, a sealed twin
+from omnicompass.student_t import coverage, t95  # noqa: E402  the engine's Student's t, a sealed twin
 
 Z95 = 1.96
+HOLM_ALPHA = 0.025      # the family's one-sided error for the gains read at once (fifteenth stamp, the referee audit's finding F2)
 BODY = "body"
 PARAMS = {
     "slo_ms": 500.0,        # the line (the plant's SLO)
@@ -120,28 +123,65 @@ def log_stats(xs):
     return m, s / (n - 1), n
 
 
-def interval(ref, got, z=None):
-    """(d, lo, hi): the change in mean log cost from ref to got and its 95% interval; None if either side is empty. The
-    verdict's interval uses Student's t; z given (the clock's drift check) uses that fixed width instead."""
+def welch(ref, got):
+    """(d, se2, df): the change in mean log cost from ref to got, its squared standard error and the Welch-Satterthwaite
+    degrees of freedom (at least one); None if either side is empty; se2 infinite where a side has one sample."""
     a, b = log_stats(ref), log_stats(got)
     if a is None or b is None:
         return None
     d = b[0] - a[0]
     if math.isinf(a[1]) or math.isinf(b[1]):
-        return d, -math.inf, math.inf
+        return d, math.inf, 1
     va, vb = a[1] / a[2], b[1] / b[2]
     se2 = va + vb
+    if se2 <= 0.0:
+        return d, 0.0, 1
+    return d, se2, max(1, int(math.floor(se2 * se2 / (va * va / (a[2] - 1) + vb * vb / (b[2] - 1)))))
+
+
+def interval(ref, got, z=None):
+    """(d, lo, hi): the change in mean log cost from ref to got and its 95% interval; None if either side is empty. The
+    verdict's interval uses Student's t; z given (the clock's drift check) uses that fixed width instead."""
+    w = welch(ref, got)
+    if w is None:
+        return None
+    d, se2, df = w
+    if math.isinf(se2):
+        return d, -math.inf, math.inf
     if se2 <= 0.0:
         return d, d, d
     # Student's t at the Welch-Satterthwaite degrees of freedom (fifteenth stamp): the samples are a few batch means a
     # phase, where 1.96 would read the interval too narrow
-    if z is None:
-        df = int(math.floor(se2 * se2 / (va * va / (a[2] - 1) + vb * vb / (b[2] - 1))))
-        q = t95(max(1, df))
-    else:
-        q = z
+    q = t95(df) if z is None else z
     se = math.sqrt(se2)
     return d, d - q * se, d + q * se
+
+
+def lower_p(ref, got):
+    """The one-sided p-value that got's mean log cost is below ref's (Welch, Student's t): small when got is clearly
+    cheaper; 1 where nothing can be read."""
+    w = welch(ref, got)
+    if w is None or math.isinf(w[1]):
+        return 1.0
+    d, se2, df = w
+    if se2 <= 0.0:
+        return 0.0 if d < 0.0 else 1.0
+    t = d / math.sqrt(se2)
+    tail = (1.0 - coverage(abs(t), float(df))) / 2.0
+    return tail if t < 0.0 else 1.0 - tail
+
+
+def holm(ps, alpha=HOLM_ALPHA):
+    """Holm's step-down over the family {name: p}: the names whose hypothesis is rejected, smallest p first (ties by
+    name), each against alpha / (the number not yet rejected), stopping at the first that fails."""
+    out = set()
+    order = sorted(ps.items(), key=lambda kv: (kv[1], kv[0]))
+    m = len(order)
+    for j, (k, p) in enumerate(order):
+        if not p <= alpha / (m - j):
+            break
+        out.add(k)
+    return out
 
 
 def batch_mean(ticks):
@@ -231,7 +271,7 @@ class Brain:
         cush = math.log(1.0 + self.P["part_cushion"])
         sets = [{k for b in side for k in b} for pair in pairs for side in pair]
         keys = sorted(set.intersection(*sets))
-        body, harm = {}, []
+        body, harm, ps = {}, [], {}
         gain, ok = False, True
         for k in keys:
             if k.startswith("~"):
@@ -247,10 +287,18 @@ class Brain:
             loss = any(iv[1] > 0.0 for iv in ivs)
             reading = "LOSS" if loss else ("GAIN" if all(iv[2] < 0.0 for iv in ivs) else "STEADY")
             body[k] = [reading] + [x for iv in ivs for x in (iv[1], iv[2])]
+            # better against both references: the larger of the two p-values (fifteenth stamp, the referee audit's finding F2)
+            ps[k] = max(lower_p([b.get(k) for b in ref], [b.get(k) for b in got]) for ref, got in pairs)
             if reading == "LOSS" or max(iv[0] for iv in ivs) > tau or max(iv[2] for iv in ivs) > cap:
                 ok = False
-            if reading == "GAIN":
-                gain = True
+        # a GAIN stands only where Holm's correction across every body cost read here also rejects "no better"
+        passed = holm(ps)
+        for k, r in body.items():
+            if r[0] == "GAIN":
+                if k in passed:
+                    gain = True
+                else:
+                    r[0] = "STEADY"
         return ok and gain, body, harm
 
     # -----------------------------------------------------------------------------------------------------------------

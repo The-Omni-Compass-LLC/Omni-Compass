@@ -31,6 +31,7 @@ namespace omniv28 {
 namespace brain {
 
 constexpr double Z95 = 1.96;
+constexpr double HOLM_ALPHA = 0.025;   // the family's one-sided error for the gains read at once (fifteenth stamp, F2)
 inline const std::string BODY = "body";
 
 struct Params {
@@ -99,27 +100,60 @@ inline std::optional<Stats> log_stats(const std::vector<std::optional<double>>& 
   return Stats{m, s / static_cast<double>(ls.size() - 1), ls.size()};
 }
 
-inline std::optional<std::tuple<double, double, double>> interval(const std::vector<std::optional<double>>& ref,
-                                                                  const std::vector<std::optional<double>>& got,
-                                                                  std::optional<double> z = std::nullopt) {
+// (d, se2, df): the change in mean log cost, its squared standard error (infinite where a side has one sample) and the
+// Welch-Satterthwaite degrees of freedom, at least one
+struct Welch { double d, se2; int df; };
+inline std::optional<Welch> welch(const std::vector<std::optional<double>>& ref, const std::vector<std::optional<double>>& got) {
   auto a = log_stats(ref), b = log_stats(got);
   if (!a || !b) return std::nullopt;
   double d = b->m - a->m;
-  if (std::isinf(a->var) || std::isinf(b->var)) return std::make_tuple(d, -INFINITY, INFINITY);
+  if (std::isinf(a->var) || std::isinf(b->var)) return Welch{d, INFINITY, 1};
   double va = a->var / static_cast<double>(a->n), vb = b->var / static_cast<double>(b->n);
   double se2 = va + vb;
+  if (se2 <= 0.0) return Welch{d, 0.0, 1};
+  int df = static_cast<int>(std::floor(se2 * se2 / (va * va / (static_cast<double>(a->n) - 1.0) +
+                                                    vb * vb / (static_cast<double>(b->n) - 1.0))));
+  return Welch{d, se2, std::max(1, df)};
+}
+
+inline std::optional<std::tuple<double, double, double>> interval(const std::vector<std::optional<double>>& ref,
+                                                                  const std::vector<std::optional<double>>& got,
+                                                                  std::optional<double> z = std::nullopt) {
+  auto w = welch(ref, got);
+  if (!w) return std::nullopt;
+  double d = w->d, se2 = w->se2;
+  if (std::isinf(se2)) return std::make_tuple(d, -INFINITY, INFINITY);
   if (se2 <= 0.0) return std::make_tuple(d, d, d);
-  // Student's t at the Welch-Satterthwaite degrees of freedom (fifteenth stamp)
-  double q;
-  if (z) {
-    q = *z;                                         // the clock's drift check: the fixed width
-  } else {
-    int df = static_cast<int>(std::floor(se2 * se2 / (va * va / (static_cast<double>(a->n) - 1.0) +
-                                                      vb * vb / (static_cast<double>(b->n) - 1.0))));
-    q = omnicompass::t95(std::max(1, df));
-  }
+  // Student's t at the Welch-Satterthwaite degrees of freedom (fifteenth stamp); z given: the clock's drift check's
+  // fixed width
+  double q = z ? *z : omnicompass::t95(w->df);
   double se = std::sqrt(se2);
   return std::make_tuple(d, d - q * se, d + q * se);
+}
+
+// the one-sided p-value that got's mean log cost is below ref's; 1 where nothing can be read
+inline double lower_p(const std::vector<std::optional<double>>& ref, const std::vector<std::optional<double>>& got) {
+  auto w = welch(ref, got);
+  if (!w || std::isinf(w->se2)) return 1.0;
+  if (w->se2 <= 0.0) return w->d < 0.0 ? 0.0 : 1.0;
+  double t = w->d / std::sqrt(w->se2);
+  double tail = (1.0 - omnicompass::t_coverage(std::fabs(t), static_cast<double>(w->df))) / 2.0;
+  return t < 0.0 ? tail : 1.0 - tail;
+}
+
+// Holm's step-down: the names rejected, smallest p first (ties by name), each against alpha / (the number not yet
+// rejected), stopping at the first that fails
+inline std::set<std::string> holm(const std::map<std::string, double>& ps, double alpha) {
+  std::vector<std::pair<double, std::string>> order;
+  for (auto& [k, p] : ps) order.push_back({p, k});
+  std::sort(order.begin(), order.end());
+  std::set<std::string> out;
+  size_t m = order.size();
+  for (size_t j = 0; j < m; ++j) {
+    if (!(order[j].first <= alpha / static_cast<double>(m - j))) break;
+    out.insert(order[j].second);
+  }
+  return out;
 }
 
 inline Cost batch_mean(const std::vector<Cost>& ticks) {
@@ -225,12 +259,14 @@ class Brain {
       }
     Judgement j{true, {}, {}};
     bool gain = false;
+    std::map<std::string, double> ps;
     for (auto& k : sets[0]) {
       bool everywhere = true;
       for (auto& ks : sets) if (!ks.count(k)) { everywhere = false; break; }
       if (!everywhere || (!k.empty() && k[0] == '~')) continue;
       std::vector<std::tuple<double, double, double>> ivs;
       bool none = false;
+      double pk = -INFINITY;
       for (auto& pr : pairs) {
         std::vector<std::optional<double>> a, b;
         for (auto& x : *pr.first) { auto it = x.find(k); a.push_back(it == x.end() ? std::nullopt : std::optional<double>(it->second)); }
@@ -238,6 +274,7 @@ class Brain {
         auto iv = interval(a, b);
         if (!iv) { none = true; continue; }
         ivs.push_back(*iv);
+        pk = std::max(pk, lower_p(a, b));
       }
       if (none) continue;
       if (k.find(':') != std::string::npos) {
@@ -258,9 +295,17 @@ class Brain {
       Reading r{w, {}};
       for (auto& iv : ivs) { r.bounds.push_back(std::get<1>(iv)); r.bounds.push_back(std::get<2>(iv)); }
       j.body.push_back({k, r});
+      ps[k] = pk;                                    // better against both references: the larger p (F2)
       if (w == "LOSS" || dmax > tau || himax > cap) j.ok = false;
-      if (w == "GAIN") gain = true;
     }
+    // a GAIN stands only where Holm's correction across every body cost read here also rejects "no better" (fifteenth
+    // stamp, the referee audit's finding F2); a LOSS is read uncorrected
+    auto passed = holm(ps, HOLM_ALPHA);
+    for (auto& [k, r] : j.body)
+      if (r.word == "GAIN") {
+        if (passed.count(k)) gain = true;
+        else r.word = "STEADY";
+      }
     j.ok = j.ok && gain;
     return j;
   }

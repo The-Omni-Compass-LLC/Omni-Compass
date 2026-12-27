@@ -341,7 +341,8 @@ What a company stack runs beyond this organism, and the order it is added, is ke
 ## 6u. Amendment of 28 December 2026, written before any run that carries it
 
 The engine's fifteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3g). The brain's verdict reads each body
-cost's 95% interval with Student's t at the Welch-Satterthwaite degrees of freedom in place of 1.96; the judge, the samples, the
+cost's 95% interval with Student's t at the Welch-Satterthwaite degrees of freedom in place of 1.96, and a gain must also
+pass Holm's correction across the body costs read at once (one-sided, 2.5% for the family; a loss uncorrected); the judge, the samples, the
 two references, the 2% verdict and every other rule are unchanged. A second plan for the methods stack, `selftune`: the same
 manager with Microsoft SelfTune's one-point bandit (its own code, installed from its source at a pinned commit, named as itself)
 tuning each service's use target in place of Adam, the same plan in both arms; in the omni arm Omni-Compass governs SelfTune's

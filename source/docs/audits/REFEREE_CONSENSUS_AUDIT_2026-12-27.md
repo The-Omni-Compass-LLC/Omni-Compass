@@ -18,8 +18,8 @@ Commits audited: the branch `claude/omni-v28-s11` from the eleventh stamp (`ebcc
 |---|---|
 | Machine-checked properties (`tools/formal_checks.py`, Z3) | 16 PROVED, 7 branches REACHABLE, 1 COUNTEREXAMPLE: the known card-governor clip (`omni_controller/gpu_compass.py`, `cpp/agent/src/agent.cpp`), recorded since omni-v27, untouched because it is the governor of the A10 and A100 receipts; it waits on the founder's word |
 | The compass law | Unchanged (`omnicompass/compass_law.py`); the brain's balance point is its own middle, 0.5 |
-| The verdict's interval | **Finding F1, fixed in the fifteenth stamp.** The brain read each cost's 95% interval with 1.96, the large-sample normal point. Its samples are six batch means a phase (three a half for the clock), where Student's t at the Welch-Satterthwaite degrees of freedom is 2.2 to 2.8: the intervals were up to 30% too narrow, so a step could read GAIN or LOSS on noise. Now the verdict uses the engine's own Student's t (`omnicompass/student_t.py`, a sealed twin), in both twins; over the same 400 parity bodies it keeps 232 steps where it kept 350. The clock's drift check keeps 1.96 on purpose: there a missed drift is the unsafe side |
-| Many costs, one keep | **Finding F2, open.** A step is kept on a GAIN in any body cost with no LOSS in any, against the A before and the A after. Across about four body costs the chance of one spurious GAIN is not bounded as one family. The two-reference rule, the 2% verdict and the recheck after 30 minutes (nothing permanent) hold it in check; a Holm correction across the body costs is the formal bound, and it is an engine change for the founder's word |
+| The verdict's interval | **Finding F1, fixed in the fifteenth stamp.** The brain read each cost's 95% interval with 1.96, the large-sample normal point. Its samples are six batch means a phase (three a half for the clock), where Student's t at the Welch-Satterthwaite degrees of freedom is 2.2 to 2.8: the intervals were up to 30% too narrow, so a step could read GAIN or LOSS on noise. Now the verdict uses the engine's own Student's t (`omnicompass/student_t.py`, a sealed twin), in both twins; over the same 400 parity bodies, with Student's t alone, it keeps 232 steps where it kept 350. The clock's drift check keeps 1.96 on purpose: there a missed drift is the unsafe side |
+| Many costs, one keep | **Finding F2, fixed in the fifteenth stamp.** A step was kept on a GAIN in any body cost with no LOSS in any, against the A before and the A after. Across about four body costs the chance of one spurious GAIN was not bounded as one family. Now a GAIN stands only where Holm's step-down correction across every body cost read in the trial also rejects "no better" (one-sided, 2.5% for the family, each cost's p-value the larger of its two), in both twins; a LOSS is read uncorrected, so harm is sensed at full sensitivity. Over the 1,500 parity bodies: 597 steps kept where 774 were with Student's t alone; `tests/test_holm_v28.py` |
 | The two layers | Every silo names its own loudest wire, the top moves them all at once, a refused whole is halved down to one wire: a step that pays is kept only inside a whole that pays, and a wire that costs is isolated by halving. Proved by tests (`tests/test_two_layers_v28.py`), not by the solver: the trial sequence is not yet in the Z3 model |
 | Each wire's own clock | Doubling on drift, halving on calm, between 10 s and 600 s; a trial waits for its slowest wire. A wire whose small effect arrives late can be under-measured and refused: the safe side, and the recheck tries it again |
 | The self-check | Calm for 900 s with a kept spend and no give-back tried raises the alarm and re-tests every kept spend at once, under the same verdict; nothing is pulled back without measurement |
@@ -36,7 +36,7 @@ from four recordings, now all from 2024 to 2026 (amendment 6t).
 
 | Check | Result |
 |---|---|
-| Brain parity, Python against C++ | 400 of 400 bodies identical at every stamp: 167,481 ticks (twelfth), 162,093 (fourteenth, 1,309 alarms), 162,093 (fifteenth, 428 alarms); then the full record on the fifteenth, 1,500 of 1,500 cases, 637,325 ticks, 186,959 writes, no difference (`results/organism_v28/BRAIN_PARITY.json`) |
+| Brain parity, Python against C++ | 400 of 400 bodies identical at every stamp: 167,481 ticks (twelfth), 162,093 (fourteenth, 1,309 alarms), 162,093 (fifteenth, 428 alarms); then the full record on the fifteenth, 1,500 of 1,500 cases, 637,325 ticks, 186,149 writes, no difference (`results/organism_v28/BRAIN_PARITY.json`) |
 | Live wire tests, both executors | The rival methods' ConfigMap: 195 settings read, 115 to 139 moved within range, every one handed back on the kill switch and restored by the watchdog after a hard kill; the C++ plan identical to the Python's (`results/organism_v28/live_wire_methods*/`) |
 | Finding F3, fixed | The C++ live test showed the twins printing a parameter of 1e-08 differently, and the wires write four decimals, so such a parameter could not be moved faithfully. The filters' process noises are now set on their base-10 logarithm and the gradient methods' numerical guard is fixed (a constant of the arithmetic, not a control) |
 | The rival methods | 75 methods in 21 families, each citing its paper; `tests/test_methods.py`: every controller holds use better than a fixed count or keeps the service alive, every estimator within twice the naive forecast, every tuner finds a noisy bowl, every allocator inside its budget, the exact solvers agreeing |
@@ -62,11 +62,11 @@ cannot be read stops (nothing is substituted), so a refusal on GitHub's machines
 The company platform layers beyond budgets, quotas and priorities (Git-driven deployment, policy engines, the monitoring
 stack); Autothrottle, which reads real containers' CPU throttling and needs real machines; SelfTune and OPPerTune as rivals
 on their own wires beyond the methods' tuner; the octopus's arms acting when the head is cut off (today the native
-managers carry on and every setting is handed back); a Holm bound across the body costs (F2); the card governor's clip.
+managers carry on and every setting is handed back); the card governor's clip.
 
 ## 7. Verdict
 
-Sound as built, with one statistical fault fixed (F1), one bound open (F2), two code faults fixed (F3, F4) and one run
+Sound as built, with two statistical faults fixed (F1, F2), two code faults fixed (F3, F4) and one run
 risk named (F5). No result yet stands on the fourteenth or fifteenth stamp: the runs on GitHub are the first.
 
 ---
