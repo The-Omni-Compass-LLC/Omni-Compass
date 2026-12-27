@@ -92,13 +92,47 @@ def apply_params(obj, doc: dict):
                 pass
 
 
+class SelfTuneTuner:
+    """Microsoft's SelfTune (github.com/microsoft/SelfTune, MIT; Karthikeyan et al., NSDI 2023), installed from its source
+    and named as itself, never vendored here: its Bluefin algorithm with one-point feedback (the paper's choice where the
+    reward changes with time) tuning the controlled services' use target. Its own eta (learning rate) and delta
+    (exploration radius) are read from data.selftune in the ConfigMap like every method's. It maximizes a reward; the
+    reward is minus the stack's cost."""
+    NAME, PARAMS = "selftune", {"eta": (0.01, 0.0001, 0.5), "delta": (0.1, 0.01, 0.5)}
+
+    def __init__(self, seed=1, x0=0.4):
+        from selftune_core import SelfTune  # noqa: PLC0415  the installed package (rehearsal.sh pins its commit)
+        self.p = {k: v[0] for k, v in self.PARAMS.items()}
+        self.st = SelfTune(algorithm="bluefin", parameters=({"type": "continuous", "name": "x", "initial_value": x0,
+                                                            "lb": 0.0, "ub": 1.0},),
+                           algorithm_args=dict(feedback="onepoint", eta=self.p["eta"], delta=self.p["delta"],
+                                               random_seed=seed))
+        self.x = None
+        self.best = (math.inf, [x0])
+
+    def ask(self):
+        if self.x is None:
+            self.st.backend.eta, self.st.backend.delta = self.p["eta"], self.p["delta"]
+            self.x = float(self.st.predict()["x"])
+        return [self.x]
+
+    def tell(self, cost):
+        x = self.ask()[0]
+        if cost < self.best[0]:
+            self.best = (cost, [x])
+        self.st.set_reward(-float(cost))
+        self.x = None
+
+
 class Manager:
     def __init__(self, api, plan: dict, out: Path, ticks: Path | None):
         self.api, self.plan, self.out, self.ticks = api, plan, out, ticks
         self.rng = random.Random(int(plan.get("seed", 1)))
         self.svcs = {}            # (ns, deployment) -> {"method", "ctl", "lo", "hi", "r"}
         self.events = open(out / "methods_events.jsonl", "a")
-        self.tuner = RM.make(plan["tuner"], seed=int(plan.get("seed", 1))) if plan.get("tuner") else None
+        tn = plan.get("tuner") or ""
+        self.tuner = (SelfTuneTuner(seed=int(plan.get("seed", 1))) if tn == "selftune"
+                      else RM.make(tn, seed=int(plan.get("seed", 1))) if tn else None)
         self.alloc = RM.make(plan["allocator"], seed=int(plan.get("seed", 1))) if plan.get("allocator") else None
         self.r = 0.5              # the use target every controlled service starts at: the HPA's own (50%)
         self.round_t0, self.writes = None, 0
@@ -123,6 +157,12 @@ class Manager:
                                      "lo": float(h["spec"].get("minReplicas", 1)), "hi": float(h["spec"]["maxReplicas"])}
         used = sorted({s["method"] for s in self.svcs.values()})
         data = defaults_doc(used)
+        if self.tuner is not None and self.plan.get("tuner") == "selftune":
+            data["selftune"] = json.dumps({k: v[0] for k, v in SelfTuneTuner.PARAMS.items()}, sort_keys=True)
+        elif self.tuner is not None:
+            data[self.plan["tuner"]] = json.dumps({k: v[0] for k, v in type(self.tuner).PARAMS.items()}, sort_keys=True)
+        if self.alloc is not None:
+            data[self.plan["allocator"]] = json.dumps({k: v[0] for k, v in type(self.alloc).PARAMS.items()}, sort_keys=True)
         data["targets"] = json.dumps({"r": self.r}, sort_keys=True)
         try:
             self.api.post("/api/v1/namespaces", {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": NS}})

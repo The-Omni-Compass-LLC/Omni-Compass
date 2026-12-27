@@ -32,6 +32,7 @@ on:
       omni_split: {description: "With suite standard-organism and a list: yes for one Omni copy per manager (one per silo), all at once", default: "no"}
       omni_dial: {description: "With suite standard-organism and omni_engine v26: max (the most work, faster; never a machine given back below the cluster's own) or save (machines given back where the response time allows)", default: "max"}
       stack: {description: "With suite standard-organism: the managers running in both arms: small (scheduler, copy autoscaler, machines), typical (about ten), full (every kind once) together (full, and more than one manager on a silo where real stacks run them so: the descheduler, VPA on CPU beside the HPA, scheduler-plugins on the batch jobs) company (together, inside priority classes, disruption budgets, team quotas and limit ranges) or methods (company, with the rival methods as native managers on half the services, Omni governing their parameters on top)", default: "full"}
+      methods: {description: "With stack methods: mc (our Adam tunes the rival methods' targets) or selftune (Microsoft's SelfTune does, installed from its source)", default: "mc"}
       mc_base: {description: "With suite standard-organism: the benchmark's Monte Carlo, built in: the jump generator's base seed (standard/montecarlo.py); A, B and C each meet their own drawn day, both arms the same day; 'recorded' for the recorded day", default: "20261225"}
 env:
   OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
@@ -259,6 +260,7 @@ jobs:
           STD_STEP_S: ${{ github.event.inputs.step_s || '108' }}
           STD_MC_BASE: ${{ github.event.inputs.mc_base || '20261225' }}
           STD_STACK: ${{ github.event.inputs.stack || 'full' }}
+          STD_METHODS: ${{ github.event.inputs.methods || 'mc' }}
           OMNI_MANAGERS: ${{ github.event.inputs.omni_managers || 'auto' }}
           OMNI_SPLIT: ${{ github.event.inputs.omni_split || 'no' }}
           STD_OMNI_DIAL: ${{ github.event.inputs.omni_dial || 'max' }}

@@ -632,8 +632,10 @@ class Arm:
             # published methods, the same plan in both arms; their parameters in omni-methods/method-params, which
             # Omni-Compass governs on top in the omni arm
             plan = self.a.methods
-            if plan in ("mc", "default"):
-                plan = json.dumps({"share": 0.5, "seed": self.a.mc_base or 1, "controllers": "all", "tuner": "adam",
+            if plan in ("mc", "default", "selftune"):
+                # mc: our Adam tunes the targets; selftune: Microsoft's SelfTune does (installed from its source)
+                plan = json.dumps({"share": 0.5, "seed": self.a.mc_base or 1, "controllers": "all",
+                                   "tuner": "selftune" if plan == "selftune" else "adam",
                                    "allocator": "utility_max", "round_s": 300, "tick_s": 15})
             elif Path(plan).exists():
                 plan = Path(plan).read_text()
