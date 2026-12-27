@@ -92,6 +92,27 @@ def apply_params(obj, doc: dict):
                 pass
 
 
+def _import_selftune():
+    """SelfTune's own logging opens selftune.log in the folder it is imported from and writes every call to it: imported
+    from the temporary folder, its file handler closed and its log held to warnings, so nothing lands in the checkout."""
+    import logging  # noqa: PLC0415
+    import os  # noqa: PLC0415
+    import tempfile  # noqa: PLC0415
+    here = os.getcwd()
+    os.chdir(tempfile.gettempdir())
+    try:
+        from selftune_core import SelfTune  # noqa: PLC0415  the installed package (rehearsal.sh pins its commit)
+    finally:
+        os.chdir(here)
+    log = logging.getLogger("selftune_core.backends.bluefin.bluefin")
+    for h in list(log.handlers):
+        if isinstance(h, logging.FileHandler):
+            log.removeHandler(h)
+            h.close()
+    log.setLevel(logging.WARNING)
+    return SelfTune
+
+
 class SelfTuneTuner:
     """Microsoft's SelfTune (github.com/microsoft/SelfTune, MIT; Karthikeyan et al., NSDI 2023), installed from its source
     and named as itself, never vendored here: its Bluefin algorithm with one-point feedback (the paper's choice where the
@@ -101,7 +122,7 @@ class SelfTuneTuner:
     NAME, PARAMS = "selftune", {"eta": (0.01, 0.0001, 0.5), "delta": (0.1, 0.01, 0.5)}
 
     def __init__(self, seed=1, x0=0.4):
-        from selftune_core import SelfTune  # noqa: PLC0415  the installed package (rehearsal.sh pins its commit)
+        SelfTune = _import_selftune()
         self.p = {k: v[0] for k, v in self.PARAMS.items()}
         self.st = SelfTune(algorithm="bluefin", parameters=({"type": "continuous", "name": "x", "initial_value": x0,
                                                             "lb": 0.0, "ub": 1.0},),

@@ -8839,7 +8839,7 @@ draw.
 
 | Risk | Control |
 | --- | --- |
-| it makes something worse | the verdict: a step is kept only with a gain somewhere and no loss anywhere, every cost's estimated change within +0.5% and its 95% upper bound within +2%; anything else is undone (part C) |
+| it makes something worse | the verdict: a step is kept only with a gain somewhere (one that passes Holm's correction across the costs read at once) and no loss anywhere, every cost's estimated change within +0.5% and its 95% upper bound within +2%; anything else is undone (part C) |
 | it is taken over | the tables are sealed by the release's fingerprint; writing needs an arming token signed with the owner's key; every write is checked again apart from the brain (range, rate, how many settings away from native); every action is on a signed, chained audit file (part B, section B7) |
 | it cannot be stopped | off needs nothing and wins every race: the kill switch, a scale to zero, a WATCH mode, an expired arming, a broken seal, a lost feed each put every setting back; a switch it cannot read, or one in a directory another user could control, reads as off; a separate watchdog puts back what a dead governor wrote |
 | it leaves something moved | before each setting's first write, its hand-back command is on disk; a governor that cannot record it does not write |
@@ -9037,8 +9037,9 @@ antagonist forces push the position toward the centre; the force is smooth (tanh
 - **One trial at a time**, granted to the wire asking loudest. Each trial runs A (as it stands), B (one step moved), A
   again, each phase after a 120 s settling time, 3 minutes of samples a phase (six batch means of six 5 s ticks).
 - **The verdict.** For each cost (machines per unit of work, energy per unit of work, response time, failed share), the
-  change in log cost and its 95% interval (Welch's error on batch means). A step is kept only if it shows a gain somewhere
-  and no loss anywhere, against the A before and the A after alike, every cost's estimated change within +0.5% and its 95%
+  change in log cost and its 95% interval (Welch's error on batch means, Student's t at its degrees of freedom). A step is
+  kept only if it shows a gain somewhere that also passes Holm's correction across the costs read at once (so one cost
+  among several cannot pass for a gain on noise) and no loss anywhere (a loss read uncorrected), against the A before and the A after alike, every cost's estimated change within +0.5% and its 95%
   upper bound within +2%, and no part's own response time or failed share worse beyond 5%. A trial whose load moved
   outside its two A's (widened by 2%) is not judged.
 - **Nothing permanent.** Every kept step is re-tested after 30 minutes and pulled back unless it still pays. At the wall,
