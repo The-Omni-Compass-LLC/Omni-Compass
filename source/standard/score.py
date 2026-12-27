@@ -49,10 +49,29 @@ HIGHER_BETTER = {"useful_work": True, "work_per_node_hour": True, "G": True, "no
                  "stack_processor_s": False, "api_requests": False}
 
 
+def warmup_outages(d: Path, lead_s: float) -> list:
+    """An app with no finite service ratio throughout pre-governor warm-up cannot start a paired trial."""
+    seen, available = set(), set()
+    with (d / "apps.csv").open() as f:
+        for row in csv.DictReader(f):
+            if float(row["t"]) >= -lead_s or float(row["demand_m"]) <= 0:
+                continue
+            seen.add(row["app"])
+            if math.isfinite(float(row["worst_rho"])):
+                available.add(row["app"])
+    if not seen:
+        raise ValueError("no pre-intervention workload samples")
+    return sorted(seen - available)
+
+
 def arm_score(d: Path) -> dict:
+    if any(not (d / name).is_file() for name in ("RUN.json", "ticks.csv", "apps.csv")):
+        return {"error": f"incomplete arm: {d.name}"}
     run = json.loads((d / "RUN.json").read_text()) if (d / "RUN.json").exists() else {}
-    ticks = list(csv.DictReader(open(d / "ticks.csv")))
-    apps = list(csv.DictReader(open(d / "apps.csv")))
+    with (d / "ticks.csv").open() as stream:
+        ticks = list(csv.DictReader(stream))
+    with (d / "apps.csv").open() as stream:
+        apps = list(csv.DictReader(stream))
     day_end = 24 * float(run.get("step_s", STEP_S_DEFAULT))
     tk = [r for r in ticks if 0.0 <= float(r["t"]) < day_end]
     if len(tk) < 2:
@@ -74,6 +93,8 @@ def arm_score(d: Path) -> dict:
         if 0.0 <= t < day_end:
             by_t[t].append(r)
     ts = sorted(by_t)
+    if span <= 0 or len(ts) < 2:
+        return {"error": "insufficient measurement coverage"}
     work = demand_tot = failed = 0.0
     under = over = under_t = over_t = 0.0
     changes, last_supply = 0, None
@@ -91,7 +112,9 @@ def arm_score(d: Path) -> dict:
         if last_supply is not None and abs(s_cpu - last_supply) > 1e-6:
             changes += 1
         last_supply = s_cpu
-    aspan = (ts[-1] - ts[0]) if len(ts) > 1 else 1.0
+    if demand_tot <= 0:
+        return {"error": "no measured demand"}
+    aspan = ts[-1] - ts[0]
     # each stacked benchmark's own numbers (shown beside the body's, not judged on their own: preregistration 6p): the
     # work it got done, its failed share and its mean 95th-percentile response time over the day
     per = {}
@@ -156,9 +179,9 @@ def reading(key, deltas):
     else:
         word = "GAIN" if mean > 0 else ("power given" if key in ("node_hours", "dollars", "energy_kwh") else "LOSS")
     signs = {1 if g > FLOOR else (-1 if g < -FLOOR else 0) for g in good}
-    if len(good) >= 2 and mean - half > 0:
+    if len(good) >= 2 and mean - half > 0 and min(good) > 0:
         conf = "better in every run, interval clear of zero"
-    elif len(good) >= 2 and mean + half < 0:
+    elif len(good) >= 2 and mean + half < 0 and max(good) < 0:
         conf = "worse in every run, interval clear of zero"
     elif len(signs - {0}) > 1:
         conf = "the runs disagree"
@@ -175,14 +198,25 @@ def main(argv=None) -> int:
     pairs = []
     for r in a.runs:
         r = Path(r)
+        plans = [r / arm / "methods_plan.json" for arm in ("native", "omni")]
+        if any(p.exists() for p in plans):
+            if not all(p.exists() for p in plans) or json.loads(plans[0].read_text()) != json.loads(plans[1].read_text()):
+                pairs.append({"run": r.name, "error": "unmatched method assignments"})
+                continue
         nat, omni = arm_score(r / "native"), arm_score(r / "omni")
         if "error" in nat or "error" in omni:
             pairs.append({"run": r.name, "error": nat.get("error") or omni.get("error")})
             continue
+        if nat["copies"] != omni["copies"] or nat["apps"].keys() != omni["apps"].keys():
+            pairs.append({"run": r.name, "error": "unmatched copies or applications"})
+            continue
+        if nat["failed_share"] >= 1 or nat["dollars"] <= 0 or omni["dollars"] <= 0:
+            pairs.append({"run": r.name, "error": "undefined work per dollar comparison"})
+            continue
         ch = {k: pct(omni[k], nat[k]) for k in HIGHER_BETTER if k in nat and k in omni}
         # both arms serve the same recorded demand; useful work moves only with the share that failed (the ticks of
         # the two arms land a little differently, which must not read as work)
-        ch["useful_work"] = (1 - omni["failed_share"]) / (1 - nat["failed_share"]) - 1 if nat["failed_share"] < 1 else 0.0
+        ch["useful_work"] = (1 - omni["failed_share"]) / (1 - nat["failed_share"]) - 1
         bill = "dollars" if "dollars" in ch else "node_hours"
         g = (1 + ch["useful_work"]) / (1 + ch[bill]) - 1 if ch[bill] > -1 else math.inf
         ch["G"] = g
@@ -190,6 +224,8 @@ def main(argv=None) -> int:
         ch["work_per_node_hour"] = ((1 + ch["useful_work"]) / (1 + ch["node_hours"]) - 1) if ch["node_hours"] > -1 else math.inf
         pairs.append({"run": r.name, "native": nat, "omni": omni, "change": ch})
     good = [p for p in pairs if "change" in p]
+    if len(good) != len(pairs):
+        good = []  # preserve individual records, never publish a surviving subset as the requested series
     summary = {k: reading(k, [p["change"][k] for p in good]) for k in HIGHER_BETTER
                if good and all(k in p["change"] for p in good)}
     out = {"class": "S (real control plane and managers, KWOK nodes, modelled load)", "pairs": pairs, "summary": summary}
@@ -208,7 +244,10 @@ def main(argv=None) -> int:
             wn, wo = avg("native", "work"), avg("omni", "work")
             print(f"  {k:14s} {wn:14.0f} -> {wo:<14.0f} ({pct(wo, wn) * 100:+6.2f}%)   {avg('native', 'failed_share'):.4f} -> "
                   f"{avg('omni', 'failed_share'):.4f}            {avg('native', 'p95_mean_ms'):7.1f} -> {avg('omni', 'p95_mean_ms'):7.1f}")
-    return 0
+    for pair in pairs:
+        if "error" in pair:
+            print(f"{pair['run']}: {pair['error']}", file=sys.stderr)
+    return int(len(good) != len(pairs))
 
 
 if __name__ == "__main__":

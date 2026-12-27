@@ -41,18 +41,32 @@ def _items(kubectl, env, kind):
     return json.loads(r.stdout).get("items", [])
 
 
-def read(kubectl, env=None, descheduler_policy=None) -> dict:
+def read(kubectl, env=None, descheduler_policy=None, methods=None, require_keda=False) -> dict:
     env = env or dict(os.environ)
     setters = collections.defaultdict(set)
-    for h in _items(kubectl, env, "hpa") or []:
+    hpas = _items(kubectl, env, "hpa")
+    scaled = _items(kubectl, env, "scaledobjects.keda.sh")
+    if hpas is None or (require_keda and scaled is None):
+        raise RuntimeError("cannot verify replica ownership")
+    for service in methods or {}:
+        ns, name = service.split("/", 1)
+        setters[(ns, "Deployment", name)].add("methods")
+    hpa_counts = collections.Counter()
+    scaled_counts = collections.Counter()
+    for h in hpas:
         ref = h["spec"]["scaleTargetRef"]
+        hpa_counts[(h["metadata"]["namespace"], ref["kind"], ref["name"])] += 1
         by_keda = any(o.get("kind") == "ScaledObject" for o in h["metadata"].get("ownerReferences", []))
         setters[(h["metadata"]["namespace"], ref["kind"], ref["name"])].add("KEDA" if by_keda else "HPA")
-    for s in _items(kubectl, env, "scaledobjects.keda.sh") or []:
+    for s in scaled or []:
         ref = s["spec"]["scaleTargetRef"]
+        scaled_counts[(s["metadata"]["namespace"], ref.get("kind", "Deployment"), ref["name"])] += 1
         setters[(s["metadata"]["namespace"], ref.get("kind", "Deployment"), ref["name"])].add("KEDA")
     two = sorted("/".join(k) + ": " + " and ".join(sorted(v)) for k, v in setters.items() if len(v) > 1)
     vpa = _items(kubectl, env, "verticalpodautoscalers.autoscaling.k8s.io") or []
+    for kind, counts in (("HPAs", hpa_counts), ("ScaledObjects", scaled_counts)):
+        two.extend(f"{'/'.join(k)}: {n} {kind}" for k, n in sorted(counts.items()) if n > 1)
+    coupled = []
     # one owner a resource: a VPA that applies and sets CPU on a workload whose copies an HPA sets by CPU is the fight the
     # documentation warns of (VPA set to memory there); VPA in Off mode sets nothing
     for v in vpa:
@@ -64,8 +78,9 @@ def read(kubectl, env=None, descheduler_policy=None) -> dict:
         for cp in ((v["spec"].get("resourcePolicy") or {}).get("containerPolicies") or [{}]):
             res |= set(cp.get("controlledResources") or ["cpu", "memory"])
         key = (v["metadata"]["namespace"], ref.get("kind", "Deployment"), ref["name"])
-        if "cpu" in res and "HPA" in setters.get(key, set()):
-            two.append("/".join(key) + ": HPA (copies by CPU) and VPA (CPU requests)")
+        for owner in sorted({"HPA", "methods"} & setters.get(key, set())):
+            if "cpu" in res:
+                coupled.append("/".join(key) + f": {owner} (copies by CPU) and VPA (CPU requests)")
     r = subprocess.run([kubectl, "get", "pods", "-A", "--no-headers", "-o", "custom-columns=S:.spec.schedulerName"],
                        env=env, capture_output=True, text=True, timeout=300)   # one column: 100 copies hold some 60,000 pods
     placing = collections.Counter(ln.strip() or "default-scheduler" for ln in r.stdout.splitlines()) if r.returncode == 0 else {}
@@ -87,7 +102,7 @@ def read(kubectl, env=None, descheduler_policy=None) -> dict:
     return {
         "copies": {"workloads": len(setters),
                    "by_owner": dict(collections.Counter("+".join(sorted(v)) for v in setters.values())),
-                   "two_setters": two},
+                   "two_setters": two, "cpu_coupling": coupled},
         "vpa": {"objects": len(vpa), "modes": dict(collections.Counter(
             (v["spec"].get("updatePolicy") or {}).get("updateMode", "Auto") for v in vpa)),
                 "sets": dict(collections.Counter("+".join(sorted(set().union(*[set(cp.get("controlledResources") or ["cpu", "memory"])
@@ -113,7 +128,7 @@ def main(argv=None) -> int:
     if a.out:
         open(a.out, "w").write(text + "\n")
     print(text)
-    return 1 if rec["copies"]["two_setters"] else 0
+    return 1 if rec["copies"]["two_setters"] or rec["copies"]["cpu_coupling"] else 0
 
 
 if __name__ == "__main__":

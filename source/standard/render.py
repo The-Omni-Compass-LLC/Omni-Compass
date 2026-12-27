@@ -163,6 +163,9 @@ class Renderer:
             self.apps[app] = docs
 
     def place(self, obj, app, copy_i, role):
+        # The methods manager selects Deployment metadata, not the pod template or HPA.
+        if obj["kind"] == "Deployment" and role == "web":
+            obj["metadata"].setdefault("labels", {})["omni.io/organism"] = "standard"
         ps = obj["spec"]["template"]["spec"]
         if ps.get("nodeSelector") or ps.get("affinity"):
             self.count["maker placement replaced"] += 1

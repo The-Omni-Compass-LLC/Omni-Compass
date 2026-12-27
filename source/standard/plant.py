@@ -288,7 +288,12 @@ class Plant:
     # ---- the gauges ----
     def gauges(self, now):
         with self.lock:
-            pods = list(self.pods.values()); nodes = dict(self.nodes); ready = dict(self.svc_ready)
+            pods = list(self.pods.values()); nodes = dict(self.nodes)
+        # Count from the very same snapshot used for demand. Annotation refresh can lag a watch.
+        ready = defaultdict(int)
+        for p in pods:
+            if p["ready"] and not p["job"]:
+                ready[p["svc"]] += 1
         svc = {}
         for p in pods:
             s = svc.setdefault(p["svc"], {"role": p["role"], "app": p["app"], "req": p["req"], "u100": p["u100"],
@@ -317,6 +322,8 @@ class Plant:
                 m = self.mult[p["trace"]][self.k(now)]
                 r = max(1, ready.get(p["svc"], 1)) if not p["job"] else 1
                 node_use[p["node"]] += p["u100"] / 100.0 * p["req"] * m / r if not p["job"] else p["req"]
+        unavailable = [{"service": name, "app": s["app"], "pending": s["pending"]}
+                       for name, s in svc.items() if s["role"] == "web" and not s["job"] and not ready.get(name)]
         lat = {}
         for app, g in apps.items():
             rho = g["worst_rho"]
@@ -337,7 +344,7 @@ class Plant:
         power = sum((IDLE_W + (MAX_W - IDLE_W) * min(1.0, node_use.get(n, 0.0) / max(1.0, nodes[n]["cpu_m"])))
                     * nodes[n]["cpu_m"] / 8000.0 for n in nodes)
         pending = sum(1 for p in pods if p["phase"] == "Pending")
-        return {"p95": p95, "fail": fail, "apps": apps, "nodes": len(nodes), "starting": len(nodes) - len(n_ready),
+        return {"unavailable": unavailable, "p95": p95, "fail": fail, "apps": apps, "nodes": len(nodes), "starting": len(nodes) - len(n_ready),
                 "schedulable": sum(1 for n in n_ready if nodes[n]["schedulable"]),
                 "alloc_m": sum(nodes[n]["cpu_m"] for n in n_ready), "use_m": sum(node_use.values()),
                 "power_w": power, "pending": pending, "pods": len(pods),
@@ -417,6 +424,8 @@ class Plant:
 
         def gauge_loop():
             last_tick = 0.0
+            previous_nodes = None
+            previous_outage = None
             while not self.stop.is_set():
                 now = time.time()
                 dt = now - last_tick if last_tick else TICK_S
@@ -432,6 +441,16 @@ class Plant:
                     print(f"gauges: {e!r}", file=sys.stderr); time.sleep(TICK_S); continue
                 e = now - self.t0
                 self.last_metrics = (e, g)
+                with self.lock:
+                    current_nodes = set(self.nodes)
+                if previous_nodes is not None and previous_nodes != current_nodes:
+                    self.ev.write(json.dumps({"t": e, "kwok_added": sorted(current_nodes - previous_nodes),
+                                              "kwok_removed": sorted(previous_nodes - current_nodes)}) + "\n")
+                previous_nodes = current_nodes
+                if previous_outage != g["unavailable"]:
+                    previous_outage = g["unavailable"]
+                    self.ev.write(json.dumps({"t": e, "web_without_ready_pods": previous_outage}) + "\n")
+                self.ev.flush()
                 ok = 1 if g["fail"] < 0.01 else 0
                 lat.write(f"{e:.2f},{g['p95']:.1f},{ok}\n"); lat.flush()
                 ticks.write(f"{e:.1f},{self.k(now)},{g['p95']:.1f},{g['fail']:.5f},{g['nodes']},{g['schedulable']},{g['alloc_m']:.0f},"

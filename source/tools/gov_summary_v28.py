@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -154,11 +155,13 @@ def organ_digest(d, t0):
         obs = [int(x.get("nodes_observed", 0) or 0) for x in dd]
         rec = [int(x.get("nodes_recommended", 0) or 0) for x in dd]
         above = sum(1 for o, r in zip(obs, rec) if r > o)
-        p95 = [float(x["latency_p95_ms"]) for x in dd if isinstance(x.get("latency_p95_ms"), (int, float))]
-        first_breach = next((float(r["time"]) for r in dec if r["decision"].get("slo_clean") is False), None)
-        print(f"[organ {name}] {len(dd)} decisions; the response-time line breached in {breach} "
+        p95 = [float(x["latency_p95_ms"]) for x in dd if isinstance(x.get("latency_p95_ms"), (int, float))
+               and math.isfinite(x["latency_p95_ms"])]
+        latency = f"{min(p95):.0f}-{max(p95):.0f} ms" if p95 else "unavailable"
+        first_breach = next((float(r.get("time", t_ref)) for r in dec if r["decision"].get("slo_clean") is False), None)
+        print(f"[organ {name}] {len(dd)} decisions; response-time guard not clear in {breach} "
               f"(first at {mmss(first_breach - t_ref) if first_breach else '-'}); response time read "
-              f"{min(p95, default=0):.0f}-{max(p95, default=0):.0f} ms; machines seen {min(obs)}-{max(obs)}, asked "
+              f"{latency} ({len(p95)}/{len(dd)} numeric readings); machines seen {min(obs)}-{max(obs)}, asked "
               f"{min(rec)}-{max(rec)}, more than seen in {above} decisions")
     # every HPA's target through the day: the operator's own (recorded before the first write) and each write after
     orig, cur, since, below_s, writes = {}, {}, {}, collections.Counter(), collections.Counter()

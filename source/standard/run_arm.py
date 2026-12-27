@@ -109,6 +109,14 @@ class Group:
     def __init__(self, procs):
         self.procs = procs
 
+    def poll(self):
+        # A split run requires every governor to stay alive until hand-back.
+        for proc in self.procs:
+            code = proc.poll()
+            if code is not None:
+                return code
+        return None
+
     def send_signal(self, sig):
         for p in self.procs:
             if p.poll() is None:
@@ -250,6 +258,8 @@ class Arm:
         keyf.write_text(os.urandom(32).hex())
         os.chmod(keyf, 0o400)
         want = [m.strip() for m in self.a.omni_managers.split(",") if m.strip()] or ["auto"]
+        if len(want) != len(set(want)) or ("auto" in want and want != ["auto"]):
+            raise ValueError("duplicate or overlapping governor selection")
         groups = [[m] for m in want] if self.a.omni_split and want != ["auto"] else [want]
         env = dict(self.env, OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"),
                    OMNI_REGISTRY=str(self.out / "switch" / "running"))
@@ -651,9 +661,11 @@ class Arm:
             elif Path(plan).exists():
                 plan = Path(plan).read_text()
             (self.work / "methods_plan.json").write_text(plan)
-            self.spawn("methods", [sys.executable, str(HERE / "methods_local.py"), "--kubectl", self.kubectl,
-                                   "--port", str(self.a.plant_port + 7), "--out", str(self.out),
-                                   "--plan", str(self.work / "methods_plan.json"), "--ticks", str(self.out / "ticks.csv")])
+            (self.out / "methods_plan.json").unlink(missing_ok=True)
+            methods_proc = self.spawn("methods", [
+                sys.executable, str(HERE / "methods_local.py"), "--kubectl", self.kubectl,
+                "--port", str(self.a.plant_port + 7), "--out", str(self.out), "--t0", f"{t0:.1f}",
+                "--plan", str(self.work / "methods_plan.json"), "--ticks", str(self.out / "ticks.csv")])
             self.ran["methods"] = "the rival methods (standard/methods): " + plan
         # who owns what (standard/owners.py; the founder's question of 25 December), read inside the warm-up, 150 s before
         # bin 0 and before Omni-Compass starts, the same in both arms: a workload whose copies two managers set stops the arm
@@ -661,16 +673,29 @@ class Arm:
         time.sleep(max(0.0, t0 - time.time() - self.a.omni_lead_s - 30))
         import owners
         try:
-            self.owners = owners.read(self.kubectl, self.env, str(self.work / "descheduler-policy.yaml"))
+            methods = {}
+            if self.a.methods:
+                if methods_proc.poll() is not None:
+                    raise RuntimeError("method manager exited during commissioning")
+                methods = json.loads((self.out / "methods_plan.json").read_text())["services"]
+            self.owners = owners.read(self.kubectl, self.env, str(self.work / "descheduler-policy.yaml"),
+                                      methods=methods, require_keda=self.a.keda)
         except Exception as e:  # noqa: BLE001  (a reading that fails is written down, never mistaken for no fight)
             self.owners = {"error": str(e)}
         (self.out / "owners.json").write_text(json.dumps(self.owners, indent=1) + "\n")
         two = (self.owners.get("copies") or {}).get("two_setters") or []
         print(f"owners: {(self.owners.get('copies') or {}).get('by_owner', self.owners.get('error'))}, two setters {len(two)}, "
               f"overlaps {len(self.owners.get('overlaps') or [])}", flush=True)
-        if two and not self.a.vpa_full:
+        coupled = self.owners.get("copies", {}).get("cpu_coupling", [])
+        if "error" in self.owners or two or (coupled and not self.a.vpa_full):
             plant.terminate()
-            raise RuntimeError(f"two managers set the same copies: {two[:5]}")
+            raise RuntimeError(f"ownership check failed: {self.owners.get('error') or two[:5] or coupled[:5]}")
+        # Apply the same pre-intervention eligibility rule in both arms.
+        import score
+        blocked = score.warmup_outages(self.out, self.a.omni_lead_s)
+        if blocked:
+            plant.terminate()
+            raise RuntimeError(f"persistent outage before intervention: {blocked}")
         # the together stack (--vpa-full, preregistration 6p): the HPA and VPA on the same service's CPU is the overlap asked
         # for; it is written in owners.json and the run goes on, the same in both arms
         omni = None
@@ -689,7 +714,16 @@ class Arm:
         print(f"bin 0 at {time.strftime('%H:%M:%S', time.localtime(t0))}", flush=True)
         static = Static(self)
         threading.Thread(target=static.run, args=(t0,), daemon=True).start()
-        plant.wait()
+        while plant.poll() is None:
+            if self.a.methods and methods_proc.poll() is not None:
+                plant.terminate()
+                raise RuntimeError("method manager stopped before end of arm")
+            if omni is not None and omni.poll() is not None:
+                plant.terminate()
+                raise RuntimeError("governor exited before end of arm")
+            time.sleep(1)
+        if plant.returncode or (self.a.methods and methods_proc.poll() is not None):
+            raise RuntimeError("plant or method manager failed")
         try:
             self.static = static.finish()                 # the day's static, before the governor's hand-back adds its own
         except Exception as e:  # noqa: BLE001  (a meter that fails is written down, never read as no static)
@@ -705,7 +739,9 @@ class Arm:
                 print(f"omni ended: exit {code} after {time.time() - t_stop:.0f} s of hand-back", flush=True)
             except subprocess.TimeoutExpired:
                 omni.kill()
-                print(f"omni killed: no end after {time.time() - t_stop:.0f} s of hand-back", flush=True)
+                raise RuntimeError("governor hand-back timed out")
+            if code:
+                raise RuntimeError(f"governor failed with exit {code}")
         self.collect(man, t0, t_start)
 
     def collect(self, man, t0, t_start):

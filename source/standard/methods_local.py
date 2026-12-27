@@ -149,6 +149,7 @@ class Manager:
     def __init__(self, api, plan: dict, out: Path, ticks: Path | None):
         self.api, self.plan, self.out, self.ticks = api, plan, out, ticks
         self.rng = random.Random(int(plan.get("seed", 1)))
+        self.originals = {}
         self.svcs = {}            # (ns, deployment) -> {"method", "ctl", "lo", "hi", "r"}
         self.events = open(out / "methods_events.jsonl", "a")
         tn = plan.get("tuner") or ""
@@ -163,7 +164,47 @@ class Manager:
         self.events.flush()
 
     # ---------------------------------------------------------------------------------------------- taking over services
-    def take_over(self):
+    def active_hpas(self):
+        """Actual HPA objects, including unlabelled and KEDA-generated HPAs."""
+        by_target = {}
+        for h in self.api.get("/apis/autoscaling/v2/horizontalpodautoscalers")["items"]:
+            ref = h["spec"]["scaleTargetRef"]
+            if ref["kind"] == "Deployment":
+                key = (h["metadata"]["namespace"], ref["name"])
+                by_target.setdefault(key, []).append(h)
+        return by_target
+
+    def restore(self):
+        """Stop method writes first. Never create a second HPA on the same target."""
+        self.svcs.clear()
+        live = self.active_hpas()
+        for key, h in list(self.originals.items()):
+            if key not in live:
+                md = h["metadata"]
+                clean = {k: md[k] for k in ("name", "namespace", "labels", "annotations") if k in md}
+                try:
+                    self.api.post(f"/apis/autoscaling/v2/namespaces/{key[0]}/horizontalpodautoscalers",
+                                  {"apiVersion": "autoscaling/v2", "kind": "HorizontalPodAutoscaler",
+                                   "metadata": clean, "spec": h["spec"]})
+                except Exception as exc:
+                    self.log(kind="error", what="restore hpa", svc="/".join(key), error=str(exc)[:200])
+        live = self.active_hpas()
+        failed = ["/".join(k) for k, h in self.originals.items()
+                  if len(live.get(k, [])) != 1 or live[k][0]["spec"] != h["spec"]]
+        self.log(kind="restore", attempted=len(self.originals), unconfirmed=failed)
+        if failed:
+            raise RuntimeError(f"HPA restoration unconfirmed: {failed[:5]}")
+        self.originals.clear()
+
+    def take_over(self, wait_s=0):
+        try:
+            self._commission(wait_s)
+        except Exception:
+            if self.originals:
+                self.restore()
+            raise
+
+    def _commission(self, wait_s):
         hpas = self.api.get("/apis/autoscaling/v2/horizontalpodautoscalers?labelSelector=omni.io%2Forganism%3Dstandard")["items"]
         hpas = sorted(hpas, key=lambda h: (h["metadata"]["namespace"], h["metadata"]["name"]))
         hpas = [h for h in hpas if h["spec"]["scaleTargetRef"]["kind"] == "Deployment"]
@@ -176,6 +217,32 @@ class Manager:
             m = pool[self.rng.randrange(len(pool))] if len(pool) > 1 else pool[0]
             self.svcs[(ns, name)] = {"method": m, "ctl": make(m, seed=int(self.plan.get("seed", 1)) * 100003 + i),
                                      "lo": float(h["spec"].get("minReplicas", 1)), "hi": float(h["spec"]["maxReplicas"])}
+        if len(self.svcs) != len(chosen) or (share > 0 and not chosen):
+            raise RuntimeError("empty or duplicate method assignment")
+        deadline = time.monotonic() + wait_s
+        while True:
+            try:
+                dep, use = self.read()
+            except Exception:
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(2)
+                continue
+            missing = sorted("/".join(k) for k in self.svcs if k not in dep or k not in use)
+            if not missing or time.monotonic() >= deadline:
+                break
+            time.sleep(2)
+        if missing:
+            self.log(kind="uncommissioned", missing=missing)
+            raise RuntimeError(f"{len(missing)} missing deployments or CPU readings, HPAs retained")
+        live = self.active_hpas()
+        for h in chosen:
+            key = (h["metadata"]["namespace"], h["spec"]["scaleTargetRef"]["name"])
+            candidates = live.get(key, [])
+            if (len(candidates) != 1 or h["metadata"].get("ownerReferences")
+                    or candidates[0]["metadata"]["name"] != h["metadata"]["name"]
+                    or candidates[0]["metadata"].get("uid") != h["metadata"].get("uid")):
+                raise RuntimeError(f"ambiguous HPA ownership for {key}")
         used = sorted({s["method"] for s in self.svcs.values()})
         data = defaults_doc(used)
         if self.tuner is not None and self.plan.get("tuner") == "selftune":
@@ -195,15 +262,23 @@ class Manager:
                 "metadata": {"name": CM, "namespace": NS, "labels": {"omni.io/manager": "rival-methods"}}, "data": data})
         except Exception:  # noqa: BLE001  an existing ConfigMap keeps what it holds (a restart reads it, never resets it)
             pass
-        for (ns, name), s in self.svcs.items():         # the HPA hands the service to its method
-            hpa = [h for h in chosen if h["metadata"]["namespace"] == ns and h["spec"]["scaleTargetRef"]["name"] == name][0]
+        cm = self.api.get(f"/api/v1/namespaces/{NS}/configmaps/{CM}")
+        if not data.keys() <= cm.get("data", {}).keys():
+            raise RuntimeError("missing rival method parameters")
+        for ns, name in self.svcs:
+            hpa = live[(ns, name)][0]
+            self.originals[(ns, name)] = hpa
             try:
                 self.api.delete(f"/apis/autoscaling/v2/namespaces/{ns}/horizontalpodautoscalers/{hpa['metadata']['name']}")
             except Exception as e:  # noqa: BLE001
                 self.log(kind="error", what="delete hpa", ns=ns, name=name, error=str(e)[:200])
-        (self.out / "methods_plan.json").write_text(json.dumps({
+                raise
+        if self.svcs.keys() & self.active_hpas().keys():
+            raise RuntimeError("HPA still active after handoff")
+        (self.out / "methods_plan.tmp").write_text(json.dumps({
             "plan": self.plan, "services": {f"{ns}/{n}": s["method"] for (ns, n), s in sorted(self.svcs.items())},
             "methods_used": used, "count": len(self.svcs)}, indent=1, sort_keys=True))
+        (self.out / "methods_plan.tmp").replace(self.out / "methods_plan.json")
         print(f"rival methods: {len(self.svcs)} services taken over from the HPA, {len(used)} methods", flush=True)
 
     # ------------------------------------------------------------------------------------------------- one tick
@@ -237,15 +312,27 @@ class Manager:
         use = {}
         for pm in self.api.get("/apis/metrics.k8s.io/v1beta1/pods").get("items", []):
             key = (pm["metadata"]["namespace"], deploy_of(pm["metadata"]["name"]))
-            if key in self.svcs:
-                c = sum(cores(x.get("usage", {}).get("cpu", "0")) for x in pm.get("containers", []))
+            containers = pm.get("containers") or []
+            if key in self.svcs and containers and all("cpu" in x.get("usage", {}) for x in containers):
+                c = sum(cores(x["usage"]["cpu"]) for x in containers)
+                if not math.isfinite(c) or c < 0:
+                    continue
                 n, tot = use.get(key, (0, 0.0))
                 use[key] = (n + 1, tot + c)
         return dep, use
 
-    def tick(self, t, dt):
+    def tick(self, t, dt, plant_time=None):
         self.params()
         dep, use = self.read()
+        conflicts = self.svcs.keys() & self.active_hpas().keys()
+        if conflicts:
+            raise RuntimeError(f"HPA reclaimed method targets: {sorted(conflicts)[:5]}")
+        self.log(kind="coverage", t=round(t, 1), assigned=len(self.svcs),
+                 observed=len(self.svcs.keys() & dep.keys() & use.keys()))
+        if self.svcs.keys() - dep.keys():
+            raise RuntimeError("method target disappeared")
+        if self.svcs and not (self.svcs.keys() & dep.keys() & use.keys()):
+            raise RuntimeError("no method targets with live CPU readings")
         for key, s in self.svcs.items():
             d = dep.get(key)
             if d is None or key not in use:
@@ -270,7 +357,9 @@ class Manager:
                              frm=int(u), to=nxt)
                 except Exception as e:  # noqa: BLE001
                     self.log(kind="error", what="scale", svc=f"{key[0]}/{key[1]}", error=str(e)[:200])
-        self.rounds(t, dep)
+        clock = t if plant_time is None else plant_time
+        if clock >= 0:
+            self.rounds(clock, dep)
 
     # ------------------------------------------------------------------------------------- the tuner and the allocator
     def cost(self, t0, t1):
@@ -278,7 +367,8 @@ class Manager:
         share of time the response time is past its line and by the failed share (the same arithmetic in both arms)."""
         if self.ticks is None or not self.ticks.exists():
             return None
-        rows = [r for r in csv.DictReader(self.ticks.open()) if t0 <= float(r["t"]) < t1]
+        with self.ticks.open() as stream:
+            rows = [r for r in csv.DictReader(stream) if t0 <= float(r["t"]) < t1]
         if not rows:
             return None
         price = sum(float(r["price_h"]) for r in rows) / len(rows)
@@ -297,14 +387,17 @@ class Manager:
         t0, self.round_t0 = self.round_t0, t
         if self.tuner is not None:
             c = self.cost(t0, t)
-            if c is not None and math.isfinite(c):
+            if c is None or not math.isfinite(c):
+                self.log(kind="no_cost", start=t0, end=t)
+            else:
                 self.tuner.tell(c)
                 x = self.tuner.ask()[0]
                 self.r = TARGET_LO + (TARGET_HI - TARGET_LO) * x
                 try:
                     self.api.patch(f"/api/v1/namespaces/{NS}/configmaps/{CM}", {"data": {"targets": json.dumps({"r": round(self.r, 4)}, sort_keys=True)}})
-                except Exception:  # noqa: BLE001
-                    pass
+                except Exception as exc:
+                    self.log(kind="error", what="tune", error=str(exc)[:200])
+                    raise
                 self.log(kind="tune", t=round(t, 1), tuner=self.plan["tuner"], cost=round(c, 6), r=round(self.r, 4))
         if self.alloc is not None:
             teams = {}
@@ -331,6 +424,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--plan", required=True)
     ap.add_argument("--ticks", default="")
+    ap.add_argument("--t0", type=float, help="plant clock origin for cost windows")
     ap.add_argument("--until-s", type=float, default=0.0)
     a = ap.parse_args(argv)
     import plant  # noqa: PLC0415  standard/plant.py: the API through kubectl proxy
@@ -339,15 +433,18 @@ def main(argv=None):
     plan = json.loads(Path(a.plan).read_text())
     api = plant.Api(a.kubectl, a.port)
     mgr = Manager(api, plan, out, Path(a.ticks) if a.ticks else None)
-    mgr.take_over()
+    mgr.take_over(wait_s=90)
     tick_s = float(plan.get("tick_s", 15))
     t0 = time.time()
     while not a.until_s or time.time() - t0 < a.until_s:
         t = time.time() - t0
         try:
-            mgr.tick(t, tick_s)
-        except Exception as e:  # noqa: BLE001  a failed read waits for the next tick
+            # Cost rows use plant time, including negative warm-up time.
+            mgr.tick(t, tick_s, plant_time=time.time() - a.t0 if a.t0 is not None else t)
+        except Exception as e:
             mgr.log(kind="error", what="tick", error=str(e)[:200])
+            mgr.restore()
+            raise
         time.sleep(max(0.0, tick_s - (time.time() - t0 - t)))
     return 0
 
