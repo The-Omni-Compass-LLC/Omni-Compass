@@ -102,6 +102,28 @@ def fetch(url: str, dest: Path) -> Path:
     return dest
 
 
+class Group:
+    """Several governors (one Omni per silo) signalled, waited for and stopped as one; the exit is the worst of theirs."""
+
+    def __init__(self, procs):
+        self.procs = procs
+
+    def send_signal(self, sig):
+        for p in self.procs:
+            if p.poll() is None:
+                p.send_signal(sig)
+
+    def wait(self, timeout=None):
+        end = time.time() + (timeout if timeout is not None else 10 ** 9)
+        codes = [p.wait(timeout=max(0.1, end - time.time())) for p in self.procs]
+        return max(codes, key=lambda c: abs(c or 0)) if codes else 0
+
+    def kill(self):
+        for p in self.procs:
+            if p.poll() is None:
+                p.kill()
+
+
 class Static:
     """The static every process of the arm adds, in plain sight in both arms and never credited to Omni-Compass (the
     founder's order of 25 December: managers stacked on one another burn their own resources, and a saving on that is a
@@ -212,6 +234,44 @@ class Arm:
 
     def k_quiet(self, *args):
         return subprocess.run([self.kubectl, *args], env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+
+    def spawn_v28(self, gov_state):
+        """omni-v28 on top. --omni-managers auto (the default): one governor wired to every running manager it finds (one
+        brain over the group); a list: one governor on those managers only, every other manager native (a silo at a time);
+        with --omni-split, one governor per manager in the list, each with its own state, arming and hand-back, all reading
+        the same body (one Omni per silo). Every governor is armed with this run's own key and a token of its own (a
+        token is taken once)."""
+        sys.path.insert(0, str(ROOT))
+        from omni_v28 import guard as G  # noqa: E402
+        arm = self.out / "arm"
+        arm.mkdir(exist_ok=True)
+        keyf = arm / "key"
+        keyf.write_text(os.urandom(32).hex())
+        os.chmod(keyf, 0o400)
+        want = [m.strip() for m in self.a.omni_managers.split(",") if m.strip()] or ["auto"]
+        groups = [[m] for m in want] if self.a.omni_split and want != ["auto"] else [want]
+        env = dict(self.env, OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"),
+                   OMNI_REGISTRY=str(self.out / "switch" / "running"))
+        procs = []
+        for i, grp in enumerate(groups):
+            name = "omni" if len(groups) == 1 else "omni-" + grp[0]
+            state = gov_state if len(groups) == 1 else gov_state / grp[0]
+            if self.a.omni_engine == "cpp":
+                ctl = [self.a.omni_wire or str(self.bin / "omni_wire"), "--wires", str(ROOT / "v28" / "wires_v28.csv"),
+                       "--mode", "govern"]
+            else:
+                ctl = [sys.executable, str(ROOT / "tools" / "govern_v28.py"), "--mode", "auto"]
+            ctl += ["--managers", ",".join(grp), "--feed", str(self.out), "--state", str(state), "--kubectl", self.kubectl,
+                    "--rediscover-s", "300"]
+            tokf = arm / f"token-{i}"
+            tokf.write_text(G.issue(keyf.read_text().encode(), "standard-organism", int(time.time()) + 20 * 3600,
+                                    os.urandom(8).hex()))
+            ctl += ["--arm-key", str(keyf), "--arm-token-file", str(tokf), "--cluster", "standard-organism"]
+            procs.append(self.spawn(name, ctl, env=env))
+        gov_state.mkdir(parents=True, exist_ok=True)
+        (gov_state / "omni_layout.json").write_text(json.dumps({"engine": self.a.omni_engine, "groups": groups}, indent=1) + "\n")
+        print(f"omni: {len(groups)} governor(s): " + "; ".join(",".join(g) for g in groups), flush=True)
+        return procs[0] if len(procs) == 1 else Group(procs)
 
     def spawn_v26(self, gov_state):
         """Version 26 on top, as it ran on Azure and on GitHub's machines: its replica governor from the saved copy
@@ -592,30 +652,8 @@ class Arm:
             gov_state = self.out / "gov"
             if self.a.omni_engine == "v26":
                 omni = self.spawn_v26(gov_state)
-                ctl = []                              # version 26 has no arming: the lines below fill a list it never reads
-            elif self.a.omni_engine == "cpp":
-                ctl = [self.a.omni_wire or str(self.bin / "omni_wire"), "--wires", str(ROOT / "v28" / "wires_v28.csv"),
-                       "--mode", "govern"]
             else:
-                ctl = [sys.executable, str(ROOT / "tools" / "govern_v28.py"), "--mode", "auto"]
-            ctl += ["--managers", "auto", "--feed", str(self.out), "--state", str(gov_state), "--kubectl", self.kubectl,
-                    "--rediscover-s", "300"]
-            # the operator's arming (omni_v28/guard.py): this run's own key, readable by the governor alone, and one token for
-            # this cluster, to auto, until the day's end; without them the governor only watches
-            sys.path.insert(0, str(ROOT))
-            from omni_v28 import guard as G  # noqa: E402
-            arm = self.out / "arm"
-            arm.mkdir(exist_ok=True)
-            keyf, tokf = arm / "key", arm / "token"
-            keyf.write_text(os.urandom(32).hex())
-            os.chmod(keyf, 0o400)
-            tokf.write_text(G.issue(keyf.read_text().encode(), "standard-organism", int(time.time()) + 20 * 3600,
-                                    os.urandom(8).hex()))
-            ctl += ["--arm-key", str(keyf), "--arm-token-file", str(tokf), "--cluster", "standard-organism"]
-            env = dict(self.env, OMNI_MASTER_OFF=str(self.out / "switch" / "OFF"),
-                       OMNI_REGISTRY=str(self.out / "switch" / "running"))
-            if omni is None:
-                omni = self.spawn("omni", ctl, env=env)
+                omni = self.spawn_v28(gov_state)
         print(f"bin 0 at {time.strftime('%H:%M:%S', time.localtime(t0))}", flush=True)
         static = Static(self)
         threading.Thread(target=static.run, args=(t0,), daemon=True).start()
@@ -698,6 +736,11 @@ def main(argv=None) -> int:
     ap.add_argument("--warmup-s", type=float, default=480.0)
     ap.add_argument("--omni-lead-s", type=float, default=120.0, help="Omni-Compass starts this long before bin 0")
     ap.add_argument("--omni-interval", default="", help=argparse.SUPPRESS)   # the earlier controller's beat; unused by v28
+    ap.add_argument("--omni-managers", default="auto",
+                    help="the managers omni-v28 sits on: auto (every running manager, one brain over the group) or a list "
+                         "(hpa-controller,karpenter,...): those only, every other manager native")
+    ap.add_argument("--omni-split", action="store_true",
+                    help="with a list: one omni-v28 governor per manager (one Omni per silo), all reading the same body")
     ap.add_argument("--omni-engine", choices=["cpp", "python", "v26"], default="cpp", help="the v28 governor: C++ (omni_wire) or "
                     "its Python twin (tools/govern_v28.py)")
     ap.add_argument("--omni-wire", default="", help="the C++ governor (default: omni_wire beside the managers)")

@@ -28,6 +28,8 @@ on:
       copies: {description: "With suite standard-organism: the organism's copies; 10 only (the founder's order of 25 December: one organism, 10 copies everywhere, on GitHub, the clouds and the chips)", default: "10"}
       step_s: {description: "With suite standard-organism: seconds per hour of the recorded day (24 bins); 108 gives a 43-minute day, 300 a 2-hour day", default: "108"}
       omni_engine: {description: "With suite standard-organism: the engine in the Omni arm: cpp (omni-v28, omni_wire), python (omni-v28, tools/govern_v28.py) or v26 (version 26's own replica governor from versions/v26, on the same organism)", default: "cpp"}
+      omni_managers: {description: "With suite standard-organism: the managers omni-v28 sits on: auto (every one, one brain over the group) or a list such as hpa-controller,karpenter (those only, the rest native)", default: "auto"}
+      omni_split: {description: "With suite standard-organism and a list: yes for one Omni copy per manager (one per silo), all at once", default: "no"}
       stack: {description: "With suite standard-organism: the managers running in both arms: small (scheduler, copy autoscaler, machines), typical (about ten) or full (every kind once)", default: "full"}
       mc_base: {description: "With suite standard-organism: the benchmark's Monte Carlo, built in: the jump generator's base seed (standard/montecarlo.py); A, B and C each meet their own drawn day, both arms the same day; 'recorded' for the recorded day", default: "20261225"}
 env:
@@ -256,6 +258,8 @@ jobs:
           STD_STEP_S: ${{ github.event.inputs.step_s || '108' }}
           STD_MC_BASE: ${{ github.event.inputs.mc_base || '20261225' }}
           STD_STACK: ${{ github.event.inputs.stack || 'full' }}
+          OMNI_MANAGERS: ${{ github.event.inputs.omni_managers || 'auto' }}
+          OMNI_SPLIT: ${{ github.event.inputs.omni_split || 'no' }}
         run: bash standard/rehearsal.sh "$COPIES" "$REP" "../managers" "../standard-out"
       - name: Attach README, licenses and disclosures to this artifact
         id: omni_legal_export_s
