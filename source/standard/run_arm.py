@@ -515,7 +515,9 @@ class Arm:
                 if d["kind"] not in ("Deployment", "StatefulSet"):
                     continue
                 key = (d["metadata"]["namespace"], d["metadata"]["name"])
-                res = ["memory"] if key in hpa_on else ["cpu", "memory"]
+                # the together stack (--vpa-full, preregistration 6p): VPA sets CPU and memory on every workload, the HPA's
+                # services too, as many companies run the two: both act on the same service's CPU
+                res = ["memory"] if key in hpa_on and not self.a.vpa_full else ["cpu", "memory"]
                 vpas.append({"apiVersion": "autoscaling.k8s.io/v1", "kind": "VerticalPodAutoscaler",
                              "metadata": {"name": d["metadata"]["name"], "namespace": d["metadata"]["namespace"]},
                              "spec": {"targetRef": {"apiVersion": "apps/v1", "kind": d["kind"], "name": d["metadata"]["name"]},
@@ -757,6 +759,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-descheduler", action="store_true", help="leave the descheduler out (the 9-best stack: Karpenter packs)")
     ap.add_argument("--vpa-apply", action="store_true", help="VPA applies its recommendations (updater and admission "
                     "controller; memory only where the HPA scales by CPU)")
+    ap.add_argument("--vpa-full", action="store_true", help="with --vpa-apply: VPA sets CPU and memory on the HPA's services "
+                    "too (the together stack: two managers on the same service's CPU, as many companies run them)")
     ap.add_argument("--schedplug", action="store_true", help="the batch layer scheduled by scheduler-plugins (Capacity "
                     "Scheduling, an ElasticQuota per batch namespace)")
     ap.add_argument("--schedplug-src", default="", help="scheduler-plugins' release source tree (its manifests)")

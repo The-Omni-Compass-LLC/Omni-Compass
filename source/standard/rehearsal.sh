@@ -65,6 +65,12 @@ for arm in $order; do
   case "${STD_STACK:-full}" in
     small) stack=(--no-descheduler --node-manager karpenter --karpenter-src "$S/karpenter") ;;
     typical) stack=(--keda --kueue --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter" --cpa) ;;
+    # together: every kind once, as full, and where real stacks run more than one manager on the same silo, both work
+    # on it (preregistration 6p): the descheduler moves pods beside the scheduler and Karpenter, VPA sets CPU beside the
+    # HPA on the same services, and scheduler-plugins' capacity plugin schedules the batch jobs Kueue admits
+    together) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
+              --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/scheduler-plugins") ;;
     *) stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
               --argo --argo-src "$S/argo" --bodies) ;;

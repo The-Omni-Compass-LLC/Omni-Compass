@@ -6,10 +6,12 @@
 //
 // The omni-v28 brain in C++, the twin of omni_v28/brain.py (read its header for the rules): one body, one brain; the
 // compass law (the engine's CompassLaw, omnicompass/compass_law.py, the same arithmetic in the same order) gives each part
-// its force; one trial at a time, A B A after a settling time each, judged on the body's cost per piece of work against
-// the A before and the A after alike; a step is kept only with a GAIN somewhere, no LOSS anywhere and nothing shown worse
-// past the 2% verdict; a trial whose load moved is not judged; kept steps re-tested; at the wall the trial ends and every
-// give-back walks back one step a tick. tools/brain_v28_parity.py proves the two twins decide the same, tick for tick.
+// its force; two layers (eleventh stamp): every silo names its own loudest wire and the top layer moves them all at once
+// as one trial, A B A after a settling time each, judged on the body's cost per piece of work against the A before and the
+// A after alike; a whole is kept only with a GAIN somewhere, no LOSS anywhere and nothing shown worse past the 2% verdict,
+// and a whole refused is halved and each half tried again, down to one wire; a trial whose load moved is not judged; kept
+// steps re-tested together; at the body's wall the trial ends and every give-back walks back one step a tick; a part at its
+// own line ends only a trial with a wire of that part. tools/brain_v28_parity.py proves the two twins decide the same, tick for tick.
 #pragma once
 #include <algorithm>
 #include <cmath>

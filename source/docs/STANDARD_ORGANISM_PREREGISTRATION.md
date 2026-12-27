@@ -336,6 +336,27 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
   managers' own static is visible in both arms and never read as Omni-Compass's saving. The scorecard (6), the sizes (7)
   and the readings are unchanged; a result of this organism is never read against one of 6j's.
 
+## 6p. Amendment of 27 December 2026 (later), written before any run that carries it
+
+The engine's eleventh v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3c), on the founder's order of 27
+December: Omni on every silo and on top of the whole together, the whole judged, all moved at once. In the brain (both
+twins): every silo (the software a wire belongs to) names its own loudest wire and the top layer moves them all at once as
+one trial, judged on the body's total by the unchanged rule; a whole refused is halved and each half tried again, down to one
+wire; one part at its own line ends only a trial with a wire of that part (the body at its line ends any); the balance point
+is the band's middle (0.5). The Kubernetes organ runs at the save dial. Why: runs 51927023877 and 51985250939 kept none of
+their 30 trials, 13 of the later run's 20 were ended by one application's burst outside the trial's own wires, and the max
+dial never gave a machine back. The score gains two judged rows, the stack's own cost, read like every other row: the
+processor seconds of every process of the arm over the measured day (the managers, Omni-Compass's own and the plant's, so
+Omni's own cost counts against it), and the API server's requests (`standard/score.py`, from each arm's `static.json`).
+A fourth stack, `together` (the founder's order of 27 December: "if there's more than one that can work per silo ...
+maybe they all can work in each silo"): every kind once, as `full`, and where real stacks run more than one manager on the
+same silo, both work on it: the descheduler (its chart's default policy) moves pods beside the scheduler and Karpenter; VPA
+sets CPU and memory on the HPA's services too, both acting on the same service's CPU; scheduler-plugins' capacity plugin
+schedules the batch jobs Kueue admits. The same stack runs in both arms; `standard/owners.py` writes each overlap into the
+run's record. Each pairing is its own three-run table, never pooled. Nothing else in the rules changes; the jump-generator
+days, the arms and the three-run reading stay as written; every result runs again on the eleventh stamp, and no
+tenth-stamp result is read as one of its.
+
 ## 6o. Amendment of 27 December 2026, written before any run that carries it
 
 Run 51985250939 (omni-v28, ninth stamp, full stack) gave back no machine in any of its three runs: its machine organ asked

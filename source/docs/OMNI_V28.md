@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `95fda77df42a96e9`, 102 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `ebccf73490542f45`, 102 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
@@ -113,6 +113,23 @@ section 6i). Four changes, the same in both governors:
 | Pods waiting, as the engine reads them | The brain's wall counts the pods waiting as a share of the pods there (the Kubernetes governor's queue ratio), where it read one waiting pod anywhere as the whole body at its wall; a part at its response or failure line is the wall whatever waits. Brain parity 1,500 of 1,500 cases |
 | One manager per job | The organism's stack: the scheduler, the HPA, KEDA, VPA, Karpenter, Kueue, KubeRay, LeaderWorkerSet, JobSet, Argo Workflows and the cluster-proportional autoscaler, each with work of its own, none doing another's job; the cluster autoscaler is the machines' manager on Google's cloud (never beside Karpenter). Nothing a real stack runs leaves the organism: it stays at 1,385 (amendment 6j, 25 December, late night) |
 | The guard (`omni_v28/guard.py`, `cpp/v28/guard.hpp`) | The tables' seal and the operator's signed, one-use, expiring arming token, both needed to write; every move away from native checked again apart from the brain (inside the safe range, commissioned, not barred, at most 30 writes a minute, at most half the muscles away from native; three refusals hand everything back and stop it); every write, refusal, hand-back and stop on a hash-chained, signed audit line; impossible readings refused. A move toward native never waits on it |
+
+## 3c. The two layers (27 December, the eleventh stamp)
+
+The founder's order of 27 December: Omni sits on every silo and on top of the whole together; one silo may gain and another
+lose, the whole is what counts; the top moves them all at once. What the runs before it showed (runs 51927023877 and
+51985250939, read back): the brain tried 30 steps in five runs and kept none; 13 of run 51985250939's 20 trials were ended by
+one application's burst past its own line, a trial that had no wire of that application among them; the organs ran at the
+max dial, which never gives a machine back below the cluster's own. Three changes, the same in both governors:
+
+| Change | What it is |
+|---|---|
+| The two layers (`omni_v28/brain.py`, `cpp/v28/brain.hpp`) | Every silo, the software a wire belongs to (the wires table's own column, read by self-wiring; nobody names it), names its one wire asking loudest. The top layer moves every silo's wire at once as one trial (A, B, A) and judges the body's total by the same rule as before. A whole that pays is kept together; a whole refused is halved and each half tried again, first half first, down to one wire, so a wire that costs is found and refused on its own. Kept steps due their recheck are re-tested together the same way. One trial at a time in the body |
+| The wall belongs to the body | The body at its line ends the trial in flight and brakes every give-back, as before. One part at its own line ends a trial only if a wire of the trial answers to that part, and brakes only that part's give-backs; its harm is still refused by the part's cushion in the judgement |
+| The balance point and the dial | The brain's balance point is the band's middle (0.5), the compass law's own, where it stood at 0.3; the Kubernetes organ runs at the save dial: machines given back after their own trial where the response time allows, woken on a breach, the copies never fewer than the operator's target gives |
+
+Brain parity: 400 of 400 cases identical, 166,716 ticks, every path (trial, keep, refuse, split, recheck, step stays, pulled
+back, wall, brake, abandon, load moved) taken.
 
 ## 4. The twins, proved before the declaration
 

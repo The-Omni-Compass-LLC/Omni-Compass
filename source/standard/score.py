@@ -42,7 +42,11 @@ HIGHER_BETTER = {"useful_work": True, "work_per_node_hour": True, "G": True, "no
                  "work_per_dollar": True, "energy_kwh": False,
                  "p95_mean_ms": False, "slo_time_share": False, "failed_share": False, "under_accuracy": False,
                  "over_accuracy": False, "under_time_share": False, "over_time_share": False, "jitter_per_h": False,
-                 "pending_pod_min": False}
+                 "pending_pod_min": False,
+                 # the stack's own cost (eleventh stamp, preregistration 6p): every process of the arm over the measured
+                 # day (the managers, Omni-Compass's own and the plant's, so Omni's own cost counts against it) and the
+                 # API server's requests, from the arm's static.json (run_arm.py Static)
+                 "stack_processor_s": False, "api_requests": False}
 
 
 def arm_score(d: Path) -> dict:
@@ -88,6 +92,20 @@ def arm_score(d: Path) -> dict:
             changes += 1
         last_supply = s_cpu
     aspan = (ts[-1] - ts[0]) if len(ts) > 1 else 1.0
+    # each stacked benchmark's own numbers (shown beside the body's, not judged on their own: preregistration 6p): the
+    # work it got done, its failed share and its mean 95th-percentile response time over the day
+    per = {}
+    for t0, t1 in zip(ts, ts[1:]):
+        dt = t1 - t0
+        for r in by_t[t0]:
+            q = per.setdefault(r["app"], {"work": 0.0, "demand": 0.0, "failed": 0.0, "p95_s": 0.0, "span": 0.0})
+            dem, fl = float(r["demand_m"]), float(r["demand_m"]) * float(r["fail"])
+            q["work"] += (dem - fl) * dt; q["demand"] += dem * dt; q["failed"] += fl * dt
+            p95 = float(r["p95_ms"])
+            if math.isfinite(p95):
+                q["p95_s"] += p95 * dt; q["span"] += dt
+    apps_out = {k: {"work": q["work"] / aspan * day_end, "failed_share": q["failed"] / q["demand"] if q["demand"] else 0.0,
+                    "p95_mean_ms": q["p95_s"] / q["span"] if q["span"] else None} for k, q in sorted(per.items())}
     # every total is put on the same day length (both arms' ticks land a little differently)
     nh = node_s / span * day_end / 3600.0
     dollars = dollar_s / span * day_end / 3600.0
@@ -100,7 +118,21 @@ def arm_score(d: Path) -> dict:
             "p95_mean_ms": p95_sum / span, "slo_time_share": slo_t / span, "pending_pod_min": pend_s / span * day_end / 60.0,
             "under_accuracy": under / aspan, "over_accuracy": over / aspan, "under_time_share": under_t / aspan,
             "over_time_share": over_t / aspan, "jitter_per_h": changes / (aspan / 3600.0), "measured_s": span,
-            "copies": run.get("copies"), "managers_ran": run.get("managers_ran", {})}
+            "copies": run.get("copies"), "managers_ran": run.get("managers_ran", {}), "apps": apps_out, **_static(d)}
+
+
+def _static(d: Path) -> dict:
+    """The arm's own processes over the day (static.json), where the run wrote it; nothing where it did not."""
+    f = d / "static.json"
+    if not f.exists():
+        return {}
+    s = json.loads(f.read_text())
+    out = {}
+    if s.get("processor_s_total") is not None:
+        out["stack_processor_s"] = float(s["processor_s_total"])
+    if s.get("api_requests") is not None:
+        out["api_requests"] = float(s["api_requests"])
+    return out
 
 
 def pct(o, n):
@@ -147,7 +179,7 @@ def main(argv=None) -> int:
         if "error" in nat or "error" in omni:
             pairs.append({"run": r.name, "error": nat.get("error") or omni.get("error")})
             continue
-        ch = {k: pct(omni[k], nat[k]) for k in HIGHER_BETTER if k in nat}
+        ch = {k: pct(omni[k], nat[k]) for k in HIGHER_BETTER if k in nat and k in omni}
         # both arms serve the same recorded demand; useful work moves only with the share that failed (the ticks of
         # the two arms land a little differently, which must not read as work)
         ch["useful_work"] = (1 - omni["failed_share"]) / (1 - nat["failed_share"]) - 1 if nat["failed_share"] < 1 else 0.0
@@ -158,11 +190,24 @@ def main(argv=None) -> int:
         ch["work_per_node_hour"] = ((1 + ch["useful_work"]) / (1 + ch["node_hours"]) - 1) if ch["node_hours"] > -1 else math.inf
         pairs.append({"run": r.name, "native": nat, "omni": omni, "change": ch})
     good = [p for p in pairs if "change" in p]
-    summary = {k: reading(k, [p["change"][k] for p in good]) for k in HIGHER_BETTER if good}
+    summary = {k: reading(k, [p["change"][k] for p in good]) for k in HIGHER_BETTER
+               if good and all(k in p["change"] for p in good)}
     out = {"class": "S (real control plane and managers, KWOK nodes, modelled load)", "pairs": pairs, "summary": summary}
     Path(a.out).write_text(json.dumps(out, indent=1))
     for k, v in summary.items():
         print(f"{k:20s} {v['mean_change_good_direction'] * 100:+8.2f}%  ±{v['ci95_half'] * 100:6.2f}  {v['word']:12s} {v['across_runs']}")
+    # each stacked benchmark's own numbers, native and Omni on top, averaged over the runs (shown, not judged)
+    names = sorted({k for p in good for k in p["native"].get("apps", {})} & {k for p in good for k in p["omni"].get("apps", {})})
+    if names:
+        print("each benchmark (mean over runs)   work native -> omni      failed share native -> omni    p95 ms native -> omni")
+        for k in names:
+            ps = [p for p in good if k in p["native"].get("apps", {}) and k in p["omni"].get("apps", {})]
+            def avg(arm, key):
+                xs = [p[arm]["apps"][k][key] for p in ps if p[arm]["apps"][k][key] is not None]
+                return sum(xs) / len(xs) if xs else float("nan")
+            wn, wo = avg("native", "work"), avg("omni", "work")
+            print(f"  {k:14s} {wn:14.0f} -> {wo:<14.0f} ({pct(wo, wn) * 100:+6.2f}%)   {avg('native', 'failed_share'):.4f} -> "
+                  f"{avg('omni', 'failed_share'):.4f}            {avg('native', 'p95_mean_ms'):7.1f} -> {avg('omni', 'p95_mean_ms'):7.1f}")
     return 0
 
 
