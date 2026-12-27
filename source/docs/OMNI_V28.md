@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `9082829423aee316`, 102 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `1f4c77a818b071a7`, 102 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
@@ -154,6 +154,26 @@ until its reaction is inside the wait (at most three phases of 10 and 3 minutes:
 stay: they are what reads a 2% change against the body's own noise, and on a real cluster the gauges arrive every 15 to 30
 seconds. Brain parity: 400 of 400 cases identical, 167,481 ticks; `tests/test_clock_v28.py` holds the three behaviours (a fast
 wire's wait halves down to 10 s, a slow wire's doubles up to 600 s, a trial waits for its slowest wire).
+
+## 3e. The rival methods, wired (27 December, the thirteenth stamp)
+
+The founder's order of 27 December: the organism must carry the methods real stacks and laboratories use to control and
+optimize (PID, MPC, Kalman filters, Adam and the rest), each running natively, and Omni-Compass on top of them, governing
+each method without replacing it. Built:
+
+| Part | What it is |
+|---|---|
+| The methods (`standard/methods`) | 75 published methods in 21 families, each our own implementation of the paper it cites (the benchmark rule: no product's name on a method that has no open product): classical (P, PI, PD, PID, cascade, feedforward), optimal (LQR, LQG, nonlinear and economic MPC), robust (sliding mode, tube MPC), adaptive (MRAC, self-tuning regulator), stability and safety (Lyapunov, control barrier filter), hybrid (switching, supervisory, event-triggered), fuzzy, learning (Q-learning, discrete SAC, PPO, multi-agent), decision (MDP, LinUCB), estimation (Kalman, extended and unscented Kalman, particle filter, moving-horizon), forecasting (Holt, Holt-Winters, ARIMA, Gaussian process, neural), gradient (SGD, momentum, Adam, AdamW, RMSProp, AdaGrad, L-BFGS), stochastic (Kiefer-Wolfowitz, SPSA, stochastic programming, Bayesian), online (online gradient, mirror descent, multiplicative weights), evolutionary and swarm (genetic, differential evolution, sep-CMA-ES, particle swarm, ant colony, annealing), mathematical programming (linear, quadratic, nonlinear, integer), distributed optimization (dual decomposition, primal-dual, ADMM), economic (utility maximization, pricing, auction), distributed control (decentralized and distributed MPC), self-organizing (consensus, gossip), networks and queues (AIMD, admission, max-weight, backpressure, load balancing) |
+| The manager (`standard/methods_local.py`) | The same in both arms: takes a share of the pod scaler's services (each one's HPA removed), decides their copies every 15 s from the reading the HPA uses (CPU per copy over its request, from the metrics API), within the HPA's own bounds; a tuner tunes their use target each round from the stack's cost; an allocator divides each team's ceiling |
+| What Omni-Compass governs | Every method's own parameters, in the ConfigMap omni-methods/method-params (one JSON document a method), read by the manager every tick: 193 muscles, V28-0529 to V28-0721, found by discovery (`v28/discovery_v28.csv`) and written through the ConfigMap's JSON wire (`v28/wire_objects_v28.csv`) |
+| Live test | Both executors on a cluster (`results/organism_v28/live_wire_methods/`, `live_wire_methods_cpp/`): 193 settings read, 125 to 139 moved within their ranges, every one handed back on the kill switch and restored by the watchdog after a hard kill; the C++ plan identical to the Python's |
+| The stack | `methods`: the company stack with the manager on half the pod scaler's services, each controller drawn by the run's seed, Adam tuning their target, utility maximization dividing each team's ceiling (`standard/rehearsal.sh`, preregistration 6s) |
+
+A parameter finer than the wires' four decimals is held on its base-10 logarithm (the Kalman filters' process noises) or
+fixed (the gradient methods' numerical guard, epsilon, a constant of the arithmetic, not a control): the C++ live test
+sensed it, where the two twins printed 1e-08 differently. The organism is now 1,749 muscles: 1,107 tower, 103 scaled
+services, 539 manager settings. The open-source optimizers Microsoft publishes (SelfTune and OPPerTune, Autothrottle, MLOS;
+all MIT) are next, installed as rivals of their own with Omni-Compass on top (`docs/ORGANISM_GAP_REGISTER.md`, section C).
 
 ## 4. The twins, proved before the declaration
 

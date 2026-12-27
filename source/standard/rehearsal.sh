@@ -76,6 +76,13 @@ for arm in $order; do
     company) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
               --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/scheduler-plugins" --company) ;;
+    # methods: the company stack with the rival methods running as native managers (preregistration 6s): half the HPA's
+    # services handed to the published methods (every controller drawn by the run's seed), Adam tuning their use target,
+    # utility maximization dividing each team's ceiling; Omni-Compass governs every method's own parameters on top
+    methods) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
+              --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/scheduler-plugins" --company
+              --methods "${STD_METHODS:-mc}") ;;
     *) stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
               --argo --argo-src "$S/argo" --bodies) ;;

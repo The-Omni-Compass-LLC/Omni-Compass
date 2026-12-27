@@ -29,9 +29,10 @@ class _Estimator(Method):
 
 # ------------------------------------------------------------------------------------------------------ state estimation
 class Kalman(_Estimator):
-    """Kalman filter on a local linear trend: state (level, trend per second), x+ = F x + w, z = level + v."""
+    """Kalman filter on a local linear trend: state (level, trend per second), x+ = F x + w, z = level + v. The process
+    noises are set by their base-10 logarithms (log_q_level, log_q_trend), the scale they are tuned on."""
     NAME, FAMILY, REF = "kalman", "state estimation", "Kalman (1960); Harvey, Forecasting, Structural Time Series (1989)"
-    PARAMS = {"q_level": (0.05, 1e-6, 10.0), "q_trend": (1e-6, 0.0, 1e-2), "r_meas": (1.0, 1e-4, 100.0)}
+    PARAMS = {"log_q_level": (-1.301, -6.0, 1.0), "log_q_trend": (-6.0, -10.0, -2.0), "r_meas": (1.0, 1e-4, 100.0)}
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -44,10 +45,11 @@ class Kalman(_Estimator):
             self.x = [z, 0.0]
             return
         p, dt = self.p, self.dt
+        ql, qt = 10.0 ** p["log_q_level"], 10.0 ** p["log_q_trend"]
         x = [self.x[0] + dt * self.x[1], self.x[1]]                       # predict
         P = self.P
-        Pp = [[P[0][0] + dt * (P[1][0] + P[0][1]) + dt * dt * P[1][1] + p["q_level"] * dt, P[0][1] + dt * P[1][1]],
-              [P[1][0] + dt * P[1][1], P[1][1] + p["q_trend"] * dt]]
+        Pp = [[P[0][0] + dt * (P[1][0] + P[0][1]) + dt * dt * P[1][1] + ql * dt, P[0][1] + dt * P[1][1]],
+              [P[1][0] + dt * P[1][1], P[1][1] + qt * dt]]
         s = Pp[0][0] + p["r_meas"]                                       # update
         k = [Pp[0][0] / s, Pp[1][0] / s]
         y = z - x[0]
@@ -62,7 +64,7 @@ class ExtendedKalman(_Estimator):
     """Extended Kalman filter on the log of the load (a positive, multiplicative process): state (log level, log trend),
     measurement z = exp(log level) + v, linearized at the prediction (H = [exp(x0), 0])."""
     NAME, FAMILY, REF = "ekf", "state estimation", "Jazwinski, Stochastic Processes and Filtering Theory (1970), ch. 8"
-    PARAMS = {"q_level": (1e-3, 1e-7, 1.0), "q_trend": (1e-8, 0.0, 1e-3), "r_rel": (0.05, 1e-4, 1.0)}
+    PARAMS = {"log_q_level": (-3.0, -7.0, 0.0), "log_q_trend": (-8.0, -12.0, -3.0), "r_rel": (0.05, 1e-4, 1.0)}
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -77,8 +79,8 @@ class ExtendedKalman(_Estimator):
         p, dt = self.p, self.dt
         x = [self.x[0] + dt * self.x[1], self.x[1]]
         P = self.P
-        Pp = [[P[0][0] + dt * (P[1][0] + P[0][1]) + dt * dt * P[1][1] + p["q_level"] * dt, P[0][1] + dt * P[1][1]],
-              [P[1][0] + dt * P[1][1], P[1][1] + p["q_trend"] * dt]]
+        Pp = [[P[0][0] + dt * (P[1][0] + P[0][1]) + dt * dt * P[1][1] + 10.0 ** p["log_q_level"] * dt, P[0][1] + dt * P[1][1]],
+              [P[1][0] + dt * P[1][1], P[1][1] + 10.0 ** p["log_q_trend"] * dt]]
         hx = math.exp(x[0])
         r = (p["r_rel"] * max(hx, 1e-6)) ** 2
         s = hx * Pp[0][0] * hx + r
@@ -96,7 +98,7 @@ class UnscentedKalman(_Estimator):
     """Unscented Kalman filter on the same log-level model: five sigma points (n = 2, alpha 1, beta 2, kappa 1) through
     the nonlinear measurement, no linearization."""
     NAME, FAMILY, REF = "ukf", "state estimation", "Julier and Uhlmann (1997), A new extension of the Kalman filter"
-    PARAMS = {"q_level": (1e-3, 1e-7, 1.0), "q_trend": (1e-8, 0.0, 1e-3), "r_rel": (0.05, 1e-4, 1.0)}
+    PARAMS = {"log_q_level": (-3.0, -7.0, 0.0), "log_q_trend": (-8.0, -12.0, -3.0), "r_rel": (0.05, 1e-4, 1.0)}
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -111,8 +113,8 @@ class UnscentedKalman(_Estimator):
         p, dt = self.p, self.dt
         x = [self.x[0] + dt * self.x[1], self.x[1]]
         P = self.P
-        Pp = [[P[0][0] + dt * (P[1][0] + P[0][1]) + dt * dt * P[1][1] + p["q_level"] * dt, P[0][1] + dt * P[1][1]],
-              [P[1][0] + dt * P[1][1], P[1][1] + p["q_trend"] * dt]]
+        Pp = [[P[0][0] + dt * (P[1][0] + P[0][1]) + dt * dt * P[1][1] + 10.0 ** p["log_q_level"] * dt, P[0][1] + dt * P[1][1]],
+              [P[1][0] + dt * P[1][1], P[1][1] + 10.0 ** p["log_q_trend"] * dt]]
         n, lam = 2, 1.0                                  # alpha 1, kappa 1: lambda = alpha^2 (n + kappa) - n
         L = cholesky([[(n + lam) * Pp[i][j] for j in range(2)] for i in range(2)])
         pts = [x] + [[x[0] + L[0][i] * s, x[1] + L[1][i] * s] for i in range(2) for s in (1.0, -1.0)]
@@ -134,7 +136,7 @@ class UnscentedKalman(_Estimator):
         if self.x is None:
             return 0.0
         P = self.P
-        v = P[0][0] + 2.0 * h * P[0][1] + h * h * P[1][1] + self.p["q_level"] * h
+        v = P[0][0] + 2.0 * h * P[0][1] + h * h * P[1][1] + 10.0 ** self.p["log_q_level"] * h
         return math.exp(self.x[0] + h * self.x[1] + 0.5 * v)
 
 

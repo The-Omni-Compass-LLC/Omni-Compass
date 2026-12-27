@@ -114,6 +114,11 @@ class Api:
         with urllib.request.urlopen(req, timeout=30) as r:
             r.read()
 
+    def delete(self, path):
+        req = urllib.request.Request(self.base + path, method="DELETE")
+        with urllib.request.urlopen(req, timeout=30) as r:
+            r.read()
+
     def watch(self, path, on_event, stop):
         """List then watch, forever (re-listing on any break)."""
         while not stop.is_set():

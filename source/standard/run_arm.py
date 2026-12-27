@@ -627,6 +627,21 @@ class Arm:
                      "--port", str(self.a.plant_port), "--batch"] + (["--kueue"] if kueue_on else []) + \
                     (["--scheduler", batch_scheduler] if batch_scheduler else [])
         plant = self.spawn("plant", plant_cmd)
+        if self.a.methods:
+            # the rival methods (standard/methods_local.py, preregistration 6s): a share of the HPA's services handed to the
+            # published methods, the same plan in both arms; their parameters in omni-methods/method-params, which
+            # Omni-Compass governs on top in the omni arm
+            plan = self.a.methods
+            if plan in ("mc", "default"):
+                plan = json.dumps({"share": 0.5, "seed": self.a.mc_base or 1, "controllers": "all", "tuner": "adam",
+                                   "allocator": "utility_max", "round_s": 300, "tick_s": 15})
+            elif Path(plan).exists():
+                plan = Path(plan).read_text()
+            (self.work / "methods_plan.json").write_text(plan)
+            self.spawn("methods", [sys.executable, str(HERE / "methods_local.py"), "--kubectl", self.kubectl,
+                                   "--port", str(self.a.plant_port + 7), "--out", str(self.out),
+                                   "--plan", str(self.work / "methods_plan.json"), "--ticks", str(self.out / "ticks.csv")])
+            self.ran["methods"] = "the rival methods (standard/methods): " + plan
         # who owns what (standard/owners.py; the founder's question of 25 December), read inside the warm-up, 150 s before
         # bin 0 and before Omni-Compass starts, the same in both arms: a workload whose copies two managers set stops the arm
         # here, never a whole day measured on a native that fights itself
@@ -761,6 +776,9 @@ def main(argv=None) -> int:
     ap.add_argument("--no-descheduler", action="store_true", help="leave the descheduler out (the 9-best stack: Karpenter packs)")
     ap.add_argument("--vpa-apply", action="store_true", help="VPA applies its recommendations (updater and admission "
                     "controller; memory only where the HPA scales by CPU)")
+    ap.add_argument("--methods", default="", help="the rival methods as native managers (standard/methods_local.py): a plan "
+                    "as JSON, a file holding one, or 'mc' (half the HPA's services, every controller drawn by the run's seed, "
+                    "Adam tuning their target, utility maximization dividing each team's ceiling)")
     ap.add_argument("--company", action="store_true", help="the company layers in the organism: priority classes, disruption "
                     "budgets, team quotas and limit ranges (render.py --company; preregistration 6q)")
     ap.add_argument("--vpa-full", action="store_true", help="with --vpa-apply: VPA sets CPU and memory on the HPA's services "

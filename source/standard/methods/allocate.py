@@ -173,7 +173,7 @@ class DualDecomposition(_Allocator):
     """Dual decomposition: a price lambda on the budget, each service solving its own problem at that price, lambda moved
     by a subgradient step on the budget's excess."""
     NAME, FAMILY, REF = "dual_decomposition", "distributed optimization", "Everett (1963); Palomar and Chiang (2006)"
-    PARAMS = {"iters": (300.0, 10.0, 5000.0), "step": (0.002, 1e-6, 1.0)}
+    PARAMS = {"iters": (300.0, 10.0, 5000.0), "step": (0.002, 1e-4, 1.0)}
 
     def allocate(self, needs, budget, lo, hi):
         lam = 0.0
@@ -191,7 +191,7 @@ class PrimalDual(_Allocator):
     """Primal-dual (Arrow-Hurwicz) gradient method: the counts ascend the Lagrangian (scaled by each one's curvature),
     the price descends it, together; the answer is the average of the second half of the iterates."""
     NAME, FAMILY, REF = "primal_dual", "distributed optimization", "Arrow, Hurwicz and Uzawa (1958), Studies in Linear and Nonlinear Programming"
-    PARAMS = {"iters": (4000.0, 10.0, 40000.0), "a": (0.2, 0.001, 1.0), "b": (0.02, 1e-6, 1.0)}
+    PARAMS = {"iters": (4000.0, 10.0, 40000.0), "a": (0.2, 0.001, 1.0), "b": (0.02, 1e-4, 1.0)}
 
     def allocate(self, needs, budget, lo, hi):
         scale = [max(1.0, n) ** 2 / 2.0 for n in needs]          # each service's step over its curvature
@@ -253,7 +253,7 @@ class ResourcePricing(_Allocator):
     """Resource pricing by tatonnement: the price rises with excess demand and falls with excess supply; each service
     buys where its marginal utility meets the price."""
     NAME, FAMILY, REF = "resource_pricing", "economic allocation", "Walras (1874); Arrow and Hurwicz (1958), tatonnement stability"
-    PARAMS = {"iters": (500.0, 10.0, 10000.0), "k": (0.01, 1e-6, 1.0)}
+    PARAMS = {"iters": (500.0, 10.0, 10000.0), "k": (0.01, 1e-4, 1.0)}
 
     def allocate(self, needs, budget, lo, hi):
         p = 0.0

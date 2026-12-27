@@ -70,3 +70,4 @@ vLLM engine argument,vllm,deployments.apps,*,~vllm,,args,
 "node group (kwok template annotation, cloud node pool)",cluster-autoscaler,configmaps,kube-system,kwok-provider-templates,data.,json,templates#items[kind=Node].metadata.annotations@cluster-autoscaler
 inference scheduler plugins config,llm-d,configmaps,llm-d,llm-d-epp,,yaml,default-plugins.yaml@llm-d-epp
 EndpointPickerConfig prefix-cache affinity filter,llm-d,configmaps,llm-d,llm-d-epp,,yaml,default-plugins.yaml@llm-d-epp
+rival methods ConfigMap,methods,configmaps,omni-methods,method-params,data.,json,
