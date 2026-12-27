@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `1f4c77a818b071a7`, 102 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `91315f0fdf6976d7`, 102 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
@@ -174,6 +174,17 @@ fixed (the gradient methods' numerical guard, epsilon, a constant of the arithme
 sensed it, where the two twins printed 1e-08 differently. The organism is now 1,749 muscles: 1,107 tower, 103 scaled
 services, 539 manager settings. The open-source optimizers Microsoft publishes (SelfTune and OPPerTune, Autothrottle, MLOS;
 all MIT) are next, installed as rivals of their own with Omni-Compass on top (`docs/ORGANISM_GAP_REGISTER.md`, section C).
+
+## 3f. The self-check: push without pull (27 December, the fourteenth stamp)
+
+The founder's order: a governor that only ever adds capacity and never gives it back is broken, and it must sense that in
+itself. The brain now does (both twins, `omni_v28/brain.py`, `cpp/v28/brain.hpp`): when the body has been calm for
+`alarm_s` (900 s) while a step toward more capacity it kept is still standing, and no step giving capacity back has been
+tried in that time, it raises an alarm, an event naming every kept spend, and brings each one's recheck forward to now. The
+recheck steps the spend back and keeps it only if it still pays, by the same judge and the same 2% verdict; nothing is
+forced back without that measurement. Once a window, so it does not hammer. Brain parity: 400 of 400 cases identical,
+162,093 ticks, the alarm raised 1,309 times across them; `tests/test_selfcheck_v28.py` holds it (calm, a kept spend and
+nothing given back raise it and the recheck follows; a busy body or no kept spend raise nothing).
 
 ## 4. The twins, proved before the declaration
 

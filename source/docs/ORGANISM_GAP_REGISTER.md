@@ -112,6 +112,9 @@ Each runs as a native optimizer on the stack, then with Omni-Compass on top, on 
 | Machines arriving at cloud speed (1 to 2 minutes) | ADD (harness setting, both arms) |
 | Longer days so more trials fit | IN (step_s setting; 80-minute days next) |
 
+The day's recordings (27 December, night): every base recording of the jump generator is now from 2024 to 2026 (Wikipedia
+2026, Azure LLM inference 2024, Azure Pod Trace 2026, Azure multimodal inference 2024; preregistration 6t).
+
 ## H. Every method family, each a rival optimizer and a muscle Omni-Compass governs
 
 Each method runs two ways: alone as a native optimizer on the stack, and with Omni-Compass on top. Its own parameters

@@ -338,6 +338,17 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
 
 What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
 
+## 6t. Amendment of 27 December 2026 (night), written before any run that carries it
+
+The founder's order of 27 December: the benchmark days come from recordings of 2024 to 2026 only. The jump generator's four
+base recordings (`standard/traces.py`) are now English Wikipedia page views of 1 December 2026 (the web applications), the
+Azure LLM inference trace of 10 May 2024 (the functions), the Azure Pod Trace 2026 (the batch layer: AKS pods created each
+hour) and the Azure multimodal inference trace of 15 October 2024 (the databases and the queue); the Azure ones under CC BY
+4.0, Wikipedia's under CC0. Each gives the 24 hourly counts of its first day, placed on the eight load levels by the
+repository's unchanged rule; the large ones are read as a stream and only their first day is read, the bytes read and their
+SHA-256 kept in TRACES.json. The 2011 to 2019 recordings stay only for the receipts already made on them; no result on them
+is read beside a result on these.
+
 ## 6s. Amendment of 27 December 2026 (evening), written before any run that carries it
 
 The engine's thirteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3e): the rival methods wired. A sixth
