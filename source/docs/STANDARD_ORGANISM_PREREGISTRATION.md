@@ -349,8 +349,13 @@ The founder's order of 26 December, night: "run version 26 ... on the same ... o
   Azure receipt had), `typical` (about ten: those, KEDA, the memory autoscaler, the batch queue, the DNS autoscaler and
   DNS), or `full` (every kind once, as in 6k). The same stack runs in both arms of a run.
 
-Each pairing (engine × stack) is its own three-run table against its own native arm on the same jump-generator days; a
-gain is read only within a table, and tables are set side by side, never pooled.
+- **Where omni-v28 sits** (`omni_managers`, `omni_split`): `auto`, one governor on every running manager (one brain over the
+  group); a list, one governor on those managers only, every other manager native (a silo at a time, e.g.
+  `hpa,hpa-controller,karpenter` for the copies and the machines); a list with `omni_split: yes`, one governor per manager,
+  each with its own state, arming and hand-back, all reading the same body (one Omni per silo, all at once).
+
+Each pairing (engine × stack × placement) is its own three-run table against its own native arm on the same
+jump-generator days; a gain is read only within a table, and tables are set side by side, never pooled.
 
 ## 6m. Amendment of 26 December 2026 (night), written before any run that carries it
 
