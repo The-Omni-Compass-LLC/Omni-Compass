@@ -41,6 +41,8 @@ from four recordings, now all from 2024 to 2026 (amendment 6t).
 | Finding F3, fixed | The C++ live test showed the twins printing a parameter of 1e-08 differently, and the wires write four decimals, so such a parameter could not be moved faithfully. The filters' process noises are now set on their base-10 logarithm and the gradient methods' numerical guard is fixed (a constant of the arithmetic, not a control) |
 | The rival methods | 75 methods in 21 families, each citing its paper; `tests/test_methods.py`: every controller holds use better than a fixed count or keeps the service alive, every estimator within twice the naive forecast, every tuner finds a noisy bowl, every allocator inside its budget, the exact solvers agreeing |
 | Finding F4, fixed in the tests | The first PID was positional on the relative error and went unstable on the multiplicative plant (y = d / u): rewritten on the logarithm of use, where the plant is linear; the UKF forecast read the median of a lognormal and ran 2% low: it now returns the predictive mean |
+| Finding F6, fixed | The first GitHub runs of the together, company and methods stacks (runs 42 to 45, 27 December) stopped in both arms before any load: the stacks named scheduler-plugins' files under a folder the build does not keep (`$S/scheduler-plugins` where `standard/build_managers.sh` keeps `$S/schedplug`). Fixed; `tests/test_machine_start.py` now checks that every source folder a stack names is one the build makes and keeps. No row was produced, so none is missing |
+| Finding F7, fixed before any run | With machines that start before they are Ready (preregistration 6v), the plant counted, billed and powered only Ready machines, so a starting one would have been free. It now counts every machine from its launch, at its idle power, as a cloud bills it; only a Ready one takes pods (`standard/plant.py`; the test above) |
 | The methods' manager | `tests/test_methods_local.py` against an in-memory API: takeover, defaults, parameters read back inside their ranges, scaling both ways inside the HPA's bounds |
 
 ## 4. The wiring
@@ -66,7 +68,7 @@ managers carry on and every setting is handed back); the card governor's clip.
 
 ## 7. Verdict
 
-Sound as built, with two statistical faults fixed (F1, F2), two code faults fixed (F3, F4) and one run
+Sound as built, with two statistical faults fixed (F1, F2), four code faults fixed (F3, F4, F6, F7) and one run
 risk named (F5). No result yet stands on the fourteenth or fifteenth stamp: the runs on GitHub are the first.
 
 ---

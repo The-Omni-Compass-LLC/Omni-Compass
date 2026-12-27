@@ -80,6 +80,35 @@ class MachineStart(unittest.TestCase):
         self.assertIn('"--boot-s", str(self.a.boot_s)', text)
         self.assertIn('--boot-s "${STD_BOOT_S:-90}"', (ROOT / "standard" / "rehearsal.sh").read_text())
 
+    def test_a_starting_machine_is_paid_for_and_powered_from_launch(self):
+        import threading
+
+        import plant
+        p = plant.Plant.__new__(plant.Plant)
+        p.lock, p.pods, p.svc_ready = threading.Lock(), {}, {}
+        p.nodes = {"up": {"cpu_m": 8000, "ready": True, "price_h": 0.384, "schedulable": True, "annotated": False},
+                   "starting": {"cpu_m": 8000, "ready": False, "price_h": 0.384, "schedulable": True, "annotated": False}}
+        g = p.gauges(0.0)
+        self.assertEqual((g["nodes"], g["starting"]), (2, 1))          # both paid for
+        self.assertAlmostEqual(g["price_h"], 0.768)
+        self.assertAlmostEqual(g["power_w"], 2 * plant.IDLE_W)          # both draw their idle power
+        self.assertEqual((g["schedulable"], g["alloc_m"]), (1, 8000))   # only the Ready one takes pods
+
+
+class SourceFolders(unittest.TestCase):
+    def test_every_source_folder_a_stack_names_is_one_the_build_keeps(self):
+        """27 December: the stacks named "$S/scheduler-plugins" where the build keeps scheduler-plugins' files under
+        "$S/schedplug"; every run of the together, company and methods stacks stopped at its first manifest."""
+        import re
+        rehearsal = (ROOT / "standard" / "rehearsal.sh").read_text()
+        build = (ROOT / "standard" / "build_managers.sh").read_text()
+        built = set(re.findall(r"^build\s+(\S+)", build, re.M))
+        kept = set(re.findall(r"keep\s+(\S+)\s", build))
+        named = set(re.findall(r'--[a-z-]+-src "\$S/([^"]+)"', rehearsal))
+        self.assertTrue(named)
+        self.assertEqual(named - built, set(), "a stack names a source folder the build does not make")
+        self.assertEqual(named - kept, set(), "a stack names a source folder the build does not keep")
+
 
 if __name__ == "__main__":
     unittest.main()

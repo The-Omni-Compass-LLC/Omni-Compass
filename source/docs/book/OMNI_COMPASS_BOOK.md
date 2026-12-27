@@ -1712,7 +1712,7 @@ python3 tools/run_gpu_card.py results/sim/gpu_two_wire/eval                  # t
 ```
 
 Pass: `VERIFICATION: PASS`. Nothing in your systems is touched.
-What you should see: `verify.py` ends `VERIFICATION: PASS`, and `python3 tools/omni_version.py` prints `omni-v28 (digest 91315f0fdf6976d7, 102 files)`; the modelled run writes a receipt whose organism rows read GAIN on misses with power given beside them, as `results/realms_v5/REALMS_V5.md` does on the same seeds. Anything else means the copy is not the copy: chapter 33.
+What you should see: `verify.py` ends `VERIFICATION: PASS`, and `python3 tools/omni_version.py` prints `omni-v28 (digest e1a0614f4bbe44b7, 102 files)`; the modelled run writes a receipt whose organism rows read GAIN on misses with power given beside them, as `results/realms_v5/REALMS_V5.md` does on the same seeds. Anything else means the copy is not the copy: chapter 33.
 
 **Level 1 - Watch (read-only).**
 
@@ -8809,7 +8809,7 @@ presented as proof.
   after a hard kill); the card's 5 are the card governor's; the 4 not live-tested are named in part B, section B10.
 - The planner's two twins (Python and C++) agree on 444,816 of 444,816 wire cases; their discovery on 502 of 502.
 - Benchmarks: every receipt, on the engine it ran on, losses included, is in `results/RECEIPTS.md`. omni-v28's organism
-  (1,749 muscles: 1,107 modelled, 103 scaled services, 539 real manager settings, 193 of them the rival methods' own parameters) runs on GitHub's machines as class S;
+  (1,751 muscles: 1,107 modelled, 103 scaled services, 541 real manager settings, 195 of them the rival methods' own parameters, SelfTune's two among them) runs on GitHub's machines as class S;
   it has no standing receipt yet. No result is read across engine versions.
 
 **The load the benchmarks use: the jump generator.** Every benchmark day is drawn by the founder's jump generator

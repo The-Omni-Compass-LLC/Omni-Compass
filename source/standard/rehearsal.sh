@@ -70,18 +70,18 @@ for arm in $order; do
     # HPA on the same services, and scheduler-plugins' capacity plugin schedules the batch jobs Kueue admits
     together) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
-              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/scheduler-plugins") ;;
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/schedplug") ;;
     # company: the together stack inside the layers a company's platform team sets around every workload (priority classes,
     # disruption budgets, team quotas, limit ranges; preregistration 6q), the same in both arms
     company) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
-              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/scheduler-plugins" --company) ;;
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/schedplug" --company) ;;
     # methods: the company stack with the rival methods running as native managers (preregistration 6s): half the HPA's
     # services handed to the published methods (every controller drawn by the run's seed), Adam tuning their use target,
     # utility maximization dividing each team's ceiling; Omni-Compass governs every method's own parameters on top
     methods) stack=(--keda --kueue --kueue-ray --vpa-apply --vpa-full --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
-              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/scheduler-plugins" --company
+              --argo --argo-src "$S/argo" --bodies --schedplug --schedplug-src "$S/schedplug" --company
               --methods "${STD_METHODS:-mc}") ;;
     *) stack=(--keda --kueue --kueue-ray --no-descheduler --vpa-apply --node-manager karpenter --karpenter-src "$S/karpenter"
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
