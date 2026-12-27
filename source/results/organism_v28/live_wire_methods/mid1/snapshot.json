@@ -1946,12 +1946,12 @@
    "path": "data.neural_forecast.lags",
    "pointer": "/data/neural_forecast/lags",
    "in_list": false,
-   "original": 8.2,
+   "original": 6.0,
    "absent_from": null,
    "guard": null,
    "embed_key": "neural_forecast",
    "embed_pointer": "/lags",
-   "embed_text": "{\"hidden\":11.0,\"lags\":8.2,\"lr\":0.07}"
+   "embed_text": "{\"hidden\": 8.0, \"lags\": 6.0, \"lr\": 0.02}"
   },
   {
    "muscle_id": "V28-0651",
@@ -1962,12 +1962,12 @@
    "path": "data.neural_forecast.hidden",
    "pointer": "/data/neural_forecast/hidden",
    "in_list": false,
-   "original": 11.0,
+   "original": 8.0,
    "absent_from": null,
    "guard": null,
    "embed_key": "neural_forecast",
    "embed_pointer": "/hidden",
-   "embed_text": "{\"hidden\":11.0,\"lags\":8.2,\"lr\":0.07}"
+   "embed_text": "{\"hidden\": 8.0, \"lags\": 6.0, \"lr\": 0.02}"
   },
   {
    "muscle_id": "V28-0652",
@@ -1978,12 +1978,12 @@
    "path": "data.neural_forecast.lr",
    "pointer": "/data/neural_forecast/lr",
    "in_list": false,
-   "original": 0.07,
+   "original": 0.02,
    "absent_from": null,
    "guard": null,
    "embed_key": "neural_forecast",
    "embed_pointer": "/lr",
-   "embed_text": "{\"hidden\":11.0,\"lags\":8.2,\"lr\":0.07}"
+   "embed_text": "{\"hidden\": 8.0, \"lags\": 6.0, \"lr\": 0.02}"
   },
   {
    "muscle_id": "V28-0653",
@@ -1994,12 +1994,12 @@
    "path": "data.nonlinear_program.iters",
    "pointer": "/data/nonlinear_program/iters",
    "in_list": false,
-   "original": 799.0,
+   "original": 300.0,
    "absent_from": null,
    "guard": null,
    "embed_key": "nonlinear_program",
    "embed_pointer": "/iters",
-   "embed_text": "{\"iters\":799.0,\"lr\":0.5}"
+   "embed_text": "{\"iters\": 300.0, \"lr\": 0.5}"
   },
   {
    "muscle_id": "V28-0654",
@@ -2015,7 +2015,7 @@
    "guard": null,
    "embed_key": "nonlinear_program",
    "embed_pointer": "/lr",
-   "embed_text": "{\"iters\":799.0,\"lr\":0.5}"
+   "embed_text": "{\"iters\": 300.0, \"lr\": 0.5}"
   },
   {
    "muscle_id": "V28-0655",
@@ -3088,6 +3088,38 @@
    "embed_key": "predictive",
    "embed_pointer": "/margin",
    "embed_text": "{\"lead_s\": 60.0, \"margin\": 0.05}"
+  },
+  {
+   "muscle_id": "V28-0722",
+   "resource": "configmaps",
+   "namespace": "omni-methods",
+   "name": "method-params",
+   "field": "selftune.eta",
+   "path": "data.selftune.eta",
+   "pointer": "/data/selftune/eta",
+   "in_list": false,
+   "original": 0.01,
+   "absent_from": null,
+   "guard": null,
+   "embed_key": "selftune",
+   "embed_pointer": "/eta",
+   "embed_text": "{\"delta\": 0.1, \"eta\": 0.01}"
+  },
+  {
+   "muscle_id": "V28-0723",
+   "resource": "configmaps",
+   "namespace": "omni-methods",
+   "name": "method-params",
+   "field": "selftune.delta",
+   "path": "data.selftune.delta",
+   "pointer": "/data/selftune/delta",
+   "in_list": false,
+   "original": 0.1,
+   "absent_from": null,
+   "guard": null,
+   "embed_key": "selftune",
+   "embed_pointer": "/delta",
+   "embed_text": "{\"delta\": 0.1, \"eta\": 0.01}"
   }
  ],
  "refused": [],
@@ -3142,8 +3174,8 @@
    "mrac": "{\"gamma\":0.12,\"tau_s\":239.5}",
    "multi_agent_rl": "{\"alpha\":0.299,\"eps\":0.3,\"rounds\":799.0}",
    "multiplicative_weights": "{\"gamma\":0.2,\"k\":20.8,\"scale\":100.9999}",
-   "neural_forecast": "{\"hidden\":11.0,\"lags\":8.2,\"lr\":0.07}",
-   "nonlinear_program": "{\"iters\":799.0,\"lr\":0.5}",
+   "neural_forecast": "{\"hidden\": 8.0, \"lags\": 6.0, \"lr\": 0.02}",
+   "nonlinear_program": "{\"iters\": 300.0, \"lr\": 0.5}",
    "online_gradient": "{\"c\": 0.05, \"eta\": 0.1}",
    "p": "{\"kd\": 0.0, \"ki\": 0.0, \"kp\": 0.8, \"n\": 10.0}",
    "particle_filter": "{\"n\": 200.0, \"q_level\": 0.02, \"r_rel\": 0.05}",
@@ -3160,6 +3192,7 @@
    "rmsprop": "{\"c\": 0.05, \"eps\": 1e-08, \"lr\": 0.02, \"rho\": 0.9}",
    "sac": "{\"alpha\": 0.2, \"gamma\": 0.9, \"tau\": 0.2}",
    "self_tuning": "{\"forget\": 0.98}",
+   "selftune": "{\"delta\": 0.1, \"eta\": 0.01}",
    "sgd": "{\"c\": 0.05, \"lr\": 0.05}",
    "sliding_mode": "{\"k\": 0.15, \"lam\": 0.02, \"phi\": 0.1}",
    "spsa": "{\"A\": 10.0, \"a\": 0.1, \"c\": 0.05}",

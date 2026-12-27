@@ -2,7 +2,7 @@
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 
-Omni v28 (`OMNI_V28.json`, digest `91315f0fdf6976d7`, 102 files) is the engine that stands, declared by the founder on
+Omni v28 (`OMNI_V28.json`, digest `96bacb81232d79d4`, 102 files) is the engine that stands, declared by the founder on
 25 December 2026: "Everything I built is 28. Why are you talking about 27 anymore". Check it with
 `python3 tools/omni_version.py`: a checkout carrying these 91 files byte for byte prints `omni-v28`. It was first stamped
 that morning (`b367b920bb7d8a82`, 90 files) and stamped again that night on the founder's orders that every manager applies
@@ -185,6 +185,27 @@ recheck steps the spend back and keeps it only if it still pays, by the same jud
 forced back without that measurement. Once a window, so it does not hammer. Brain parity: 400 of 400 cases identical,
 162,093 ticks, the alarm raised 1,309 times across them; `tests/test_selfcheck_v28.py` holds it (calm, a kept spend and
 nothing given back raise it and the recheck follows; a busy body or no kept spend raise nothing).
+
+## 3g. Student's t in the verdict, and SelfTune's settings (27 to 28 December, the fifteenth stamp)
+
+The referee consensus audit of 27 December (`docs/audits/REFEREE_CONSENSUS_AUDIT_2026-12-27.md`, finding F1) sensed that the
+brain read each body cost's 95% interval with 1.96, the point for very many samples. A phase gives six batch means (three a
+half for the clock), and for so few the exact two-sided 95% point of Student's t at the Welch-Satterthwaite degrees of freedom
+is 2.2 to 2.8: the intervals were up to 30% too narrow, so a step could read as a gain or a loss on noise. The verdict now
+reads Student's t, from the engine's own sealed twin (`omnicompass/student_t.py`, `cpp/src/student_t.cpp`, held to each other
+by `tests/test_cpp_student_t_parity.py`), in both twins of the brain. Each wire's clock keeps 1.96 for its drift check on
+purpose: there a drift missed is the unsafe side, so the clock errs toward "still moving" and waits longer. Over the same 400
+modelled bodies the brain now keeps 232 steps where it kept 350, and raises the self-check 428 times where it raised it 1,309:
+fewer steps kept on noise, so fewer kept spends left to question.
+
+Microsoft SelfTune (MIT, `github.com/microsoft/SelfTune`, pinned at commit aa62e7d) runs in the methods stack when a run asks
+for it (`--methods selftune`): its one-point bandit tunes each service's use target from the stack's own cost. Its two
+settings, the step size eta (0.0001 to 0.5) and the probe radius delta (0.01 to 0.5), are wires V28-0722 and V28-0723 in the
+rival methods' ConfigMap, so Omni-Compass governs SelfTune itself. The organism is 1,751 muscles: 1,107 tower, 103 scaled
+services, 541 real manager settings, 195 of them the rival methods' own. The live wire test, both executors: 195 settings read,
+moved within range, every one handed back on the kill switch and restored by the watchdog after a hard kill, the C++ plan
+identical to the Python's (`results/organism_v28/live_wire_methods*/`). Brain parity on this stamp: 1,500 of 1,500 cases
+identical, 637,325 ticks, 186,959 writes (`results/organism_v28/BRAIN_PARITY.json`).
 
 ## 4. The twins, proved before the declaration
 

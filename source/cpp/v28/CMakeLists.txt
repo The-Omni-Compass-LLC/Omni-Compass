@@ -15,11 +15,12 @@ add_executable(omni_wire_plan wire.cpp)
 target_compile_options(omni_wire_plan PRIVATE -O2 -Wall -Wextra)
 # the live executor uses the C++ chip agent's master switch and registry (cpp/agent/src/master.cpp), so the kill switch
 # and the watchdog treat the Python and the C++ wires alike
-add_executable(omni_wire omni_wire.cpp ../agent/src/master.cpp ../agent/src/json.cpp ../agent/src/util.cpp)
-target_include_directories(omni_wire PRIVATE ../agent/include)
+add_executable(omni_wire omni_wire.cpp ../agent/src/master.cpp ../agent/src/json.cpp ../agent/src/util.cpp ../src/student_t.cpp ../src/verdict.cpp)
+target_include_directories(omni_wire PRIVATE ../agent/include ../include)
 target_compile_options(omni_wire PRIVATE -O2 -Wall -Wextra -ffp-contract=off)
 # the brain (cpp/v28/brain.hpp, the twin of omni_v28/brain.py) as a filter for the parity proof
-add_executable(omni_brain brain_main.cpp)
+add_executable(omni_brain brain_main.cpp ../src/student_t.cpp ../src/verdict.cpp)
+target_include_directories(omni_brain PRIVATE ../include)
 add_executable(omni_guard guard_main.cpp)   # the guard's checks, for the twin check and the operator
 add_executable(omni_feed feed.cpp)        # the gauges from a company's own Prometheus (twin of tools/feed_prom_v28.py)
 add_executable(omni_node node.cpp)        # the node agent: a machine's own settings, only those its table names

@@ -15,7 +15,7 @@ benchmarks. Source-available licences that are not open source are left out and 
 (not Terraform), OpenBao (not Vault), Valkey (not Redis), OpenSearch where a search store is needed. Every component's
 licence is written beside it in the organism's register before its first run.
 
-What the 1,749 counts (27 December, evening; it was 1,556 before the rival methods' 193 parameters): the catalog of muscles (settings and mechanisms) Omni-Compass can turn, across every domain. It does
+What the 1,751 counts (28 December; it was 1,556 before the rival methods' 193 parameters and 1,749 before SelfTune's two): the catalog of muscles (settings and mechanisms) Omni-Compass can turn, across every domain. It does
 not count rival controllers or optimizers. Those are listed here.
 
 Other people's benchmarks taken apart and counted against Omni-Compass's: `docs/PUBLISHED_BENCHMARKS_COUNTED.md`.
@@ -50,7 +50,7 @@ Other people's benchmarks taken apart and counted against Omni-Compass's: `docs/
 | Crane | Load forecasting; sets copy targets and sizes | ADD (built for an earlier side test) |
 | Koordinator manager | Quality of service, colocation, lending spare capacity | ADD (programs on hand) |
 | Goldilocks | Recommends only, never acts | not a rival (nothing to beat) |
-| SelfTune and its successor OPPerTune (Microsoft, MIT) | Tunes a manager's settings online from a reward (Bluefin, a two-point gradient method; OPPerTune adds Bayesian optimization, DDPG, exponential weights and more) | ADD (source read; `docs/PUBLISHED_BENCHMARKS_COUNTED.md`) |
+| SelfTune and its successor OPPerTune (Microsoft, MIT) | Tunes a manager's settings online from a reward (Bluefin, a two-point gradient method; OPPerTune adds Bayesian optimization, DDPG, exponential weights and more) | IN for SelfTune (28 December, the fifteenth stamp: its own code, pinned, tunes each service's use target in the methods stack's `selftune` plan; its step size and probe radius are wires V28-0722 and V28-0723); ADD for OPPerTune (source read; `docs/PUBLISHED_BENCHMARKS_COUNTED.md`) |
 | Autothrottle (Microsoft, MIT) | Two levels: a controller on each container's CPU limit, an application-wide bandit setting their targets | ADD (source read; its three applications are already in the organism) |
 | MLOS (Microsoft, MIT) | Tuning experiments: Bayesian optimizers and a benchmark runner | ADD |
 | Paid optimizers | Commercial | never installed, run or named (the benchmark rule) |
@@ -175,7 +175,7 @@ itself; it never replaces it.
 
 Physical resources; muscles (settings and mechanisms); managers; sub-managers; optimizers; mathematical controllers;
 estimators; solvers; wires (read and write interfaces); Omni-Compass brains (independently running instances of the law);
-collective brains. The 1,749 is the muscles' catalog. Each other count is kept in its own column of the organism's register.
+collective brains. The 1,751 is the muscles' catalog. Each other count is kept in its own column of the organism's register.
 
 ## K. One master organism, many configurations
 

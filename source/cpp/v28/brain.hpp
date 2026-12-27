@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "jsonv28.hpp"
+#include "omnicompass/student_t.hpp"   // the engine's Student's t (cpp/src/student_t.cpp), a sealed twin
 
 namespace omniv28 {
 namespace brain {
@@ -99,13 +100,26 @@ inline std::optional<Stats> log_stats(const std::vector<std::optional<double>>& 
 }
 
 inline std::optional<std::tuple<double, double, double>> interval(const std::vector<std::optional<double>>& ref,
-                                                                  const std::vector<std::optional<double>>& got) {
+                                                                  const std::vector<std::optional<double>>& got,
+                                                                  std::optional<double> z = std::nullopt) {
   auto a = log_stats(ref), b = log_stats(got);
   if (!a || !b) return std::nullopt;
   double d = b->m - a->m;
   if (std::isinf(a->var) || std::isinf(b->var)) return std::make_tuple(d, -INFINITY, INFINITY);
-  double se = std::sqrt(a->var / static_cast<double>(a->n) + b->var / static_cast<double>(b->n));
-  return std::make_tuple(d, d - Z95 * se, d + Z95 * se);
+  double va = a->var / static_cast<double>(a->n), vb = b->var / static_cast<double>(b->n);
+  double se2 = va + vb;
+  if (se2 <= 0.0) return std::make_tuple(d, d, d);
+  // Student's t at the Welch-Satterthwaite degrees of freedom (fifteenth stamp)
+  double q;
+  if (z) {
+    q = *z;                                         // the clock's drift check: the fixed width
+  } else {
+    int df = static_cast<int>(std::floor(se2 * se2 / (va * va / (static_cast<double>(a->n) - 1.0) +
+                                                      vb * vb / (static_cast<double>(b->n) - 1.0))));
+    q = omnicompass::t95(std::max(1, df));
+  }
+  double se = std::sqrt(se2);
+  return std::make_tuple(d, d - q * se, d + q * se);
 }
 
 inline Cost batch_mean(const std::vector<Cost>& ticks) {
@@ -452,7 +466,7 @@ class Brain {
           if (it != (*xs)[q].end()) v = it->second;
           (q < h ? first : second).push_back(v);
         }
-        auto iv = interval(first, second);
+        auto iv = interval(first, second, Z95);     // errs toward "still moving": a longer wait is the safe side
         if (iv && (std::get<1>(*iv) > 0.0 || std::get<2>(*iv) < 0.0)) moving = true;
       }
     }

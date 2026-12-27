@@ -836,6 +836,11 @@ def _method_settings():
     out = []
     rows = [(n, RM.REGISTRY[n][0], RM.REGISTRY[n][2]) for n in sorted(RM.REGISTRY)]
     rows.append(("predictive", "state estimation", Predictive))
+
+    class _SelfTune:                                   # Microsoft's SelfTune, its own settings as the manager reads them
+        PARAMS = {"eta": (0.01, 0.0001, 0.5), "delta": (0.1, 0.01, 0.5)}   # standard/methods_local.py SelfTuneTuner
+        REF = "Microsoft SelfTune (github.com/microsoft/SelfTune, MIT; Karthikeyan et al., NSDI 2023), installed from its source"
+    rows.append(("selftune", "stochastic optimization", _SelfTune))
     for name, fam, cls in rows:
         for k, (d, lo, hi) in cls.PARAMS.items():
             if lo == hi:

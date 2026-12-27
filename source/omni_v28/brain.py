@@ -36,7 +36,8 @@ brain says which way, from what the body shows, under the rules of docs/OMNI_V4_
                  settling time; never ended by the calm it causes; only the wall or the engine's own time limit ends it
   body's cost    judged on the body's own arithmetic per piece of work: machines per unit of work served, energy per unit of
                  work, response time, failed share; each read as the reports read a row (the 95% interval of the change in
-                 log cost, Welch's error, batch means against the ticks' own correlation): GAIN, STEADY or LOSS
+                 log cost, Welch's error and Student's t at its degrees of freedom, batch means against the ticks' own
+                 correlation): GAIN, STEADY or LOSS
   keep           a step is kept only if it shows a GAIN somewhere and no LOSS anywhere, against the A before and the A
                  after alike (a load that drifts across the trial cannot pass for a gain), every body cost's estimated
                  change within +0.5% and its 95% upper bound within +2% (the 2% verdict), and no part's own response time
@@ -69,6 +70,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from omnicompass.compass_law import Band, CompassLaw  # noqa: E402  the engine's law, unchanged
+from omnicompass.student_t import t95  # noqa: E402  the engine's Student's t, a sealed twin
 
 Z95 = 1.96
 BODY = "body"
@@ -118,16 +120,28 @@ def log_stats(xs):
     return m, s / (n - 1), n
 
 
-def interval(ref, got):
-    """(d, lo, hi): the change in mean log cost from ref to got and its 95% interval; None if either side is empty."""
+def interval(ref, got, z=None):
+    """(d, lo, hi): the change in mean log cost from ref to got and its 95% interval; None if either side is empty. The
+    verdict's interval uses Student's t; z given (the clock's drift check) uses that fixed width instead."""
     a, b = log_stats(ref), log_stats(got)
     if a is None or b is None:
         return None
     d = b[0] - a[0]
     if math.isinf(a[1]) or math.isinf(b[1]):
         return d, -math.inf, math.inf
-    se = math.sqrt(a[1] / a[2] + b[1] / b[2])
-    return d, d - Z95 * se, d + Z95 * se
+    va, vb = a[1] / a[2], b[1] / b[2]
+    se2 = va + vb
+    if se2 <= 0.0:
+        return d, d, d
+    # Student's t at the Welch-Satterthwaite degrees of freedom (fifteenth stamp): the samples are a few batch means a
+    # phase, where 1.96 would read the interval too narrow
+    if z is None:
+        df = int(math.floor(se2 * se2 / (va * va / (a[2] - 1) + vb * vb / (b[2] - 1))))
+        q = t95(max(1, df))
+    else:
+        q = z
+    se = math.sqrt(se2)
+    return d, d - q * se, d + q * se
 
 
 def batch_mean(ticks):
@@ -433,7 +447,8 @@ class Brain:
             for k in sorted({k for b in xs for k in b}):
                 if k.startswith("~") or ":" in k:
                     continue
-                iv = interval([b.get(k) for b in xs[:h]], [b.get(k) for b in xs[h:]])
+                # the drift check errs toward "still moving" (a longer wait is the safe side): the fixed 1.96, not t
+                iv = interval([b.get(k) for b in xs[:h]], [b.get(k) for b in xs[h:]], z=Z95)
                 if iv is not None and (iv[1] > 0.0 or iv[2] < 0.0):
                     moving = True
         st = tr["settle"]

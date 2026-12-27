@@ -338,6 +338,16 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
 
 What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
 
+## 6u. Amendment of 28 December 2026, written before any run that carries it
+
+The engine's fifteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3g). The brain's verdict reads each body
+cost's 95% interval with Student's t at the Welch-Satterthwaite degrees of freedom in place of 1.96; the judge, the samples, the
+two references, the 2% verdict and every other rule are unchanged. A second plan for the methods stack, `selftune`: the same
+manager with Microsoft SelfTune's one-point bandit (its own code, installed from its source at a pinned commit, named as itself)
+tuning each service's use target in place of Adam, the same plan in both arms; in the omni arm Omni-Compass governs SelfTune's
+step size and probe radius besides every method's parameters (195 muscles). The organism is 1,751 muscles. The `mc` and
+`selftune` plans are separate tables, never pooled; nothing run on an earlier stamp is read as this stamp's result.
+
 ## 6t. Amendment of 27 December 2026 (night), written before any run that carries it
 
 The founder's order of 27 December: the benchmark days come from recordings of 2024 to 2026 only. The jump generator's four
