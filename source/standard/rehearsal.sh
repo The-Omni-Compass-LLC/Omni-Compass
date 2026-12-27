@@ -87,6 +87,11 @@ for arm in $order; do
               --kuberay --kuberay-src "$S/kuberay" --lws --lws-src "$S/lws" --jobset --jobset-src "$S/jobset" --cpa
               --argo --argo-src "$S/argo" --bodies) ;;
   esac
+  if [ "${STD_STACK:-}" = methods ] && [ "${STD_METHODS:-mc}" = selftune ] && ! python3 -c "import selftune_core" 2>/dev/null; then
+    # Microsoft's SelfTune (MIT), from its own source at a pinned commit, and the numpy it needs
+    python3 -m pip install --quiet numpy \
+      "selftune_core @ git+https://github.com/microsoft/SelfTune@aa62e7ddef8f4d3c91cc03a184aaaaef140debff#subdirectory=python"
+  fi
   if ! python3 standard/run_arm.py --arm "$arm" --copies "$COPIES" --sources "$RUN/sources" --traces "$RUN/traces/TRACES.json" \
        --managers "$MGR/bin" --kwokctl "$MGR/bin/kwokctl" --out "$RUN/$arm" --warmup-s "$warm" "${stack[@]}" "${extra[@]}" "${mc[@]}" \
        > "$RUN/$arm.log" 2>&1; then
