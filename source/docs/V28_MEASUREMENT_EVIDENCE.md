@@ -1,6 +1,7 @@
 # V28 — measurement and evidence manual
 
-© 2026 Dubra Software Inc. / The Omni-Compass LLC. Evaluation and Simulation use only. See LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0.
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
 
 ## Layer 4: measurement contract
 Existing source: standard/score.py. Inputs ticks.csv, apps.csv, RUN.json, optional static.json; output SCORE.json. The following 18 comparative fields are implemented in the inspected scorecard, not necessarily populated in every run.
@@ -37,3 +38,5 @@ For positive denominators, efficiency = W/C, W/E, W/T; relative efficiency gain 
 | Accountability | results/RECEIPTS.md, tools/receipts_index.py, tools/readings.py | evidence class, version, negative results, limitations |
 
 Historical registry reported 118 standing receipts when inspected; do not hard-code this as a live count. V28 standing performance evidence must be established by its own qualifying runs. Engineering parity and tuning cases are not standing performance receipts. Class S = modelled outcome; L = live software observation; P = physical measurement. Classify individual gauges when mixed. Preserve source registry rather than rewriting historical results. Website should link generated registry and exact receipt; no claim is promoted merely because a document exists.
+
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
