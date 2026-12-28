@@ -1,6 +1,7 @@
 # V28 — wiring, hierarchy and release acceptance manual
 
-© 2026 Dubra Software Inc. / The Omni-Compass LLC. Evaluation and Simulation use only. See LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0.
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
 
 Status: acceptance specification, not an implemented change to actuator behavior. Existing runtime authority: OMNI_V28_OPERATOR_MANUAL.md.
 
@@ -26,3 +27,5 @@ Pod demand and machine readiness are separate signals. Pod requests do not imply
 8. Publish only supported claims; no proprietary competitor claims or official benchmark marks without authorization.
 
 No gate is marked passed by this manual. No changes to mathematical law, actuator code, release fingerprint, historical receipts or production configuration are authorized by the document itself.
+
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
