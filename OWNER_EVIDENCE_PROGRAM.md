@@ -195,6 +195,8 @@ P0: first establish causal and operational validity. P1: close highest-value phy
 
 **Acceptance evidence:** Pinned raw receipts, claim-to-receipt matrix, legal files and deployed-source verification. No new numbers until evidence exists.
 
+To validate the readiness register in a checkout, run `python3 check_owner_evidence.py`. It checks the register structure, unique IDs, evidence classes, source paths, source/fingerprint formats and that no unreviewed current result is marked accepted. This is a documentation consistency check, not an engine, release or evidence validation gate.
+
 ## Execution sequence and responsibility
 
 1. **Engineering/AI:** finish P0 ownership map, release verification, experimental controls, manifest and receipt validation; reconcile catalog and actually exercised coverage; reuse existing harnesses rather than duplicate them. Produce a dry-run configuration and list any missing adapters before selecting physical hardware. Do not change v28's fingerprinted engine without the version procedure.
