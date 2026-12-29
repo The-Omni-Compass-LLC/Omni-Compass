@@ -61,7 +61,9 @@ class Arming(unittest.TestCase):
             G.read_key(str(p))
         os.chmod(p, 0o400)
         self.assertEqual(G.read_key(str(p)), KEY)
+        os.chmod(p, 0o600)  # replace the test fixture as its unprivileged owner
         p.write_bytes(b"short")
+        os.chmod(p, 0o400)
         with self.assertRaises(ValueError):
             G.read_key(str(p))
 
