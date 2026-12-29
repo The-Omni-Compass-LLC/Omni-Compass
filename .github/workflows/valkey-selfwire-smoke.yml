@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see source/LICENSE, NOTICE, DISCLOSURES.md.
+name: Valkey external workload self-wiring smoke
+on:
+  push:
+    branches: [audit/valkey-selfwire-smoke-2026-12-28]
+    paths: ['.github/workflows/valkey-selfwire-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare evidence and unchanged upstream workload
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/legal evidence/feed
+          for f in README.md LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "source/$f" "evidence/legal/$f"; done
+          git rev-parse HEAD > evidence/test_commit.txt
+          git rev-parse HEAD:source > evidence/source_tree.txt
+          git clone https://github.com/Percona-Lab/kv-compress-bench.git upstream
+          git -C upstream checkout --detach df17867ec2250816c25a445cc568b198f680a2b4
+          git -C upstream rev-parse HEAD > evidence/upstream_commit.txt
+          cargo build --locked --release --manifest-path upstream/kvbench/Cargo.toml
+          lscpu > evidence/cpu.txt
+          free -m > evidence/memory.txt
+      - name: Start isolated real Valkey on local Kubernetes
+        shell: bash
+        run: |
+          set -euo pipefail
+          kind create cluster --name valkey-smoke --wait 120s
+          kubectl create namespace data
+          kubectl -n data create deployment valkey --image=valkey/valkey:9.2 -- valkey-server --save "" --appendonly no --io-threads 2
+          kubectl -n data rollout status deployment/valkey --timeout=180s
+          kubectl -n data get pods -o json > evidence/pods.json
+          kubectl -n data exec deploy/valkey -- valkey-cli INFO server > evidence/server.txt
+      - name: Native and auto-discovery WATCH benchmark
+        shell: bash
+        run: |
+          set -euo pipefail
+          kubectl -n data port-forward deployment/valkey 16379:6379 > evidence/port-forward.log 2>&1 &
+          pf=$!
+          trap 'kill "$pf" 2>/dev/null || true' EXIT
+          for i in {1..30}; do
+            if (echo > /dev/tcp/127.0.0.1/16379) 2>/dev/null; then break; fi
+            sleep 1
+          done
+          bench="$PWD/upstream/kvbench/target/release/kvbench"
+          common=(--host 127.0.0.1 --port 16379 --keys 100000 --value-size fixed:1024 --value-random-pct 10 --seed 1 --threads 2 --conns 8)
+          runbench() {
+            "$bench" load "${common[@]}" --flush --out "evidence/$1-load.jsonl"
+            "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --pipeline 8 --warmup 5 --time 20 --out "evidence/$1.jsonl" --label "$1"
+          }
+          runbench native
+          python3 source/tools/discover_v28.py --kubectl kubectl --record evidence/facts.txt --json evidence/discovery.json
+          python3 source/tools/govern_v28.py --managers auto --mode watch --kubectl kubectl --feed "$PWD/evidence/feed" --state "$PWD/evidence/watch" > evidence/watch.log 2>&1 &
+          governor=$!
+          trap 'kill -TERM "$governor" 2>/dev/null || true; kill "$pf" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if grep -q 'govern watch:' evidence/watch.log; then break; fi
+            kill -0 "$governor"
+            sleep 1
+          done
+          grep 'govern watch:' evidence/watch.log
+          runbench watch
+          kill -TERM "$governor"
+          wait "$governor"
+          cat evidence/watch.log
+          python3 -c 'import json; x=json.load(open("evidence/watch/discovery.json")); print("Automatically selected:", x["selfwire"]); assert "valkey" in x["selfwire"]["wire"], "Valkey did not self-discover"'
+      - name: Reversible live actuator commissioning (not autonomous benchmark)
+        shell: bash
+        run: |
+          set -euo pipefail
+          managers=$(python3 -c 'import json; print(",".join(json.load(open("evidence/watch/discovery.json"))["selfwire"]["wire"]))')
+          test "$managers" = valkey
+          python3 source/tools/wire_v28_livetest.py --kubectl kubectl --out "$PWD/evidence/commission" --managers "$managers" --run-s 30 --steps 1 --hold 15
+      - name: Upload raw receipts and exact legal files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: valkey-selfwire-smoke
+          path: evidence/
+          retention-days: 14
