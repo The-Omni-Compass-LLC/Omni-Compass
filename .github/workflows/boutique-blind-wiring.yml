@@ -1,0 +1,272 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see source/LICENSE, NOTICE, DISCLOSURES.md.
+name: Online Boutique blind self-wiring qualification
+on:
+  push:
+    branches: [audit/boutique-blind-wiring-2026-12-29]
+    paths: ['.github/workflows/boutique-blind-wiring.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Exact v28 source and fixture checks (not live)
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
+          git -c protocol.version=2 fetch --depth=1 --no-tags origin refs/heads/audit/boutique-blind-wiring-2026-12-29
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          mkdir -p evidence/legal
+          for f in README.md LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "source/$f" "evidence/legal/$f"; done
+          git rev-parse HEAD > evidence/test_commit.txt
+          cp source/OMNI_V28.json evidence/
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path("source"); f=json.loads((p/"OMNI_V28.json").read_text())
+          assert f["digest"]=="e0fec040e9f902a0b2333c9caa07ec01d49a0b0a241d35f63f225e423a969ec1"
+          for k,v in f["files"].items(): assert hashlib.sha256((p/k).read_bytes()).hexdigest()==v,k
+          PY
+          python3 audit_tools/watch_matrix.py --source source --out evidence/14-source-discovery-fixtures.json
+      - name: Upload source-verified fixture evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: watch-14-source-fixtures-S
+          path: evidence/
+          retention-days: 14
+  live-watch:
+    needs: fixtures
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        app: [boutique]
+    env:
+      TARGET: ${{ matrix.app }}
+      EXPECTED_SHA: ${{ github.sha }}
+    steps:
+      - name: Exact v28 checkout, evidence and independent cluster
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
+          git -c protocol.version=2 fetch --depth=1 --no-tags origin refs/heads/audit/boutique-blind-wiring-2026-12-29
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          mkdir -p evidence/legal
+          for f in README.md LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "source/$f" "evidence/legal/$f"; done
+          git rev-parse HEAD > evidence/test_commit.txt
+          git rev-parse HEAD:source > evidence/source_tree.txt
+          cp source/OMNI_V28.json evidence/
+          lscpu > evidence/cpu.txt
+          kind create cluster --name "$TARGET-watch" --wait 120s
+          kubectl create namespace "$TARGET-001"
+      - name: Deploy pinned native application
+        shell: bash
+        run: |
+          set -euo pipefail
+          ns="$TARGET-001"
+          if test "$TARGET" = clickhouse; then
+            # Negative control: genuine server, no dedicated adapter asserted.
+            kubectl -n "$ns" create deployment clickhouse --image=clickhouse/clickhouse-server:latest
+            kubectl -n "$ns" rollout status deployment/clickhouse --timeout=180s
+            kubectl -n "$ns" exec deploy/clickhouse -- clickhouse-client --query 'SELECT version()' | tee evidence/clickhouse-version.txt
+            echo "Real server and discovery only; no ClickBench leaderboard claim or workload run." > evidence/workload-scope.txt
+          else
+            read -r repo commit path kind oid < <(python3 -c 'import json,os; x=json.load(open("source/standard/sources.lock.json"))["apps"][os.environ["TARGET"]]; print(x["repo"],x["commit"],x["path"],x["kind"],x["git_object"])')
+            git init upstream
+            git -C upstream fetch --depth 1 --filter=blob:none "https://github.com/$repo.git" "$commit"
+            test "$(git -C upstream rev-parse "$commit:$path")" = "$oid"
+            git -C upstream checkout "$commit" -- "$path"
+            printf '%s %s %s %s %s\n' "$repo" "$commit" "$path" "$kind" "$oid" > evidence/upstream-source.txt
+            if test "$kind" = manifest; then
+              cp "upstream/$path" evidence/native-manifests.yaml
+            elif test "$kind" = manifest-dir; then
+              find "upstream/$path" -type f \( -name '*.yaml' -o -name '*.yml' \) | sort | while read -r f; do cat "$f"; printf '\n---\n'; done > evidence/native-manifests.yaml
+            else
+              exit 1
+            fi
+            kubectl -n "$ns" apply -f evidence/native-manifests.yaml | tee evidence/native-apply.txt
+            # Fail readiness before WATCH qualification if an actual application does not run.
+            for d in $(kubectl -n "$ns" get deployment -o name); do
+              kubectl -n "$ns" rollout status "$d" --timeout=120s
+            done
+            for d in $(kubectl -n "$ns" get statefulset -o name); do
+              kubectl -n "$ns" rollout status "$d" --timeout=120s
+            done
+          fi
+          kubectl -n "$ns" get deploy,sts,pod,hpa -o json > evidence/native-inventory.json
+          kubectl -n "$ns" get pods -o json > evidence/actual-image-ids.json
+          kubectl -n "$ns" get deployments -o json > evidence/native-deployments.json
+          kubectl get apiservices -o json > evidence/native-apiservices.json
+      - name: WATCH default native stack and read live settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/default-feed
+          python3 source/tools/govern_v28.py --managers auto --mode watch --kubectl kubectl --feed "$PWD/evidence/default-feed" --state "$PWD/evidence/default-watch" > evidence/default-watch.log 2>&1 &
+          pid=$!
+          trap 'kill -TERM "$pid" 2>/dev/null || true' EXIT
+          for i in {1..120}; do
+            if grep -q 'govern watch:' evidence/default-watch.log; then break; fi
+            kill -0 "$pid"
+            sleep 1
+          done
+          grep 'govern watch:' evidence/default-watch.log
+          kill -TERM "$pid"
+          wait "$pid"
+          cat evidence/default-watch.log
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("evidence/default-watch")
+          r=json.loads((p/"discovery.json").read_text())
+          s=json.loads((p/"snapshot.json").read_text())
+          print(json.dumps({"wire":r["selfwire"],"services":r["services"]["found"],"read_settings":len(s["entries"])},indent=2))
+          assert not (p/"writes.jsonl").read_text().strip(), "WATCH unexpectedly wrote"
+          PY
+      - name: Qualify existing application mappings with native HPA configuration
+        if: matrix.app != 'clickhouse'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ns="$TARGET-001"
+          kubectl -n "$ns" get hpa -o json > evidence/existing-hpa.json
+          python3 -c 'import json; assert not json.load(open("evidence/existing-hpa.json"))["items"], "existing native HPA: do not overwrite"'
+          python3 audit_tools/watch_matrix.py --source source --app "$TARGET" --namespace "$ns" --deployments evidence/native-deployments.json --out evidence/native-hpa.json
+          # Existing repository standard native HPA policy (CPU 50%, native minimum, max 10).
+          # This is a test environment native configuration, not a new Omni wire.
+          kubectl apply -f evidence/native-hpa.json
+          kubectl -n "$ns" get hpa -o json > evidence/configured-hpa.json
+          mkdir -p evidence/configured-feed
+          python3 source/tools/govern_v28.py --managers auto --mode watch --kubectl kubectl --feed "$PWD/evidence/configured-feed" --state "$PWD/evidence/configured-watch" > evidence/configured-watch.log 2>&1 &
+          pid=$!
+          trap 'kill -TERM "$pid" 2>/dev/null || true' EXIT
+          for i in {1..120}; do
+            if grep -q 'govern watch:' evidence/configured-watch.log; then break; fi
+            kill -0 "$pid"
+            sleep 1
+          done
+          grep 'govern watch:' evidence/configured-watch.log
+          kill -TERM "$pid"
+          wait "$pid"
+          cat evidence/configured-watch.log
+          python3 - <<'PY'
+          import json,pathlib,os
+          p=pathlib.Path("evidence/configured-watch")
+          r=json.loads((p/"discovery.json").read_text())
+          s=json.loads((p/"snapshot.json").read_text())
+          expected={"boutique":10,"hotel":8}[os.environ["TARGET"]]
+          app_settings=[e for e in s["entries"] if e.get("namespace")==os.environ["TARGET"]+"-001"]
+          out={"application":os.environ["TARGET"],"discovered_services":r["services"]["found"],"expected_services":expected,
+               "selected":r["selfwire"],"read_application_settings":len(app_settings),"total_read_settings":len(s["entries"]),
+               "application_snapshot_entries":app_settings,"mode":"WATCH","performance_test_started":False,
+               "metrics_server_note":"check native apiservice and HPA status separately; setting read is not scaling proof"}
+          pathlib.Path("evidence/qualification.json").write_text(json.dumps(out,indent=2)+"\n")
+          print(json.dumps({k:v for k,v in out.items() if k!="application_snapshot_entries"},indent=2))
+          assert not (p/"writes.jsonl").read_text().strip(), "WATCH unexpectedly wrote"
+          assert r["services"]["found"]==expected, "application coverage incomplete"
+          assert len(app_settings)>0, "no application setting actually readable"
+          PY
+      - name: Blind discovery and server dry-run only (no signing or active writes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 source/tools/selfwire_v28.py sense --blind --kubectl kubectl --out evidence/blind-sensed | tee evidence/blind-sense.log
+          python3 source/tools/selfwire_v28.py try --kubectl kubectl --out evidence/blind-sensed | tee evidence/blind-try.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import csv,json,collections
+          p=Path("evidence/blind-sensed")
+          wires=list(csv.DictReader((p/"SENSED_WIRES.csv").open()))
+          objects=list(csv.DictReader((p/"SENSED_OBJECTS.csv").open()))
+          t=json.loads((p/"SENSED_TRIED.json").read_text())
+          results=t["muscles"]
+          ns=collections.Counter(x.get("namespace","") or "(all/unspecified)" for x in objects)
+          out={"mode":"blind sense and dry-run only","native_hpa_configured":True,"catalog_hidden_from_unseen_reader":True,"proposed_wires":len(wires),"proposed_objects":len(objects),"object_namespaces":dict(ns),"commission_rows":len(results),"commission_counts":dict(collections.Counter(x.get("result","unknown") for x in results)),"signed":False,"active_governing":False,"performance_measured":False}
+          assert not (p/"SENSED_SIGNED.json").exists()
+          if (p/"try"/"writes.jsonl").exists():
+              assert not (p/"try"/"writes.jsonl").read_text().strip(), "unexpected write log in dry-run"
+          (p/"blind-summary.json").write_text(json.dumps(out,indent=2)+"\n")
+          print(json.dumps(out,indent=2))
+          PY
+      - name: Final read-only receipt and diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          ns="$TARGET-001"
+          kubectl -n "$ns" get all -o wide > evidence/end-inventory.txt 2>&1 || true
+          kubectl -n "$ns" get events --sort-by=.lastTimestamp > evidence/events.txt 2>&1 || true
+          kubectl -n "$ns" get hpa -o yaml > evidence/final-hpa.yaml 2>&1 || true
+          if test "$TARGET" = boutique; then kubectl -n "$ns" logs deploy/loadgenerator --tail=100 > evidence/loadgenerator.log 2>&1 || true; fi
+      - name: Upload separate raw receipt for this application
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: watch-${{ matrix.app }}-L
+          path: evidence/
+          retention-days: 14
+  master-index:
+    if: always()
+    needs: [fixtures, live-watch]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download independent receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: watch-*
+          path: incoming
+      - name: Build master evidence index without averaging applications
+        shell: bash
+        env:
+          FIXTURE_RESULT: ${{ needs.fixtures.result }}
+          LIVE_RESULT: ${{ needs.live-watch.result }}
+        run: |
+          mkdir -p master
+          python3 - <<'PY'
+          import json,os,pathlib,shutil
+          root=pathlib.Path("incoming"); out=pathlib.Path("master")
+          index={"fixture_job":os.environ["FIXTURE_RESULT"],"live_matrix":os.environ["LIVE_RESULT"],
+                 "measured_performance":"not measured in WATCH jobs","applications":[]}
+          for app in ("boutique","hotel","clickhouse"):
+              p=root/("watch-"+app+"-L")
+              row={"app":app,"receipt_directory":p.name,"artifact_present":p.exists(),"performance":"no measurement"}
+              for name in ("default-watch","configured-watch"):
+                  f=p/name/"discovery.json"
+                  if f.exists():
+                      r=json.loads(f.read_text()); row[name]={"selected":r["selfwire"],"services_found":r["services"]["found"]}
+                      s=p/name/"snapshot.json"
+                      if s.exists(): row[name]["read_settings"]=len(json.loads(s.read_text())["entries"])
+              q=p/"qualification.json"
+              if q.exists(): row["qualification"]=json.loads(q.read_text())
+              row["status"]="application settings read" if row.get("qualification",{}).get("read_application_settings",0)>0 else ("no dedicated application selection demonstrated" if "default-watch" in row else "no completed discovery receipt")
+              index["applications"].append(row)
+          fixture=root/"watch-14-source-fixtures-S"/"14-source-discovery-fixtures.json"
+          if fixture.exists(): index["fourteen_source_fixtures"]=json.loads(fixture.read_text())
+          for p in root.glob("*/legal"):
+              shutil.copytree(p,out/"legal",dirs_exist_ok=True); break
+          (out/"watch-master-index.json").write_text(json.dumps(index,indent=2)+"\n")
+          print(json.dumps(index,indent=2))
+          PY
+      - name: Upload master index (individual receipts remain separate)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: external-watch-master-index
+          path: master/
+          retention-days: 14
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
