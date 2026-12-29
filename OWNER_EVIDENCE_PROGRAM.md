@@ -4,7 +4,7 @@
 
 **Dubra Software Inc. / The Omni-Compass LLC — 28 December 2026.** Scope: evidence the owner can produce before independent reproduction, a customer pilot or an acquisition. This document is a preregistration work queue and diligence index, not a new benchmark, an appraisal, a guarantee of commercial value, or a completed certification.
 
-Source audited: [main commit 73a156914153a50a3b3ae95b8a9bf74d3ba7422e9b9edba59c7ee5506db79c67](https://github.com/The-Omni-Compass-LLC/Omni-Compass/commit/73a156914153a50a3b3ae95b8a9bf74d3ba7422e9b9edba59c7ee5506db79c67); v28 engine fingerprint `e0fec040e9f902a0b2333c9caa07ec01d49a0b0a241d35f63f225e423a969ec1`. [Current historical evidence and adverse rows](https://github.com/The-Omni-Compass-LLC/Omni-Compass/blob/73a156914153a50a3b3ae95b8a9bf74d3ba7422e9b9edba59c7ee5506db79c67/EVIDENCE.md) · [machine-readable work register](OWNER_EVIDENCE_PROGRAM.json).
+Source audited: [main commit 73a156914153a50a3b3ae95b8a9bf74d3ba7422e9b9edba59c7ee5506db79c67](https://github.com/The-Omni-Compass-LLC/Omni-Compass/commit/73a156914153a50a3b3ae95b8a9bf74d3ba7422e9b9edba59c7ee5506db79c67); v28 engine fingerprint `e0fec040e9f902a0b2333c9caa07ec01d49a0b0a241d35f63f225e423a969ec1`. [Current historical evidence and adverse rows](https://github.com/The-Omni-Compass-LLC/Omni-Compass/blob/73a156914153a50a3b3ae95b8a9bf74d3ba7422e9b9edba59c7ee5506db79c67/EVIDENCE.md) · [machine-readable work register](OWNER_EVIDENCE_PROGRAM.json) · [14 external workload sources and three-cloud execution matrix](EXTERNAL_BENCHMARK_MATRIX.md).
 
 ## What already exists and what must be demonstrated
 
