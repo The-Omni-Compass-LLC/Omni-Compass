@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see source/LICENSE, NOTICE, DISCLOSURES.md.
-name: Valkey v28 open-loop calibrated qualification
+name: Valkey v28 sustained native and reversible wiring qualification
 on:
   push:
     branches: [audit/valkey-open-loop-calibration-2026-12-29]
@@ -13,7 +13,7 @@ permissions:
 jobs:
   qualification:
     runs-on: ubuntu-latest
-    timeout-minutes: 85
+    timeout-minutes: 95
     steps:
       - name: Exact source checkout and receipt prerequisites
         shell: bash
@@ -94,6 +94,12 @@ jobs:
           PY
           kill -TERM "$pid"
           wait "$pid"
+      - name: Exercise discovered wire both ways and verify native restoration (unscored)
+        shell: bash
+        run: |
+          set -euo pipefail
+          manager=$(python3 -c 'import json; assert "valkey" in json.load(open("valkey-evidence/discovery/discovery.json"))["selfwire"]["wire"]; print("valkey")')
+          python3 source/tools/wire_v28_livetest.py --kubectl kubectl --out "$PWD/valkey-evidence/directional-commission" --managers "$manager" --run-s 30 --steps 1 --hold 120
       - name: Native and guarded AUTO matched workload, one qualification pair
         shell: bash
         run: |
@@ -149,12 +155,12 @@ jobs:
           cat > "$RUNNER_TEMP/valkey-select-rate.py" <<'PY'
           import json, math
           from pathlib import Path
-          def inspect(path, target):
+          def inspect(path, target, duration=45):
               rows = [json.loads(x) for x in path.read_text().splitlines()]
               summary = next(x for x in rows if x['type'] == 'summary')
               intervals = [x for x in rows if x['type'] == 'interval' and x['phase'] == 'measure']
               p95 = max((x['p95_us'] for x in intervals), default=math.inf)
-              valid = (bool(intervals) and all(math.isfinite(x['p95_us']) and 0 <= x['p95_us'] <= 50000 for x in intervals)
+              valid = (len(intervals) == duration // 5 and summary['measured_s'] == duration and len({x['t'] for x in intervals}) == len(intervals) and all(math.isfinite(x['p95_us']) and 0 <= x['p95_us'] <= 50000 for x in intervals)
                        and summary['config']['mode'] == 'open' and summary['config']['target_rate'] == target
                        and summary['config']['pipeline'] == 1 and summary['config']['stream_seed'] == 127
                        and summary['target_rate_met'] and summary['final_backlog'] == 0
@@ -178,32 +184,66 @@ jobs:
                   records.append(row)
               # Select the highest contiguous passing rate from the ascending ladder.
               # Retain every failed pilot and stop if none passes.
-              rate = None
+              passing = []
               for row in records:
                   if not row['eligible']: break
-                  rate = row['rate']
-              Path('valkey-evidence/offered-demand.json').write_text(json.dumps({'basis':'native-only identical open-loop ladder; maximum 5s P95 <= 50 ms; no errors/misses/mismatches; contiguous eligible rates','pilots':records,'offered_ops_s':rate,'stream_seed':127},indent=2)+'\n')
-              if rate is None: raise SystemExit('No eligible open-loop native pilot; no counted comparison')
-              print(rate)
+                  passing.append(row['rate'])
+              # One ladder rung of reserve below the short-run edge where possible.
+              # Try at most two sustained native candidates, selected before any Omni run.
+              candidates = list(reversed(passing[:-1] or passing))[:2]
+              Path('valkey-evidence/offered-demand.json').write_text(json.dumps({'basis':'native-only ladder, one rung below short-run edge; at most two sustained native candidates; unchanged 50 ms interval eligibility and correctness requirements','pilots':records,'short_run_contiguous_edge_ops_s':passing[-1] if passing else None,'sustained_candidates':candidates,'offered_ops_s':None,'stream_seed':127},indent=2)+'\n')
+              if not candidates: raise SystemExit('No eligible open-loop native pilot; no counted comparison')
+              print(' '.join(map(str,candidates)))
           PY
-          rate=$(python3 "$RUNNER_TEMP/valkey-select-rate.py")
+          candidates=$(python3 "$RUNNER_TEMP/valkey-select-rate.py")
           runbench() {
-            "$bench" load "${common[@]}" --flush --out "valkey-evidence/$1-load.jsonl"
+            "$bench" load "${common[@]}" --flush --out "valkey-evidence/$1-load.jsonl" || return $?
             "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "valkey-evidence/$1.jsonl" --label "$1"
           }
-          # Frozen native and Omni both use the same offered rate, workload seed, duration, concurrency and initial dataset.
-          # Whole-run throughput primary; p95/p99, misses/errors, work duration, controller overhead and restore shown.
-          # Physical energy unavailable on this hosted VM: 0 sentinel excluded by engine log-cost calculation.
-          runbench native
-          # Do not score a comparison if the full native baseline itself fails the
-          # original calibration criterion. The complete native receipt is retained.
-          python3 - "$RUNNER_TEMP/valkey-select-rate.py" "$rate" <<'PY'
+          # Freeze the first eligible sustained native candidate before running Omni.
+          # Retain every rejected native run; do not recalculate or tune after seeing Omni.
+          mkdir -p valkey-evidence/sustained
+          selected=""
+          for rate in $candidates; do
+            label="sustained/native-$rate"
+            native_status=0
+            runbench "$label" || native_status=$?
+            if python3 - "$RUNNER_TEMP/valkey-select-rate.py" "$rate" "$native_status" <<'PY'
           import runpy,sys,json
           from pathlib import Path
           inspect=runpy.run_path(sys.argv[1])['inspect']
-          result=inspect(Path('valkey-evidence/native.jsonl'),int(sys.argv[2]))
-          Path('valkey-evidence/native-qualification.json').write_text(json.dumps(result,indent=2)+'\n')
-          assert result['eligible'], 'Full native baseline exceeds the predeclared eligibility conditions'
+          rate,status=int(sys.argv[2]),int(sys.argv[3])
+          root=Path('valkey-evidence')
+          try:
+              result=inspect(root/f'sustained/native-{rate}.jsonl',rate,1100)
+          except (OSError,ValueError,KeyError,StopIteration,TypeError) as exc:
+              result={'rate':rate,'eligible':False,'invalid_receipt':type(exc).__name__}
+          result['exit_code']=status
+          result['eligible']=bool(result['eligible'] and status==0)
+          (root/f'sustained/qualification-{rate}.json').write_text(json.dumps(result,indent=2)+'\n')
+          demand=json.loads((root/'offered-demand.json').read_text())
+          demand.setdefault('sustained_attempts',[]).append(result)
+          if result['eligible']: demand['offered_ops_s']=rate
+          (root/'offered-demand.json').write_text(json.dumps(demand,indent=2)+'\n')
+          print(result)
+          sys.exit(0 if result['eligible'] else 1)
+          PY
+            then
+              cp "valkey-evidence/$label.jsonl" valkey-evidence/native.jsonl
+              cp "valkey-evidence/$label-load.jsonl" valkey-evidence/native-load.jsonl
+              cp "valkey-evidence/sustained/qualification-$rate.json" valkey-evidence/native-qualification.json
+              selected="$rate"
+              break
+            fi
+          done
+          test -n "$selected" || { echo 'No sustained eligible native baseline; no counted pair'; exit 1; }
+          rate="$selected"
+          # A fresh disposable test token begins only after the native qualification.
+          PYTHONPATH="$PWD/source" python3 - <<'PY'
+          import os,pathlib,secrets,time
+          from omni_v28 import guard
+          d=pathlib.Path(os.environ["VALKEY_TEST_KEYDIR"])
+          (d/"token").write_text(guard.issue((d/"key").read_bytes(),"valkey-active",int(time.time())+3600,secrets.token_hex(16)))
           PY
           mkdir -p valkey-evidence/auto-feed
           managers=$(python3 -c 'import json; f=json.load(open("valkey-evidence/discovery/discovery.json"))["selfwire"]["wire"]; assert "valkey" in f; print("valkey")')
@@ -244,6 +284,9 @@ jobs:
           w=[json.loads(x) for x in (a/"writes.jsonl").read_text().splitlines() if x.strip()]
           out["non_native_successful_writes"]=sum(x.get("ok") and x.get("depth",0)!=0 and x.get("from")!=x.get("to") for x in w)
           out["failed_writes"]=sum(not x.get("ok") for x in w)
+          out["live_positive_depth_writes"]=sum(x.get("ok") and x.get("depth",0)>0 and x.get("from")!=x.get("to") for x in w)
+          out["live_negative_depth_writes"]=sum(x.get("ok") and x.get("depth",0)<0 and x.get("from")!=x.get("to") for x in w)
+          out["directional_commission_is_not_autonomous"]=True
           out["decisions"]=len((a/"decisions.jsonl").read_text().splitlines())
           out["handback"]=json.loads((a/"handback.json").read_text())
           out["raw_ops_s_pct"]=100*(out["omni"]["ops_s"]/out["native"]["ops_s"]-1)
