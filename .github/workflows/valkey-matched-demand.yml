@@ -1,0 +1,233 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see source/LICENSE, NOTICE, DISCLOSURES.md.
+name: Valkey v28 matched-demand tail-latency qualification
+on:
+  push:
+    branches: [audit/valkey-matched-demand-2026-12-29]
+    paths: ['.github/workflows/valkey-matched-demand.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - name: Exact source checkout and receipt prerequisites
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
+          git -c protocol.version=2 fetch --depth=1 --no-tags origin refs/heads/audit/valkey-matched-demand-2026-12-29
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          mkdir -p evidence/legal
+          for f in README.md LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "source/$f" "evidence/legal/$f"; done
+          git rev-parse HEAD > evidence/test_commit.txt
+          git rev-parse HEAD:source > evidence/source_tree.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          base=pathlib.Path("source")
+          fp=json.loads((base/"OMNI_V28.json").read_text())
+          assert fp["digest"]=="e0fec040e9f902a0b2333c9caa07ec01d49a0b0a241d35f63f225e423a969ec1"
+          for path, digest in fp["files"].items():
+              assert hashlib.sha256((base/path).read_bytes()).hexdigest()==digest, path
+          print("Exact v28 fingerprint verified",fp["digest"])
+          PY
+          cp source/OMNI_V28.json evidence/
+          python3 -m py_compile audit_tools/valkey_live_feed.py
+          lscpu > evidence/cpu.txt
+          free -m > evidence/memory.txt
+      - name: Pinned external workload with additional P95 observation only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/Percona-Lab/kv-compress-bench.git upstream
+          git -C upstream checkout --detach df17867ec2250816c25a445cc568b198f680a2b4
+          git -C upstream rev-parse HEAD > evidence/upstream_commit.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("upstream/kvbench/src/main.rs")
+          s=p.read_text()
+          a='"p50_us": pct(&all, 0.5), "p99_us":'
+          b='"p50_us": pct(&all, 0.5), "p95_us": pct(&all, 0.95), "p99_us":'
+          assert s.count(a)==1
+          s=s.replace(a,b)
+          a='"p50_us": pct(h, 0.50), "p90_us": pct(h, 0.90), "p99_us":'
+          b='"p50_us": pct(h, 0.50), "p90_us": pct(h, 0.90), "p95_us": pct(h, 0.95), "p99_us":'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,b))
+          PY
+          git -C upstream diff > evidence/upstream-p95-telemetry.patch
+          cargo build --locked --release --manifest-path upstream/kvbench/Cargo.toml
+      - name: Create isolated local Valkey and automatically discover its existing wire
+        shell: bash
+        run: |
+          set -euo pipefail
+          kind create cluster --name valkey-active --wait 120s
+          kubectl create namespace data
+          kubectl -n data create deployment valkey --image=valkey/valkey:9.2 -- valkey-server --save "" --appendonly no --io-threads 2
+          kubectl -n data rollout status deployment/valkey --timeout=180s
+          kubectl -n data get pods -o json > evidence/pods.json
+          kubectl -n data exec deploy/valkey -- valkey-cli INFO server > evidence/server.txt
+          mkdir -p evidence/discovery-feed
+          python3 source/tools/govern_v28.py --managers auto --mode watch --kubectl kubectl --feed "$PWD/evidence/discovery-feed" --state "$PWD/evidence/discovery" > evidence/discovery.log 2>&1 &
+          pid=$!
+          trap 'kill -TERM "$pid" 2>/dev/null || true' EXIT
+          for i in {1..90}; do
+            if grep -q 'govern watch:' evidence/discovery.log; then break; fi
+            kill -0 "$pid"
+            sleep 1
+          done
+          grep 'govern watch:' evidence/discovery.log
+          python3 - <<'PY'
+          import json
+          r=json.load(open("evidence/discovery/discovery.json"))
+          assert "valkey" in r["selfwire"]["wire"], "Valkey not auto-discovered"
+          print(r["selfwire"])
+          PY
+          kill -TERM "$pid"
+          wait "$pid"
+      - name: Native and guarded AUTO matched workload, one qualification pair
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No external cloud, no production key. The owner-authorized isolated test runner
+          # generates a disposable per-run operator credential; never printed or uploaded.
+          keydir="$(mktemp -d "$RUNNER_TEMP/valkey-arming.XXXXXX")"
+          chmod 700 "$keydir"
+          export OMNI_MASTER_OFF="$keydir/OFF" OMNI_REGISTRY="$keydir/running"
+          export VALKEY_TEST_KEYDIR="$keydir"
+          PYTHONPATH="$PWD/source" python3 - <<'PY'
+          import os,pathlib,secrets,time
+          from omni_v28 import guard
+          d=pathlib.Path(os.environ["VALKEY_TEST_KEYDIR"])
+          k=secrets.token_hex(32).encode()
+          key=d/"key"
+          key.touch(mode=0o600)
+          key.write_bytes(k)
+          token=d/"token"
+          token.touch(mode=0o600)
+          token.write_text(guard.issue(k,"valkey-active",int(time.time())+3600,secrets.token_hex(16)))
+          PY
+          python3 source/tools/omni_switch.py on
+          kubectl -n data port-forward deployment/valkey 16379:6379 > evidence/port-forward.log 2>&1 &
+          pf=$!
+          governor="" ; bridge=""
+          cleanup() {
+            if test -n "$governor"; then kill -TERM "$governor" 2>/dev/null || true; wait "$governor" || true; fi
+            if test -n "$bridge"; then kill -TERM "$bridge" 2>/dev/null || true; wait "$bridge" || true; fi
+            python3 source/tools/omni_switch.py watchdog --once || true
+            kill "$pf" 2>/dev/null || true
+            rm -rf "$keydir"
+          }
+          trap cleanup EXIT
+          for i in {1..30}; do
+            if (echo > /dev/tcp/127.0.0.1/16379) 2>/dev/null; then break; fi
+            sleep 1
+          done
+          bench="$PWD/upstream/kvbench/target/release/kvbench"
+          common=(--host 127.0.0.1 --port 16379 --keys 100000 --value-size fixed:1024 --value-random-pct 10 --seed 1 --threads 2 --conns 8)
+          # Separate native calibration, never counted as a comparison arm.
+          # Predeclare 80% of its measured saturation capacity as the offered load.
+          "$bench" load "${common[@]}" --flush --out evidence/calibration-load.jsonl
+          "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --pipeline 8 --check --interval 5 --warmup 15 --time 60 --out evidence/calibration.jsonl --label native-calibration
+          rate=$(python3 - <<'PY'
+          import json, math
+          from pathlib import Path
+          s=next(r for r in map(json.loads,Path("evidence/calibration.jsonl").read_text().splitlines()) if r["type"]=="summary")
+          assert not s["error"] and not s["errors"] and not s["misses"] and not s["verify_fail"] and s["check"]["fail"]==0 and s["check"]["warmup_fail"]==0 and not s["cpu"]["client_saturated"]
+          rate=math.floor(0.8*s["ops_s"])
+          assert rate>0
+          Path("evidence/offered-demand.json").write_text(json.dumps({"basis":"80% native calibration, fixed before either counted arm","calibration_ops_s":s["ops_s"],"offered_ops_s":rate,"stream_seed":127},indent=2)+"\n")
+          print(rate)
+          PY
+          )
+          runbench() {
+            "$bench" load "${common[@]}" --flush --out "evidence/$1-load.jsonl"
+            "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "evidence/$1.jsonl" --label "$1"
+          }
+          # Frozen native and Omni both use the same offered rate, workload seed, duration, concurrency and initial dataset.
+          # Whole-run throughput primary; p95/p99, misses/errors, work duration, controller overhead and restore shown.
+          # Physical energy unavailable on this hosted VM: 0 sentinel excluded by engine log-cost calculation.
+          runbench native
+          mkdir -p evidence/auto-feed
+          managers=$(python3 -c 'import json; f=json.load(open("evidence/discovery/discovery.json"))["selfwire"]["wire"]; assert "valkey" in f; print("valkey")')
+          # Scope automatically discovered Valkey only, leaving other discovered managers native for this isolation.
+          python3 source/tools/govern_v28.py --managers "$managers" --mode auto --kubectl kubectl --feed "$PWD/evidence/auto-feed" --state "$PWD/evidence/auto" --arm-key "$keydir/key" --arm-token-file "$keydir/token" --cluster valkey-active > evidence/auto.log 2>&1 &
+          governor=$!
+          for i in {1..90}; do
+            if grep -q 'guard: armed until' evidence/auto.log; then break; fi
+            kill -0 "$governor"
+            sleep 1
+          done
+          grep 'guard: armed until' evidence/auto.log
+          python3 audit_tools/valkey_live_feed.py --raw evidence/omni.jsonl --out evidence/auto-feed > evidence/feed.log 2>&1 &
+          bridge=$!
+          outcome=0
+          runbench omni || outcome=$?
+          # Let the final interval flush. The engine reads a complete tick when the following one arrives.
+          sleep 3
+          kill -TERM "$governor" 2>/dev/null || true
+          wait "$governor" || outcome=1
+          governor=""
+          wait "$bridge" || outcome=1
+          bridge=""
+          cat evidence/auto.log
+          PYTHONPATH="$PWD/source" python3 - <<'PY'
+          import json,os,pathlib
+          from omni_v28 import guard
+          root=pathlib.Path("evidence")
+          a=root/"auto"
+          key=guard.read_key(os.path.join(os.environ["VALKEY_TEST_KEYDIR"],"key"))
+          chain=guard.verify_chain(a/"audit_chain.jsonl",key)
+          out={"audit_chain":chain, "physical_energy":"unavailable", "paired_repetitions":1,
+               "control_scope":"automatically discovered Valkey; remaining managers native"}
+          for arm in ("native","omni"):
+              rows=[json.loads(x) for x in (root/(arm+".jsonl")).read_text().splitlines()]
+              s=next(r for r in rows if r["type"]=="summary")
+              out[arm]={k:s[k] for k in ("ops","ops_s","latency","errors","misses","verify_fail","measured_s","error","config","cpu","system","check","target_rate_met","final_backlog")}
+          w=[json.loads(x) for x in (a/"writes.jsonl").read_text().splitlines() if x.strip()]
+          out["non_native_successful_writes"]=sum(x.get("ok") and x.get("depth",0)!=0 and x.get("from")!=x.get("to") for x in w)
+          out["failed_writes"]=sum(not x.get("ok") for x in w)
+          out["decisions"]=len((a/"decisions.jsonl").read_text().splitlines())
+          out["handback"]=json.loads((a/"handback.json").read_text())
+          out["raw_ops_s_pct"]=100*(out["omni"]["ops_s"]/out["native"]["ops_s"]-1)
+          out["governing_exercised"]=bool(out["non_native_successful_writes"])
+          out["qualification_only"]=True
+          demand=json.loads((root/"offered-demand.json").read_text())
+          out["offered_demand"]=demand
+          n,o=out["native"],out["omni"]
+          out["matched_demand"]=all(x["config"]["mode"]=="open" and x["config"]["target_rate"]==demand["offered_ops_s"] and x["config"]["stream_seed"]==demand["stream_seed"] for x in (n,o)) and n["measured_s"]==o["measured_s"]
+          out["tail_observed_change_pct"]={k:100*(o["latency"]["all"][k]/n["latency"]["all"][k]-1) for k in ("mean_us","p95_us","p99_us","p999_us","p9999_us","max_us")}
+          out["no_observed_tail_loss"]=all(v<=0 for v in out["tail_observed_change_pct"].values())
+          out["service_screen_passed"]=out["matched_demand"] and out["no_observed_tail_loss"] and o["ops"]>=n["ops"] and o["final_backlog"]<=n["final_backlog"] and all(x["target_rate_met"] and not x["error"] and not x["errors"] and not x["misses"] and not x["verify_fail"] and x["check"]["fail"]==0 and x["check"]["warmup_fail"]==0 for x in (n,o))
+          nc=n["cpu"].get("server_info_cpu_us_per_op")
+          oc=o["cpu"].get("server_info_cpu_us_per_op")
+          out["server_cpu_per_operation_gain"]=nc is not None and oc is not None and 0<oc<nc
+          (root/"qualification.json").write_text(json.dumps(out,indent=2)+"\n")
+          print(json.dumps(out,indent=2))
+          assert chain[0], "audit chain failed"
+          assert out["decisions"]>0, "no live decisions"
+          assert not out["handback"]["failed_writes"] and not out["handback"]["not_back"], "handback failed"
+          assert not out["failed_writes"], "writes failed"
+          assert out["governing_exercised"], "no nonnative movement: performance attribution not established"
+          assert all(not out[x]["error"] and not out[x]["verify_fail"] for x in ("native","omni")), "workload/correctness failure"
+          assert out["service_screen_passed"], "matched-demand / customer no-observed-tail-loss screen not passed; raw results retained"
+          assert out["server_cpu_per_operation_gain"], "server CPU efficiency gain not demonstrated; raw results retained"
+          PY
+          exit "$outcome"
+      - name: Preserve every receipt, including adverse or invalid attempts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: valkey-matched-demand-qualification
+          path: evidence/
+          retention-days: 14
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
