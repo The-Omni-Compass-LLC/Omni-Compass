@@ -1,0 +1,514 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see source/LICENSE, NOTICE, DISCLOSURES.md.
+
+--- a/source/omni_v28/brain.py
++++ b/source/omni_v28/brain.py
+@@ -77,6 +77,7 @@
+ Z95 = 1.96
+ HOLM_ALPHA = 0.025      # the family's one-sided error for the gains read at once (fifteenth stamp, the referee audit's finding F2)
+ BODY = "body"
++TAIL_KEYS = ("tail_p99", "tail_p999", "tail_p9999", "tail_max")
+ PARAMS = {
+     "slo_ms": 500.0,        # the line (the plant's SLO)
+     "center": 0.5,          # the balance point: the band's middle, the compass law's own (eleventh stamp; 0.3 before)
+@@ -191,6 +192,11 @@
+     for k in keys:
+         xs = [c[k] for c in ticks if k in c]
+         out[k] = _mean(xs)
++    if any(c.get("~tail_required") for c in ticks):
++        out["~tail_required"] = 1.0
++        out["~tail_complete"] = float(all(c.get("~tail_complete") == 1.0 for c in ticks))
++        if all("tail_max" in c for c in ticks):
++            out["tail_max"] = max(c["tail_max"] for c in ticks)
+     return out
+ 
+ 
+@@ -230,6 +236,7 @@
+         self.refused = {}                       # (muscle, depth) -> time before which that step is not asked again
+         self.laws = {}
+         self.trial = None
++        self.tail_required = False
+         self.queue = []                         # the halves of refused wholes, tried next, first half first
+         self.calm_since = None                  # when the body's present calm began
+         self.last_give = -math.inf              # when a step giving capacity back was last tried
+@@ -273,6 +280,17 @@
+         keys = sorted(set.intersection(*sets))
+         body, harm, ps = {}, [], {}
+         gain, ok = False, True
++        if any(b.get("~tail_required") for pair in pairs for side in pair for b in side):
++            for ref, got in pairs:
++                if not ref or not got or any(b.get("~tail_complete") != 1.0 for b in (*ref, *got)):
++                    ok = False
++                    if "tail_telemetry_incomplete" not in harm:
++                        harm.append("tail_telemetry_incomplete")
++                if ref and got and all("tail_max" in b for b in (*ref, *got)):
++                    if max(b["tail_max"] for b in got) > max(b["tail_max"] for b in ref):
++                        ok = False
++                        if "tail_max_observed_loss" not in harm:
++                            harm.append("tail_max_observed_loss")
+         for k in keys:
+             if k.startswith("~"):
+                 continue
+@@ -326,6 +344,14 @@
+         if float(s["p95"]) > 0.0:
+             cost["speed"] = float(s["p95"])
+         cost["failed"] = float(s["fail"]) + 0.001
++        self.tail_required = self.tail_required or bool(s.get("tail_required"))
++        if self.tail_required:
++            cost["~tail_required"] = 1.0
++            for k in TAIL_KEYS:
++                v = s.get(k)
++                if isinstance(v, (float, int)) and math.isfinite(v) and v > 0:
++                    cost[k] = float(v)
++            cost["~tail_complete"] = float(all(k in cost for k in TAIL_KEYS))
+         parts = s.get("parts") or {}
+         for name in sorted(parts):
+             q = parts[name]
+@@ -338,6 +364,19 @@
+                 walled.add(name)
+             cost["speed:" + name] = p95
+             cost["failed:" + name] = float(q["fail"]) + 0.001
++        if cost.get("~tail_required") and not cost.get("~tail_complete"):
++            if self.trial is not None:
++                self._end(t, write, events, "tail telemetry incomplete")
++            self.queue = []
++            for i, d in enumerate(self.depth):
++                if d:
++                    self.depth[i] = 0
++                    self.judged[i] = t
++                    write(i, 0)
++            events.append({"kind": "tail telemetry incomplete"})
++            return {"t": t, "p": self.laws[BODY].p, "F": F_body, "wall": True,
++                    "trial": None, "writes": [[self.ms[i]["id"], d] for i, d in out_writes.items()],
++                    "events": events}
+         body_law = self.laws[BODY]
+         calm = (not wall) and F_body < P["release"] and body_law.p < P["center"]
+         had_trial = self.trial is not None
+@@ -477,6 +516,12 @@
+         e["body"] = body
+         e["harm"] = harm
+         events.append(e)
++        tail_harm = [k for k in harm if k.startswith("tail_")]
++        if tail_harm and kind in ("refuse", "pulled back", "split"):
++            events.append({"kind": "immune signal", "source": "customer response telemetry",
++                           "targets": [self.ms[m[0]]["id"] for m in mem],
++                           "reason": tail_harm, "action": kind,
++                           "attribution": "trial association; individual cause unverified"})
+         for m in mem:
+             self.last_trial[m[0]] = t
+         self.trial = None
+--- /dev/null
++++ b/source/omni_v28/signal_pathways.py
+@@ -0,0 +1,79 @@
++# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
++# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
++# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
++"""Candidate two-way sensory routing. Scope comes from verified deployment mappings,
++not inferred from metric correlations. No actuator authority is granted here."""
++from dataclasses import dataclass
++from math import isfinite
++
++@dataclass(frozen=True)
++class Sense:
++    source: str
++    gauge: str
++    value: float
++    reference: float
++    aim: str                 # 'lower' or 'higher', declared by service contract
++    sampled_at: float
++    max_age: float
++    window: str              # matched demand/accounting window identity
++
++    def evaluate(self, now, window):
++        if (self.aim not in ('lower','higher') or not all(map(isfinite,(self.value,self.reference,self.sampled_at,self.max_age,now)))
++                or self.max_age<=0 or not 0<=now-self.sampled_at<=self.max_age or self.window!=window):
++            return 'unverified', None
++        # Strict observed direction; percentage only where meaningful. No averaging of unlike units.
++        delta=self.value-self.reference
++        adverse=delta>0 if self.aim=='lower' else delta<0
++        return ('loss' if adverse else 'even' if delta==0 else 'gain'),delta
++
++class Pathways:
++    def __init__(self, edges, muscles, required):
++        # edges point from a provider or controller scope to its affected downstream scope.
++        self.edges={k:set(v) for k,v in edges.items()}
++        self.muscles={k:set(v) for k,v in muscles.items()}
++        self.required={k:set(v) for k,v in required.items()}
++        self.scope={k:self.reachable(v) for k,v in self.muscles.items()}
++        if any(not v for v in self.scope.values()): raise ValueError('empty muscle scope')
++        if any(not self.required.get(node) for scope in self.scope.values() for node in scope):
++            raise ValueError('missing endpoint sensory contract')
++        self.pending={}
++
++    def reachable(self, starts):
++        seen=set(); stack=list(starts)
++        while stack:
++            n=stack.pop()
++            if n in seen: continue
++            seen.add(n); stack.extend(self.edges.get(n,()))
++        return seen
++
++    def evaluate(self, senses, now, window):
++        by={}
++        for s in senses:
++            k=(s.source,s.gauge)
++            if k in by: raise ValueError('ambiguous duplicate signal')
++            by[k]=s
++        results={}
++        for node, gauges in sorted(self.required.items()):
++            for gauge in sorted(gauges):
++                s=by.get((node,gauge))
++                results[(node,gauge)]=s.evaluate(now,window) if s else ('unverified',None)
++        report={}
++        whole_ok=bool(results) and all(state!='unverified' and state!='loss' for state,_ in results.values())
++        for muscle,scope in sorted(self.scope.items()):
++            local=[(node,gauge,state,delta) for (node,gauge),(state,delta) in results.items() if node in scope]
++            adverse=[x for x in local if x[2]=='loss']; blind=[x for x in local if x[2]=='unverified']
++            report[muscle]={'affected_scope':sorted(scope),'adverse':adverse,'blind':blind,
++                           'command_verified':muscle not in self.pending,
++                           'may_qualify_giveback':whole_ok and not adverse and not blind and muscle not in self.pending,
++                           'causality':'dependency association only; isolate intervention to verify cause'}
++        return {'whole_service_guard_clear':whole_ok,'signals':results,'muscles':report}
++
++    def order(self, muscle, token, requested):
++        if muscle not in self.muscles or muscle in self.pending: raise ValueError('unknown muscle or unacknowledged command')
++        self.pending[muscle]=(token,requested)
++
++    def acknowledge(self, muscle, token, observed):
++        # Only matching command identity and actual readback close the downward/upward loop.
++        if self.pending.get(muscle)!=(token,observed): return False
++        del self.pending[muscle]
++        return True
+--- a/source/tools/govern_v28.py
++++ b/source/tools/govern_v28.py
+@@ -142,9 +142,17 @@
+                 work += float(a["served_m"])
+                 if float(a["p95_ms"]) > 0.0:
+                     parts[a["app"]] = {"p95": float(a["p95_ms"]), "fail": float(a["fail"])}
+-            out.append({"t": float(r["t"]), "p95": float(r["p95_ms"]), "fail": float(r["fail"]), "nodes": int(r["nodes"]),
++            tick = {"t": float(r["t"]), "p95": float(r["p95_ms"]), "fail": float(r["fail"]), "nodes": int(r["nodes"]),
+                         "power_w": float(r["power_w"]), "pending": int(r["pending"]), "pods": int(float(r.get("pods") or 0)),
+-                        "work": work, "parts": parts})
++                        "work": work, "parts": parts}
++            if r.get("tail_required") == "1":
++                tick["tail_required"] = 1
++                for k in ("tail_p99", "tail_p999", "tail_p9999", "tail_max"):
++                    try:
++                        tick[k] = float(r[k])
++                    except (ValueError, KeyError):
++                        pass
++            out.append(tick)
+         return out
+ 
+ 
+@@ -303,7 +311,7 @@
+             self.counts["organs on" if depth > 0 else "organs off"] += 1
+             wlog.write(json.dumps(rec) + "\n")
+             wlog.flush()
+-            return
++            return True
+         # the guard (omni_v28/guard.py): a move away from native is checked again on its own, apart from the brain, before
+         # anything is sent; a move toward native, the safe direction, never waits on it
+         if self.guard is not None:
+@@ -314,7 +322,7 @@
+                 if why:
+                     self.counts["guard refused"] += 1
+                     self.guard.chain.append({"t": t, "refused": muscle, "depth": depth, "why": why})
+-                    return
++                    return False
+             elif depth == 0:
+                 self.guard.limits.off.discard(muscle)
+         self.depth_now[muscle] = depth
+@@ -336,6 +344,17 @@
+                         break
+                 rec["ok"] = r.returncode == 0
+                 rec["error"] = r.stderr.strip()[:200] if r.returncode else ""
++                if rec["ok"] and e.get("list_kind") == "exec":
++                    # Efferent acknowledgement must return from the actual server.
++                    try:
++                        observed, error = W.exec_read(self.cluster, e)
++                    except (OSError, subprocess.TimeoutExpired) as exc:
++                        observed, error = NOT_SET, type(exc).__name__
++                    rec["readback"] = observed
++                    rec["readback_verified"] = not error and observed != NOT_SET and observed == new
++                    if not rec["readback_verified"]:
++                        rec["ok"] = False
++                        rec["error"] = error or "actual setting did not acknowledge command"
+                 if rec["ok"]:
+                     self.current[k] = new
+                 elif depth != 0:            # the server itself refused this step (its own limit; nothing changed): the
+@@ -347,6 +366,7 @@
+             wlog.flush()
+         if self.guard is not None and oks:
+             self.guard.chain.append({"t": t, "write": muscle, "depth": depth, "settings": len(oks), "ok": sum(oks)})
++        return all(oks)
+ 
+     def handback(self, why, writing):
+         """Every written setting back to its snapshot, read again to prove it; the brain starts over. The organs hand back
+@@ -580,11 +600,14 @@
+                 decisions.flush()
+                 for e in out["events"]:
+                     g.counts[e["kind"]] += 1
++                    if g.guard is not None and e["kind"] == "immune signal":
++                        g.guard.chain.append({"t": s["t"], "signal": e})
+                 if writing:
+                     for muscle, depth in out["writes"]:
+                         if master.is_off():
+                             finish("master switch OFF")
+-                        g.apply(s["t"], muscle, depth, wlog)
++                        if not g.apply(s["t"], muscle, depth, wlog):
++                            finish("efferent command refused or unverified; trial invalid", 4)
+                         if g.guard is not None and g.guard.limits.tripped:
+                             finish(f"the guard tripped after {g.guard.limits.refusals} refused writes", 4)
+                 if s["t"] >= a.until_s:
+--- a/source/cpp/v28/brain.hpp
++++ b/source/cpp/v28/brain.hpp
+@@ -169,6 +169,19 @@
+     }
+     out[k] = mean(xs);
+   }
++  bool required = false, complete = true, have_max = true;
++  double peak = -INFINITY;
++  for (auto& c : ticks) {
++    required = required || c.count("~tail_required");
++    complete = complete && c.count("~tail_complete") && c.at("~tail_complete") == 1.0;
++    have_max = have_max && c.count("tail_max");
++    if (c.count("tail_max")) peak = std::max(peak,c.at("tail_max"));
++  }
++  if (required) {
++    out["~tail_required"] = 1.0;
++    out["~tail_complete"] = complete ? 1.0 : 0.0;
++    if (have_max) out["tail_max"] = peak;
++  }
+   return out;
+ }
+ 
+@@ -207,6 +220,7 @@
+   std::map<std::pair<int, int>, double> refused;
+   std::map<std::string, Law> laws;
+   std::optional<Trial> trial;
++  bool tail_required = false;
+   std::vector<std::vector<Mem>> queue;   // the halves of refused wholes, tried next, first half first
+   std::optional<double> calm_since;      // when the body's present calm began
+   double last_give = -INFINITY;          // when a step giving capacity back was last tried
+@@ -259,6 +273,29 @@
+       }
+     Judgement j{true, {}, {}};
+     bool gain = false;
++    bool required = false;
++    for (auto& pr : pairs) for (auto* side : {pr.first,pr.second})
++      for (auto& b : *side) required = required || b.count("~tail_required");
++    if (required) for (auto& pr : pairs) {
++      bool complete = !pr.first->empty() && !pr.second->empty();
++      bool have_max = complete;
++      double peaks[2] = {-INFINITY,-INFINITY};
++      int i = 0;
++      for (auto* side : {pr.first,pr.second}) {
++        for (auto& b : *side) {
++          complete = complete && b.count("~tail_complete") && b.at("~tail_complete") == 1.0;
++          have_max = have_max && b.count("tail_max");
++          if (b.count("tail_max")) peaks[i] = std::max(peaks[i],b.at("tail_max"));
++        }
++        ++i;
++      }
++      auto harm_once = [&](const std::string& k) {
++        j.ok = false;
++        if (std::find(j.harm.begin(),j.harm.end(),k)==j.harm.end()) j.harm.push_back(k);
++      };
++      if (!complete) harm_once("tail_telemetry_incomplete");
++      if (have_max && peaks[1]>peaks[0]) harm_once("tail_max_observed_loss");
++    }
+     std::map<std::string, double> ps;
+     for (auto& k : sets[0]) {
+       bool everywhere = true;
+@@ -351,6 +388,18 @@
+     }
+     if (p95 > 0.0) cost["speed"] = p95;
+     cost["failed"] = fail + 0.001;
++    tail_required = tail_required || num(s.get("tail_required")) != 0.0;
++    if (tail_required) {
++      cost["~tail_required"] = 1.0;
++      bool complete = true;
++      for (auto k : {"tail_p99","tail_p999","tail_p9999","tail_max"}) {
++        const J* v = s.get(k);
++        double d = num(v);
++        if (v && (v->t==J::INT || v->t==J::DBL) && std::isfinite(d) && d>0) cost[k]=d;
++        else complete=false;
++      }
++      cost["~tail_complete"] = complete ? 1.0 : 0.0;
++    }
+     std::map<std::string, const J*> parts;
+     if (const J* ps = s.get("parts"); ps && ps->t == J::OBJ)
+       for (auto& [k, v] : *ps->o) parts[k] = &v;
+@@ -368,6 +417,15 @@
+     bool had_trial = trial.has_value();
+     auto hit = [&](size_t i) { return wall || walled.count(ms[i].part) > 0; };
+ 
++    if (tail_required && cost.at("~tail_complete") != 1.0) {
++      if (trial) end_trial(t,write,events,"tail telemetry incomplete");
++      queue.clear();
++      for (size_t i=0;i<depth.size();++i) if (depth[i]) {
++        depth[i]=0; judged[i]=t; write(static_cast<int>(i),0);
++      }
++      events.push_back("{\"kind\":\"tail telemetry incomplete\"}");
++      wall=true;
++    } else {
+     if (trial) {
+       bool any = false;
+       for (auto& m : trial->m) if (hit(static_cast<size_t>(m.i))) { any = true; break; }
+@@ -388,6 +446,7 @@
+     self_check(t, calm, events);
+     if (trial) run_trial(t, cost, write, events);
+     if (!wall && !had_trial && !trial) grant(t, F, F_body, calm, walled, events);
++    }
+ 
+     std::string o = "{\"t\":" + fnum(t) + ",\"p\":" + fnum(body_law.p) + ",\"F\":" + fnum(F_body) +
+                     ",\"wall\":" + (wall ? "1" : "0") + ",\"trial\":" + (trial ? jstr(ms[trial->m[0].i].id) : "null") +
+@@ -490,6 +549,16 @@
+     }
+     clock(tr);
+     events.push_back(ev_judged(kind.c_str(), tr, j));
++    std::vector<std::string> tail_harm;
++    for (auto& k : j.harm) if (k.rfind("tail_",0)==0) tail_harm.push_back(k);
++    if (!tail_harm.empty() && (kind=="refuse" || kind=="pulled back" || kind=="split")) {
++      std::string sig="{\"kind\":\"immune signal\",\"source\":\"customer response telemetry\",\"targets\":[";
++      for (size_t k=0;k<mem.size();++k) sig+=(k?",":"")+jstr(ms[mem[k].i].id);
++      sig+="],\"reason\":[";
++      for (size_t k=0;k<tail_harm.size();++k) sig+=(k?",":"")+jstr(tail_harm[k]);
++      sig+="],\"action\":"+jstr(kind)+",\"attribution\":\"trial association; individual cause unverified\"}";
++      events.push_back(sig);
++    }
+     for (auto& m : mem) last_trial[m.i] = t;
+     trial.reset();
+   }
+--- a/source/cpp/v28/omni_wire.cpp
++++ b/source/cpp/v28/omni_wire.cpp
+@@ -1412,6 +1412,13 @@
+       s.o->emplace_back("pending", int_j(std::stoll(r["pending"])));
+       s.o->emplace_back("pods", int_j(r["pods"].empty() ? 0 : static_cast<long long>(std::stod(r["pods"]))));
+       s.o->emplace_back("work", num_j(work));
++      if (r["tail_required"] == "1") {
++        s.o->emplace_back("tail_required", int_j(1));
++        for (auto k : {"tail_p99","tail_p999","tail_p9999","tail_max"}) {
++          try { s.o->emplace_back(k,num_j(std::stod(r[k]))); }
++          catch (const std::exception&) { /* missing required gauge handled by brain */ }
++        }
++      }
+       J ps = obj_j();
+       for (auto& [name, v] : parts) {
+         J q = obj_j();
+@@ -1867,7 +1874,7 @@
+       size_t n = std::min(static_cast<size_t>(std::abs(depth)), lad.size());
+       return lad[n - 1];
+     };
+-    auto apply = [&](double t, const std::string& id, int depth) {
++    auto apply = [&](double t, const std::string& id, int depth) -> bool {
+       if (id == ORGANS) {                     // the organs' switch: no setting of its own; the loop turns the organs to it
+         wlog << "{\"t\":" << brain::fnum(t) << ",\"muscle_id\":" << jstr(id) << ",\"depth\":" << depth
+              << ",\"object\":\"the organs\",\"from\":" << (organ_gate ? "true" : "false") << ",\"to\":"
+@@ -1876,7 +1883,7 @@
+         organ_gate = depth > 0;
+         depth_now[id] = depth;
+         counts[depth > 0 ? "organs on" : "organs off"] += 1;
+-        return;
++        return true;
+       }
+       // the guard (cpp/v28/guard.hpp): a move away from native is checked again on its own, apart from the brain, before
+       // anything is sent; a move toward native, the safe direction, never waits on it
+@@ -1891,7 +1898,7 @@
+             counts["guard refused"] += 1;
+             gd->chain.append("\"t\":" + brain::fnum(t) + ",\"refused\":" + jstr(id) + ",\"depth\":" + std::to_string(depth) +
+                              ",\"why\":" + jstr(why));
+-            return;
++            return false;
+           }
+         } else if (depth == 0) {
+           gd->limits.off.erase(id);
+@@ -1904,7 +1911,8 @@
+         Val nv = target(k, depth);
+         if (same_val(nv, current[k])) continue;
+         const Val before = current[k];
+-        bool ok = false;
++        bool ok = false, readback_checked = false, readback_verified = false;
++        std::optional<std::string> observed;
+         std::string err = "hand-back not recorded on disk; not written";
+         if (record(k)) {
+           std::vector<std::string> cmd, rcmd;
+@@ -1922,6 +1930,13 @@
+           run(cmd, rc, &err);
+           if (rc == 0 && !rcmd.empty()) run(rcmd, rc, &err);   // the manager restarted on its new file
+           ok = rc == 0;
++          if (ok && e.list_kind == "exec") {
++            readback_checked = true;
++            std::string why;
++            observed = exec_read(cl,e,why);
++            readback_verified = observed.has_value() && why.empty() && *observed == py_str(nv);
++            if (!readback_verified) { ok=false; err=why.empty()?"actual setting did not acknowledge command":why; }
++          }
+           if (ok) current[k] = nv;
+           else if (depth != 0) {          // the server itself refused this step (its own limit; nothing changed): the
+             auto& lad = depth > 0 ? lad_more[k] : lad_less[k];   // steps from it on are taken away (tools/govern_v28.py)
+@@ -1933,12 +1948,16 @@
+         n_ok += ok ? 1 : 0;
+         wlog << "{\"t\":" << brain::fnum(t) << ",\"muscle_id\":" << jstr(id) << ",\"depth\":" << depth << ",\"object\":"
+              << jstr(e.ns + "/" + e.name) << ",\"from\":" << val_json(before) << ",\"to\":" << val_json(nv)
+-             << ",\"ok\":" << (ok ? "true" : "false") << ",\"error\":" << jstr(ok ? "" : err.substr(0, 200)) << "}\n";
++             << ",\"ok\":" << (ok ? "true" : "false") << ",\"error\":" << jstr(ok ? "" : err.substr(0, 200));
++        if (readback_checked) wlog << ",\"readback\":" << (observed?jstr(*observed):"null")
++                                  << ",\"readback_verified\":" << (readback_verified?"true":"false");
++        wlog << "}\n";
+         wlog.flush();
+       }
+       if (gd && n_all > 0)
+         gd->chain.append("\"t\":" + brain::fnum(t) + ",\"write\":" + jstr(id) + ",\"depth\":" + std::to_string(depth) +
+                          ",\"settings\":" + std::to_string(n_all) + ",\"ok\":" + std::to_string(n_ok));
++      return n_ok==n_all;
+     };
+     // the organs: one supervisor child (python3 -m omni_v28.organs run) starts the proven governors in one mode and, on
+     // SIGTERM, stops every one and proves it back; stopped at every hand-back, started again when governing resumes
+@@ -2172,12 +2191,17 @@
+         decisions.flush();
+         J d = parse(line);
+         if (const J* evs = d.get("events"); evs && evs->t == J::ARR)
+-          for (auto& e : *evs->a) counts[e.get("kind")->s] += 1;
++          for (auto& e : *evs->a) {
++            counts[e.get("kind")->s] += 1;
++            if (gd && e.get("kind")->s=="immune signal")
++              gd->chain.append("\"t\":"+brain::fnum(brain::num(s.get("t")))+",\"signal\":"+dump(e));
++          }
+         if (w)
+           for (auto& wr : b->last_writes) {
+             if (g_signal) return finish("signal " + std::to_string(g_signal), 0);
+             if (omniagent::master::is_off()) return finish("master switch OFF", 0);
+-            apply(brain::num(s.get("t")), muscles[wr.muscle].id, wr.depth);
++            if (!apply(brain::num(s.get("t")), muscles[wr.muscle].id, wr.depth))
++              return finish("efferent command refused or unverified; trial invalid",4);
+             if (gd && gd->limits.tripped())
+               return finish("the guard tripped after " + std::to_string(gd->limits.refusals) + " refused writes", 4);
+           }
+--- a/audit_tools/valkey_live_feed.py
++++ b/audit_tools/valkey_live_feed.py
+@@ -23,7 +23,7 @@
+     seen = set()
+     with (a.out / "ticks.csv").open("w", newline="") as ft, (a.out / "apps.csv").open("w", newline="") as fa:
+         tw = csv.writer(ft); aw = csv.writer(fa)
+-        tw.writerow(["t","p95_ms","fail","nodes","power_w","pending","pods"])
++        tw.writerow(["t","p95_ms","fail","nodes","power_w","pending","pods","tail_required","tail_p99","tail_p999","tail_p9999","tail_max"])
+         aw.writerow(["t","app","served_m","p95_ms","fail"])
+         ft.flush(); fa.flush()
+         while True:
+@@ -59,7 +59,11 @@
+                     # The existing brain excludes nonpositive energy samples from its log-cost intervals.
+                     # 0 is a missing-meter sentinel, never a measured zero watts or an energy result.
+                     aw.writerow([t,"valkey",work*60,p95,fail]); fa.flush()
+-                    tw.writerow([t,p95,fail,n,0,pending,pods]); ft.flush()
++                    tail = []
++                    for key in ("p99_us", "p999_us", "p9999_us", "max_us"):
++                        value = r.get(key)
++                        tail.append(float(value)/1000 if isinstance(value, (float, int)) and math.isfinite(value) and value > 0 else "")
++                    tw.writerow([t,p95,fail,n,0,pending,pods,1,*tail]); ft.flush()
+                     print(json.dumps({"t":t,"ops_s":work,"p95_ms":p95,"failed_share":fail,"nodes":n,
+                                       "pods":pods,"pending":pending,"physical_power":None}),flush=True)
+             time.sleep(.25)
