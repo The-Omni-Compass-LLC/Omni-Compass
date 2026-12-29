@@ -14,10 +14,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          ref: refs/heads/audit/valkey-selfwire-smoke-2026-12-28
-          persist-credentials: false
+      - name: Check out SHA-256 source at exact workflow commit
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
+          git -c protocol.version=2 fetch --depth=1 --no-tags origin refs/heads/audit/valkey-selfwire-smoke-2026-12-28
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git rev-parse --show-object-format)" = sha256
       - name: Prepare evidence and unchanged upstream workload
         shell: bash
         run: |
