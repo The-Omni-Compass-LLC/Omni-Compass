@@ -92,7 +92,14 @@ jobs:
           managers=$(python3 -c 'import json; found=json.load(open("evidence/watch/discovery.json"))["selfwire"]["wire"]; assert "valkey" in found, "Valkey not discovered"; print(",".join(m for m in found if m == "valkey"))')
           # Commission only the automatically discovered application, not the cluster control plane.
           test "$managers" = valkey
-          python3 source/tools/wire_v28_livetest.py --kubectl kubectl --out "$PWD/evidence/commission" --managers "$managers" --run-s 30 --steps 1 --hold 15
+          # The referee samples live at 30 s. Keep writes active longer than that sample,
+          # rather than restoring at 15 s and mistaking restoration for no intervention.
+          result=0
+          python3 source/tools/wire_v28_livetest.py --kubectl kubectl --out "$PWD/evidence/commission" --managers "$managers" --run-s 30 --steps 1 --hold 120 || result=$?
+          if test -f evidence/commission/LIVE_WIRE_TEST.json; then
+            python3 -m json.tool evidence/commission/LIVE_WIRE_TEST.json
+          fi
+          exit "$result"
       - name: Upload raw receipts and exact legal files
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
