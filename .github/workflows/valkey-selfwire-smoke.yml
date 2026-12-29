@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: refs/heads/audit/valkey-selfwire-smoke-2026-12-28
           persist-credentials: false
       - name: Prepare evidence and unchanged upstream workload
         shell: bash
@@ -25,6 +26,8 @@ jobs:
           for f in README.md LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "source/$f" "evidence/legal/$f"; done
           git rev-parse HEAD > evidence/test_commit.txt
           git rev-parse HEAD:source > evidence/source_tree.txt
+          git rev-parse --show-object-format > evidence/git_object_format.txt
+          git status --porcelain > evidence/git_status.txt
           git clone https://github.com/Percona-Lab/kv-compress-bench.git upstream
           git -C upstream checkout --detach df17867ec2250816c25a445cc568b198f680a2b4
           git -C upstream rev-parse HEAD > evidence/upstream_commit.txt
