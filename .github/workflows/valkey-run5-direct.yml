@@ -1,0 +1,339 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see source/LICENSE, NOTICE, DISCLOSURES.md.
+name: Valkey v28 Run 5 direct transport and tail qualification
+on:
+  push:
+    branches: [audit/valkey-run5-direct-2026-12-29]
+    paths: ['.github/workflows/valkey-run5-direct.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    steps:
+      - name: Exact source checkout and receipt prerequisites
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init --object-format=sha256
+          git remote add origin https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
+          git -c protocol.version=2 fetch --depth=1 --no-tags origin refs/heads/audit/valkey-run5-direct-2026-12-29
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          mkdir -p valkey-evidence/legal
+          for f in README.md LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "source/$f" "valkey-evidence/legal/$f"; done
+          git rev-parse HEAD > valkey-evidence/test_commit.txt
+          git rev-parse HEAD:source > valkey-evidence/source_tree.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          base=pathlib.Path("source")
+          fp=json.loads((base/"OMNI_V28.json").read_text())
+          assert fp["digest"]=="e0fec040e9f902a0b2333c9caa07ec01d49a0b0a241d35f63f225e423a969ec1"
+          for path, digest in fp["files"].items():
+              assert hashlib.sha256((base/path).read_bytes()).hexdigest()==digest, path
+          print("Exact v28 fingerprint verified",fp["digest"])
+          PY
+          cp source/OMNI_V28.json valkey-evidence/
+          (cd source && python3 tools/release_manifest.py --check) | tee valkey-evidence/source-manifest-check.txt
+          python3 -m py_compile audit_tools/valkey_live_feed.py
+          lscpu > valkey-evidence/cpu.txt
+          free -m > valkey-evidence/memory.txt
+      - name: Pinned external workload with interval P95 and P99.99 observations
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/Percona-Lab/kv-compress-bench.git upstream
+          git -C upstream checkout --detach df17867ec2250816c25a445cc568b198f680a2b4
+          git -C upstream rev-parse HEAD > valkey-evidence/upstream_commit.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("upstream/kvbench/src/main.rs")
+          s=p.read_text()
+          a='"p50_us": pct(&all, 0.5), "p99_us":'
+          b='"p50_us": pct(&all, 0.5), "p95_us": pct(&all, 0.95), "p9999_us": pct(&all, 0.9999), "p99_us":'
+          assert s.count(a)==1
+          s=s.replace(a,b)
+          a='"p50_us": pct(h, 0.50), "p90_us": pct(h, 0.90), "p99_us":'
+          b='"p50_us": pct(h, 0.50), "p90_us": pct(h, 0.90), "p95_us": pct(h, 0.95), "p99_us":'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,b))
+          PY
+          git -C upstream diff > valkey-evidence/upstream-tail-telemetry.patch
+          cargo build --locked --release --manifest-path upstream/kvbench/Cargo.toml
+      - name: Create isolated local Valkey and automatically discover its existing wire
+        shell: bash
+        run: |
+          set -euo pipefail
+          kind create cluster --name valkey-active --wait 120s
+          kubectl create namespace data
+          kubectl -n data create deployment valkey --image=valkey/valkey@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d -- valkey-server --save "" --appendonly no --io-threads 2
+          kubectl -n data rollout status deployment/valkey --timeout=180s
+          kubectl -n data get pods -o json > valkey-evidence/pods.json
+          kubectl -n data exec deploy/valkey -- valkey-cli INFO server > valkey-evidence/server.txt
+          mkdir -p valkey-evidence/discovery-feed
+          python3 source/tools/govern_v28.py --managers auto --mode watch --kubectl kubectl --feed "$PWD/valkey-evidence/discovery-feed" --state "$PWD/valkey-evidence/discovery" > valkey-evidence/discovery.log 2>&1 &
+          pid=$!
+          trap 'kill -TERM "$pid" 2>/dev/null || true' EXIT
+          for i in {1..90}; do
+            if grep -q 'govern watch:' valkey-evidence/discovery.log; then break; fi
+            kill -0 "$pid"
+            sleep 1
+          done
+          grep 'govern watch:' valkey-evidence/discovery.log
+          python3 - <<'PY'
+          import json
+          r=json.load(open("valkey-evidence/discovery/discovery.json"))
+          assert "valkey" in r["selfwire"]["wire"], "Valkey not auto-discovered"
+          print(r["selfwire"])
+          PY
+          kill -TERM "$pid"
+          wait "$pid"
+      - name: Exercise discovered wire both ways and verify native restoration (unscored)
+        shell: bash
+        run: |
+          set -euo pipefail
+          manager=$(python3 -c 'import json; assert "valkey" in json.load(open("valkey-evidence/discovery/discovery.json"))["selfwire"]["wire"]; print("valkey")')
+          python3 source/tools/wire_v28_livetest.py --kubectl kubectl --out "$PWD/valkey-evidence/directional-commission" --managers "$manager" --run-s 30 --steps 1 --hold 120
+      - name: Native and guarded AUTO matched workload, one qualification pair
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No external cloud, no production key. The owner-authorized isolated test runner
+          # generates a disposable per-run operator credential; never printed or uploaded.
+          keydir="$(mktemp -d "$RUNNER_TEMP/valkey-arming.XXXXXX")"
+          chmod 700 "$keydir"
+          export OMNI_MASTER_OFF="$keydir/OFF" OMNI_REGISTRY="$keydir/running"
+          export VALKEY_TEST_KEYDIR="$keydir"
+          PYTHONPATH="$PWD/source" python3 - <<'PY'
+          import os,pathlib,secrets,time
+          from omni_v28 import guard
+          d=pathlib.Path(os.environ["VALKEY_TEST_KEYDIR"])
+          k=secrets.token_hex(32).encode()
+          key=d/"key"
+          key.touch(mode=0o600)
+          key.write_bytes(k)
+          token=d/"token"
+          token.touch(mode=0o600)
+          token.write_text(guard.issue(k,"valkey-active",int(time.time())+3600,secrets.token_hex(16)))
+          PY
+          python3 source/tools/omni_switch.py on
+          # Direct NodePort on the isolated Linux kind Docker bridge, identical for both arms.
+          # No API port-forward on the measured data path. No sealed engine change.
+          # The previous Run 4 failure remains a historical receipt. All acceptance rules stay fixed.
+          kubectl -n data expose deployment valkey --name=valkey-direct --type=NodePort --port=6379 --target-port=6379
+          port="$(kubectl -n data get svc valkey-direct -o jsonpath='{.spec.ports[0].nodePort}')"
+          host="$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' valkey-active-control-plane)"
+          test -n "$host" && test -n "$port"
+          printf 'transport=kind-docker-bridge-nodeport\nhost=%s\nport=%s\n' "$host" "$port" > valkey-evidence/transport.txt
+          kubectl -n data get svc valkey-direct -o json > valkey-evidence/direct-service.json
+          governor="" ; bridge=""
+          cleanup() {
+            if test -n "$governor"; then kill -TERM "$governor" 2>/dev/null || true; wait "$governor" || true; fi
+            if test -n "$bridge"; then kill -TERM "$bridge" 2>/dev/null || true; wait "$bridge" || true; fi
+            python3 source/tools/omni_switch.py watchdog --once || true
+            rm -rf "$keydir"
+          }
+          trap cleanup EXIT
+          python3 - "$host" "$port" <<'PY'
+          import socket,sys,time
+          for attempt in range(30):
+              try:
+                  with socket.create_connection((sys.argv[1],int(sys.argv[2])),timeout=2) as conn:
+                      conn.sendall(b"*1\r\n$4\r\nPING\r\n")
+                      assert conn.recv(64)==b"+PONG\r\n"
+                  break
+              except (OSError,AssertionError):
+                  if attempt==29: raise
+                  time.sleep(1)
+          PY
+          bench="$PWD/upstream/kvbench/target/release/kvbench"
+          common=(--host "$host" --port "$port" --keys 100000 --value-size fixed:1024 --value-random-pct 10 --seed 1 --threads 2 --conns 8)
+          # Protocol v2: independently qualify native with the IDENTICAL open-loop
+          # transport, stream, concurrency and correctness checks used in both arms.
+          # Never infer open-loop capacity from pipelined closed-loop throughput.
+          # Freeze the demand from native-only pilots, before either counted arm.
+          # 50 ms is the existing v28 pressure onset (500 ms SLO x 0.1), not a changed guard.
+          mkdir -p valkey-evidence/calibration
+          for probe in 2000 4000 8000 12000 16000 20000; do
+            "$bench" load "${common[@]}" --flush --out "valkey-evidence/calibration/load-$probe.jsonl"
+            probe_status=0
+            "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$probe" --arrival uniform --check --interval 5 --warmup 15 --time 45 --out "valkey-evidence/calibration/rate-$probe.jsonl" --label "native-calibration-$probe" || probe_status=$?
+            printf '%s\n' "$probe_status" > "valkey-evidence/calibration/status-$probe.txt"
+          done
+          cat > "$RUNNER_TEMP/valkey-select-rate.py" <<'PY'
+          import json, math
+          from pathlib import Path
+          def inspect(path, target, duration=45):
+              rows = [json.loads(x) for x in path.read_text().splitlines()]
+              summary = next(x for x in rows if x['type'] == 'summary')
+              intervals = [x for x in rows if x['type'] == 'interval' and x['phase'] == 'measure']
+              p95 = max((x['p95_us'] for x in intervals), default=math.inf)
+              valid = (len(intervals) == duration // 5 and summary['measured_s'] == duration and len({x['t'] for x in intervals}) == len(intervals) and all(math.isfinite(x['p95_us']) and 0 <= x['p95_us'] <= 50000 for x in intervals)
+                       and summary['config']['mode'] == 'open' and summary['config']['target_rate'] == target
+                       and summary['config']['pipeline'] == 1 and summary['config']['stream_seed'] == 127
+                       and summary['target_rate_met'] and summary['final_backlog'] == 0
+                       and not any(summary[k] for k in ('error','errors','misses','verify_fail'))
+                       and not summary['check']['fail'] and not summary['check']['warmup_fail']
+                       and summary['check']['gets_checked'] > 0 and not summary['cpu']['client_saturated'])
+              return {'rate': target, 'eligible': bool(valid), 'max_interval_p95_ms': p95/1000 if math.isfinite(p95) else None,
+                      'whole_p95_ms': summary['latency']['all']['p95_us']/1000,
+                      'host_cpu_busy_pct': summary['system'].get('host_cpu_busy_pct'), 'intervals':len(intervals)}
+          if __name__ == '__main__':
+              records = []
+              for r in (2000,4000,8000,12000,16000,20000):
+                  path = Path(f'valkey-evidence/calibration/rate-{r}.jsonl')
+                  status = int(Path(f'valkey-evidence/calibration/status-{r}.txt').read_text())
+                  try:
+                      row = inspect(path, r)
+                  except (OSError, ValueError, KeyError, StopIteration) as exc:
+                      row = {'rate': r, 'eligible': False, 'invalid_receipt': type(exc).__name__}
+                  row['exit_code'] = status
+                  row['eligible'] = row['eligible'] and status == 0
+                  records.append(row)
+              # Select the highest contiguous passing rate from the ascending ladder.
+              # Retain every failed pilot and stop if none passes.
+              passing = []
+              for row in records:
+                  if not row['eligible']: break
+                  passing.append(row['rate'])
+              # One ladder rung of reserve below the short-run edge where possible.
+              # Try at most two sustained native candidates, selected before any Omni run.
+              candidates = list(reversed(passing[:-1] or passing))[:2]
+              Path('valkey-evidence/offered-demand.json').write_text(json.dumps({'basis':'native-only ladder, one rung below short-run edge; at most two sustained native candidates; unchanged 50 ms interval eligibility and correctness requirements','pilots':records,'short_run_contiguous_edge_ops_s':passing[-1] if passing else None,'sustained_candidates':candidates,'offered_ops_s':None,'stream_seed':127},indent=2)+'\n')
+              if not candidates: raise SystemExit('No eligible open-loop native pilot; no counted comparison')
+              print(' '.join(map(str,candidates)))
+          PY
+          candidates=$(python3 "$RUNNER_TEMP/valkey-select-rate.py")
+          runbench() {
+            "$bench" load "${common[@]}" --flush --out "valkey-evidence/$1-load.jsonl" || return $?
+            "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "valkey-evidence/$1.jsonl" --label "$1"
+          }
+          # Freeze the first eligible sustained native candidate before running Omni.
+          # Retain every rejected native run; do not recalculate or tune after seeing Omni.
+          mkdir -p valkey-evidence/sustained
+          selected=""
+          for rate in $candidates; do
+            label="sustained/native-$rate"
+            native_status=0
+            runbench "$label" || native_status=$?
+            if python3 - "$RUNNER_TEMP/valkey-select-rate.py" "$rate" "$native_status" <<'PY'
+          import runpy,sys,json
+          from pathlib import Path
+          inspect=runpy.run_path(sys.argv[1])['inspect']
+          rate,status=int(sys.argv[2]),int(sys.argv[3])
+          root=Path('valkey-evidence')
+          try:
+              result=inspect(root/f'sustained/native-{rate}.jsonl',rate,1100)
+          except (OSError,ValueError,KeyError,StopIteration,TypeError) as exc:
+              result={'rate':rate,'eligible':False,'invalid_receipt':type(exc).__name__}
+          result['exit_code']=status
+          result['eligible']=bool(result['eligible'] and status==0)
+          (root/f'sustained/qualification-{rate}.json').write_text(json.dumps(result,indent=2)+'\n')
+          demand=json.loads((root/'offered-demand.json').read_text())
+          demand.setdefault('sustained_attempts',[]).append(result)
+          if result['eligible']: demand['offered_ops_s']=rate
+          (root/'offered-demand.json').write_text(json.dumps(demand,indent=2)+'\n')
+          print(result)
+          sys.exit(0 if result['eligible'] else 1)
+          PY
+            then
+              cp "valkey-evidence/$label.jsonl" valkey-evidence/native.jsonl
+              cp "valkey-evidence/$label-load.jsonl" valkey-evidence/native-load.jsonl
+              cp "valkey-evidence/sustained/qualification-$rate.json" valkey-evidence/native-qualification.json
+              selected="$rate"
+              break
+            fi
+          done
+          test -n "$selected" || { echo 'No sustained eligible native baseline; no counted pair'; exit 1; }
+          rate="$selected"
+          # A fresh disposable test token begins only after the native qualification.
+          PYTHONPATH="$PWD/source" python3 - <<'PY'
+          import os,pathlib,secrets,time
+          from omni_v28 import guard
+          d=pathlib.Path(os.environ["VALKEY_TEST_KEYDIR"])
+          (d/"token").write_text(guard.issue((d/"key").read_bytes(),"valkey-active",int(time.time())+3600,secrets.token_hex(16)))
+          PY
+          mkdir -p valkey-evidence/auto-feed
+          managers=$(python3 -c 'import json; f=json.load(open("valkey-evidence/discovery/discovery.json"))["selfwire"]["wire"]; assert "valkey" in f; print("valkey")')
+          # Scope automatically discovered Valkey only, leaving other discovered managers native for this isolation.
+          python3 source/tools/govern_v28.py --managers "$managers" --mode auto --kubectl kubectl --feed "$PWD/valkey-evidence/auto-feed" --state "$PWD/valkey-evidence/auto" --arm-key "$keydir/key" --arm-token-file "$keydir/token" --cluster valkey-active > valkey-evidence/auto.log 2>&1 &
+          governor=$!
+          for i in {1..90}; do
+            if grep -q 'guard: armed until' valkey-evidence/auto.log; then break; fi
+            kill -0 "$governor"
+            sleep 1
+          done
+          grep 'guard: armed until' valkey-evidence/auto.log
+          python3 audit_tools/valkey_live_feed.py --raw valkey-evidence/omni.jsonl --out valkey-evidence/auto-feed > valkey-evidence/feed.log 2>&1 &
+          bridge=$!
+          outcome=0
+          runbench omni || outcome=$?
+          # Let the final interval flush. The engine reads a complete tick when the following one arrives.
+          sleep 3
+          kill -TERM "$governor" 2>/dev/null || true
+          wait "$governor" || outcome=1
+          governor=""
+          wait "$bridge" || outcome=1
+          bridge=""
+          cat valkey-evidence/auto.log
+          PYTHONPATH="$PWD/source" python3 - <<'PY'
+          import json,os,pathlib
+          from omni_v28 import guard
+          root=pathlib.Path("valkey-evidence")
+          a=root/"auto"
+          key=guard.read_key(os.path.join(os.environ["VALKEY_TEST_KEYDIR"],"key"))
+          chain=guard.verify_chain(a/"audit_chain.jsonl",key)
+          out={"audit_chain":chain, "physical_energy":"unavailable", "paired_repetitions":1,
+               "control_scope":"automatically discovered Valkey; remaining managers native"}
+          for arm in ("native","omni"):
+              rows=[json.loads(x) for x in (root/(arm+".jsonl")).read_text().splitlines()]
+              s=next(r for r in rows if r["type"]=="summary")
+              out[arm]={k:s[k] for k in ("ops","ops_s","latency","errors","misses","verify_fail","measured_s","error","config","cpu","system","check","target_rate_met","final_backlog")}
+          w=[json.loads(x) for x in (a/"writes.jsonl").read_text().splitlines() if x.strip()]
+          out["non_native_successful_writes"]=sum(x.get("ok") and x.get("depth",0)!=0 and x.get("from")!=x.get("to") for x in w)
+          out["failed_writes"]=sum(not x.get("ok") for x in w)
+          out["live_positive_depth_writes"]=sum(x.get("ok") and x.get("depth",0)>0 and x.get("from")!=x.get("to") for x in w)
+          out["live_negative_depth_writes"]=sum(x.get("ok") and x.get("depth",0)<0 and x.get("from")!=x.get("to") for x in w)
+          out["directional_commission_is_not_autonomous"]=True
+          out["decisions"]=len((a/"decisions.jsonl").read_text().splitlines())
+          out["handback"]=json.loads((a/"handback.json").read_text())
+          out["raw_ops_s_pct"]=100*(out["omni"]["ops_s"]/out["native"]["ops_s"]-1)
+          out["governing_exercised"]=bool(out["non_native_successful_writes"])
+          out["qualification_only"]=True
+          demand=json.loads((root/"offered-demand.json").read_text())
+          out["offered_demand"]=demand
+          n,o=out["native"],out["omni"]
+          out["matched_demand"]=all(x["config"]["mode"]=="open" and x["config"]["target_rate"]==demand["offered_ops_s"] and x["config"]["stream_seed"]==demand["stream_seed"] for x in (n,o)) and n["measured_s"]==o["measured_s"]
+          out["tail_observed_change_pct"]={k:100*(o["latency"]["all"][k]/n["latency"]["all"][k]-1) for k in ("mean_us","p95_us","p99_us","p999_us","p9999_us","max_us")}
+          out["no_observed_tail_loss"]=all(v<=0 for v in out["tail_observed_change_pct"].values())
+          out["service_screen_passed"]=out["matched_demand"] and out["no_observed_tail_loss"] and o["ops"]>=n["ops"] and o["final_backlog"]<=n["final_backlog"] and all(x["target_rate_met"] and not x["error"] and not x["errors"] and not x["misses"] and not x["verify_fail"] and x["check"]["fail"]==0 and x["check"]["warmup_fail"]==0 for x in (n,o))
+          nc=n["cpu"].get("server_info_cpu_us_per_op")
+          oc=o["cpu"].get("server_info_cpu_us_per_op")
+          out["server_cpu_per_operation_gain"]=nc is not None and oc is not None and 0<oc<nc
+          (root/"qualification.json").write_text(json.dumps(out,indent=2)+"\n")
+          print(json.dumps(out,indent=2))
+          assert chain[0], "audit chain failed"
+          assert out["decisions"]>0, "no live decisions"
+          assert not out["handback"]["failed_writes"] and not out["handback"]["not_back"], "handback failed"
+          assert not out["failed_writes"], "writes failed"
+          assert out["governing_exercised"], "no nonnative movement: performance attribution not established"
+          assert all(not out[x]["error"] and not out[x]["verify_fail"] for x in ("native","omni")), "workload/correctness failure"
+          assert out["service_screen_passed"], "matched-demand / customer no-observed-tail-loss screen not passed; raw results retained"
+          assert out["server_cpu_per_operation_gain"], "server CPU efficiency gain not demonstrated; raw results retained"
+          PY
+          exit "$outcome"
+      - name: Preserve every receipt, including adverse or invalid attempts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: valkey-run5-direct-tail-qualification
+          path: valkey-evidence/
+          retention-days: 14
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
