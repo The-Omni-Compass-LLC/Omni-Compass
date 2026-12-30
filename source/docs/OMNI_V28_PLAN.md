@@ -223,9 +223,6 @@ Each is the bar the same place must meet or beat in the campaign, read by the on
 
 [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [DISCLOSURES.md](../../DISCLOSURES.md)
 
-> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-
-
 ## Architecture correction: minimum effective manager set (28 December 2026)
 
 **Supersedes the mandatory all-manager stacking requirement in sections 6, 8 and 8a.** The previously proposed requirement to run every available public manager simultaneously in both arms is withdrawn as a primary benchmark condition. Those sections remain as historical campaign planning text, not as an instruction to activate mutually competing controllers.
@@ -243,3 +240,5 @@ Each is the bar the same place must meet or beat in the campaign, read by the on
 **Reporting.** The existing V26 Azure +30.44% equal-campaign mean work-per-dollar result is a historical result for its own tested configuration, not a forecast for the corrected V28 architecture. No +15% or other speculative figure is to be published as measured. V28 gains are determined only by completed matched runs. Existing seven-organism model percentages are not to be summed with Azure work-per-dollar percentages.
 
 **Gate before paid runs.** Refuse the run if two active managers can write the same actuator without documented arbitration, if baseline and Omni arms differ in native capabilities, if manager overhead is missing from costs, or if the manifest does not identify each active component. Run a minimal-configuration baseline first, then add Omni, then run optional ablations and competitor comparisons.
+
+> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
