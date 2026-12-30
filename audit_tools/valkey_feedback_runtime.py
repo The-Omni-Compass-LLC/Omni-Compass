@@ -53,7 +53,7 @@ def host_cpu():
         if line[0] != "cpu":
             return None
         values = [int(v) for v in line[1:]]
-        return sum(values), values[4]
+        return sum(values[:8]), values[4]  # exclude guest counters already counted in user/nice
     except (ValueError, IndexError, OSError):
         return None
 
