@@ -47,7 +47,7 @@ index 3340bdc..db68afe 100644
          "measured_s": secs, "ops": total.ops(), "ops_s": ops_s,
          "get_s": total.get_rt.len() as f64 / secs, "set_s": total.set_rt.len() as f64 / secs,
 diff --git a/kvbench/src/worker.rs b/kvbench/src/worker.rs
-index 9cd712e..362f326 100644
+index 9cd712e..1921ab5 100644
 --- a/kvbench/src/worker.rs
 +++ b/kvbench/src/worker.rs
 @@ -65,4 +65,5 @@ pub struct Shared {
@@ -56,6 +56,13 @@ index 9cd712e..362f326 100644
 +    pub late: AtomicU64,
      pub stop: AtomicBool,
      pub start_ns: AtomicU64,
+@@ -212,5 +213,5 @@ pub fn pin_to_cpu(cpu: usize) {
+         let mut set: libc::cpu_set_t = std::mem::zeroed();
+         libc::CPU_SET(cpu, &mut set);
+-        libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set);
++        assert_eq!(libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set), 0, "CPU pin failed");
+     }
+ }
 @@ -225,4 +226,5 @@ struct Worker<'a> {
      load_cur: u64,
      load_end: u64,
@@ -97,7 +104,7 @@ index 9cd712e..362f326 100644
 @@ -463,4 +482,5 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn
          load_cur: 0,
          load_end: 0,
-+        trace: trace_file.map(std::io::BufWriter::new),
++        trace: trace_file.map(|f| std::io::BufWriter::with_capacity(80_280_001, f)),
          errors_printed: 0,
          codec: sh.client_compress.map(|k| Codec::new(k, sh.vals.size.max())),
 @@ -478,4 +498,8 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn

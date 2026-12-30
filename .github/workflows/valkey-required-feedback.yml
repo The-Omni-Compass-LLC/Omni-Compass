@@ -210,7 +210,22 @@ jobs:
           }
           trap cleanup EXIT
           bench="$PWD/upstream/kvbench/target/release/kvbench"
-          common=(--host 127.0.0.1 --port 6379 --keys 100000 --value-size fixed:1024 --value-random-pct 10 --seed 1 --threads 2 --conns 8)
+          # Pin to separate guest-visible physical cores using the same CPU IDs in both arms.
+          lscpu -p=CPU,CORE,SOCKET > valkey-evidence/topology.csv
+          client_cpus=$(python3 - <<'PY'
+          import os, pathlib
+          cores={}
+          for line in pathlib.Path("valkey-evidence/topology.csv").read_text().splitlines():
+              if not line or line.startswith("#"): continue
+              cpu,core,socket=line.split(",")
+              if int(cpu) in os.sched_getaffinity(0):
+                  cores.setdefault((socket,core),cpu)
+          if len(cores)<2: raise SystemExit("two client cores required")
+          print(",".join(list(cores.values())[:2]))
+          PY
+          )
+          printf 'client_cpus=%s\ntrace_buffer_bytes_per_worker=80280001\n' "$client_cpus" >> valkey-evidence/protocol.txt
+          common=(--cpus "$client_cpus" --host 127.0.0.1 --port 6379 --keys 100000 --value-size fixed:1024 --value-random-pct 10 --seed 1 --threads 2 --conns 8)
           # Protocol v2: independently qualify native with the IDENTICAL open-loop
           # transport, stream, concurrency and correctness checks used in both arms.
           # Never infer open-loop capacity from pipelined closed-loop throughput.
@@ -414,6 +429,11 @@ jobs:
           for arm in ("native","omni"):
               rows=[json.loads(x) for x in (root/(arm+".jsonl")).read_text().splitlines()]
               s=next(r for r in rows if r["type"]=="summary")
+              intervals=[r for r in rows if r.get("phase")=="measure"]
+              worst=max(intervals,key=lambda r:r["send_lag_p99_us"])
+              out[arm+"_client_diagnostic"]={"window_end_s":worst["t"]*5,
+                  "p99_send_lag_us":worst["send_lag_p99_us"], "same_window_service_p99_us":worst["svc_p99_us"],
+                  "same_window_total_p99_us":worst["p99_us"], "cpus":s["config"]["cpus"]}
               out[arm]={k:s[k] for k in ("ops","ops_s","after_offer_end","drain_ns","elapsed_ops_s","latency","errors","misses","verify_fail","measured_s","error","config","cpu","system","check","target_rate_met","final_backlog")}
           w=[json.loads(x) for x in (a/"writes.jsonl").read_text().splitlines() if x.strip()]
           out["non_native_successful_writes"]=sum(x.get("ok") and x.get("depth",0)!=0 and x.get("from")!=x.get("to") for x in w)
