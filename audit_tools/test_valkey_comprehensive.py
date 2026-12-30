@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "source"))
 from omni_v28.brain import Brain, dump
 from tools.govern_v28 import Feed
 from valkey_feedback_runtime import HEADER, REQUIRED, reconcile, SCOPE
+from valkey_wiring_verdict import check
 
 MUSCLE = {"id": "V28-0498", "silo": "Valkey 9.2.2", "part": "body",
           "max_less": 1, "max_more": 0}
@@ -58,6 +59,9 @@ class Comprehensive(unittest.TestCase):
     def test_valkey_live_probe_interlock(self):
         for changes, expected in [
             ({"tail_p99": 17., "combined_cpu_us_per_op": 45.}, "latency_guard_tail_p99"),
+            ({"tail_p999": 22., "combined_cpu_us_per_op": 45.}, "latency_guard_tail_p999"),
+            ({"tail_p9999": 28., "combined_cpu_us_per_op": 45.}, "latency_guard_tail_p9999"),
+            ({"tail_max": 40., "combined_cpu_us_per_op": 45.}, "latency_guard_tail_max"),
             ({}, "latency_guard_no_response"),
             ({"p95": 8., "combined_cpu_us_per_op": 50.}, None),
         ]:
@@ -120,15 +124,50 @@ class Comprehensive(unittest.TestCase):
                                          "5,valkey,8000,10,0\n10,valkey,8000,10,0\n"
                                          "15,valkey,8000,10,0\n")
             sensed = Feed(p, True).poll()
-            self.assertEqual(len(sensed), 2)
+            self.assertEqual(len(sensed), 3)
             for k in REQUIRED:
                 self.assertIn(k, sensed[0], k)
             self.assertIn("feedback_required", sensed[0])
+            self.assertEqual(sensed[-1]["t"], 15)
+            self.assertEqual(sensed[-1]["work"], 8000)
+            # A lone committed tick must arrive without a following tick.
+            with (p / "apps.csv").open("a") as f:
+                f.write("20,valkey,8000,10,0\n")
+            with (p / "ticks.csv").open("a", newline="") as f:
+                row["t"] = 20
+                csv.writer(f).writerow([row.get(k) for k in head])
+            feed = Feed(p, True)
+            self.assertEqual(len(feed.poll()), 4)
+            # Missing application record is a failed required-feedback contract.
+            with (p / "ticks.csv").open("a", newline="") as f:
+                row["t"] = 25
+                csv.writer(f).writerow([row.get(k) for k in head])
+            broken = feed.poll()[0]
+            self.assertEqual(broken["feedback_required"], 0)
+            self.assertTrue(any(x["kind"] == "tail telemetry incomplete" for x in Brain([MUSCLE]).tick(broken)["events"]))
             # The extra fields reached the brain rather than a sidecar CSV alone.
             b = Brain([MUSCLE])
             result = b.tick(sensed[0])
             self.assertFalse(any(x["kind"] == "tail telemetry incomplete"
                                  for x in result["events"]))
+
+    def test_independent_receipt_rejects_missing_extreme_tail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "receipts.jsonl"
+            def receipt(t):
+                measured = {k: 1. for k in REQUIRED}
+                status = reconcile(measured)
+                return {"t": t, **status, "measured": measured, "tail_valid": True,
+                        "tail": dict(zip(("p95_ms", "p99_ms", "p999_ms", "p9999_ms", "max_ms"), (1,2,3,4,5)))}
+            rows = [receipt(t) for t in range(20,1116,5)]
+            p.write_text("\n".join(map(json.dumps,rows))+"\n")
+            self.assertEqual(check(p)["status"], "PASS")
+            for key in ("p99_ms","p999_ms","p9999_ms","max_ms"):
+                rows[0] = receipt(20)
+                rows[0]["tail"].pop(key)
+                p.write_text("\n".join(map(json.dumps,rows))+"\n")
+                self.assertEqual(check(p)["tail_incomplete"], [20])
+                self.assertEqual(check(p)["status"], "FAIL")
 
     def test_host_metric_unavailable_is_not_silently_zero(self):
         samples = [candidate(t=float(t)) for t in range(5, 35, 5)]
@@ -139,3 +178,4 @@ class Comprehensive(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
