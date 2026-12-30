@@ -38,6 +38,9 @@ def assess(receipt):
     right = (omni.get("latency") or {}).get("all") or {}
     last_n = last_o = 0.0
     for key in LATENCY:
+        if key == "p50_us":
+            # The arithmetic mean need not be below the median.
+            last_n = last_o = 0.0
         n, o = left.get(key), right.get(key)
         if not number(n) or not number(o) or n <= 0 or o <= 0:
             adverse.append("missing_or_invalid_" + key)
