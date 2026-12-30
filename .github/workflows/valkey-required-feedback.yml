@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see source/LICENSE, NOTICE, DISCLOSURES.md.
-name: Valkey mandatory feedback - single muscle qualification
+name: Valkey V28 comprehensive process feedback, Python-C++ parity and matched qualification
 on:
   push:
-    branches: [audit/valkey-required-feedback-2026-12-29]
-    paths: ['.github/workflows/valkey-required-feedback.yml']
+    branches: [qualification/v28-valkey-comprehensive-2026-12-30]
+    paths: ['.github/workflows/valkey-required-feedback.yml', 'audit_tools/valkey_*', 'audit_tools/test_valkey_comprehensive.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
-          git -c protocol.version=2 fetch --depth=1 --no-tags origin refs/heads/audit/valkey-required-feedback-2026-12-29
+          git -c protocol.version=2 fetch --depth=1 --no-tags origin refs/heads/qualification/v28-valkey-comprehensive-2026-12-30
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           mkdir -p valkey-evidence/legal
@@ -70,6 +70,28 @@ jobs:
           PY
           python3 -m py_compile audit_tools/valkey_live_feed.py
           (cd source && python3 -m unittest tests.test_valkey_feedback_contract) | tee valkey-evidence/feedback-contract-test.txt
+          # The pinned V28 is checked BEFORE these overlays; it remains sealed and unchanged.
+          python3 audit_tools/valkey_comprehensive_overlay.py
+          git diff -- source/omni_v28/brain.py source/tools/govern_v28.py source/cpp/v28/brain.hpp source/cpp/v28/omni_wire.cpp > valkey-evidence/comprehensive-candidate.diff
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path("source")
+          manifest=pathlib.Path("valkey-evidence/CANDIDATE_ENGINE.json")
+          j=json.loads(manifest.read_text())
+          for path in ("omni_v28/brain.py","tools/govern_v28.py","cpp/v28/brain.hpp","cpp/v28/omni_wire.cpp"):
+              j["files"][path]=hashlib.sha256((root/path).read_bytes()).hexdigest()
+          digest=hashlib.sha256("".join(f"{v}  {k}\n" for k,v in sorted(j["files"].items())).encode()).hexdigest()
+          j["candidate_digest"]=digest
+          j["version"]="unreleased-v28-comprehensive-feedback"
+          j["comprehensive_feedback_overlay"]="audit_tools/valkey_comprehensive_overlay.py"
+          manifest.write_text(json.dumps(j,indent=2)+"\n")
+          print("COMPREHENSIVE CANDIDATE DIGEST",digest)
+          PY
+          python3 -m py_compile audit_tools/valkey_feedback_runtime.py audit_tools/valkey_complete_feed.py audit_tools/valkey_wiring_verdict.py audit_tools/test_valkey_comprehensive.py
+          python3 audit_tools/valkey_feedback_runtime.py | tee valkey-evidence/telemetry-regression.txt
+          g++ -std=c++17 -O2 source/cpp/v28/brain_main.cpp -o valkey-evidence/omni_brain
+          OMNI_BRAIN_TEST_BINARY="$PWD/valkey-evidence/omni_brain" python3 audit_tools/test_valkey_comprehensive.py | tee valkey-evidence/comprehensive-regression.txt
+          (cd source && python3 tools/brain_v28_parity.py --cpp "$PWD/../valkey-evidence/omni_brain" --cases 50 --out ../valkey-evidence/brain-parity.json) | tee valkey-evidence/brain-parity-log.txt
           lscpu > valkey-evidence/cpu.txt
           free -m > valkey-evidence/memory.txt
       - name: Pinned external workload with P95 and P99.99 interval observations
@@ -226,7 +248,10 @@ jobs:
           candidates=$(python3 "$RUNNER_TEMP/valkey-select-rate.py")
           runbench() {
             "$bench" load "${common[@]}" --flush --out "valkey-evidence/$1-load.jsonl" || return $?
-            "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "valkey-evidence/$1.jsonl" --label "$1"
+            "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "valkey-evidence/$1.jsonl" --label "$1" &
+            bench_pid=$!
+            printf '%s\n' "$bench_pid" > valkey-evidence/current-client.pid
+            wait "$bench_pid"
           }
           # Freeze the first eligible sustained native candidate before running Omni.
           # Retain every rejected native run; do not recalculate or tune after seeing Omni.
@@ -235,7 +260,18 @@ jobs:
           for rate in $candidates; do
             label="sustained/native-$rate"
             native_status=0
+            # Same telemetry collector in native and Omni. No post-hoc-only CPU/I/O wiring.
+            native_raw="valkey-evidence/sustained/native-$rate.jsonl"
+            native_feed="valkey-evidence/sustained/feedback-$rate"
+            python3 audit_tools/valkey_complete_feed.py --raw "$native_raw" --out "$native_feed" --arm native --client-pid-file valkey-evidence/current-client.pid > "valkey-evidence/sustained/feedback-$rate.log" 2>&1 &
+            native_bridge=$!
             runbench "$label" || native_status=$?
+            if test "$native_status" -eq 0; then
+              wait "$native_bridge" || native_status=1
+            else
+              kill -TERM "$native_bridge" 2>/dev/null || true
+              wait "$native_bridge" || true
+            fi
             if python3 - "$RUNNER_TEMP/valkey-select-rate.py" "$rate" "$native_status" <<'PY'
           import runpy,sys,json
           from pathlib import Path
@@ -260,6 +296,7 @@ jobs:
               cp "valkey-evidence/$label.jsonl" valkey-evidence/native.jsonl
               cp "valkey-evidence/$label-load.jsonl" valkey-evidence/native-load.jsonl
               cp "valkey-evidence/sustained/qualification-$rate.json" valkey-evidence/native-qualification.json
+              cp -R "$native_feed" valkey-evidence/native-feedback
               selected="$rate"
               break
             fi
@@ -302,13 +339,14 @@ jobs:
           done > valkey-evidence/settings-before.txt
           python3 audit_tools/valkey_fallback_scope.py --managers "$managers" --mode auto --kubectl kubectl --feed "$PWD/valkey-evidence/auto-feed" --state "$PWD/valkey-evidence/auto" --arm-key "$keydir/key" --arm-token-file "$keydir/token" --cluster valkey-active > valkey-evidence/auto.log 2>&1 &
           governor=$!
+          printf '%s\n' "$governor" > valkey-evidence/governor.pid
           for i in {1..90}; do
             if grep -q 'guard: armed until' valkey-evidence/auto.log; then break; fi
             kill -0 "$governor"
             sleep 1
           done
           grep 'guard: armed until' valkey-evidence/auto.log
-          python3 audit_tools/valkey_live_feed.py --raw valkey-evidence/omni.jsonl --out valkey-evidence/auto-feed > valkey-evidence/feed.log 2>&1 &
+          python3 audit_tools/valkey_complete_feed.py --raw valkey-evidence/omni.jsonl --out valkey-evidence/auto-feed --arm omni --client-pid-file valkey-evidence/current-client.pid --governor-pid-file valkey-evidence/governor.pid > valkey-evidence/feed.log 2>&1 &
           bridge=$!
           outcome=0
           runbench omni || outcome=$?
@@ -374,11 +412,22 @@ jobs:
           assert out["server_cpu_per_operation_gain"], "server CPU efficiency gain not demonstrated; raw results retained"
           PY
           exit "$outcome"
+      - name: Independent comprehensive wiring and resource attribution verdict
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -s valkey-evidence/native-feedback/wiring-completeness.jsonl && test -s valkey-evidence/auto-feed/wiring-completeness.jsonl; then
+            python3 audit_tools/valkey_wiring_verdict.py --native valkey-evidence/native-feedback/wiring-completeness.jsonl --omni valkey-evidence/auto-feed/wiring-completeness.jsonl --out valkey-evidence/comprehensive-wiring-verdict.json
+          else
+            printf '{"qualification":"FAIL","reason":"incomplete native or Omni feedback file"}\n' > valkey-evidence/comprehensive-wiring-verdict.json
+            exit 1
+          fi
       - name: Preserve every receipt, including adverse or invalid attempts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: valkey-run4-conditions-fallback-qualification
+          name: valkey-v28-comprehensive-feedback-qualification
           path: valkey-evidence/
           retention-days: 14
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
