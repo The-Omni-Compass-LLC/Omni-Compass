@@ -92,6 +92,7 @@ jobs:
           print("COMPREHENSIVE CANDIDATE DIGEST",digest)
           PY
           python3 -m py_compile audit_tools/valkey_feedback_runtime.py audit_tools/valkey_complete_feed.py audit_tools/valkey_wiring_verdict.py audit_tools/test_valkey_comprehensive.py
+          python3 audit_tools/valkey_boundary_test.py
           python3 audit_tools/valkey_feedback_runtime.py | tee valkey-evidence/telemetry-regression.txt
           g++ -std=c++20 -O2 -ffp-contract=off -I source/cpp/include source/cpp/v28/brain_main.cpp source/cpp/src/student_t.cpp source/cpp/src/verdict.cpp -o valkey-evidence/omni_brain
           OMNI_BRAIN_TEST_BINARY="$PWD/valkey-evidence/omni_brain" python3 audit_tools/test_valkey_comprehensive.py | tee valkey-evidence/comprehensive-regression.txt
@@ -104,6 +105,8 @@ jobs:
           set -euo pipefail
           git clone https://github.com/Percona-Lab/kv-compress-bench.git upstream
           git -C upstream checkout --detach df17867ec2250816c25a445cc568b198f680a2b4
+          git -C upstream apply ../audit_tools/valkey_fixed_stream.patch
+          cp audit_tools/valkey_fixed_stream.patch valkey-evidence/
           git -C upstream rev-parse HEAD > valkey-evidence/upstream_commit.txt
           python3 - <<'PY'
           from pathlib import Path
@@ -251,11 +254,18 @@ jobs:
           PY
           candidates=$(python3 "$RUNNER_TEMP/valkey-select-rate.py")
           runbench() {
+            local trace="$RUNNER_TEMP/request-stream/$1"
+            mkdir -p "$trace" || return 1
             "$bench" load "${common[@]}" --flush --out "valkey-evidence/$1-load.jsonl" || return $?
-            "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "valkey-evidence/$1.jsonl" --label "$1" &
+            VALKEY_TRACE="$trace" "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "valkey-evidence/$1.jsonl" --label "$1" &
             bench_pid=$!
             printf '%s\n' "$bench_pid" > valkey-evidence/current-client.pid
-            wait "$bench_pid"
+            wait "$bench_pid" || return $?
+            # Each worker records 4,460,000 fixed-width requests including warmup.
+            for t in 0 1; do
+              test "$(stat -c %s "$trace/$t.bin")" = 80280000 || return 1
+            done
+            (cd "$trace" && sha256sum 0.bin 1.bin) > "valkey-evidence/$1.stream.sha256" || return 1
           }
           # Freeze the first eligible sustained native candidate before running Omni.
           # Retain every rejected native run; do not recalculate or tune after seeing Omni.
@@ -297,6 +307,7 @@ jobs:
           sys.exit(0 if result['eligible'] else 1)
           PY
             then
+              cp "valkey-evidence/$label.stream.sha256" valkey-evidence/native.stream.sha256
               cp "valkey-evidence/$label.jsonl" valkey-evidence/native.jsonl
               cp "valkey-evidence/$label-load.jsonl" valkey-evidence/native-load.jsonl
               cp "valkey-evidence/sustained/qualification-$rate.json" valkey-evidence/native-qualification.json
@@ -377,7 +388,7 @@ jobs:
           for arm in ("native","omni"):
               rows=[json.loads(x) for x in (root/(arm+".jsonl")).read_text().splitlines()]
               s=next(r for r in rows if r["type"]=="summary")
-              out[arm]={k:s[k] for k in ("ops","ops_s","latency","errors","misses","verify_fail","measured_s","error","config","cpu","system","check","target_rate_met","final_backlog")}
+              out[arm]={k:s[k] for k in ("ops","ops_s","after_offer_end","drain_ns","elapsed_ops_s","latency","errors","misses","verify_fail","measured_s","error","config","cpu","system","check","target_rate_met","final_backlog")}
           w=[json.loads(x) for x in (a/"writes.jsonl").read_text().splitlines() if x.strip()]
           out["non_native_successful_writes"]=sum(x.get("ok") and x.get("depth",0)!=0 and x.get("from")!=x.get("to") for x in w)
           out["failed_writes"]=sum(not x.get("ok") for x in w)
@@ -386,6 +397,7 @@ jobs:
           out["directional_commission_is_not_autonomous"]=True
           out["decisions"]=len((a/"decisions.jsonl").read_text().splitlines())
           out["handback"]=json.loads((a/"handback.json").read_text())
+          out["elapsed_ops_s_pct"]=100*(out["omni"]["elapsed_ops_s"]/out["native"]["elapsed_ops_s"]-1)
           out["raw_ops_s_pct"]=100*(out["omni"]["ops_s"]/out["native"]["ops_s"]-1)
           out["governing_exercised"]=bool(out["non_native_successful_writes"])
           out["qualification_only"]=True
@@ -396,7 +408,10 @@ jobs:
           demand=json.loads((root/"offered-demand.json").read_text())
           out["offered_demand"]=demand
           n,o=out["native"],out["omni"]
-          out["matched_demand"]=all(x["config"]["mode"]=="open" and x["config"]["target_rate"]==demand["offered_ops_s"] and x["config"]["stream_seed"]==demand["stream_seed"] for x in (n,o)) and n["measured_s"]==o["measured_s"]
+          streams=[(root/(arm+".stream.sha256")).read_text().splitlines() for arm in ("native","omni")]
+          out["identical_request_streams"]=streams[0]==streams[1] and len(streams[0])==2
+          out["exact_work"]=all(x["ops"]==8800000 and x["measured_s"]==1100 and x["drain_ns"]<=2000000000 for x in (n,o))
+          out["matched_demand"]=out["exact_work"] and out["identical_request_streams"] and all(x["config"]["mode"]=="open" and x["config"]["target_rate"]==demand["offered_ops_s"] and x["config"]["stream_seed"]==demand["stream_seed"] for x in (n,o)) and n["measured_s"]==o["measured_s"]
           out["tail_observed_change_pct"]={k:100*(o["latency"]["all"][k]/n["latency"]["all"][k]-1) for k in ("mean_us","p95_us","p99_us","p999_us","p9999_us","max_us")}
           out["no_observed_tail_loss"]=all(v<=0 for v in out["tail_observed_change_pct"].values())
           out["service_screen_passed"]=out["matched_demand"] and out["no_observed_tail_loss"] and o["ops"]>=n["ops"] and o["final_backlog"]<=n["final_backlog"] and all(x["target_rate_met"] and not x["error"] and not x["errors"] and not x["misses"] and not x["verify_fail"] and x["check"]["fail"]==0 and x["check"]["warmup_fail"]==0 for x in (n,o))

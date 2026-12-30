@@ -68,6 +68,10 @@ def main():
                     row = json.loads(line)
                     if row.get("type") == "summary":
                         return
+                    if row.get("type") == "interval" and row.get("phase") == "warmup":
+                        # The last warmup boundary supplies the baseline for scored tick one.
+                        sampler.prev = sampler.snapshot()
+                        continue
                     if row.get("type") != "interval" or row.get("phase") != "measure":
                         continue
                     t = float(row["t"]) * args.interval
@@ -82,8 +86,8 @@ def main():
                     if p95 is None or not math.isfinite(work) or work <= 0 or verify_fail:
                         raise ValueError("invalid service or correctness reading")
                     fail = (errors + misses) / max(1.0, work * args.interval + errors + misses)
-                    n, pods, pending = cluster()
                     derived = sampler.observe(args.interval, row)
+                    n, pods, pending = cluster()
                     status = reconcile(derived)
                     required = {k: derived.get(k) for k in REQUIRED}
                     detail = {"t": t, "arm": args.arm, "coverage": status["coverage"],

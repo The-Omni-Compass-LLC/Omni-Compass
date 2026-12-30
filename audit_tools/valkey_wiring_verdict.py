@@ -21,16 +21,23 @@ def read(path):
 
 def check(path):
     records = read(path)
-    if len(records) < 11:
-        return {"status": "FAIL", "reason": "insufficient_live_intervals", "n": len(records)}
-    # First interval is instrument warmup, and may not yet have deltas.
-    actual = records[1:]
-    incomplete = [r["t"] for r in actual if r.get("coverage") != 1.0]
-    return {"status": "PASS" if not incomplete else "FAIL", "n": len(records),
-            "required": records[-1].get("required"),
-            "complete_count": sum(x.get("coverage") == 1.0 for x in actual),
-            "incomplete_after_first": incomplete[:30],
-            "records": actual}
+    expected = list(range(20, 1116, 5))
+    keys = OBJECTIVES + DIAGNOSTICS
+    complete = 0
+    incomplete = []
+    for r in records:
+        values = r.get("measured", {})
+        if (r.get("coverage") == 1.0 and r.get("required") == len(keys)
+                and all(r.get("fields", {}).get(k) == "VERIFIED"
+                        and type(values.get(k)) in (int, float)
+                        and math.isfinite(values[k]) and values[k] >= 0 for k in keys)):
+            complete += 1
+        else:
+            incomplete.append(r.get("t"))
+    times_ok = [r.get("t") for r in records] == expected
+    return {"status": "PASS" if times_ok and not incomplete else "FAIL",
+            "n": len(records), "required": len(keys), "complete_count": complete,
+            "timestamps_ok": times_ok, "incomplete": incomplete, "records": records}
 
 
 def compare(a, b):

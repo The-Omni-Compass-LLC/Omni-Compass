@@ -1,0 +1,160 @@
+diff --git a/kvbench/src/main.rs b/kvbench/src/main.rs
+index 3340bdc..db68afe 100644
+--- a/kvbench/src/main.rs
++++ b/kvbench/src/main.rs
+@@ -434,4 +434,5 @@ fn base_shared(d: &DataArgs, c: &ConnArgs, vals: Arc<ValueGen>, mode: Mode) -> S
+         check: None,
+         threads: c.threads,
++        late: AtomicU64::new(0),
+         stop: AtomicBool::new(false),
+         start_ns: AtomicU64::new(0),
+@@ -576,4 +577,6 @@ fn cmd_run(a: RunArgs) {
+     let mut stopped = false;
+     let mut intervals_done = 0u64;
++    let mut drain_ns = 0u64;
++    let fixed = std::env::var_os("VALKEY_TRACE").is_some();
+     let target = a.rate;
+     while finals < eng.threads {
+@@ -616,4 +619,23 @@ fn cmd_run(a: RunArgs) {
+                 continue;
+             }
++            // A worker can send its report before recv_timeout returns to the sampling loop.
++            // Sample inside the living client. Include boundary drain work in CPU accounting.
++            if fixed {
++                let k = idx + 1;
++                let stamp = now_ns();
++                if samples.len() == k as usize {
++                    samples.push(metrics::sample(stamp, a.conn.server_pid));
++                    next_sample += iv;
++                }
++                if k == n_warm || k == n_warm + n_meas {
++                    samples[k as usize] = metrics::sample(stamp, a.conn.server_pid);
++                    if k == n_warm {
++                        info_meas_start = Some(info.info());
++                    } else {
++                        drain_ns = stamp.saturating_sub(t_stop);
++                        info_meas_end = Some(info.info());
++                    }
++                }
++            }
+             let measured = idx >= n_warm;
+             if measured {
+@@ -689,4 +711,6 @@ fn cmd_run(a: RunArgs) {
+     let summary = json!({
+         "type": "summary", "config": config, "compressibility": ratio,
++        "after_offer_end": eng.sh.late.load(Ordering::Relaxed),
++        "drain_ns": drain_ns, "elapsed_ops_s": ops / (secs + drain_ns as f64 / 1e9),
+         "measured_s": secs, "ops": total.ops(), "ops_s": ops_s,
+         "get_s": total.get_rt.len() as f64 / secs, "set_s": total.set_rt.len() as f64 / secs,
+diff --git a/kvbench/src/worker.rs b/kvbench/src/worker.rs
+index 9cd712e..362f326 100644
+--- a/kvbench/src/worker.rs
++++ b/kvbench/src/worker.rs
+@@ -65,4 +65,5 @@ pub struct Shared {
+     pub check: Option<Vec<AtomicU32>>,
+     pub threads: usize,
++    pub late: AtomicU64,
+     pub stop: AtomicBool,
+     pub start_ns: AtomicU64,
+@@ -225,4 +226,5 @@ struct Worker<'a> {
+     load_cur: u64,
+     load_end: u64,
++    trace: Option<std::io::BufWriter<std::fs::File>>,
+     errors_printed: u32,
+     codec: Option<Codec>,
+@@ -277,4 +279,10 @@ impl<'a> Worker<'a> {
+             }
+         };
++        if let Some(file) = &mut self.trace {
++            // Per-thread order, logical key, operation, connection and relative scheduled ns.
++            file.write_all(&key.to_le_bytes()).unwrap();
++            file.write_all(&[op as u8, ci as u8]).unwrap();
++            file.write_all(&(intended - self.sh.start_ns.load(Ordering::Relaxed)).to_le_bytes()).unwrap();
++        }
+         let mut exp = 0u32;
+         let c = &mut self.conns[ci];
+@@ -326,4 +334,7 @@ impl<'a> Worker<'a> {
+                 None => return Err("reply without a request".into()),
+             };
++            if self.trace.is_some() && now > self.sh.start_ns.load(Ordering::Relaxed) + 1_115_000_000_000 {
++                self.sh.late.fetch_add(1, Ordering::Relaxed);
++            }
+             let rt = now.saturating_sub(p.intended).max(1);
+             let svc = now.saturating_sub(p.sent).max(1);
+@@ -454,4 +465,12 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn
+     }
+ 
++    // Qualification only: two deterministic uniform streams, 15s warmup + 1100s offered.
++    let trace_file = match std::env::var("VALKEY_TRACE") {
++        Ok(dir) => Some(std::fs::File::create(format!("{dir}/{tid}.bin")).map_err(|e| e.to_string())?),
++        Err(_) => None,
++    };
++    let fixed = trace_file.is_some();
++    let warm_end = start + 15_000_000_000;
++    let offer_end = warm_end + 1_100_000_000_000;
+     let mut w = Worker {
+         sh,
+@@ -463,4 +482,5 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn
+         load_cur: 0,
+         load_end: 0,
++        trace: trace_file.map(std::io::BufWriter::new),
+         errors_printed: 0,
+         codec: sh.client_compress.map(|k| Codec::new(k, sh.vals.size.max())),
+@@ -478,4 +498,8 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn
+     // stagger threads so they do not fire in lockstep
+     let mut t_next = start as f64 + if open.is_some() { mean_gap * (tid as f64 + 0.5) / 64.0 } else { 0.0 };
++    if fixed {
++        assert!(open == Some(4000.0) && !sh.poisson && sh.threads == 2 && sh.interval_ns == 5_000_000_000);
++        t_next = (start + (tid as u64 * 2 + 1) * 1_000_000 / 512) as f64;
++    }
+     let mut backlog: VecDeque<u64> = VecDeque::new();
+     let mut rr = 0usize;
+@@ -496,8 +520,19 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn
+     let mut events = Events::with_capacity(1024);
+     let mut armed_for = 0u64;
+-    loop {
++    'drive: loop {
+         let now = now_ns();
+         // --- reporting boundaries
+         while now >= next_report {
++            // Keep warmup completions out of scored windows. At the end, drain only
++            // issued/scheduled requests, with a hard timeout and recorded elapsed time.
++            if fixed && (next_report == warm_end || next_report == offer_end) {
++                if now > next_report + 2_000_000_000 {
++                    return Err("qualification boundary drain exceeded 2s".into());
++                }
++                if t_next < next_report as f64 || !backlog.is_empty()
++                    || w.conns.iter().any(|c| !c.inflight.is_empty()) {
++                    break;
++                }
++            }
+             let mut s = std::mem::replace(&mut w.snap, Snapshot::new(idx + 1, tid));
+             s.idx = idx;
+@@ -505,7 +540,10 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn
+             tx.send(s).ok();
+             idx += 1;
++            if fixed && next_report == offer_end {
++                break 'drive;
++            }
+             next_report += sh.interval_ns;
+         }
+-        if !stopping && sh.stop.load(Ordering::Relaxed) {
++        if !fixed && !stopping && sh.stop.load(Ordering::Relaxed) {
+             stopping = true;
+             drain_deadline = now + 2_000_000_000;
+@@ -521,5 +559,6 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn
+         // --- open loop: schedule due requests
+         if let (Some(_), false) = (open, stopping) {
+-            while t_next <= now as f64 {
++            let limit = if next_report <= warm_end { warm_end } else { offer_end };
++            while t_next <= now as f64 && (!fixed || t_next < limit as f64) {
+                 backlog.push_back(t_next as u64);
+                 t_next += if sh.poisson { mean_gap * w.rng.exp1() } else { mean_gap };
+@@ -619,4 +658,7 @@ pub fn run_worker(sh: Arc<Shared>, tid: usize, cpu: Option<usize>, tx: Sender<Sn
+     s.idx = idx;
+     s.backlog = backlog.len() as u64;
++    if let Some(file) = &mut w.trace {
++        file.flush().map_err(|e| e.to_string())?;
++    }
+     s.final_ = true;
+     if let Some(cd) = w.codec.as_ref() {

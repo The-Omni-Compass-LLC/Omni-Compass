@@ -146,7 +146,11 @@ class Sampler:
                 for name, key in (("disk_read_bytes_per_op", "read_bytes"),
                                   ("disk_write_bytes_per_op", "write_bytes")):
                     out[name] = self.rate(s1[key], s0[key], 1, ops)
-            out["client_cpu_us_per_op"] = self.rate(cur["client_cpu_s"], prev["client_cpu_s"], 1e6, ops)
+            # kvbench captures its own CPU delta while alive, including the last interval.
+            # Never infer it from a vanished PID or reuse a preceding reading.
+            cpu = (r.get("sys") or {}).get("client_cpu_s")
+            if type(cpu) in (int, float):
+                out["client_cpu_us_per_op"] = self.rate(cpu, 0.0, 1e6, ops)
             out["governor_cpu_us_per_op"] = self.rate(cur["governor_cpu_s"], prev["governor_cpu_s"], 1e6, ops)
             n, c = out["server_cpu_us_per_op"], out["client_cpu_us_per_op"]
             if n is not None and c is not None:
