@@ -131,6 +131,32 @@ addition = '''      if (r["feedback_required"] == "1") {
 '''
 change(p, anchor, '      s.o->emplace_back("parts", ps);\n' + addition + '      out.push_back(s);\n')
 
+# The Valkey bridge flushes its one application row BEFORE committing the tick.
+# Consume that committed row now, rather than waiting an extra five seconds.
+# Legacy multi-app feeds keep the original next-tick barrier.
+change("source/tools/govern_v28.py",
+       '        while len(self.rows) >= 2:\n',
+       '''        if self.rows and self.rows[0].get("feedback_required") == "1":
+            self.off_a, self.head_a, late = self._read(self.apps, self.off_a, self.head_a)
+            for r in late:
+                self.app_rows.setdefault(r["t"], []).append(r)
+        while self.rows and (len(self.rows) >= 2 or self.rows[0].get("feedback_required") == "1"):
+''')
+change("source/tools/govern_v28.py",
+       '            if r.get("feedback_required") == "1":\n                tick["feedback_required"] = 1\n',
+       '''            if r.get("feedback_required") == "1":
+                # A committed tick without exactly its Valkey app row is invalid.
+                tick["feedback_required"] = int(len(apps) == 1 and apps[0].get("app") == "valkey")
+''')
+change("source/cpp/v28/omni_wire.cpp",
+       '    while (rows.size() >= 2) {',
+       '''    if (!rows.empty() && rows.front()["feedback_required"] == "1")
+      for (auto& r : read(apps, off_a, head_a)) app_rows[r["t"]].push_back(r);
+    while (!rows.empty() && (rows.size() >= 2 || rows.front()["feedback_required"] == "1")) {''')
+change("source/cpp/v28/omni_wire.cpp",
+       '        s.o->emplace_back("feedback_required", int_j(1));',
+       '        s.o->emplace_back("feedback_required", int_j(as.size() == 1 && as.front()["app"] == "valkey"));')
+
 # Valkey only: guard the reversible probe even during settling. A stop cannot
 # approve a move. The unchanged A/B/A judge still decides every surviving trial.
 pyfile = "source/omni_v28/brain.py"
@@ -139,7 +165,7 @@ anchor = '        if t < tr["t0"] + tr["settle"]:\n'
 change(pyfile, anchor, '''        if (tr["phase"] == "B" and tr["side"] == "give-back" and len(tr["m"]) == 1
                 and tr["m"][0][1] == 0 and self.ms[tr["m"][0][0]]["id"] == "V28-0498"
                 and "cpu_combined" in cost):
-            # Feed can trail by one sample. Ignore the transition reading.
+            # Ignore the transition reading and one complete settling sample.
             if t > tr["t0"] + P["tick_s"]:
                 recent = tr.setdefault("protect", [])
                 recent.append(cost)
@@ -158,6 +184,13 @@ change(pyfile, anchor, '''        if (tr["phase"] == "B" and tr["side"] == "give
                             break
                         if key in ("speed", "speed_mean", "cpu_combined") and (x + y) / 2 < base * (1.0 - P["tol"]):
                             useful = True
+                    # Maximum is an extreme, not an average of the per-tick maxima.
+                    # Use the final judge's existing no-observed-maximum-loss rule
+                    # on two consecutive windows before ending a reversible probe.
+                    base_max = max(row["tail_max"] for row in tr["A1"])
+                    if not cause and min(max(row["tail_max"] for row in left),
+                                         max(row["tail_max"] for row in right)) > base_max:
+                        cause = "latency_guard_tail_max"
                     if cause or not useful:
                         i, _, target, _ = tr["m"][0]
                         self.refused[(i, target)] = t + P["recheck_s"]
@@ -190,6 +223,14 @@ change(cppfile, anchor, '''    if (tr.phase == "B" && tr.side == "give-back" && 
           if ((key == "speed" || key == "speed_mean" || key == "cpu_combined") &&
               (x+y)/2 < base * (1.0 - P.tol)) useful = true;
         }
+        double base_max = 0, x_max = 0, y_max = 0;
+        for (const auto& row : tr.A1) base_max = std::max(base_max, row.at("tail_max"));
+        for (int i = 0; i < 6; ++i) {
+          x_max = std::max(x_max, tr.protect[i].at("tail_max"));
+          y_max = std::max(y_max, tr.protect[i+6].at("tail_max"));
+        }
+        if (cause.empty() && std::min(x_max,y_max) > base_max)
+          cause = "latency_guard_tail_max";
         tr.protect.erase(tr.protect.begin(), tr.protect.begin()+6);
         if (!cause.empty() || !useful) {
           refused[{tr.m[0].i, tr.m[0].d1}] = t + P.recheck_s;
@@ -213,3 +254,4 @@ out = ROOT / "valkey-evidence" / "COMPREHENSIVE_OVERLAY.json"
 out.parent.mkdir(exist_ok=True)
 out.write_text(json.dumps(receipt, indent=2) + "\n")
 print(json.dumps(receipt, indent=2))
+
