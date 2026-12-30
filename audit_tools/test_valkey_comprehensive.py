@@ -34,14 +34,16 @@ def candidate(**kwargs):
     return {**BASE, **kwargs}
 
 
-def decide(samples):
-    brain = Brain([MUSCLE], {"settle_s": 0., "batch_ticks": 2, "batches": 3})
+def decide(samples, params=None):
+    if params is None:
+        params = {"settle_s": 0., "batch_ticks": 2, "batches": 3}
+    brain = Brain([MUSCLE], params)
     py = [json.loads(dump(brain.tick(s))) for s in samples]
     exe = os.environ.get("OMNI_BRAIN_TEST_BINARY")
     if exe:
         with tempfile.TemporaryDirectory() as temp:
             cfg = Path(temp) / "config.json"
-            cfg.write_text(json.dumps({"params": {"settle_s": 0., "batch_ticks": 2, "batches": 3},
+            cfg.write_text(json.dumps({"params": params,
                                        "muscles": [MUSCLE]}))
             p = subprocess.run([exe, "--config", str(cfg)],
                                input="\n".join(json.dumps(s) for s in samples) + "\n",
@@ -53,6 +55,22 @@ def decide(samples):
 
 
 class Comprehensive(unittest.TestCase):
+    def test_valkey_live_probe_interlock(self):
+        for changes, expected in [
+            ({"tail_p99": 17., "combined_cpu_us_per_op": 45.}, "latency_guard_tail_p99"),
+            ({}, "latency_guard_no_response"),
+            ({"p95": 8., "combined_cpu_us_per_op": 50.}, None),
+        ]:
+            seq = [candidate(t=t, **(changes if t > 315 else {})) for t in range(20, 406, 5)]
+            result = decide(seq, {})
+            writes = [(d["t"], d["writes"]) for d in result if d["writes"]]
+            self.assertEqual(writes[0], (315, [["V28-0498", -1]]))
+            if expected:
+                self.assertEqual(writes[1:], [(380, [["V28-0498", 0]])])
+                self.assertIn(expected, [e["kind"] for d in result for e in d["events"]])
+            else:
+                self.assertEqual(len(writes), 1)
+
     def test_required_contract(self):
         self.assertEqual(len(REQUIRED), 8)
         self.assertEqual(reconcile(candidate())["coverage"], 1)

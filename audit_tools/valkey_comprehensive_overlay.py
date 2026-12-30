@@ -131,6 +131,75 @@ addition = '''      if (r["feedback_required"] == "1") {
 '''
 change(p, anchor, '      s.o->emplace_back("parts", ps);\n' + addition + '      out.push_back(s);\n')
 
+# Valkey only: guard the reversible probe even during settling. A stop cannot
+# approve a move. The unchanged A/B/A judge still decides every surviving trial.
+pyfile = "source/omni_v28/brain.py"
+cppfile = "source/cpp/v28/brain.hpp"
+anchor = '        if t < tr["t0"] + tr["settle"]:\n'
+change(pyfile, anchor, '''        if (tr["phase"] == "B" and tr["side"] == "give-back" and len(tr["m"]) == 1
+                and tr["m"][0][1] == 0 and self.ms[tr["m"][0][0]]["id"] == "V28-0498"
+                and "cpu_combined" in cost):
+            # Feed can trail by one sample. Ignore the transition reading.
+            if t > tr["t0"] + P["tick_s"]:
+                recent = tr.setdefault("protect", [])
+                recent.append(cost)
+                if len(recent) == 12:
+                    left, right = recent[:6], recent[6:]
+                    tr["protect"] = right
+                    useful = False
+                    cause = ""
+                    for key in ("speed", "speed_mean", "tail_p99", "tail_p999", "tail_p9999", "cpu_combined"):
+                        def avg(rows):
+                            return sum(row[key] for row in rows) / len(rows)
+                        base = avg(tr["A1"])
+                        x, y = avg(left), avg(right)
+                        if min(x, y) > base * (1.0 + P["allow"]):
+                            cause = "latency_guard_" + key
+                            break
+                        if key in ("speed", "speed_mean", "cpu_combined") and (x + y) / 2 < base * (1.0 - P["tol"]):
+                            useful = True
+                    if cause or not useful:
+                        i, _, target, _ = tr["m"][0]
+                        self.refused[(i, target)] = t + P["recheck_s"]
+                        self._end(t, write, events, cause or "latency_guard_no_response")
+                        return
+''' + anchor)
+anchor = '  std::vector<Cost> batch, A1, B, A2;'
+change(cppfile, anchor, anchor + '\n  std::vector<Cost> protect;')
+anchor = '    if (t < tr.t0 + tr.settle) return;'
+change(cppfile, anchor, '''    if (tr.phase == "B" && tr.side == "give-back" && tr.m.size() == 1 &&
+        tr.m[0].d0 == 0 && ms[tr.m[0].i].id == "V28-0498" && cost.count("cpu_combined") &&
+        t > tr.t0 + P.tick_s) {
+      tr.protect.push_back(cost);
+      if (tr.protect.size() == 12) {
+        bool useful = false;
+        std::string cause;
+        for (const std::string key : {"speed", "speed_mean", "tail_p99", "tail_p999", "tail_p9999", "cpu_combined"}) {
+          double base = 0, x = 0, y = 0;
+          for (const auto& row : tr.A1) base += row.at(key);
+          base /= tr.A1.size();
+          for (int i = 0; i < 6; ++i) {
+            x += tr.protect[i].at(key);
+            y += tr.protect[i+6].at(key);
+          }
+          x /= 6; y /= 6;
+          if (std::min(x,y) > base * (1.0 + P.allow)) {
+            cause = "latency_guard_" + key;
+            break;
+          }
+          if ((key == "speed" || key == "speed_mean" || key == "cpu_combined") &&
+              (x+y)/2 < base * (1.0 - P.tol)) useful = true;
+        }
+        tr.protect.erase(tr.protect.begin(), tr.protect.begin()+6);
+        if (!cause.empty() || !useful) {
+          refused[{tr.m[0].i, tr.m[0].d1}] = t + P.recheck_s;
+          end_trial(t, write, events, cause.empty() ? "latency_guard_no_response" : cause);
+          return;
+        }
+      }
+    }
+''' + anchor)
+
 changed = ("source/omni_v28/brain.py", "source/tools/govern_v28.py",
            "source/cpp/v28/brain.hpp", "source/cpp/v28/omni_wire.cpp")
 receipt = {"candidate": "unreleased-v28-valkey-comprehensive-feedback",
