@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see source/LICENSE, source/NOTICE, source/DISCLOSURES.md.
+"""Executed after candidate overlays. Real data and Python/C++ use the same CSV contract."""
+import csv
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "source"))
+from omni_v28.brain import Brain, dump
+from tools.govern_v28 import Feed
+from valkey_feedback_runtime import HEADER, REQUIRED, reconcile, SCOPE
+
+MUSCLE = {"id": "V28-0498", "silo": "Valkey 9.2.2", "part": "body",
+          "max_less": 1, "max_more": 0}
+BASE = {"t": 5., "p95": 10., "fail": 0., "pending": 0, "pods": 1,
+        "work": 8000., "nodes": 1, "power_w": 0., "tail_required": 1,
+        "tail_p99": 14., "tail_p999": 19., "tail_p9999": 23., "tail_max": 30.,
+        "feedback_required": 1,
+        "mean_response_ms": 4., "server_cpu_us_per_op": 40.,
+        "client_cpu_us_per_op": 20., "combined_cpu_us_per_op": 60.,
+        "disk_read_bytes_per_op": 0., "disk_write_bytes_per_op": 1.,
+        "host_iowait_pct": 0.032, "backlog": 0.}
+
+
+def candidate(**kwargs):
+    return {**BASE, **kwargs}
+
+
+def decide(samples):
+    brain = Brain([MUSCLE], {"settle_s": 0., "batch_ticks": 2, "batches": 3})
+    py = [json.loads(dump(brain.tick(s))) for s in samples]
+    exe = os.environ.get("OMNI_BRAIN_TEST_BINARY")
+    if exe:
+        with tempfile.TemporaryDirectory() as temp:
+            cfg = Path(temp) / "config.json"
+            cfg.write_text(json.dumps({"params": {"settle_s": 0., "batch_ticks": 2, "batches": 3},
+                                       "muscles": [MUSCLE]}))
+            p = subprocess.run([exe, "--config", str(cfg)],
+                               input="\n".join(json.dumps(s) for s in samples) + "\n",
+                               capture_output=True, text=True, check=True)
+            cpp = [json.loads(line) for line in p.stdout.splitlines()]
+            if py != cpp:
+                raise AssertionError("Python/C++ decisions disagree on comprehensive feedback")
+    return py
+
+
+class Comprehensive(unittest.TestCase):
+    def test_required_contract(self):
+        self.assertEqual(len(REQUIRED), 8)
+        self.assertEqual(reconcile(candidate())["coverage"], 1)
+        bad = candidate(host_iowait_pct=float("nan"))
+        self.assertLess(reconcile(bad)["coverage"], 1)
+        self.assertEqual(SCOPE["host_iowait_pct"][0], "whole_runner")
+        self.assertEqual(SCOPE["disk_write_bytes_per_op"][0], "valkey_process")
+
+    def test_lost_signal_hands_back_to_native_in_both_twins(self):
+        for missing in REQUIRED:
+            samples = [candidate(t=t) for t in range(5, 100, 5)]
+            samples[-1] = candidate(t=95)
+            samples[-1].pop(missing)
+            self.assertTrue(any(e["kind"] == "tail telemetry incomplete" for e in
+                                decide(samples)[-1]["events"]), missing)
+        b = Brain([MUSCLE])
+        b.depth[0] = -1
+        q = candidate()
+        q.pop("disk_write_bytes_per_op")
+        self.assertEqual(b.tick(q)["writes"], [[MUSCLE["id"], 0]])
+
+    def test_complete_path_and_cplusplus_parity(self):
+        samples = [candidate(t=float(t), server_cpu_us_per_op=35. if t > 100 else 40.,
+                             disk_write_bytes_per_op=0.3 if t > 100 else 1.)
+                   for t in range(5, 600, 5)]
+        result = decide(samples)
+        self.assertFalse(any(e["kind"] == "tail telemetry incomplete" for x in result
+                             for e in x["events"]))
+        self.assertEqual(len(result), len(samples))
+
+    def test_feed_reader_moves_every_field_to_brain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            head = HEADER.split(",")
+            with (p / "ticks.csv").open("w", newline="") as f:
+                w = csv.writer(f)
+                w.writerow(head)
+                for t in (5, 10, 15):
+                    a = dict(BASE)
+                    row = {"t": t, "p95_ms": 10, "fail": 0, "nodes": 1, "power_w": 0,
+                           "pending": 0, "pods": 1, **{k: 1 for k in REQUIRED}}
+                    row.update({"tail_required": 1, "tail_p99": 14., "tail_p999": 19.,
+                                "tail_p9999": 23., "tail_max": 30.,
+                                "feedback_required": 1})
+                    w.writerow([row.get(k) for k in head])
+            (p / "apps.csv").write_text("t,app,served_m,p95_ms,fail\n"
+                                         "5,valkey,8000,10,0\n10,valkey,8000,10,0\n"
+                                         "15,valkey,8000,10,0\n")
+            sensed = Feed(p, True).poll()
+            self.assertEqual(len(sensed), 2)
+            for k in REQUIRED:
+                self.assertIn(k, sensed[0], k)
+            self.assertIn("feedback_required", sensed[0])
+            # The extra fields reached the brain rather than a sidecar CSV alone.
+            b = Brain([MUSCLE])
+            result = b.tick(sensed[0])
+            self.assertFalse(any(x["kind"] == "tail telemetry incomplete"
+                                 for x in result["events"]))
+
+    def test_host_metric_unavailable_is_not_silently_zero(self):
+        samples = [candidate(t=float(t)) for t in range(5, 35, 5)]
+        samples[-1]["host_iowait_pct"] = None
+        self.assertTrue(any(x["kind"] == "tail telemetry incomplete"
+                            for x in decide(samples)[-1]["events"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
