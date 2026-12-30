@@ -89,7 +89,7 @@ jobs:
           PY
           python3 -m py_compile audit_tools/valkey_feedback_runtime.py audit_tools/valkey_complete_feed.py audit_tools/valkey_wiring_verdict.py audit_tools/test_valkey_comprehensive.py
           python3 audit_tools/valkey_feedback_runtime.py | tee valkey-evidence/telemetry-regression.txt
-          g++ -std=c++17 -O2 source/cpp/v28/brain_main.cpp -o valkey-evidence/omni_brain
+          g++ -std=c++20 -O2 -ffp-contract=off -I source/cpp/include source/cpp/v28/brain_main.cpp source/cpp/src/student_t.cpp source/cpp/src/verdict.cpp -o valkey-evidence/omni_brain
           OMNI_BRAIN_TEST_BINARY="$PWD/valkey-evidence/omni_brain" python3 audit_tools/test_valkey_comprehensive.py | tee valkey-evidence/comprehensive-regression.txt
           (cd source && python3 tools/brain_v28_parity.py --cpp "$PWD/../valkey-evidence/omni_brain" --cases 50 --out ../valkey-evidence/brain-parity.json) | tee valkey-evidence/brain-parity-log.txt
           lscpu > valkey-evidence/cpu.txt
