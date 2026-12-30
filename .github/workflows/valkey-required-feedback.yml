@@ -5,12 +5,12 @@
 name: Valkey V28 comprehensive process feedback, Python-C++ parity and matched qualification
 on:
   push:
-    branches: [qualification/v28-valkey-comprehensive-2026-12-30]
+    branches: [qualification/v28-valkey-feedback-isolation-2026-12-30]
     paths: ['.github/workflows/valkey-required-feedback.yml', 'audit_tools/valkey_*', 'audit_tools/test_valkey_comprehensive.py']
   workflow_dispatch:
 concurrency:
-  group: v28-valkey-comprehensive-${{ github.ref }}
-  cancel-in-progress: true
+  group: v28-valkey-feedback-isolation-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -92,7 +92,7 @@ jobs:
               j["files"][path]=hashlib.sha256((root/path).read_bytes()).hexdigest()
           digest=hashlib.sha256("".join(f"{v}  {k}\n" for k,v in sorted(j["files"].items())).encode()).hexdigest()
           j["candidate_digest"]=digest
-          j["version"]="unreleased-v28-comprehensive-feedback"
+          j["version"]="unreleased-v28-valkey-feedback-isolation"
           j["comprehensive_feedback_overlay"]="audit_tools/valkey_comprehensive_overlay.py"
           manifest.write_text(json.dumps(j,indent=2)+"\n")
           print("COMPREHENSIVE CANDIDATE DIGEST",digest)
@@ -101,6 +101,8 @@ jobs:
           python3 audit_tools/valkey_boundary_test.py
           python3 audit_tools/valkey_feedback_runtime.py | tee valkey-evidence/telemetry-regression.txt
           g++ -std=c++20 -O2 -ffp-contract=off -I source/cpp/include source/cpp/v28/brain_main.cpp source/cpp/src/student_t.cpp source/cpp/src/verdict.cpp -o valkey-evidence/omni_brain
+          g++ -std=c++20 -O2 -ffp-contract=off -I source/cpp/include -I source/cpp/agent/include source/cpp/v28/omni_wire.cpp source/cpp/agent/src/master.cpp source/cpp/agent/src/json.cpp source/cpp/agent/src/util.cpp source/cpp/src/student_t.cpp source/cpp/src/verdict.cpp -o "$RUNNER_TEMP/omni_wire"
+          sha256sum "$RUNNER_TEMP/omni_wire" > valkey-evidence/cpp-executor.sha256
           OMNI_BRAIN_TEST_BINARY="$PWD/valkey-evidence/omni_brain" python3 audit_tools/test_valkey_comprehensive.py | tee valkey-evidence/comprehensive-regression.txt
           (cd source && python3 tools/brain_v28_parity.py --cpp "$PWD/../valkey-evidence/omni_brain" --cases 50 --out ../valkey-evidence/brain-parity.json) | tee valkey-evidence/brain-parity-log.txt
           lscpu > valkey-evidence/cpu.txt
@@ -210,21 +212,65 @@ jobs:
           }
           trap cleanup EXIT
           bench="$PWD/upstream/kvbench/target/release/kvbench"
-          # Pin to separate guest-visible physical cores using the same CPU IDs in both arms.
+          # Freeze disjoint guest-visible physical cores for client and server
+          # in BOTH arms. Never claim isolation from the hypervisor or all host processes.
           lscpu -p=CPU,CORE,SOCKET > valkey-evidence/topology.csv
-          client_cpus=$(python3 - <<'PY'
+          read -r client_cpus server_cpus < <(python3 - <<'PYCODE'
           import os, pathlib
           cores={}
           for line in pathlib.Path("valkey-evidence/topology.csv").read_text().splitlines():
               if not line or line.startswith("#"): continue
               cpu,core,socket=line.split(",")
               if int(cpu) in os.sched_getaffinity(0):
-                  cores.setdefault((socket,core),cpu)
-          if len(cores)<2: raise SystemExit("two client cores required")
-          print(",".join(list(cores.values())[:2]))
-          PY
+                  cores.setdefault((socket,core),[]).append(int(cpu))
+          groups=list(cores.values())
+          if len(groups)<2 or any(len(g)<2 for g in groups[:2]):
+              raise SystemExit("two separate guest physical cores with two available logical CPUs each required")
+          print(",".join(map(str,groups[0])), ",".join(map(str,groups[1])))
+          PYCODE
           )
-          printf 'client_cpus=%s\ntrace_buffer_bytes_per_worker=80280001\n' "$client_cpus" >> valkey-evidence/protocol.txt
+          test -n "$client_cpus" && test -n "$server_cpus"
+          printf 'client_cpus=%s\nserver_cpus=%s\ntrace_buffer_bytes_per_worker=80280001\n' "$client_cpus" "$server_cpus" >> valkey-evidence/protocol.txt
+          bind_server() {
+            local label="$1"
+            local -a ids
+            for retry in {1..60}; do
+              mapfile -t ids < <(docker top valkey-active-control-plane -eo pid,comm | awk '$2=="valkey-server" {print $1}')
+              if test "${#ids[@]}" -eq 1; then break; fi
+              sleep 1
+            done
+            test "${#ids[@]}" -eq 1
+            pod_pid="${ids[0]}"
+            [[ "$pod_pid" =~ ^[0-9]+$ ]]
+            sudo -n taskset -a -pc "$server_cpus" "$pod_pid" > "valkey-evidence/$label-affinity.txt"
+            verify_affinity "$label" || return 1
+            net=(sudo -n nsenter -t "$pod_pid" -n --setgid "$(id -g)" --setuid "$(id -u)" -- taskset -c "$client_cpus")
+            test "$("${net[@]}" id -u)" = "$(id -u)"
+            kubectl -n data get pods -l app=valkey -o json > "valkey-evidence/$label-pods.json"
+            kubectl -n data exec deploy/valkey -- valkey-cli INFO server > "valkey-evidence/$label-server.txt"
+          }
+          verify_affinity() {
+            sudo -n python3 - "$pod_pid" "$server_cpus" "$client_cpus" <<'PYCODE'
+          import os, pathlib, sys
+          pid=int(sys.argv[1]); expected=set(map(int, sys.argv[2].split(",")))
+          client=set(map(int, sys.argv[3].split(",")))
+          assert not expected & client
+          tids=list(pathlib.Path(f"/proc/{pid}/task").iterdir())
+          assert tids
+          for tid in tids:
+              assert os.sched_getaffinity(int(tid.name)) == expected, (tid.name, os.sched_getaffinity(int(tid.name)),expected)
+          print("Valkey thread affinity verified",sorted(expected),"client",sorted(client))
+          PYCODE
+          }
+          prepare_arm() {
+            # Fresh native process, allocator and database for each arm; same local image.
+            # Warmup remains part of the identical fixed stream, before measurements.
+            rm -f valkey-evidence/current-client.pid
+            kubectl -n data rollout restart deployment/valkey || return 1
+            kubectl -n data rollout status deployment/valkey --timeout=180s || return 1
+            bind_server "$1"
+          }
+          bind_server calibration
           common=(--cpus "$client_cpus" --host 127.0.0.1 --port 6379 --keys 100000 --value-size fixed:1024 --value-random-pct 10 --seed 1 --threads 2 --conns 8)
           # Protocol v2: independently qualify native with the IDENTICAL open-loop
           # transport, stream, concurrency and correctness checks used in both arms.
@@ -290,6 +336,7 @@ jobs:
             bench_pid=$!
             printf '%s\n' "$bench_pid" > valkey-evidence/current-client.pid
             wait "$bench_pid" || return $?
+            verify_affinity "$1" || return 1
             # Each worker records 4,460,000 fixed-width requests including warmup.
             for t in 0 1; do
               test "$(stat -c %s "$trace/$t.bin")" = 80280000 || return 1
@@ -300,6 +347,7 @@ jobs:
           test "$candidates" = 8000
           rate=8000
           run_native() {
+          prepare_arm native || return 1
           # Retain every rejected native run; do not recalculate or tune after seeing Omni.
           mkdir -p valkey-evidence/sustained
           selected=""
@@ -309,7 +357,7 @@ jobs:
             # Same telemetry collector in native and Omni. No post-hoc-only CPU/I/O wiring.
             native_raw="valkey-evidence/sustained/native-$rate.jsonl"
             native_feed="valkey-evidence/sustained/feedback-$rate"
-            python3 audit_tools/valkey_complete_feed.py --raw "$native_raw" --out "$native_feed" --arm native --client-pid-file valkey-evidence/current-client.pid > "valkey-evidence/sustained/feedback-$rate.log" 2>&1 &
+            taskset -c "$client_cpus" python3 audit_tools/valkey_complete_feed.py --raw "$native_raw" --out "$native_feed" --arm native --client-pid-file valkey-evidence/current-client.pid > "valkey-evidence/sustained/feedback-$rate.log" 2>&1 &
             native_bridge=$!
             runbench "$label" || native_status=$?
             if test "$native_status" -eq 0; then
@@ -352,6 +400,7 @@ jobs:
           rate="$selected"
           }
           run_omni() {
+          prepare_arm omni || return 1
           # A fresh disposable test token begins only after the native qualification.
           PYTHONPATH="$PWD/source" python3 - <<'PY'
           import os,pathlib,secrets,time
@@ -386,7 +435,7 @@ jobs:
           for setting in io-threads prefetch-batch-max-size hz active-expire-effort maxclients timeout; do
             kubectl -n data exec deploy/valkey -- valkey-cli --raw CONFIG GET "$setting"
           done > valkey-evidence/settings-before.txt
-          python3 audit_tools/valkey_fallback_scope.py --managers "$managers" --mode auto --kubectl kubectl --feed "$PWD/valkey-evidence/auto-feed" --state "$PWD/valkey-evidence/auto" --arm-key "$keydir/key" --arm-token-file "$keydir/token" --cluster valkey-active > valkey-evidence/auto.log 2>&1 &
+          taskset -c "$client_cpus" python3 audit_tools/valkey_fallback_scope.py --managers "$managers" --mode auto --kubectl kubectl --feed "$PWD/valkey-evidence/auto-feed" --state "$PWD/valkey-evidence/auto" --arm-key "$keydir/key" --arm-token-file "$keydir/token" --cluster valkey-active > valkey-evidence/auto.log 2>&1 &
           governor=$!
           printf '%s\n' "$governor" > valkey-evidence/governor.pid
           for i in {1..90}; do
@@ -395,17 +444,31 @@ jobs:
             sleep 1
           done
           grep 'guard: armed until' valkey-evidence/auto.log
-          python3 audit_tools/valkey_complete_feed.py --raw valkey-evidence/omni.jsonl --out valkey-evidence/auto-feed --arm omni --client-pid-file valkey-evidence/current-client.pid --governor-pid-file valkey-evidence/governor.pid > valkey-evidence/feed.log 2>&1 &
+          taskset -c "$client_cpus" python3 audit_tools/valkey_complete_feed.py --raw valkey-evidence/omni.jsonl --out valkey-evidence/auto-feed --arm omni --client-pid-file valkey-evidence/current-client.pid --governor-pid-file valkey-evidence/governor.pid > valkey-evidence/feed.log 2>&1 &
           bridge=$!
           outcome=0
           runbench omni || outcome=$?
-          # Let the final interval flush. The engine reads a complete tick when the following one arrives.
-          sleep 3
+          if test "$outcome" -ne 0; then kill -TERM "$bridge" 2>/dev/null || true; fi
+          # Last committed tick must reach the brain before restoration.
+          # No synthetic tick and no replayed service interval.
+          wait "$bridge" || outcome=1
+          bridge=""
+          for retry in {1..30}; do
+            if python3 - <<'PYCODE'
+          import json,pathlib
+          p=pathlib.Path("valkey-evidence/auto/decisions.jsonl")
+          try:
+              rows=[json.loads(line) for line in p.read_text().splitlines()]
+              assert len(rows)==220 and [r["t"] for r in rows]==list(range(20,1116,5))
+          except (OSError,ValueError,AssertionError):
+              raise SystemExit(1)
+          PYCODE
+            then break; fi
+            sleep 1
+          done
           kill -TERM "$governor" 2>/dev/null || true
           wait "$governor" || outcome=1
           governor=""
-          wait "$bridge" || outcome=1
-          bridge=""
           for setting in io-threads prefetch-batch-max-size hz active-expire-effort maxclients timeout; do
             kubectl -n data exec deploy/valkey -- valkey-cli --raw CONFIG GET "$setting"
           done > valkey-evidence/settings-after.txt
@@ -441,7 +504,18 @@ jobs:
           out["live_positive_depth_writes"]=sum(x.get("ok") and x.get("depth",0)>0 and x.get("from")!=x.get("to") for x in w)
           out["live_negative_depth_writes"]=sum(x.get("ok") and x.get("depth",0)<0 and x.get("from")!=x.get("to") for x in w)
           out["directional_commission_is_not_autonomous"]=True
-          out["decisions"]=len((a/"decisions.jsonl").read_text().splitlines())
+          decisions=[json.loads(line) for line in (a/"decisions.jsonl").read_text().splitlines()]
+          out["decisions"]=len(decisions)
+          out["all_committed_ticks_reached_brain"]=[r["t"] for r in decisions]==list(range(20,1116,5))
+          def identity(arm):
+              pods=json.loads((root/(arm+"-pods.json")).read_text())["items"]
+              active=[p for p in pods if not p["metadata"].get("deletionTimestamp")]
+              assert len(active)==1
+              pod=active[0]
+              return pod["metadata"]["uid"], pod["status"]["containerStatuses"][0]["imageID"]
+          ni,oi=identity("native"),identity("omni")
+          out["fresh_process_same_image"]=ni[0]!=oi[0] and ni[1]==oi[1]
+          out["arm_plant_identity"]={"native":ni,"omni":oi}
           out["handback"]=json.loads((a/"handback.json").read_text())
           out["elapsed_ops_s_pct"]=100*(out["omni"]["elapsed_ops_s"]/out["native"]["elapsed_ops_s"]-1)
           out["order"]=os.environ["ARM_ORDER"]
@@ -470,7 +544,8 @@ jobs:
           print(json.dumps(out,indent=2))
           assert chain[0], "audit chain failed"
           assert out["other_settings_native"] and out["all_settings_restored"], "native setting isolation/restoration not verified"
-          assert out["decisions"]>0, "no live decisions"
+          assert out["all_committed_ticks_reached_brain"], "missing or duplicate live feedback decisions"
+          assert out["fresh_process_same_image"], "fresh matched plant identity not established"
           assert not out["handback"]["failed_writes"] and not out["handback"]["not_back"], "handback failed"
           assert not out["failed_writes"], "writes failed"
           assert out["governing_exercised"], "no nonnative movement: performance attribution not established"
@@ -499,4 +574,5 @@ jobs:
           path: valkey-evidence/
           retention-days: 14
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+
 
