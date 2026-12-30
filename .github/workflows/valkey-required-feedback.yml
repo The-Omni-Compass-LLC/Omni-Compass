@@ -26,8 +26,9 @@ jobs:
           set -euo pipefail
           git init --object-format=sha256
           git remote add origin https://github.com/The-Omni-Compass-LLC/Omni-Compass.git
-          git -c protocol.version=2 fetch --depth=1 --no-tags origin refs/heads/qualification/v28-valkey-comprehensive-2026-12-30
-          git checkout --detach FETCH_HEAD
+          # Pin to the run-triggering commit even if the branch advanced during queue/startup.
+          git -c protocol.version=2 fetch --depth=1 --no-tags origin "$EXPECTED_SHA"
+          git checkout --detach "$EXPECTED_SHA"
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           mkdir -p valkey-evidence/legal
           for f in README.md LICENSE NOTICE DISCLOSURES.md PATENTS.md TRADEMARKS.md; do cp "source/$f" "valkey-evidence/legal/$f"; done
@@ -420,6 +421,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p valkey-evidence
           if test -s valkey-evidence/native-feedback/wiring-completeness.jsonl && test -s valkey-evidence/auto-feed/wiring-completeness.jsonl; then
             python3 audit_tools/valkey_wiring_verdict.py --native valkey-evidence/native-feedback/wiring-completeness.jsonl --omni valkey-evidence/auto-feed/wiring-completeness.jsonl --out valkey-evidence/comprehensive-wiring-verdict.json
           else
