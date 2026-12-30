@@ -15,6 +15,12 @@ permissions:
   contents: read
 jobs:
   qualification:
+    strategy:
+      fail-fast: false
+      matrix:
+        sequence: [native-first, omni-first]
+    env:
+      ARM_ORDER: ${{ matrix.sequence }}
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -180,23 +186,31 @@ jobs:
           token.write_text(guard.issue(k,"valkey-active",int(time.time())+3600,secrets.token_hex(16)))
           PY
           python3 source/tools/omni_switch.py on
-          kubectl -n data port-forward deployment/valkey 16379:6379 > valkey-evidence/port-forward.log 2>&1 &
-          pf=$!
+          # Benchmark on the isolated pod's loopback. No published service and no
+          # per-request kubectl/API-server relay. Drop privileges before running kvbench.
+          mapfile -t ids < <(docker top valkey-active-control-plane -eo pid,comm | awk '$2=="valkey-server" {print $1}')
+          test "${#ids[@]}" -eq 1
+          pod_pid="${ids[0]}"
+          [[ "$pod_pid" =~ ^[0-9]+$ ]]
+          net=(sudo -n nsenter -t "$pod_pid" -n --setgid "$(id -g)" --setuid "$(id -u)" --)
+          test "$("${net[@]}" id -u)" = "$(id -u)"
+          "${net[@]}" python3 - <<'PY'
+          import socket
+          with socket.create_connection(("127.0.0.1",6379),timeout=3) as c:
+              c.sendall(b"PING\r\n")
+              assert c.recv(64).startswith(b"+PONG")
+          PY
+          printf 'order=%s\ntransport=kind-pod-loopback\n' "$ARM_ORDER" > valkey-evidence/protocol.txt
           governor="" ; bridge=""
           cleanup() {
             if test -n "$governor"; then kill -TERM "$governor" 2>/dev/null || true; wait "$governor" || true; fi
             if test -n "$bridge"; then kill -TERM "$bridge" 2>/dev/null || true; wait "$bridge" || true; fi
             python3 source/tools/omni_switch.py watchdog --once || true
-            kill "$pf" 2>/dev/null || true
             rm -rf "$keydir"
           }
           trap cleanup EXIT
-          for i in {1..30}; do
-            if (echo > /dev/tcp/127.0.0.1/16379) 2>/dev/null; then break; fi
-            sleep 1
-          done
           bench="$PWD/upstream/kvbench/target/release/kvbench"
-          common=(--host 127.0.0.1 --port 16379 --keys 100000 --value-size fixed:1024 --value-random-pct 10 --seed 1 --threads 2 --conns 8)
+          common=(--host 127.0.0.1 --port 6379 --keys 100000 --value-size fixed:1024 --value-random-pct 10 --seed 1 --threads 2 --conns 8)
           # Protocol v2: independently qualify native with the IDENTICAL open-loop
           # transport, stream, concurrency and correctness checks used in both arms.
           # Never infer open-loop capacity from pipelined closed-loop throughput.
@@ -204,9 +218,9 @@ jobs:
           # 50 ms is the existing v28 pressure onset (500 ms SLO x 0.1), not a changed guard.
           mkdir -p valkey-evidence/calibration
           for probe in 8000; do
-            "$bench" load "${common[@]}" --flush --out "valkey-evidence/calibration/load-$probe.jsonl"
+            "${net[@]}" "$bench" load "${common[@]}" --flush --out "valkey-evidence/calibration/load-$probe.jsonl"
             probe_status=0
-            "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$probe" --arrival uniform --check --interval 5 --warmup 15 --time 45 --out "valkey-evidence/calibration/rate-$probe.jsonl" --label "native-calibration-$probe" || probe_status=$?
+            "${net[@]}" "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$probe" --arrival uniform --check --interval 5 --warmup 15 --time 45 --out "valkey-evidence/calibration/rate-$probe.jsonl" --label "native-calibration-$probe" || probe_status=$?
             printf '%s\n' "$probe_status" > "valkey-evidence/calibration/status-$probe.txt"
           done
           cat > "$RUNNER_TEMP/valkey-select-rate.py" <<'PY'
@@ -256,8 +270,8 @@ jobs:
           runbench() {
             local trace="$RUNNER_TEMP/request-stream/$1"
             mkdir -p "$trace" || return 1
-            "$bench" load "${common[@]}" --flush --out "valkey-evidence/$1-load.jsonl" || return $?
-            VALKEY_TRACE="$trace" "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "valkey-evidence/$1.jsonl" --label "$1" &
+            "${net[@]}" "$bench" load "${common[@]}" --flush --out "valkey-evidence/$1-load.jsonl" || return $?
+            "${net[@]}" env VALKEY_TRACE="$trace" "$bench" run "${common[@]}" --get-ratio 0.9 --key-dist uniform --stream-seed 127 --rate "$rate" --arrival uniform --check --interval 5 --warmup 15 --time 1100 --out "valkey-evidence/$1.jsonl" --label "$1" &
             bench_pid=$!
             printf '%s\n' "$bench_pid" > valkey-evidence/current-client.pid
             wait "$bench_pid" || return $?
@@ -267,7 +281,10 @@ jobs:
             done
             (cd "$trace" && sha256sum 0.bin 1.bin) > "valkey-evidence/$1.stream.sha256" || return 1
           }
-          # Freeze the first eligible sustained native candidate before running Omni.
+          # Freeze the sole rate before random effects or scored results can influence it.
+          test "$candidates" = 8000
+          rate=8000
+          run_native() {
           # Retain every rejected native run; do not recalculate or tune after seeing Omni.
           mkdir -p valkey-evidence/sustained
           selected=""
@@ -318,6 +335,8 @@ jobs:
           done
           test -n "$selected" || { echo 'No sustained eligible native baseline; no counted pair'; exit 1; }
           rate="$selected"
+          }
+          run_omni() {
           # A fresh disposable test token begins only after the native qualification.
           PYTHONPATH="$PWD/source" python3 - <<'PY'
           import os,pathlib,secrets,time
@@ -376,6 +395,13 @@ jobs:
             kubectl -n data exec deploy/valkey -- valkey-cli --raw CONFIG GET "$setting"
           done > valkey-evidence/settings-after.txt
           cat valkey-evidence/auto.log
+          cmp valkey-evidence/settings-before.txt valkey-evidence/settings-after.txt
+          }
+          case "$ARM_ORDER" in
+            native-first) run_native; run_omni ;;
+            omni-first) run_omni; run_native ;;
+            *) exit 2 ;;
+          esac
           PYTHONPATH="$PWD/source" python3 - <<'PY'
           import json,os,pathlib
           from omni_v28 import guard
@@ -398,6 +424,8 @@ jobs:
           out["decisions"]=len((a/"decisions.jsonl").read_text().splitlines())
           out["handback"]=json.loads((a/"handback.json").read_text())
           out["elapsed_ops_s_pct"]=100*(out["omni"]["elapsed_ops_s"]/out["native"]["elapsed_ops_s"]-1)
+          out["order"]=os.environ["ARM_ORDER"]
+          out["transport"]="kind-pod-loopback"
           out["raw_ops_s_pct"]=100*(out["omni"]["ops_s"]/out["native"]["ops_s"]-1)
           out["governing_exercised"]=bool(out["non_native_successful_writes"])
           out["qualification_only"]=True
@@ -447,7 +475,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: valkey-v28-comprehensive-feedback-qualification
+          name: valkey-v28-comprehensive-feedback-qualification-${{ matrix.sequence }}
           path: valkey-evidence/
           retention-days: 14
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
