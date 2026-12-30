@@ -1,0 +1,48 @@
+# © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+name: Replay historical engine receipts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['evidence/recovery/seeds.json', '.github/workflows/recover-engine-records.yml']
+permissions:
+  contents: read
+jobs:
+  recover:
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Read exact snapshot
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir recovery
+          cp LICENSE NOTICE DISCLOSURES.md evidence/recovery/{seeds.json,README.md} recovery/
+      - name: Build the two replay harnesses
+        working-directory: source
+        run: |
+          cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build cpp/build -j2 --target oc_engine_runs oc_core_runs
+      - name: Compare new simulations with historical job logs
+        working-directory: source
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python3 ../evidence/recovery/replay.py
+      - name: Preserve replay evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: historical-replay-${{ matrix.shard }}
+          path: recovery/
+          if-no-files-found: error
+          retention-days: 90
