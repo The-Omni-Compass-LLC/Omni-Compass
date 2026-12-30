@@ -90,14 +90,18 @@ def main():
                     n, pods, pending = cluster()
                     status = reconcile(derived)
                     required = {k: derived.get(k) for k in REQUIRED}
+                    tail = [gauge(row, k, 1000.0) for k in
+                            ("p99_us", "p999_us", "p9999_us", "max_us")]
+                    tail_valid = all(v is not None and v > 0 for v in [p95, *tail]) and all(
+                        x <= y for x, y in zip([p95, *tail], tail))
                     detail = {"t": t, "arm": args.arm, "coverage": status["coverage"],
                               "verified": status["verified"], "required": status["required"],
                               "fields": status["fields"], "semantics": status["semantics"],
-                              "measured": required, "physical_energy": "unavailable"}
+                              "measured": required, "physical_energy": "unavailable",
+                              "tail": dict(zip(("p95_ms", "p99_ms", "p999_ms", "p9999_ms", "max_ms"), [p95, *tail])),
+                              "tail_valid": tail_valid}
                     fc.write(json.dumps(detail, sort_keys=True) + "\n")
                     fc.flush()
-                    tail = [gauge(row, k, 1000.0) for k in
-                            ("p99_us", "p999_us", "p9999_us", "max_us")]
                     aw.writerow((t, "valkey", work * 60.0, p95, fail))
                     fa.flush()
                     tw.writerow([t, p95, fail, n, 0, pending, pods, 1, *tail,
@@ -115,3 +119,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
