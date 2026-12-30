@@ -1,0 +1,285 @@
+--- a/source/omni_v28/brain.py
++++ b/source/omni_v28/brain.py
+@@ -78,6 +78,19 @@
+ HOLM_ALPHA = 0.025      # the family's one-sided error for the gains read at once (fifteenth stamp, the referee audit's finding F2)
+ BODY = "body"
+ TAIL_KEYS = ("tail_p99", "tail_p999", "tail_p9999", "tail_max")
++# The wire catalog owns the requirement, not the optional flag sent by the plant.
++# Keep the stable muscle IDs as well as the software identity for direct callers.
++VALKEY_MUSCLES = frozenset(f"V28-{i:04d}" for i in range(498, 504))
++
++
++def requires_tail_feedback(muscle):
++    return muscle.get("id") in VALKEY_MUSCLES or str(muscle.get("silo", "")).lower().split(" ", 1)[0] == "valkey"
++
++
++def complete_latency(cost):
++    values = [cost.get(k) for k in ("speed", *TAIL_KEYS)]
++    return all(type(v) in (int, float) and math.isfinite(v) and v > 0 for v in values) and all(
++        a <= b for a, b in zip(values, values[1:]))
+ PARAMS = {
+     "slo_ms": 500.0,        # the line (the plant's SLO)
+     "center": 0.5,          # the balance point: the band's middle, the compass law's own (eleventh stamp; 0.3 before)
+@@ -236,7 +249,7 @@
+         self.refused = {}                       # (muscle, depth) -> time before which that step is not asked again
+         self.laws = {}
+         self.trial = None
+-        self.tail_required = False
++        self.tail_required = any(requires_tail_feedback(m) for m in muscles)
+         self.queue = []                         # the halves of refused wholes, tried next, first half first
+         self.calm_since = None                  # when the body's present calm began
+         self.last_give = -math.inf              # when a step giving capacity back was last tried
+@@ -280,9 +293,9 @@
+         keys = sorted(set.intersection(*sets))
+         body, harm, ps = {}, [], {}
+         gain, ok = False, True
+-        if any(b.get("~tail_required") for pair in pairs for side in pair for b in side):
++        if self.tail_required or any(b.get("~tail_required") for pair in pairs for side in pair for b in side):
+             for ref, got in pairs:
+-                if not ref or not got or any(b.get("~tail_complete") != 1.0 for b in (*ref, *got)):
++                if not ref or not got or any(b.get("~tail_complete") != 1.0 or not complete_latency(b) for b in (*ref, *got)):
+                     ok = False
+                     if "tail_telemetry_incomplete" not in harm:
+                         harm.append("tail_telemetry_incomplete")
+@@ -349,9 +362,9 @@
+             cost["~tail_required"] = 1.0
+             for k in TAIL_KEYS:
+                 v = s.get(k)
+-                if isinstance(v, (float, int)) and math.isfinite(v) and v > 0:
++                if type(v) in (float, int) and math.isfinite(v) and v > 0:
+                     cost[k] = float(v)
+-            cost["~tail_complete"] = float(all(k in cost for k in TAIL_KEYS))
++            cost["~tail_complete"] = float(bool(s.get("tail_required")) and complete_latency(cost))
+         parts = s.get("parts") or {}
+         for name in sorted(parts):
+             q = parts[name]
+--- a/source/tools/govern_v28.py
++++ b/source/tools/govern_v28.py
+@@ -46,6 +46,7 @@
+ import csv
+ import io
+ import json
++import math
+ import signal
+ import subprocess
+ import sys
+@@ -149,7 +150,9 @@
+                 tick["tail_required"] = 1
+                 for k in ("tail_p99", "tail_p999", "tail_p9999", "tail_max"):
+                     try:
+-                        tick[k] = float(r[k])
++                        value = float(r[k])
++                        if math.isfinite(value):
++                            tick[k] = value
+                     except (ValueError, KeyError):
+                         pass
+             out.append(tick)
+@@ -591,6 +594,8 @@
+                     if why:
+                         g.counts["readings refused"] += 1
+                         g.guard.chain.append({"t": s.get("t"), "reading refused": why})
++                        if writing and g.brain.tail_required:
++                            finish("required feedback refused; native handback: " + why, 4)
+                     else:
+                         kept.append(s)
+                 ticks = kept
+--- a/source/cpp/v28/brain.hpp
++++ b/source/cpp/v28/brain.hpp
+@@ -193,6 +193,22 @@
+ }
+ 
+ struct Muscle { std::string id, part, silo; int max_more = 0, max_less = 0; };
++// Stable wire catalog IDs plus software identity: the input cannot opt out of its feedback contract.
++inline bool requires_tail_feedback(const Muscle& m) {
++  std::string s = m.silo.substr(0, m.silo.find(' '));
++  for (char& c : s) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
++  return s == "valkey" || m.id == "V28-0498" || m.id == "V28-0499" || m.id == "V28-0500" ||
++      m.id == "V28-0501" || m.id == "V28-0502" || m.id == "V28-0503";
++}
++inline bool complete_latency(const Cost& cost) {
++  double prev = 0.;
++  for (auto k : {"speed", "tail_p99", "tail_p999", "tail_p9999", "tail_max"}) {
++    auto it = cost.find(k);
++    if (it == cost.end() || !std::isfinite(it->second) || it->second <= 0. || it->second < prev) return false;
++    prev = it->second;
++  }
++  return true;
++}
+ 
+ struct Reading { std::string word; std::vector<double> bounds; };
+ struct Judgement { bool ok; std::vector<std::pair<std::string, Reading>> body; std::vector<std::string> harm; };
+@@ -228,6 +244,7 @@
+   double smooth = 0.3, kd = 0.0;
+ 
+   Brain(std::vector<Muscle> muscles, Params p) : P(p), ms(std::move(muscles)) {
++    tail_required = std::any_of(ms.begin(), ms.end(), requires_tail_feedback);
+     depth.assign(ms.size(), 0);
+     judged.assign(ms.size(), 0.0);
+     last_trial.assign(ms.size(), -INFINITY);
+@@ -273,7 +290,7 @@
+       }
+     Judgement j{true, {}, {}};
+     bool gain = false;
+-    bool required = false;
++    bool required = tail_required;
+     for (auto& pr : pairs) for (auto* side : {pr.first,pr.second})
+       for (auto& b : *side) required = required || b.count("~tail_required");
+     if (required) for (auto& pr : pairs) {
+@@ -283,7 +300,7 @@
+       int i = 0;
+       for (auto* side : {pr.first,pr.second}) {
+         for (auto& b : *side) {
+-          complete = complete && b.count("~tail_complete") && b.at("~tail_complete") == 1.0;
++          complete = complete && b.count("~tail_complete") && b.at("~tail_complete") == 1.0 && complete_latency(b);
+           have_max = have_max && b.count("tail_max");
+           if (b.count("tail_max")) peaks[i] = std::max(peaks[i],b.at("tail_max"));
+         }
+@@ -398,7 +415,7 @@
+         if (v && (v->t==J::INT || v->t==J::DBL) && std::isfinite(d) && d>0) cost[k]=d;
+         else complete=false;
+       }
+-      cost["~tail_complete"] = complete ? 1.0 : 0.0;
++      cost["~tail_complete"] = complete && num(s.get("tail_required")) != 0.0 && complete_latency(cost) ? 1.0 : 0.0;
+     }
+     std::map<std::string, const J*> parts;
+     if (const J* ps = s.get("parts"); ps && ps->t == J::OBJ)
+--- a/source/cpp/v28/omni_wire.cpp
++++ b/source/cpp/v28/omni_wire.cpp
+@@ -1415,7 +1415,8 @@
+       if (r["tail_required"] == "1") {
+         s.o->emplace_back("tail_required", int_j(1));
+         for (auto k : {"tail_p99","tail_p999","tail_p9999","tail_max"}) {
+-          try { s.o->emplace_back(k,num_j(std::stod(r[k]))); }
++          try { size_t n = 0; double v = std::stod(r[k], &n);
++            if (n == r[k].size() && std::isfinite(v)) s.o->emplace_back(k,num_j(v)); }
+           catch (const std::exception&) { /* missing required gauge handled by brain */ }
+         }
+       }
+@@ -2165,6 +2166,7 @@
+           } else {
+             counts["readings refused"] += 1;
+             gd->chain.append("\"reading refused\":" + jstr(why));
++            if (w && b->tail_required) return finish("required feedback refused; native handback: " + why, 4);
+           }
+         }
+         ticks.swap(kept);
+--- a/audit_tools/valkey_live_feed.py
++++ b/audit_tools/valkey_live_feed.py
+@@ -65,7 +65,10 @@
+                         tail.append(float(value)/1000 if isinstance(value, (float, int)) and math.isfinite(value) and value > 0 else "")
+                     tw.writerow([t,p95,fail,n,0,pending,pods,1,*tail]); ft.flush()
+                     print(json.dumps({"t":t,"ops_s":work,"p95_ms":p95,"failed_share":fail,"nodes":n,
+-                                      "pods":pods,"pending":pending,"physical_power":None}),flush=True)
++                                      "pods":pods,"pending":pending,"physical_power":None,
++                                      "tail_required":True,
++                                      **dict(zip(("tail_p99","tail_p999","tail_p9999","tail_max"),
++                                                 (v if v != "" else None for v in tail)))}),flush=True)
+             time.sleep(.25)
+ 
+ if __name__ == "__main__":
+--- /dev/null
++++ b/source/tests/test_valkey_feedback_contract.py
+@@ -0,0 +1,103 @@
++# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
++# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
++# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
++"""Valkey feedback is required by the discovered wire, not an input-controlled opt-in."""
++import json
++import os
++import subprocess
++import tempfile
++import unittest
++from pathlib import Path
++from omni_v28.brain import Brain, dump
++from tools.govern_v28 import Feed
++
++MUSCLE = {"id": "V28-0498", "silo": "Valkey 9.2.2", "part": "body", "max_less": 1, "max_more": 0}
++PARAMS = {"settle_s": 0., "batch_ticks": 2, "batches": 3, "recheck_s": 60.}
++
++
++def sample(t, depth=0):
++    return {"t": t, "p95": 5. if depth else 10., "fail": 0., "pending": 0, "pods": 1, "work": 100., "nodes": 1,
++            "power_w": 0., "tail_required": 1, "tail_p99": 8. if depth else 12., "tail_p999": 10. if depth else 16.,
++            "tail_p9999": 18. if depth else 25., "tail_max": 22. if depth else 30.}
++
++
++class Feedback(unittest.TestCase):
++    def run_case(self, fault):
++        b = Brain([MUSCLE], PARAMS)
++        depth = 0
++        ticks, decisions, events, writes = [], [], [], []
++        injected = False
++        for t in range(5, 505, 5):
++            q = sample(t, depth)
++            if fault == "legacy":
++                q = {k: v for k, v in q.items() if not k.startswith("tail_")}
++            elif fault == "missing-marker":
++                q.pop("tail_required")
++            elif fault == "inverted":
++                q["tail_p9999"] = q["tail_p99"] / 2
++            elif fault == "disconnect" and depth:
++                q.pop("tail_p9999")
++                injected = True
++            ticks.append(q)
++            result = b.tick(q)
++            decisions.append(json.loads(dump(result)))
++            events.extend(e["kind"] for e in result["events"])
++            for _, depth in result["writes"]:
++                writes.append(depth)
++            if fault == "disconnect" and injected:
++                self.assertEqual(depth, 0)
++                break
++        cpp = os.environ.get("OMNI_BRAIN_TEST_BINARY")
++        if cpp:
++            with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as f:
++                json.dump({"muscles": [MUSCLE], "params": PARAMS}, f); f.flush()
++                got = subprocess.run([cpp, "--config", f.name], input="".join(json.dumps(x)+"\n" for x in ticks),
++                                     text=True, capture_output=True, check=True)
++                self.assertEqual([json.loads(x) for x in got.stdout.splitlines()], decisions)
++        return events, writes, injected
++
++    def test_legacy_feed_cannot_enable_valkey(self):
++        events,writes,_ = self.run_case("legacy")
++        self.assertIn("tail telemetry incomplete", events)
++        self.assertFalse(any(writes))
++
++    def test_missing_opt_in_cannot_bypass_feedback(self):
++        events,writes,_ = self.run_case("missing-marker")
++        self.assertIn("tail telemetry incomplete", events)
++        self.assertFalse(any(writes))
++
++    def test_invalid_percentile_order_blocks(self):
++        events,writes,_ = self.run_case("inverted")
++        self.assertIn("tail telemetry incomplete", events)
++        self.assertFalse(any(writes))
++
++    def test_disconnection_after_actuation_returns_native(self):
++        events,writes,injected = self.run_case("disconnect")
++        self.assertTrue(injected)
++        self.assertIn(-1,writes)
++        self.assertEqual(writes[-1],0)
++        self.assertIn("tail telemetry incomplete",events)
++
++    def test_complete_feedback_allows_gain_trial(self):
++        events,writes,_ = self.run_case("valid")
++        self.assertIn(-1,writes)
++        self.assertIn("keep",events)
++
++    def test_contract_also_covers_all_six_valkey_wires(self):
++        for i in range(498,504):
++            b=Brain([dict(MUSCLE,id=f"V28-{i:04d}",silo="")],PARAMS)
++            self.assertTrue(b.tail_required)
++        self.assertFalse(Brain([dict(MUSCLE,id="different",silo="different")],PARAMS).tail_required)
++
++    def test_reader_missing_nonfinite_gauge_is_not_an_equality(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            p=Path(tmp)
++            (p/"apps.csv").write_text("t,app,served_m,p95_ms,fail\n5,valkey,100,5,0\n10,valkey,100,5,0\n")
++            (p/"ticks.csv").write_text("t,p95_ms,fail,nodes,power_w,pending,pods,tail_required,tail_p99,tail_p999,tail_p9999,tail_max\n5,5,0,1,0,0,1,1,8,10,nan,22\n10,5,0,1,0,0,1,1,8,10,18,22\n")
++            [tick]=Feed(p,True).poll()
++            self.assertNotIn("tail_p9999",tick)
++            b=Brain([MUSCLE],PARAMS);b.depth[0]=-1
++            self.assertEqual(b.tick(tick)["writes"],[[MUSCLE["id"],0]])
++
++if __name__ == "__main__":
++    unittest.main()
