@@ -25,7 +25,8 @@ def test_coverage():
         d = sampler.observe(5., r)
         assert d["client_cpu_us_per_op"] == 12.5
         assert d["combined_cpu_us_per_op"] == 37.5
-        rows.append(dict(t=15+5*i, measured={k:d[k] for k in REQUIRED}, **reconcile(d)))
+        rows.append(dict(t=15+5*i, measured={k:d[k] for k in REQUIRED}, **reconcile(d),
+                         tail_valid=True, tail=dict(p95_ms=3., p99_ms=4., p999_ms=5., p9999_ms=6., max_ms=7.)))
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp)/"readings"
         def verdict(records):
