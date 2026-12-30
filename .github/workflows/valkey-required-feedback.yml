@@ -8,6 +8,9 @@ on:
     branches: [qualification/v28-valkey-comprehensive-2026-12-30]
     paths: ['.github/workflows/valkey-required-feedback.yml', 'audit_tools/valkey_*', 'audit_tools/test_valkey_comprehensive.py']
   workflow_dispatch:
+concurrency:
+  group: v28-valkey-comprehensive-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -106,7 +109,7 @@ jobs:
           p=Path("upstream/kvbench/src/main.rs")
           s=p.read_text()
           a='"p50_us": pct(&all, 0.5), "p99_us":'
-          b='"p50_us": pct(&all, 0.5), "p95_us": pct(&all, 0.95), "p9999_us": pct(&all, 0.9999), "p99_us":'
+          b='"mean_us": if all.is_empty() { 0.0 } else { all.mean() / 1000.0 }, "p50_us": pct(&all, 0.5), "p95_us": pct(&all, 0.95), "p9999_us": pct(&all, 0.9999), "p99_us":'
           assert s.count(a)==1
           s=s.replace(a,b)
           a='"p50_us": pct(h, 0.50), "p90_us": pct(h, 0.90), "p99_us":'
