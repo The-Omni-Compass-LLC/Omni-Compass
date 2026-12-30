@@ -70,6 +70,7 @@ jobs:
           PY
           python3 -m py_compile audit_tools/valkey_live_feed.py
           (cd source && python3 -m unittest tests.test_valkey_feedback_contract) | tee valkey-evidence/feedback-contract-test.txt
+          python3 audit_tools/valkey_run_verdict.py --self-test | tee valkey-evidence/historical-adverse-regressions.txt
           lscpu > valkey-evidence/cpu.txt
           free -m > valkey-evidence/memory.txt
       - name: Pinned external workload with P95 and P99.99 interval observations
@@ -373,6 +374,7 @@ jobs:
           assert out["service_screen_passed"], "matched-demand / customer no-observed-tail-loss screen not passed; raw results retained"
           assert out["server_cpu_per_operation_gain"], "server CPU efficiency gain not demonstrated; raw results retained"
           PY
+          python3 audit_tools/valkey_run_verdict.py --qualification valkey-evidence/qualification.json --out valkey-evidence/valkey_guard_verdict.json
           exit "$outcome"
       - name: Preserve every receipt, including adverse or invalid attempts
         if: always()
