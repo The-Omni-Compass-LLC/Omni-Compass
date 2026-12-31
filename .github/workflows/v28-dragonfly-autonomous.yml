@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
-name: V28 Dragonfly generalized self-wiring qualification
+name: V28 Dragonfly adaptive self-wiring qualification
 on:
   workflow_dispatch:
   push:
-    branches: [v28-dragonfly-selfwire-v2]
+    branches: [v28-dragonfly-selfwire-v3]
     paths: ['source/tools/dragonfly_autonomous_v28.py', 'source/tools/resp_sandbox_v28.py', 'source/tools/resp_selfwire_v28.py', '.github/workflows/v28-dragonfly-autonomous.yml']
 permissions:
   contents: read
@@ -52,7 +52,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: v28-dragonfly-selfwire-v2-feedback
+          name: v28-dragonfly-selfwire-v3-feedback
           path: dragonfly-receipt/
           if-no-files-found: error
           retention-days: 90
