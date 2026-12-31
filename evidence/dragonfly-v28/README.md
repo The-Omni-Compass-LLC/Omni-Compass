@@ -64,5 +64,15 @@ count passed the restart screen in both directions; in a governed arm the brain 
 full measurement, and refused it (CPU per operation better, response time worse) and handed back 2 threads; switch time
 3 ms for two handovers; no errors. No change to the law, the verdict or the brain.
 
+### Iteration 5, run 53043745824, and the arm length
+
+Calibration reached scale 24 (1,167,360 operations a second, 1.21 server CPU-s/s), sham probes silent at 4 windows.
+Live: one setting passed the screen (`pipeline_squash_limit`, halved). Start-up: 279 listed, 197 judged, two passed the
+restart screen: the thread count (2 to 3: P95 0.49 against 1.00 and 0.97 ms; 2 to 1: unsafe, P95 36.4 ms) and
+`container_iteration_yield_interval_usec` (500 to 475, P95 worse). In the arms the brain trialed the squash limit
+(refused, both pairs) and the yield interval (refused, pair 1); the thread count never had its turn: 126 ticks an arm,
+about 51 a wire. Every setting handed back; 2 handovers, 1 ms switch time; no errors. With nothing kept, the arms'
+differences are not Omni-Compass's effect. Arms now run 36 + 60 ticks per qualified wire.
+
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

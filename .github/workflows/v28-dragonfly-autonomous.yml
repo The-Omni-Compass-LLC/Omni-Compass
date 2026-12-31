@@ -75,7 +75,7 @@ jobs:
               print(f"- Stopped: {r['stop_reason']}")
           for k, a in (r.get("arms") or {}).items():
               s = a.get("summary") or {}
-              print(f"- Arm {k}: useful {s.get('useful')}, errors {s.get('errors')}, mean window P95 {s.get('mean_window_p95_ms')} ms, server CPU {s.get('server_cpu_s')} s, governor writes {len(a.get('writes', []))}, restarts {s.get('restarts')}, downtime {s.get('downtime_s')} s, useful per wall second {s.get('useful_per_wall_s')}")
+              print(f"- Arm {k}: useful {s.get('useful')}, errors {s.get('errors')}, mean window P95 {s.get('mean_window_p95_ms')} ms, server CPU {s.get('server_cpu_s')} s, governor writes {len(a.get('writes', []))}, restarts {s.get('restarts')}, downtime {s.get('downtime_s')} s, useful per wall second {s.get('useful_per_wall_s')}, burst latency ms {s.get('burst_latency_ms')}, pending bursts {s.get('pending_bursts')}")
           print(f"- Engineering pass: {r.get('engineering_pass')}; errors: {r.get('errors')}")
           PY
           case "$rc" in

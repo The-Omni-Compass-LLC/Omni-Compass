@@ -105,15 +105,38 @@ class Load:
         lats=sorted(a[0] for a in res); good=sum(a[1] for a in res);bad=sum(a[2] for a in res)
         useful=sum(a[4] for a in res)
         p95=lats[math.ceil(.95*len(lats))-1]
+        tails={f'p{k}':lats[math.ceil(q*len(lats))-1] for k,q in (('50',.5),('99',.99),('999',.999),('9999',.9999))}
+        tails['max']=lats[-1]
+        hist={}
+        for x in lats:
+            b=bucket(x);hist[b]=hist.get(b,0)+1
         # Counter feedback uses actual monotone differences, normalized by verified work.
         # Exclude unqualified gauges and general operation/network volume (fixed trace).
         counters={k:(after[k]-pre[k])/max(1,good) for k in set(pre)&set(after)
                   if after[k]>=pre[k] and re.search(r'total|count|calls|commands|bytes|usec',k,re.I)
                   and re.search(r'queue|batch|pipeline|squash|yield|throttl|schedule|memory|defrag|garbage|preempt',k,re.I)}
         return {'offered':good+bad,'work':useful,'verified':good,'errors':bad,'fail':bad/max(1,good+bad),
-            'p95':p95,'pending':sum(a[3] for a in res),'pods':len(res),'nodes':1,'power_w':0,
+            'p95':p95,'latency_ms':tails,'hist':hist,'pending':sum(a[3] for a in res),'pods':len(res),'nodes':1,'power_w':0,
             'cpu_s':delta,'load_generator_cpu_s':time.process_time()-client0,'elapsed_s':time.monotonic()-t,
             'signals':{'p95_ms':p95,'cpu_per_verified':delta/max(1,good),'useful_fraction':useful/max(1,good),'pending_fraction':sum(a[3] for a in res)/len(res),**counters}}
+# Burst latency histogram, log buckets 1% wide from 1 microsecond: pooled over a whole arm it gives the arm's P50 to
+# P99.99 and its maximum over every burst (a burst: one pipelined send of 32 to 320 commands, timed from its scheduled
+# release to its last verified reply). The receipt keeps the counts, not each of the million readings.
+def bucket(ms):
+    return max(0,int(math.log(max(ms*1000.,1.))/math.log(1.01)))
+def pooled(samples):
+    h={}
+    for x in samples:
+        for b,n in x.get('hist',{}).items():h[int(b)]=h.get(int(b),0)+n
+    total=sum(h.values())
+    if not total:return {}
+    out={};acc=0;want=[('p50',.5),('p95',.95),('p99',.99),('p999',.999),('p9999',.9999)];i=0
+    for b in sorted(h):
+        acc+=h[b]
+        while i<len(want) and acc>=want[i][1]*total:
+            out[want[i][0]]=round(1.01**(b+1)/1000.,4);i+=1
+    out['max']=round(max(x['latency_ms']['max'] for x in samples if 'latency_ms' in x),4);out['bursts']=total
+    return out
 def interrupt(signum,frame):raise KeyboardInterrupt('interrupted')
 signal.signal(signal.SIGTERM,interrupt)
 def stop(p,log):
@@ -155,6 +178,8 @@ def agg(xs):
     s=dict(xs[0]);s['windows']=xs
     for key in ('offered','work','verified','errors','pending','pods','cpu_s','elapsed_s','load_generator_cpu_s'):s[key]=sum(x[key] for x in xs)
     s['p95']=statistics.mean(x['p95'] for x in xs)
+    s['hist']={};[s['hist'].__setitem__(b,s['hist'].get(b,0)+n) for x in xs for b,n in x['hist'].items()]
+    s['latency_ms']={k:max(x['latency_ms'][k] for x in xs) for k in xs[0]['latency_ms']}
     s['signals']={k:statistics.mean(x['signals'][k] for x in xs) for k in set.intersection(*(set(x['signals']) for x in xs))}
     return s
 TRIALS=[0]
@@ -313,7 +338,9 @@ def run_arm(pair,mode,active):
             'controller_cpu_s':sum(x.get('controller_cpu_s',0) for x in arm['samples']),
             'load_generator_cpu_s':sum(x['load_generator_cpu_s'] for x in arm['samples']),
             'elapsed_s':el,'restarts':arm['restarts'],'downtime_s':arm['downtime_s'],
-            'useful_per_wall_s':sum(x['work'] for x in arm['samples'])/max(1e-9,el+arm['downtime_s'])}
+            'useful_per_wall_s':sum(x['work'] for x in arm['samples'])/max(1e-9,el+arm['downtime_s']),
+            'burst_latency_ms':pooled(arm['samples']),
+            'pending_bursts':sum(x['pending'] for x in arm['samples'])}
     finally:
         try:
             if over:
@@ -328,7 +355,10 @@ def main():
     global TICKS
     calibrate()
     active=discover()
-    TICKS=max(TICKS,36+30*len(active))
+    # Each wire's trial takes about 27 ticks (A, B, A of 9) and the brain waits about 24 more before the next one (run
+    # 53043745824: trials at ticks 1 and 52, verdicts at 28 and 79); with 30 ticks a wire, the third qualified wire never
+    # had its turn before the last 36 ticks, where wires are frozen native. 60 ticks a wire lets every one be judged.
+    TICKS=max(TICKS,36+60*len(active))
     R['ticks_per_arm']=TICKS;save()
     # Stop at commissioning failure; no more wasted native-versus-native holdout runs.
     if not active:
