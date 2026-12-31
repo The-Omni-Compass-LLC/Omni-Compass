@@ -80,6 +80,9 @@ def finalize(root):
         raise ValueError("Invalid pressure trace")
     result = dict(execution="COMPLETE", metrics=metrics, publication_eligible=False,
                   scope=q["scope"], order=q["order"], candidate=q["engine_candidate"],
+                  actively_governed_muscles=q["actively_governed_muscles"],
+                  non_native_writes_by_muscle=q["non_native_writes_by_muscle"],
+                  all_five_moved=q["all_five_moved"],
                   pressure_reference_ms=reference(q["offered_demand"])["latency_reference_ms"],
                   pressure_range=[min(pressure),max(pressure)], pressure_levels=len(set(pressure)),
                   performance_qualification_passed=q["performance_qualification_passed"],
@@ -89,7 +92,7 @@ def finalize(root):
     symbols = {"GAIN":"🟢", "EVEN":"🟡", "LOSS":"🔴"}
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
         print("###",q["order"],"· execution COMPLETE · performance",result["performance"],file=f)
-        print("Single I/O thread setting · experimental · exact observed changes only",file=f)
+        print("Five commissioned Valkey muscles eligible · active: "+", ".join(result["actively_governed_muscles"])+" · experimental · exact observed changes only",file=f)
         print("\n|Metric|Native|Omni|Change|Verdict|\n|---|---:|---:|---:|---|", file=f)
         for k,v in metrics.items():
             label = v["verdict"]
