@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
-name: V28 Dragonfly autonomous feedback qualification
+name: V28 Dragonfly generalized self-wiring qualification
 on:
   workflow_dispatch:
   push:
-    branches: [v28-dragonfly-autonomous-qualification]
-    paths: ['source/tools/dragonfly_autonomous_v28.py', 'source/tools/resp_sandbox_v28.py', '.github/workflows/v28-dragonfly-autonomous.yml']
+    branches: [v28-dragonfly-selfwire-v2]
+    paths: ['source/tools/dragonfly_autonomous_v28.py', 'source/tools/resp_sandbox_v28.py', 'source/tools/resp_selfwire_v28.py', '.github/workflows/v28-dragonfly-autonomous.yml']
 permissions:
   contents: read
 jobs:
   live-dragonfly:
     if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Checkout exact source snapshot
         run: |
@@ -37,7 +37,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/oc-dragonfly/dragonfly.tar.gz" -C "$RUNNER_TEMP/oc-dragonfly"
           "$RUNNER_TEMP/oc-dragonfly/dragonfly-x86_64" --version | tee dragonfly-receipt/version.txt
           cp "$RUNNER_TEMP/oc-dragonfly/LICENSE.md" dragonfly-receipt/Dragonfly-LICENSE.md
-          sha256sum source/tools/{dragonfly_autonomous_v28,resp_sandbox_v28,unseen_v28}.py source/omni_v28/brain.py source/omnicompass/{compass_law,student_t}.py | tee dragonfly-receipt/source-sha256.txt
+          sha256sum source/tools/{dragonfly_autonomous_v28,resp_sandbox_v28,resp_selfwire_v28,unseen_v28}.py source/omni_v28/brain.py source/omnicompass/{compass_law,student_t}.py | tee dragonfly-receipt/source-sha256.txt
           uname -a > dragonfly-receipt/host.txt
           lscpu >> dragonfly-receipt/host.txt
       - name: Execute paired native and autonomous closed-loop runs
@@ -45,14 +45,14 @@ jobs:
         run: |
           set -euo pipefail
           export OMNI_RESP_BINARY="$RUNNER_TEMP/oc-dragonfly/dragonfly-x86_64"
-          export OMNI_QUAL_TICKS=110 OMNI_QUAL_PAIRS=2
+          export OMNI_QUAL_TICKS=120 OMNI_QUAL_PAIRS=2
           export OMNI_RECEIPT="$PWD/receipt.json"
           "$RUNNER_TEMP/oc-venv/bin/python" -u ../source/tools/dragonfly_autonomous_v28.py | tee execution.log
       - name: Preserve all evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: v28-dragonfly-autonomous-feedback
+          name: v28-dragonfly-selfwire-v2-feedback
           path: dragonfly-receipt/
           if-no-files-found: error
           retention-days: 90
