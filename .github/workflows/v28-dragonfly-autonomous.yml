@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+name: V28 Dragonfly autonomous feedback qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [v28-dragonfly-autonomous-qualification]
+    paths: ['source/tools/dragonfly_autonomous_v28.py', 'source/tools/resp_sandbox_v28.py', '.github/workflows/v28-dragonfly-autonomous.yml']
+permissions:
+  contents: read
+jobs:
+  live-dragonfly:
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact source snapshot
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/omni_v28 source/omnicompass source/tools
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p dragonfly-receipt
+          cp LICENSE NOTICE DISCLOSURES.md dragonfly-receipt/
+      - name: Verify upstream evaluation binary and dependencies
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/oc-venv"
+          "$RUNNER_TEMP/oc-venv/bin/pip" install --disable-pip-version-check PyYAML==6.0.3
+          mkdir -p "$RUNNER_TEMP/oc-dragonfly"
+          curl --fail --location --retry 3 --max-time 180 https://github.com/dragonflydb/dragonfly/releases/download/v2.2.0/dragonfly-x86_64.tar.gz -o "$RUNNER_TEMP/oc-dragonfly/dragonfly.tar.gz"
+          echo "532f86e3a6b6ba87bad41a2600640f7b589d627200a074a26da6da558bec11d8  $RUNNER_TEMP/oc-dragonfly/dragonfly.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/oc-dragonfly/dragonfly.tar.gz" -C "$RUNNER_TEMP/oc-dragonfly"
+          "$RUNNER_TEMP/oc-dragonfly/dragonfly-x86_64" --version | tee dragonfly-receipt/version.txt
+          cp "$RUNNER_TEMP/oc-dragonfly/LICENSE.md" dragonfly-receipt/Dragonfly-LICENSE.md
+          sha256sum source/tools/{dragonfly_autonomous_v28,resp_sandbox_v28,unseen_v28}.py source/omni_v28/brain.py source/omnicompass/{compass_law,student_t}.py | tee dragonfly-receipt/source-sha256.txt
+          uname -a > dragonfly-receipt/host.txt
+          lscpu >> dragonfly-receipt/host.txt
+      - name: Execute paired native and autonomous closed-loop runs
+        working-directory: dragonfly-receipt
+        run: |
+          set -euo pipefail
+          export OMNI_RESP_BINARY="$RUNNER_TEMP/oc-dragonfly/dragonfly-x86_64"
+          export OMNI_QUAL_TICKS=110 OMNI_QUAL_PAIRS=2
+          export OMNI_RECEIPT="$PWD/receipt.json"
+          "$RUNNER_TEMP/oc-venv/bin/python" -u ../source/tools/dragonfly_autonomous_v28.py | tee execution.log
+      - name: Preserve all evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v28-dragonfly-autonomous-feedback
+          path: dragonfly-receipt/
+          if-no-files-found: error
+          retention-days: 90
