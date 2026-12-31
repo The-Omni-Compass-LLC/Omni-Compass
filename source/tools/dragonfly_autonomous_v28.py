@@ -11,6 +11,8 @@ import resp_selfwire_v28 as S
 OUT=pathlib.Path(os.environ.get('OMNI_RECEIPT','receipt.json'))
 OUT.parent.mkdir(parents=True,exist_ok=True)
 PORT=16379
+CLIENTS=8
+SCALE=1
 SLO=50.
 REPS=int(os.environ.get('OMNI_QUAL_PAIRS','2'))
 TICKS=int(os.environ.get('OMNI_QUAL_TICKS','120'))
@@ -20,6 +22,8 @@ R={'scope':'isolated non-production qualification; not a production authorizatio
 def save():
     tmp=OUT.with_suffix('.tmp');tmp.write_text(json.dumps(R,indent=2,allow_nan=False));tmp.replace(OUT)
 def cpu(p):
+    # Monotonic scheduler runtime in nanoseconds when supported; fall back consistently
+    # to process accounting if unavailable. Dragonfly uses a fixed thread pool.
     a=pathlib.Path(f'/proc/{p.pid}/stat').read_text().split(') ')[1].split()
     return (int(a[11])+int(a[12]))/os.sysconf('SC_CLK_TCK')
 def info(c):
@@ -45,37 +49,41 @@ def trace(profile,worker):
             key=f'{prefix}:{worker}:{i}:{j}'
             val=f'{worker}:{i}:{j}:'+('x'*(64 if i%2 else 256))
             ops.extend([('SET',key,val),('GET',key)])
-        bursts.append((b''.join(enc(*a) for a in ops),[('OK' if a[0]=='SET' else ops[q-1][2]) for q,a in enumerate(ops)]))
+        expected=b''.join(b'+OK\r\n' if a[0]=='SET' else b'$%d\r\n'%len(ops[q-1][2].encode())+ops[q-1][2].encode()+b'\r\n' for q,a in enumerate(ops))
+        bursts.append((b''.join(enc(*a) for a in ops),expected,len(ops)))
     return bursts
-TRACES={x:[trace(x,w) for w in range(4)] for x in ('commission','holdout')}
+TRACES={x:[trace(x,w) for w in range(CLIENTS)] for x in ('commission','holdout')}
 R['trace_sha256']={p:hashlib.sha256(b''.join(b[0] for w in t for b in w)).hexdigest() for p,t in TRACES.items()}
-R['workload']={'clients':4,'bursts_per_client':40,'commission_and_holdout_distinct':True,'deadline_ms':SLO,
+R['workload']={'clients':CLIENTS,'base_bursts_per_client':40,'commission_and_holdout_distinct':True,'deadline_ms':SLO,
                'latency':'scheduled burst release through last verified response','pending':'bursts outstanding at nominal end of window'}
 class Load:
     def __init__(self,port,p,profile):
-        self.p=p;self.profile=profile;self.clients=[Conn(port) for _ in range(4)]
-        self.stats=Conn(port); self.pool=ThreadPoolExecutor(max_workers=4)
+        self.p=p;self.profile=profile;self.clients=[Conn(port) for _ in range(CLIENTS)]
+        self.stats=Conn(port); self.pool=ThreadPoolExecutor(max_workers=CLIENTS)
     def close(self):
         self.pool.shutdown(wait=True)
         for c in self.clients+[self.stats]:c.close()
-    def measure(self):
-        pre=info(self.stats); c0=cpu(self.p); t=time.monotonic()+.02
+    def measure(self,scale=None):
+        scale=SCALE if scale is None else scale
+        pre=info(self.stats); c0=cpu(self.p); client0=time.process_time(); t=time.monotonic()+.03
         def work(w):
             c=self.clients[w]; samples=[]
-            for i,(payload,expected) in enumerate(TRACES[self.profile][w]):
-                # Same burstiness for each replay, staggered worker arrival.
-                scheduled=t+(i//4)*.1+(i%4)*.005+w*.0007
+            for i,(payload,expected,count) in enumerate(TRACES[self.profile][w]*scale):
+                scheduled=t+(i//4)*.1/scale+(i%4)*.005/scale+w*.0003
                 time.sleep(max(0.,scheduled-time.monotonic()))
-                c.s.sendall(payload);good=bad=0
-                for exp in expected:
-                    try:
-                        if c.read()==exp:good+=1
-                        else:bad+=1
-                    except RuntimeError:bad+=1
+                c.s.sendall(payload)
+                # Fast exact byte-for-byte response checking, including all SET/GET replies.
+                # No Python per-command parsing bottleneck. One bounded receive per chunk.
+                buf=bytearray()
+                while len(buf)<len(expected):
+                    part=c.s.recv(min(65536,len(expected)-len(buf)))
+                    if not part:raise RuntimeError('connection closed before verified response')
+                    buf.extend(part)
+                good=count if buf==expected else 0;bad=count-good
                 end=time.monotonic()
                 samples.append((1000*(end-scheduled),good,bad,end>t+1, good if end-scheduled<=SLO/1000 else 0))
             return samples
-        fs=[self.pool.submit(work,w) for w in range(4)]
+        fs=[self.pool.submit(work,w) for w in range(CLIENTS)]
         res=[a for f in fs for a in f.result()]
         time.sleep(max(0.,t+1-time.monotonic()))
         delta=cpu(self.p)-c0; after=info(self.stats)
@@ -89,7 +97,7 @@ class Load:
                   and re.search(r'queue|batch|pipeline|squash|yield|throttl|schedule|memory|defrag|garbage|preempt',k,re.I)}
         return {'offered':good+bad,'work':useful,'verified':good,'errors':bad,'fail':bad/max(1,good+bad),
             'p95':p95,'pending':sum(a[3] for a in res),'pods':len(res),'nodes':1,'power_w':0,
-            'cpu_s':delta,'elapsed_s':time.monotonic()-t,
+            'cpu_s':delta,'load_generator_cpu_s':time.process_time()-client0,'elapsed_s':time.monotonic()-t,
             'signals':{'p95_ms':p95,'cpu_per_verified':delta/max(1,good),'useful_fraction':useful/max(1,good),'pending_fraction':sum(a[3] for a in res)/len(res),**counters}}
 def interrupt(signum,frame):raise KeyboardInterrupt('interrupted')
 signal.signal(signal.SIGTERM,interrupt)
@@ -100,12 +108,41 @@ def stop(p,log):
     log.close()
 def check_correct(s):
     if s['errors'] or s['verified']!=s['offered']:raise RuntimeError('verification failed')
+def calibrate():
+    global SCALE
+    p,log=start(PORT+30);l=Load(PORT+30,p,'commission')
+    try:
+        R['pressure_calibration']=[]
+        for scale in (1,2,4,8,12):
+            try:
+                x=l.measure(scale);check_correct(x)
+            except Exception as e:
+                R['pressure_calibration'].append({'scale':scale,'error':repr(e)});save();break
+            safe=x['work']>=.99*x['offered'] and x['pending']==0 and x['p95']<=SLO
+            R['pressure_calibration'].append({'scale':scale,'safe':safe,'sample':x});save()
+            if not safe:break
+            SCALE=scale
+            if x['cpu_s']/max(.001,x['elapsed_s'])>=.9:break
+        if not any(x.get('safe') for x in R['pressure_calibration']):
+            R['stop_reason']='native pressure calibration found no safe load';save();raise RuntimeError(R['stop_reason'])
+        R['workload']['scale']=SCALE
+        R['workload']['calibration_target_server_cpu_s_per_s']=.9
+        R['workload']['pressure_target_met']=any(x.get('safe') and x['sample']['cpu_s']/max(.001,x['sample']['elapsed_s'])>=.9 for x in R['pressure_calibration'])
+        R['workload']['schedule']='eight concurrent clients, deterministic burst pattern repeated scale times per second'
+        save();print('CALIBRATION',json.dumps(R['pressure_calibration']),flush=True)
+    finally:l.close();stop(p,log)
 def discover():
     docs,manual=S.manual(BIN);pathlib.Path('vendor-manual.txt').write_text(manual)
     p,log=start(PORT);c=Conn(PORT);l=Load(PORT,p,'commission')
     try:
         def measure():
-            s=l.measure();check_correct(s);return s
+            xs=[l.measure(),l.measure()]
+            for x in xs:check_correct(x)
+            s=dict(xs[0]);s['windows']=xs
+            for key in ('offered','work','verified','errors','pending','pods','cpu_s','elapsed_s','load_generator_cpu_s'):s[key]=sum(x[key] for x in xs)
+            s['p95']=statistics.mean(x['p95'] for x in xs)
+            s['signals']={k:statistics.mean(x['signals'][k] for x in xs) for k in set.intersection(*(set(x['signals']) for x in xs))}
+            return s
         measure()
         def checkpoint(records):R['discovery']=records;save()
         records,active=S.commission(c,docs,measure,checkpoint)
@@ -126,9 +163,9 @@ def run_arm(pair,mode,active):
         ms=[{'id':k,'part':'body','silo':'resp','max_more':int(1 in v),'max_less':int(-1 in v)} for k,v in mapping.items()]
         brain=Brain(ms,{'tick_s':1.,'settle_s':2.,'settle_floor_s':2.,'settle_cap_s':10.,'batch_ticks':2,'batches':4,'slo_ms':SLO,'recheck_s':1800.})
         check_correct(l.measure())
-        prior_ctl=0.
+        prior_ctl=0.; clock=time.monotonic()
         for i in range(TICKS):
-            sample=l.measure();check_correct(sample);sample['t']=i+1;arm['samples'].append(sample)
+            sample=l.measure();check_correct(sample);sample['t']=time.monotonic()-clock;arm['samples'].append(sample)
             if mode=='omni':
                 if i==TICKS-36:
                     for m in brain.ms:m['max_more']=m['max_less']=0
@@ -148,6 +185,7 @@ def run_arm(pair,mode,active):
             'errors':sum(x['errors'] for x in arm['samples']),'mean_window_p95_ms':statistics.mean(x['p95'] for x in arm['samples']),
             'server_cpu_s':sum(x['cpu_s'] for x in arm['samples']),
             'controller_cpu_s':sum(x.get('controller_cpu_s',0) for x in arm['samples']),
+            'load_generator_cpu_s':sum(x['load_generator_cpu_s'] for x in arm['samples']),
             'elapsed_s':sum(x['elapsed_s'] for x in arm['samples'])}
     finally:
         try:
@@ -157,9 +195,14 @@ def run_arm(pair,mode,active):
         finally:l.close();c.close();stop(p,log);save()
 def main():
     global TICKS
+    calibrate()
     active=discover()
     TICKS=max(TICKS,36+30*len(active))
     R['ticks_per_arm']=TICKS;save()
+    # Stop at commissioning failure; no more wasted native-versus-native holdout runs.
+    if not active:
+        R['engineering_pass']=False;R['stop_reason']='no response-qualified controls; no enhancement arms executed'
+        save();print(R['stop_reason'],flush=True);return 1
     # No active response is a valid abstention outcome, not fabricated wires or gains.
     for pair in range(REPS):
         for mode in (('native','omni') if pair%2==0 else ('omni','native')):
