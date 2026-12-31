@@ -46,12 +46,12 @@ def apply(c,k,v):
     if c.cmd('CONFIG','SET',k,v)!='OK' or not same(get(c,k),str(v)):
         raise RuntimeError('write/readback failed: '+k)
 
-def bounds(v,desc):
+def bounds(v,desc,fraction=Decimal(".05")):
     # Small perturbation within positive domain, and explicit percentage/proportion bounds.
     n=Decimal(v)
     if n<=0: return None
     integer='.' not in v
-    step=max(Decimal(1), (n*Decimal('.05')).to_integral_value()) if integer else n*Decimal('.05')
+    step=max(Decimal(1), (n*fraction).to_integral_value()) if integer else n*fraction
     low=max(Decimal(1) if integer else n/2,n-step); high=n+step
     if re.search(r'probability|percentage|percent',desc,re.I):
         high=min(high,Decimal(100) if n>1 or integer else Decimal(1))
@@ -90,69 +90,67 @@ def signal(a,b,c,field,desc):
     return out
 
 def commission(c,docs,measure,checkpoint):
-    records=[]; active={}
+    records=[];active={}
     for k,v in sorted(live(c).items()):
-        rec=classify(k,v,docs.get(k,'')); records.append(rec); checkpoint(records)
-        if rec['status']!='candidate': continue
-        outcomes={}; limits=rec['bounds']; original=v
+        rec=classify(k,v,docs.get(k,''));records.append(rec);checkpoint(records)
+        if rec['status']!='candidate':continue
+        results={};native=v;chosen={};rec['probes']=results
+        # Each candidate determines its own responsive scale. Stop escalating on first
+        # repeatable response or any safety barrier. No named field or target gain.
         for side in ('-1','1'):
-            if same(limits[side],original): continue
-            entry={};outcomes[side]=entry
-            try:
-                a=measure()
-                apply(c,k,limits[side]);entry['readback']=get(c,k)
-                b=measure()
-            except Exception as e:
-                entry['error']=repr(e)
-            finally:
-                # Mandatory restoration, even if write or measurement raises.
-                if not same(get(c,k),original): apply(c,k,original)
-                entry['restored']=get(c,k)
-            if 'error' in entry: continue
-            c2=measure()
-            entry.update(A1=a,B=b,A2=c2)
-            entry['response']=signal(a['signals'],b['signals'],c2['signals'],k,rec['description'])
-            # Correctness and explicit safety wall; loss can indicate responsiveness,
-            # but an unsafe step is never available to the controller.
-            entry['safe']=b['errors']==0 and b['p95']<=max(50.,2*max(a['p95'],c2['p95'])) and b['pending']<=max(a['pending'],c2['pending'])+1
-            if entry['safe'] and entry['response']:
-                try:
-                    a3=measure();apply(c,k,limits[side]);b2=measure()
-                except Exception as e:
-                    entry['repeat_error']=repr(e)
-                finally:
-                    if not same(get(c,k),original):apply(c,k,original)
-                    entry['repeat_restored']=get(c,k)
-                if 'repeat_error' not in entry:
-                    a4=measure()
-                    again=signal(a3['signals'],b2['signals'],a4['signals'],k,rec['description'])
-                    entry['repeat']={'A1':a3,'B':b2,'A2':a4,'response':again}
-                    entry['response']={m:v for m,v in entry['response'].items() if m in again and
-                        (v['B']-v['A1'])*(again[m]['B']-again[m]['A1'])>0}
-                    entry['safe']=b2['errors']==0 and b2['p95']<=max(50.,2*max(a3['p95'],a4['p95'])) and b2['pending']<=max(a3['pending'],a4['pending'])+1
-                else:entry['response']={}
-        rec['probes']=outcomes
-        responsive={s for s,e in outcomes.items() if e.get('safe') and e.get('response')}
+            attempts=[];results[side]=attempts;seen=set()
+            for fraction in (Decimal('.05'),Decimal('.20'),Decimal('.50')):
+                target=bounds(native,rec['description'],fraction)[side]
+                if same(target,native) or target in seen:continue
+                seen.add(target);e={'fraction':str(fraction),'target':target};attempts.append(e)
+                def once():
+                    a=measure()
+                    try:
+                        apply(c,k,target);readback=get(c,k);b=measure()
+                    finally:
+                        if not same(get(c,k),native):apply(c,k,native)
+                    z=measure()
+                    return {'A1':a,'B':b,'A2':z,'readback':readback,'restored':get(c,k),
+                      'response':signal(a['signals'],b['signals'],z['signals'],k,rec['description']),
+                      'safe':b['errors']==0 and b['p95']<=max(50.,2*max(a['p95'],z['p95']))
+                          and b['pending']<=max(a['pending'],z['pending'])+1
+                          and b['work']>=.99*min(a['work'],z['work'])}
+                try:x=once();e['first']=x
+                except Exception as err:
+                    e['error']=repr(err);checkpoint(records);break
+                if not x['safe']:
+                    e['verdict']='unsafe; no escalation';checkpoint(records);break
+                if not x['response']:
+                    e['verdict']='no response; escalate';checkpoint(records);continue
+                try:y=once();e['repeat']=y
+                except Exception as err:
+                    e['error']=repr(err);checkpoint(records);break
+                if not y['safe']:
+                    e['verdict']='unsafe repeat; no escalation';checkpoint(records);break
+                xresp,yresp=x['response'],y['response']
+                repeat={m:w for m,w in xresp.items() if m in yresp and
+                    (w['B']-w['A1'])*(yresp[m]['B']-yresp[m]['A1'])>0}
+                e['repeatable_response']=repeat
+                if repeat:
+                    e['verdict']='response-qualified';chosen[side]=(target,repeat);checkpoint(records);break
+                e['verdict']='nonrepeatable response; escalate';checkpoint(records)
         direction=rec['direction_hypothesis']
         if direction not in ('+','-'):
             inferred=set()
-            for side in responsive:
-                for metric,sign in (('useful_fraction',1),('pending_fraction',-1)):
-                    x=outcomes[side]['response'].get(metric)
-                    if x and x['B']!=x['A1']:
+            for side,(_,response) in chosen.items():
+                for m,sign in (('useful_fraction',1),('pending_fraction',-1)):
+                    x=response.get(m)
+                    if x:
                         improved=sign*(x['B']-x['A1'])>0
                         inferred.add('+' if (side=='1')==improved else '-')
             if len(inferred)==1:
                 direction=inferred.pop();rec['empirical_direction']=direction
-        if direction not in ('+','-'):
-            rec['status']='abstain_direction_unresolved'
-        elif not responsive:
-            rec['status']='abstain_no_safe_measured_response'
+        if direction not in ('+','-'):rec['status']='abstain_direction_unresolved'
+        elif not chosen:rec['status']='abstain_no_safe_measured_response'
         else:
-            mapping={0:original}
-            for side in responsive:
-                d=int(side)*(1 if direction=='+' else -1)
-                mapping[d]=limits[side]
+            mapping={0:native}
+            for side,(value,_) in chosen.items():
+                mapping[int(side)*(1 if direction=='+' else -1)]=value
             active[k]=mapping;rec['status']='response_screened';rec['depth_values']=mapping
         checkpoint(records)
     return records,active
