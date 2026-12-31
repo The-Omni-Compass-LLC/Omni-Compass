@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see source/LICENSE, NOTICE, DISCLOSURES.md.
-name: Valkey V28 comprehensive process feedback, Python-C++ parity and matched qualification
+name: Valkey V28 collective five-muscle feedback and matched qualification
 on:
   push:
-    branches: [qualification/v28-valkey-feedback-isolation-2026-12-30]
+    branches: [qualification/v28-valkey-collective-feedback-2026-12-30]
     paths: ['.github/workflows/valkey-required-feedback.yml', 'audit_tools/valkey_*', 'audit_tools/test_valkey_comprehensive.py']
   workflow_dispatch:
     inputs:
@@ -15,7 +15,7 @@ on:
         options: [wiring-diagnostic, performance-qualification]
         default: performance-qualification
 concurrency:
-  group: v28-valkey-feedback-isolation-${{ github.ref }}
+  group: v28-valkey-collective-feedback-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -99,7 +99,7 @@ jobs:
               j["files"][path]=hashlib.sha256((root/path).read_bytes()).hexdigest()
           digest=hashlib.sha256("".join(f"{v}  {k}\n" for k,v in sorted(j["files"].items())).encode()).hexdigest()
           j["candidate_digest"]=digest
-          j["version"]="unreleased-v28-valkey-feedback-isolation"
+          j["version"]="unreleased-v28-valkey-collective-feedback"
           j["comprehensive_feedback_overlay"]="audit_tools/valkey_comprehensive_overlay.py"
           manifest.write_text(json.dumps(j,indent=2)+"\n")
           print("COMPREHENSIVE CANDIDATE DIGEST",digest)
@@ -418,7 +418,7 @@ jobs:
           PY
           mkdir -p valkey-evidence/auto-feed
           managers=$(python3 -c 'import json; f=json.load(open("valkey-evidence/discovery/discovery.json"))["selfwire"]["wire"]; assert "valkey" in f; print("valkey")')
-          # Scope automatically discovered Valkey only, leaving other discovered managers native for this isolation.
+          # Admit all five previously commissioned Valkey muscles. Other discovered settings remain native.
           cat > audit_tools/valkey_fallback_scope.py <<'PY'
           # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
           # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
@@ -431,9 +431,10 @@ jobs:
           original=g.W.wires_for
           def scoped(managers):
               all_wires=original(managers)
-              selected=[w for w in all_wires if w["muscle_id"]=="V28-0498"]
-              assert len(selected)==1, "expected exactly one discovered I/O threads wire"
-              (root/"valkey-evidence"/"scope.json").write_text(json.dumps({"selected":[w["muscle_id"] for w in selected],"native_only":[w["muscle_id"] for w in all_wires if w["muscle_id"]!="V28-0498"]},indent=2)+"\n")
+              allowed={"V28-0498","V28-0499","V28-0500","V28-0501","V28-0502"}
+              selected=[w for w in all_wires if w["muscle_id"] in allowed]
+              assert len(selected)==5 and {w["muscle_id"] for w in selected}==allowed, "five commissioned Valkey wires not discovered"
+              (root/"valkey-evidence"/"scope.json").write_text(json.dumps({"selected":[w["muscle_id"] for w in selected],"native_only":[w["muscle_id"] for w in all_wires if w["muscle_id"] not in allowed]},indent=2)+"\n")
               return selected
           g.W.wires_for=scoped
           g.main()
@@ -452,6 +453,14 @@ jobs:
             sleep 1
           done
           grep 'guard: armed until' valkey-evidence/auto.log
+          python3 - <<'PY'
+          import json,pathlib
+          root=pathlib.Path("valkey-evidence")
+          muscles=json.loads((root/"auto/muscles.json").read_text())
+          allowed=set(json.loads((root/"scope.json").read_text())["selected"])
+          assert len(muscles)==5 and {m["id"] for m in muscles}==allowed
+          assert all(m["max_more"] or m["max_less"] for m in muscles), "commissioning left a selected muscle immobile"
+          PY
           taskset -c "$client_cpus" python3 audit_tools/valkey_complete_feed.py --raw valkey-evidence/omni.jsonl --out valkey-evidence/auto-feed --arm omni --client-pid-file valkey-evidence/current-client.pid --governor-pid-file valkey-evidence/governor.pid > valkey-evidence/feed.log 2>&1 &
           bridge=$!
           outcome=0
@@ -496,7 +505,7 @@ jobs:
           key=guard.read_key(os.path.join(os.environ["VALKEY_TEST_KEYDIR"],"key"))
           chain=guard.verify_chain(a/"audit_chain.jsonl",key)
           out={"audit_chain":chain, "physical_energy":"unavailable", "paired_repetitions":1,
-               "control_scope":"automatically discovered Valkey, scoped to V28-0498 I/O threads only; all other settings native"}
+               "control_scope":"five commissioned Valkey muscles admitted to a single brain; timeout and other settings native"}
           for arm in ("native","omni"):
               rows=[json.loads(x) for x in (root/(arm+".jsonl")).read_text().splitlines()]
               s=next(r for r in rows if r["type"]=="summary")
@@ -535,7 +544,12 @@ jobs:
           out["publication_eligible"]=False  # isolated candidate; never replace release receipts
           out["engine_candidate"]=json.loads((root/"CANDIDATE_ENGINE.json").read_text())["candidate_digest"]
           out["scope"]=json.loads((root/"scope.json").read_text())
-          out["other_settings_native"]=all(x["muscle_id"]=="V28-0498" for x in w)
+          allowed=set(out["scope"]["selected"])
+          out["other_settings_native"]=len(allowed)==5 and all(x["muscle_id"] in allowed for x in w)
+          out["actively_governed_muscles"]=sorted({x["muscle_id"] for x in w if x.get("ok") and x.get("depth",0)!=0 and x.get("from")!=x.get("to")})
+          out["non_native_writes_by_muscle"]={m:sum(x.get("ok") and x.get("depth",0)!=0 and x.get("from")!=x.get("to") for x in w if x["muscle_id"]==m) for m in sorted(allowed)}
+          out["all_five_moved"]=set(out["actively_governed_muscles"])==allowed
+          out["decision_policy"]="unchanged one-trial-per-silo scheduler; all commissioned Valkey muscles eligible; no forced movement"
           out["all_settings_restored"]=(root/"settings-before.txt").read_text()==(root/"settings-after.txt").read_text()
           demand=json.loads((root/"offered-demand.json").read_text())
           out["offered_demand"]=demand
@@ -605,7 +619,8 @@ jobs:
               return next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y), min(len(a),len(b)) if len(a)!=len(b) else None)
           try:
               muscles=json.loads((root/"auto/muscles.json").read_text())
-              assert [m["id"] for m in muscles]==["V28-0498"], "unexpected actuator scope"
+              allowed=set(json.loads((root/"scope.json").read_text())["selected"])
+              assert len(muscles)==5 and {m["id"] for m in muscles}==allowed, "unexpected actuator scope"
               cfg={"muscles":muscles,"params":json.loads((root/"pressure-reference.json").read_text())}
               config=root/"measured-replay-config.json"
               config.write_text(json.dumps(cfg,indent=2)+"\n")
@@ -642,7 +657,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: valkey-v28-${{ env.EXPERIMENT }}-${{ matrix.sequence }}
+          name: valkey-v28-five-muscle-${{ env.EXPERIMENT }}-${{ matrix.sequence }}
           path: valkey-evidence/
           if-no-files-found: error
           retention-days: 14
