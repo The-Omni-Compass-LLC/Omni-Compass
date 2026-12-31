@@ -89,6 +89,27 @@ def signal(a,b,c,field,desc):
             out[metric]={'A1':x,'B':y,'A2':z,'screening_threshold':threshold}
     return out
 
+def safe(a,b,z):
+    # The probe window B against its two native neighbours. Errors and lost work keep their fixed
+    # bars. The pending-burst bar allows the native windows' own spread (as the response screen
+    # allows 2|A1-A2|): at load, bursts still in flight at a window's edge vary between identical
+    # native windows, and a fixed +1 read that edge noise as harm (iteration 3: an idle client cap
+    # of 64,000 with 9 clients connected was marked unsafe).
+    return (b['errors']==0 and b['p95']<=max(50.,2*max(a['p95'],z['p95']))
+            and b['pending']<=max(a['pending'],z['pending'])+max(1,2*abs(a['pending']-z['pending']))
+            and b['work']>=.99*min(a['work'],z['work']))
+
+def sham(measure,rounds=3):
+    # Sham probes: A/B/A with nothing written in B. The screen must stay silent and safe on every
+    # one; a response or an unsafe flag here is noise, and the caller measures longer (or lighter)
+    # before any real setting is judged. Same signal() and safe() as the real probes.
+    out=[]
+    for _ in range(rounds):
+        a=measure();b=measure();z=measure()
+        out.append({'response':signal(a['signals'],b['signals'],z['signals'],'sham',''),'safe':safe(a,b,z),
+                    'p95':[a['p95'],b['p95'],z['p95']],'pending':[a['pending'],b['pending'],z['pending']]})
+    return out
+
 def commission(c,docs,measure,checkpoint):
     records=[];active={}
     for k,v in sorted(live(c).items()):
@@ -112,9 +133,7 @@ def commission(c,docs,measure,checkpoint):
                     z=measure()
                     return {'A1':a,'B':b,'A2':z,'readback':readback,'restored':get(c,k),
                       'response':signal(a['signals'],b['signals'],z['signals'],k,rec['description']),
-                      'safe':b['errors']==0 and b['p95']<=max(50.,2*max(a['p95'],z['p95']))
-                          and b['pending']<=max(a['pending'],z['pending'])+1
-                          and b['work']>=.99*min(a['work'],z['work'])}
+                      'safe':safe(a,b,z)}
                 try:x=once();e['first']=x
                 except Exception as err:
                     e['error']=repr(err);checkpoint(records);break

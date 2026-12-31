@@ -22,5 +22,20 @@ Iteration 3, run 53034054083 attempt 1: the load stopped at its last fixed scale
 
 Iteration 3's Python-only change to `source/omni_v28/brain.py` (the optional resource channel) is unchanged here and still has no C++ twin; it enters the engine only through a stamp with both twins and a release check.
 
+### Iteration 4, second commit: the sham check, and what the first commit read
+
+Run 53036023254 (first commit): the nanosecond reader shows the server at **1.29 CPU-s/s at scale 12**, where iteration 3's
+tick reader showed 0.60 at the same scale; the load had reached its target, and the old reader saw about half of it. 80
+settings audited, 9 tried, none qualified; the job reported it as a verdict (warning), not a failure.
+
+A local run with the same binary showed the screen reacting to noise at load: raising `maxclients` from 64,000 to 67,200,
+with 9 clients connected, "responded" on four readings and was marked unsafe. Before any real setting is judged, three sham
+probes (A/B/A with nothing written) must now pass the same screen silent and safe; if not, each phase is measured longer
+(2, 4, 8 one-second windows), then at a lighter calibrated scale (two steps at most); the windows and scale that pass are
+used for every probe and recorded (`noise_floor`). The pending-burst safety bar allows the native windows' own spread
+(`max(1, 2|A1-A2|)`, as the response screen already allows 2|A1-A2|); errors, lost work and latency keep their fixed bars.
+Local result with the sham check: sham probes silent at the first try; with a clean screen, the 9 settings Dragonfly lets
+be changed while running showed no effect on its work at this load; none qualified.
+
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

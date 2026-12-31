@@ -16,6 +16,7 @@ SCALE=1
 SCALES=(1,2,4,8,12,16,24,32,48,64,96,128)
 CPU_TARGET=.9
 CPU_READER=set()
+WINDOWS=2
 SLO=50.
 REPS=int(os.environ.get('OMNI_QUAL_PAIRS','2'))
 TICKS=int(os.environ.get('OMNI_QUAL_TICKS','120'))
@@ -149,12 +150,33 @@ def calibrate():
         R['workload']['schedule']='eight concurrent clients, deterministic burst pattern repeated scale times per second'
         save();print('CALIBRATION',json.dumps(R['pressure_calibration']),flush=True)
     finally:l.close();stop(p,log)
+def noise_floor(measure):
+    # Before any real setting is judged, sham probes (nothing written) must pass the same screen:
+    # no response and safe on all three. If not, measure longer (2, 4, 8 one-second windows per
+    # phase); if 8 is still noisy, step the load down one calibrated scale and try again (two steps
+    # at most). The windows and scale that pass are used for every real probe. No threshold changes.
+    global WINDOWS,SCALE
+    R['noise_floor']=[]
+    safe_scales=[x['scale'] for x in R.get('pressure_calibration',[]) if x.get('safe') and x['scale']<=SCALE]
+    for scale in sorted(safe_scales,reverse=True)[:3]:
+        SCALE=scale
+        for w in (2,4,8):
+            WINDOWS=w;trials=S.sham(measure)
+            clean=all(t['safe'] and not t['response'] for t in trials)
+            R['noise_floor'].append({'scale':scale,'windows':w,'clean':clean,'trials':trials});save()
+            print('NOISE',json.dumps({'scale':scale,'windows':w,'clean':clean,
+                  'flags':[(sorted(t['response']),t['safe']) for t in trials]}),flush=True)
+            if clean:
+                R['workload']['scale']=SCALE;R['workload']['windows_per_phase']=WINDOWS;save()
+                return True
+    R['stop_reason']='sham probes not silent at any tested load and window count; the screen cannot separate a setting from noise here'
+    save();return False
 def discover():
     docs,manual=S.manual(BIN);pathlib.Path('vendor-manual.txt').write_text(manual)
     p,log=start(PORT);c=Conn(PORT);l=Load(PORT,p,'commission')
     try:
         def measure():
-            xs=[l.measure(),l.measure()]
+            xs=[l.measure() for _ in range(WINDOWS)]
             for x in xs:check_correct(x)
             s=dict(xs[0]);s['windows']=xs
             for key in ('offered','work','verified','errors','pending','pods','cpu_s','elapsed_s','load_generator_cpu_s'):s[key]=sum(x[key] for x in xs)
@@ -162,6 +184,10 @@ def discover():
             s['signals']={k:statistics.mean(x['signals'][k] for x in xs) for k in set.intersection(*(set(x['signals']) for x in xs))}
             return s
         measure()
+        if not noise_floor(measure):
+            R['config_count']=0;save()
+            print('COMMISSION',json.dumps({'discovered':0,'stop':R['stop_reason']}),flush=True)
+            return {}
         def checkpoint(records):R['discovery']=records;save()
         records,active=S.commission(c,docs,measure,checkpoint)
         R['qualified_fields']=active;R['config_count']=len(records);save()
@@ -219,7 +245,7 @@ def main():
     R['ticks_per_arm']=TICKS;save()
     # Stop at commissioning failure; no more wasted native-versus-native holdout runs.
     if not active:
-        R['engineering_pass']=False;R['stop_reason']='no response-qualified controls; no enhancement arms executed'
+        R['engineering_pass']=False;R.setdefault('stop_reason','no response-qualified controls; no enhancement arms executed')
         save();print(R['stop_reason'],flush=True);return 2   # ran cleanly; nothing qualified (a verdict, not a crash)
     # No active response is a valid abstention outcome, not fabricated wires or gains.
     for pair in range(REPS):
