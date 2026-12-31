@@ -35,17 +35,17 @@ def candidate(**kwargs):
     return {**BASE, **kwargs}
 
 
-def decide(samples, params=None):
+def decide(samples, params=None, muscle=MUSCLE):
     if params is None:
         params = {"settle_s": 0., "batch_ticks": 2, "batches": 3}
-    brain = Brain([MUSCLE], params)
+    brain = Brain([muscle], params)
     py = [json.loads(dump(brain.tick(s))) for s in samples]
     exe = os.environ.get("OMNI_BRAIN_TEST_BINARY")
     if exe:
         with tempfile.TemporaryDirectory() as temp:
             cfg = Path(temp) / "config.json"
             cfg.write_text(json.dumps({"params": params,
-                                       "muscles": [MUSCLE]}))
+                                       "muscles": [muscle]}))
             p = subprocess.run([exe, "--config", str(cfg)],
                                input="\n".join(json.dumps(s) for s in samples) + "\n",
                                capture_output=True, text=True, check=True)
@@ -56,6 +56,33 @@ def decide(samples, params=None):
 
 
 class Comprehensive(unittest.TestCase):
+    def test_reference_bidirectional_restoration(self):
+        muscle = dict(MUSCLE, max_more=1)
+        for ref, depth in ((5.0, 1), (40.0, -1)):
+            for disconnect in (False, True):
+                samples = [candidate(t=t) for t in range(20,381,5)]
+                if disconnect:
+                    samples = samples[:61]
+                    samples[-1].pop("tail_p9999")
+                rows = decide(samples, {"latency_reference_ms":ref}, muscle)
+                self.assertEqual([r["writes"][0][1] for r in rows if r["writes"]], [depth,0])
+                self.assertEqual(rows[-1]["events"][0]["kind"],
+                                 "tail telemetry incomplete" if disconnect else "latency_guard_no_response")
+
+    def test_pressure_reference(self):
+        from valkey_receipt import reference
+        pilot = {"eligible":True, "rate":8000, "intervals":9, "whole_p95_ms":10.0}
+        params = reference({"pilots":[pilot]})
+        rows = decide([candidate(t=i*5., p95=v) for i,v in enumerate((5.,10.,12.),1)],params)
+        self.assertLess(rows[0]["p"], 0.5)
+        self.assertEqual(rows[1]["p"], 0.5)
+        self.assertGreater(rows[2]["p"], 0.5)
+        self.assertEqual(Brain([MUSCLE],params).position(500.,0,0),1.)
+        for bad in (0, -1, float("nan"), float("inf"), None):
+            with self.assertRaises(ValueError):
+                reference({"pilots":[dict(pilot,whole_p95_ms=bad)]})
+
+
     def test_valkey_live_probe_interlock(self):
         for changes, expected in [
             ({"tail_p99": 17., "combined_cpu_us_per_op": 45.}, "latency_guard_tail_p99"),
@@ -178,4 +205,3 @@ class Comprehensive(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

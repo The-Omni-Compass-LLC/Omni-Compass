@@ -241,6 +241,27 @@ change(cppfile, anchor, '''    if (tr.phase == "B" && tr.side == "give-back" && 
     }
 ''' + anchor)
 
+# Optional input normalization only. Keep original SLO pressure, safety vetoes,
+# raw costs and judgement unchanged. Never fit this reference to scored data.
+change(pyfile, '        bare = slo / 10.0', '''        bare = slo / 10.0
+        ref = self.P.get("latency_reference_ms", 0.0)''')
+change(pyfile, '        pos = max(pos, min(2.0, pending', '''        if ref > 0 and p95 > 0:
+            pos = max(pos, p95 / (p95 + ref))
+        pos = max(pos, min(2.0, pending''')
+change(cppfile, '  double slo_ms = 500.0,', '''  double latency_reference_ms = 0.0;
+  double slo_ms = 500.0,''')
+change(cppfile, '      {"slo_ms", &o.slo_ms},', '''      {"latency_reference_ms", &o.latency_reference_ms},
+      {"slo_ms", &o.slo_ms},''')
+change(cppfile, '    double pos = std::max(0.0, (p95 - bare) / (slo - bare));',
+       '''    double pos = std::max(0.0, (p95 - bare) / (slo - bare));
+    if (P.latency_reference_ms > 0 && p95 > 0)
+      pos = std::max(pos, p95 / (p95 + P.latency_reference_ms));''')
+# Give the opposite direction the same early rollback protection.
+change(pyfile, 'tr["side"] == "give-back" and len(tr["m"]) == 1',
+       'tr["side"] in ("give-back", "spend") and len(tr["m"]) == 1')
+change(cppfile, 'tr.side == "give-back" && tr.m.size() == 1',
+       '(tr.side == "give-back" || tr.side == "spend") && tr.m.size() == 1')
+
 changed = ("source/omni_v28/brain.py", "source/tools/govern_v28.py",
            "source/cpp/v28/brain.hpp", "source/cpp/v28/omni_wire.cpp")
 receipt = {"candidate": "unreleased-v28-valkey-comprehensive-feedback",
@@ -254,4 +275,3 @@ out = ROOT / "valkey-evidence" / "COMPREHENSIVE_OVERLAY.json"
 out.parent.mkdir(exist_ok=True)
 out.write_text(json.dumps(receipt, indent=2) + "\n")
 print(json.dumps(receipt, indent=2))
-

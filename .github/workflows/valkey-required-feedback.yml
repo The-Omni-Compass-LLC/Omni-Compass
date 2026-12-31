@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       experiment:
-        description: 'Independent wiring investigation or strict performance qualification'
+        description: 'Measurement scope. Execution validity and strict performance are reported separately'
         type: choice
         options: [wiring-diagnostic, performance-qualification]
         default: performance-qualification
@@ -27,7 +27,7 @@ jobs:
         sequence: [native-first, omni-first]
     env:
       ARM_ORDER: ${{ matrix.sequence }}
-      EXPERIMENT: ${{ inputs.experiment || 'wiring-diagnostic' }}
+      EXPERIMENT: ${{ inputs.experiment || 'performance-qualification' }}
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -335,6 +335,7 @@ jobs:
               print(' '.join(map(str,candidates)))
           PY
           candidates=$(python3 "$RUNNER_TEMP/valkey-select-rate.py")
+          python3 audit_tools/valkey_receipt.py preflight
           runbench() {
             local trace="$RUNNER_TEMP/request-stream/$1"
             mkdir -p "$trace" || return 1
@@ -442,7 +443,7 @@ jobs:
           for setting in io-threads prefetch-batch-max-size hz active-expire-effort maxclients timeout; do
             kubectl -n data exec deploy/valkey -- valkey-cli --raw CONFIG GET "$setting"
           done > valkey-evidence/settings-before.txt
-          taskset -c "$client_cpus" python3 audit_tools/valkey_fallback_scope.py --managers "$managers" --mode auto --kubectl kubectl --feed "$PWD/valkey-evidence/auto-feed" --state "$PWD/valkey-evidence/auto" --arm-key "$keydir/key" --arm-token-file "$keydir/token" --cluster valkey-active > valkey-evidence/auto.log 2>&1 &
+          taskset -c "$client_cpus" python3 audit_tools/valkey_fallback_scope.py --params "$(cat valkey-evidence/pressure-reference.json)" --managers "$managers" --mode auto --kubectl kubectl --feed "$PWD/valkey-evidence/auto-feed" --state "$PWD/valkey-evidence/auto" --arm-key "$keydir/key" --arm-token-file "$keydir/token" --cluster valkey-active > valkey-evidence/auto.log 2>&1 &
           governor=$!
           printf '%s\n' "$governor" > valkey-evidence/governor.pid
           for i in {1..90}; do
@@ -549,7 +550,7 @@ jobs:
           nc=n["cpu"].get("server_info_cpu_us_per_op")
           oc=o["cpu"].get("server_info_cpu_us_per_op")
           out["server_cpu_per_operation_gain"]=nc is not None and oc is not None and 0<oc<nc
-          out["latency_benefit_pct"]={k:-v for k,v in out["tail_observed_change_pct"].items()}
+          out["observed_latency_direction"]={k:"GAIN" if v<0 else "LOSS" if v>0 else "EVEN" for k,v in out["tail_observed_change_pct"].items()}
           out["workload_valid"]=out["matched_demand"] and all(x["target_rate_met"] and not x["error"] and not x["errors"] and not x["misses"] and not x["verify_fail"] and x["check"]["fail"]==0 and x["check"]["warmup_fail"]==0 for x in (n,o))
           out["performance_qualification_passed"]=out["service_screen_passed"] and out["server_cpu_per_operation_gain"]
           (root/"qualification.json").write_text(json.dumps(out,indent=2)+"\n")
@@ -563,13 +564,9 @@ jobs:
           assert out["governing_exercised"], "no nonnative movement: performance attribution not established"
           assert all(not out[x]["error"] and not out[x]["verify_fail"] for x in ("native","omni")), "workload/correctness failure"
           assert out["workload_valid"], "invalid or unmatched workload; cannot interpret wiring"
-          if out["experiment"] == "performance-qualification":
-              assert out["service_screen_passed"], "customer no-observed-tail-loss screen not passed; raw results retained"
-              assert out["server_cpu_per_operation_gain"], "server CPU efficiency gain not demonstrated; raw results retained"
-          elif out["experiment"] == "wiring-diagnostic":
-              print("WIRING DIAGNOSTIC ONLY: performance verdict retained independently:",out["performance_qualification_passed"])
-          else:
+          if out["experiment"] not in ("wiring-diagnostic","performance-qualification"):
               raise SystemExit("unknown experiment")
+          print("Strict measured performance qualified:",out["performance_qualification_passed"])
           PY
           exit "$outcome"
       - name: Independent comprehensive wiring and resource attribution verdict
@@ -609,7 +606,7 @@ jobs:
           try:
               muscles=json.loads((root/"auto/muscles.json").read_text())
               assert [m["id"] for m in muscles]==["V28-0498"], "unexpected actuator scope"
-              cfg={"muscles":muscles,"params":{}}
+              cfg={"muscles":muscles,"params":json.loads((root/"pressure-reference.json").read_text())}
               config=root/"measured-replay-config.json"
               config.write_text(json.dumps(cfg,indent=2)+"\n")
               sensed=Feed(root/"auto-feed",True).poll()
@@ -619,7 +616,7 @@ jobs:
               assert all(r.get("feedback_required")==1 and all(k in r for k in keys) for r in sensed), "incomplete brain input"
               senses=root/"measured-replay-senses.jsonl"
               write_lines(senses,sensed)
-              brain=Brain(muscles,{})
+              brain=Brain(muscles,cfg["params"])
               py=[json.loads(dump(brain.tick(r))) for r in sensed]
               write_lines(root/"measured-replay-python.jsonl",py)
               cpp_result=subprocess.run([str((root/"omni_brain").resolve()),"--config",str(config)],
@@ -639,13 +636,14 @@ jobs:
           finally:
               save()
           PY
+      - name: Validate measured evidence and publish independent performance verdict
+        run: python3 audit_tools/valkey_receipt.py
       - name: Preserve every receipt, including adverse or invalid attempts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: valkey-v28-${{ env.EXPERIMENT }}-${{ matrix.sequence }}
           path: valkey-evidence/
+          if-no-files-found: error
           retention-days: 14
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-
-
