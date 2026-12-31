@@ -421,6 +421,9 @@ class Arm:
             node = tmpl["items"][0]
             node["status"]["conditions"] = [{"type": "Ready", "status": "False", "reason": BOOTING,
                                              "message": "the machine is starting"}]
+            # and the starting mark, lifted by the plant once Ready (preregistration 6x); the autoscaler is told below that it
+            # is a startup mark, so it still plans on this template
+            node["spec"]["taints"] = [{"key": "omni.io/starting", "effect": "NoSchedule"}]
         cfg = ("apiVersion: v1alpha1\nreadNodesFrom: configmap\nnodegroups:\n  fromNodeLabelKey: kwok-nodegroup\n"
                "nodes:\n  skipTaint: true\nconfigmap:\n  name: kwok-provider-templates\nkwok:\n  install: false\n")
         cms = [{"apiVersion": "v1", "kind": "ConfigMap", "metadata": {"name": "kwok-provider-config", "namespace": "kube-system"},
@@ -432,7 +435,8 @@ class Arm:
         env = dict(self.env, POD_NAMESPACE="kube-system", KWOK_PROVIDER_MODE="local")
         self.spawn("cluster-autoscaler", [str(self.bin / "cluster-autoscaler"), f"--kubeconfig={self.kubeconfig}",
                                           "--cloud-provider=kwok", "--namespace=kube-system", f"--max-nodes-total={max_nodes}",
-                                          "--v=2", f"--address=127.0.0.1:{18085 + self.port_off}", *CA_PROFILE], env=env,
+                                          "--v=2", f"--address=127.0.0.1:{18085 + self.port_off}", *CA_PROFILE,
+                                          *(["--startup-taint=omni.io/starting"] if self.a.boot_s > 0 else [])], env=env,
                    deploy=("kube-system", "cluster-autoscaler", "cluster-autoscaler"))
         self.ran["cluster-autoscaler"] = "cluster-autoscaler-1.37.0 (kwok provider)"
 
@@ -708,6 +712,52 @@ class Arm:
                 print(f"omni killed: no end after {time.time() - t_stop:.0f} s of hand-back", flush=True)
         self.collect(man, t0, t_start)
 
+    def stuck_workloads(self):
+        """Every Deployment and StatefulSet that wants a copy and has none ready at the end of the day, with the reason its
+        pods give (preregistration 6x): an application that never served is named in the log, never read as a result."""
+        out = []
+        try:
+            for kind in ("deployments", "statefulsets"):
+                r = subprocess.run([self.kubectl, "get", kind, "-A", "-o", "json"], env=self.env, capture_output=True,
+                                   text=True, timeout=300)
+                for o in json.loads(r.stdout or "{}").get("items", []):
+                    want = int((o.get("spec") or {}).get("replicas") or 0)
+                    ready = int((o.get("status") or {}).get("readyReplicas") or 0)
+                    if want > 0 and ready == 0:
+                        md = o["metadata"]
+                        out.append({"ns": md["namespace"], "kind": o["kind"], "name": md["name"], "wants": want})
+            if out:
+                r = subprocess.run([self.kubectl, "get", "pods", "-A", "-o", "json"], env=self.env, capture_output=True,
+                                   text=True, timeout=300)
+                pods = json.loads(r.stdout or "{}").get("items", [])
+                ev = subprocess.run([self.kubectl, "get", "events", "-A", "-o", "json"], env=self.env, capture_output=True,
+                                    text=True, timeout=300)
+                events = json.loads(ev.stdout or "{}").get("items", [])
+                for w in out:
+                    why = ""
+                    for p in pods:
+                        if p["metadata"]["namespace"] == w["ns"] and p["metadata"]["name"].startswith(w["name"] + "-"):
+                            for c in (p.get("status") or {}).get("conditions") or []:
+                                if c.get("status") != "True" and c.get("reason"):
+                                    why = f"{c.get('type')} {c.get('reason')}: {c.get('message', '')}"
+                                    break
+                        if why:
+                            break
+                    if not why:   # no pod at all: the controller's own complaint (a refused pod, a quota)
+                        for e in events:
+                            io = e.get("involvedObject") or {}
+                            if io.get("namespace") == w["ns"] and (io.get("name") or "").startswith(w["name"]) \
+                                    and e.get("type") == "Warning":
+                                why = f"{e.get('reason')}: {e.get('message', '')}"
+                    w["why"] = why[:300]
+        except Exception as e:  # noqa: BLE001  (a check that fails to run is written down, never read as none stuck)
+            print(f"stuck check failed to run: {e}", flush=True)
+            return None
+        print(f"stuck at the end of the day: {len(out)} workload(s) with no ready copy", flush=True)
+        for w in out:
+            print(f"  stuck {w['ns']}/{w['kind']}/{w['name']} (wants {w['wants']}): {w.get('why', '')}", flush=True)
+        return out
+
     def collect(self, man, t0, t_start):
         if self.a.bodies:
             import bodies_local  # standard/bodies_local.py
@@ -723,13 +773,14 @@ class Arm:
                                    stderr=subprocess.DEVNULL, timeout=300)
         except Exception as e:  # noqa: BLE001
             print(f"collect: {e}", file=sys.stderr)
+        stuck = self.stuck_workloads()
         (self.out / "RUN.json").write_text(json.dumps({
             "arm": self.a.arm, "copies": self.a.copies, "t0": t0, "warmup_s": self.a.warmup_s, "kube": KUBE_VERSION,
             "step_s": float(os.environ.get("STD_STEP_S", "108")),
             "kwok": KWOK_TAG, "managers_ran": self.ran, "organism": man, "wall_s": round(time.time() - t_start, 1),
             "omni_interval": self.a.omni_interval or "factory beat", "owners": getattr(self, "owners", None),
             "scheduler_file": getattr(self, "scheduler_file_check", None), "montecarlo": self.montecarlo,
-            "static": getattr(self, "static", None)}, indent=1))
+            "static": getattr(self, "static", None), "stuck": stuck}, indent=1))
 
     def stop(self):
         if getattr(self, "manager_host", None) is not None:

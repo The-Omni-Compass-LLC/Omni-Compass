@@ -5,8 +5,8 @@
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 """A new machine starts for a while before it is Ready, as a cloud's does (preregistration 6v; the same in both arms).
 KWOK's stages: node-boot reads a new node Ready False at once, node-initialize turns it Ready after the boot time;
-Karpenter's NodePool puts the not-ready mark on its new nodes as a kubelet registers with it; the cluster autoscaler's
-template is born starting. With no boot time the stages are KWOK's own, unchanged. Checked live on a KWOK cluster on 27
+Karpenter's NodePool puts the starting mark (omni.io/starting) on its new nodes as a kubelet registers with it; the
+cluster autoscaler's template is born starting with the same mark; the plant lifts it once the node reads Ready (6x). With no boot time the stages are KWOK's own, unchanged. Checked live on a KWOK cluster on 27
 December (Karpenter: a node launched, the waiting pods placed only when it turned Ready 31 s later with a 30 s boot)."""
 from __future__ import annotations
 
@@ -73,12 +73,39 @@ class MachineStart(unittest.TestCase):
     def test_both_node_managers_bring_up_starting_machines(self):
         pool = karpenter_local.objects(10, "8", boot=True)[1]
         self.assertEqual(pool["spec"]["template"]["spec"]["startupTaints"],
-                         [{"key": "node.kubernetes.io/not-ready", "effect": "NoSchedule"}])
+                         [{"key": "omni.io/starting", "effect": "NoSchedule"}])
         self.assertNotIn("startupTaints", karpenter_local.objects(10, "8")[1]["spec"]["template"]["spec"])
         text = (ROOT / "standard" / "run_arm.py").read_text()
         self.assertIn(f'BOOTING = "{usage.BOOTING}"', text)          # the same word in the autoscaler's template
         self.assertIn('"--boot-s", str(self.a.boot_s)', text)
         self.assertIn('--boot-s "${STD_BOOT_S:-90}"', (ROOT / "standard" / "rehearsal.sh").read_text())
+        self.assertIn('node["spec"]["taints"] = [{"key": "omni.io/starting", "effect": "NoSchedule"}]', text)
+        self.assertIn('"--startup-taint=omni.io/starting"', text)       # the autoscaler plans past the mark
+
+    def test_the_plant_lifts_the_starting_mark_once_ready_and_keeps_other_marks(self):
+        import threading
+
+        import plant
+        sent = []
+
+        class Api:
+            def patch(self, path, body):
+                sent.append((path, body))
+
+        p = plant.Plant.__new__(plant.Plant)
+        p.lock, p.pods, p.svc_ready, p.writes, p.started, p.api = threading.Lock(), {}, {}, 0, 0, Api()
+        p.pool = None
+        other = {"key": "example.com/gpu", "effect": "NoSchedule"}
+        mark = {"key": plant.STARTING, "effect": "NoSchedule"}
+        p.nodes = {"up": {"cpu_m": 8000, "ready": True, "price_h": 0.384, "schedulable": True, "annotated": True,
+                          "taints": [mark, other], "rv": "41"},
+                   "booting": {"cpu_m": 8000, "ready": False, "price_h": 0.384, "schedulable": True, "annotated": True,
+                               "taints": [mark], "rv": "42"},
+                   "plain": {"cpu_m": 8000, "ready": True, "price_h": 0.384, "schedulable": True, "annotated": True,
+                             "taints": [], "rv": "43"}}
+        p.keep_annotations()
+        self.assertEqual(sent, [("/api/v1/nodes/up", {"metadata": {"resourceVersion": "41"}, "spec": {"taints": [other]}})])
+        self.assertEqual(p.started, 1)
 
     def test_a_starting_machine_is_paid_for_and_powered_from_launch(self):
         import threading
@@ -86,8 +113,10 @@ class MachineStart(unittest.TestCase):
         import plant
         p = plant.Plant.__new__(plant.Plant)
         p.lock, p.pods, p.svc_ready = threading.Lock(), {}, {}
-        p.nodes = {"up": {"cpu_m": 8000, "ready": True, "price_h": 0.384, "schedulable": True, "annotated": False},
-                   "starting": {"cpu_m": 8000, "ready": False, "price_h": 0.384, "schedulable": True, "annotated": False}}
+        p.nodes = {"up": {"cpu_m": 8000, "ready": True, "price_h": 0.384, "schedulable": True, "annotated": False,
+                          "taints": [], "rv": "1"},
+                   "starting": {"cpu_m": 8000, "ready": False, "price_h": 0.384, "schedulable": True, "annotated": False,
+                                "taints": [{"key": "omni.io/starting", "effect": "NoSchedule"}], "rv": "2"}}
         g = p.gauges(0.0)
         self.assertEqual((g["nodes"], g["starting"]), (2, 1))          # both paid for
         self.assertAlmostEqual(g["price_h"], 0.768)

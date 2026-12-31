@@ -82,6 +82,12 @@ def _die_with_parent():
         pass
 
 
+# A new machine's starting mark (preregistration 6x). The node controller's own not-ready mark could be lifted in the instant a
+# booting node had no Ready reading yet; a pod placed then stayed not ready for good, in both arms (stamp-15 runs 46-52). This
+# mark is put on by the machine manager (Karpenter's startup mark, the cluster autoscaler's template) and lifted only by the
+# plant, once the node reads Ready; the cluster autoscaler is told it is a startup mark (--startup-taint).
+STARTING = "omni.io/starting"
+
 class Api:
     """The API server through one `kubectl proxy` (plain HTTP on 127.0.0.1)."""
 
@@ -172,6 +178,7 @@ class Plant:
         self.svc_meta = {}      # ns/svc -> dict(role, app, req_per_pod, u100, trace)
         self.nodes = {}         # name -> dict(cpu_m, schedulable, ready, annotated)
         self.writes = 0
+        self.started = 0      # starting marks lifted (one per machine that came up)
         self.backlog = defaultdict(float)
         self.jobs_made = 0
         self.ev = open(self.out / "events.jsonl", "a")
@@ -224,7 +231,8 @@ class Plant:
                 self.nodes[md["name"]] = {"cpu_m": cpu_m, "ready": ready,
                                           "price_h": prices.price_of(md.get("labels") or {}, cpu_m),
                                           "schedulable": not sp.get("unschedulable", False),
-                                          "annotated": "metrics.k8s.io/resource-metrics-path" in (md.get("annotations") or {})}
+                                          "annotated": "metrics.k8s.io/resource-metrics-path" in (md.get("annotations") or {}),
+                                          "taints": list(sp.get("taints") or []), "rv": md.get("resourceVersion")}
 
     # ---- the writes the model needs ----
     def keep_annotations(self):
@@ -238,6 +246,8 @@ class Plant:
                     if p["ready"] and not p["job"] and p["r"] != ready.get(p["svc"], 0)]
             todo_jobs = [(p["ns"], p["name"], 1) for p in self.pods.values() if p["job"] and p["ready"] and p["r"] != 1]
             nodes = [n for n, v in self.nodes.items() if not v["annotated"]]
+            up = [(n, v["rv"], [t for t in v["taints"] if t.get("key") != STARTING]) for n, v in self.nodes.items()
+                  if v["ready"] and any(t.get("key") == STARTING for t in v["taints"])]
         def one(item):
             ns, name, r = item
             try:
@@ -252,6 +262,14 @@ class Plant:
             try:
                 self.api.patch(f"/api/v1/nodes/{n}", {"metadata": {"annotations": {
                     "metrics.k8s.io/resource-metrics-path": f"/metrics/nodes/{n}/metrics/resource"}}})
+            except Exception:  # noqa: BLE001
+                pass
+        for n, rv, rest in up:
+            # lift the starting mark from a machine that reads Ready; the other marks kept as they are. The node's own version
+            # rides along, so a write that crosses another one is refused and the next pass reads the node again.
+            try:
+                self.api.patch(f"/api/v1/nodes/{n}", {"metadata": {"resourceVersion": rv}, "spec": {"taints": rest}})
+                self.started += 1
             except Exception:  # noqa: BLE001
                 pass
 

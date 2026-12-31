@@ -41,9 +41,9 @@ def _menu_names():
 
 
 # a machine that starts for a while before it is Ready (run_arm.py --boot-s): Karpenter puts this mark on the node in the same
-# write that takes its unregistered mark off, as a kubelet registers with it, and the node controller lifts it when the node
-# turns Ready; Karpenter's own planning reads it as a startup mark that will go
-BOOT_TAINT = {"key": "node.kubernetes.io/not-ready", "effect": "NoSchedule"}
+# write that takes its unregistered mark off, as a kubelet registers with it; the plant lifts it once the node reads Ready
+# (standard/plant.py STARTING, preregistration 6x), and Karpenter's own planning reads it as a startup mark that will go
+BOOT_TAINT = {"key": "omni.io/starting", "effect": "NoSchedule"}
 
 
 def objects(max_nodes, cpu, boot=False):

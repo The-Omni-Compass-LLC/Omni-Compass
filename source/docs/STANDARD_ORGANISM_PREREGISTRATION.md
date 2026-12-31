@@ -338,6 +338,24 @@ OmniCompass on top of it. Make sure everything is wired in there, mapped, naviga
 
 What a company stack runs beyond this organism, and the order it is added, is kept in `docs/ORGANISM_GAP_REGISTER.md`; each addition is written here as an amendment before its first run.
 
+## 6x. Amendment of 31 December 2026, written before any run that carries it
+
+Two faults of the harness, not of either arm, kept some applications from ever serving in **both** arms of the
+fifteenth-stamp runs 46 to 52; those runs are kept with every row and are not read as Omni-Compass's effect, and the
+sixteenth-stamp runs 53 to 59 (commit 66f2148), which carried the same faults, were stopped and are not read.
+
+1. **The boot race.** A pod placed on a new machine in the instant the machine had no Ready reading was marked not ready
+   for good. A new machine now carries its own starting mark (`omni.io/starting`, NoSchedule), put on by the machine
+   manager (Karpenter's startup mark; the cluster autoscaler's template, with the autoscaler told it is a startup mark) and
+   lifted by the plant only once the node reads Ready (`standard/plant.py` STARTING; `tests/test_machine_start.py`).
+2. **The company limit range.** Its default limit (1 core, 1 GiB) sat below the requests some stores set without a limit of
+   their own, so the API server refused their pods as invalid. The limit range now gives default requests only
+   (`standard/render.py`; `tests/test_company_layers.py`).
+
+Every arm now prints, at the end of its day, each workload that wants a copy and has none ready, with the reason its pods
+or controller give (`run_arm.py` stuck_workloads, into the job log and RUN.json). A run with a stuck application in either
+arm is named as such beside its rows. Every stack runs again on the stamp that stands.
+
 ## 6w. Amendment of 27 December 2026 (morning, New York), written before any run that carries it
 
 The engine's sixteenth v28 stamp (`docs/CHANGE_CONTROL.md`, `docs/OMNI_V28.md` section 3h): the organs (the engine's proven

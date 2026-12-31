@@ -54,8 +54,8 @@ HPA_TARGET, HPA_MAX = 50, 10
 # both arms. Priority classes by role (the services people wait on first, then the stores and queues, then batch, which never
 # preempts); a disruption budget on every workload that runs or may run more than one pod (at most one pod away at a time,
 # which Karpenter's consolidation, the descheduler and VPA's updater all respect); a quota in each team's namespace sized to
-# what its workloads may reach at their autoscalers' ceilings, with a quarter more as headroom; a limit range giving defaults
-# to any container that sets none
+# what its workloads may reach at their autoscalers' ceilings, with a quarter more as headroom; a limit range giving default
+# requests to any container that sets none (no default limits)
 PRIORITY = {"web": "omni-critical", "function": "omni-critical", "data": "omni-standard", "infra": "omni-standard",
             "queue": "omni-standard", "load": "omni-standard", "batch": "omni-batch"}
 PRIORITY_VALUE = {"omni-critical": 100000, "omni-standard": 1000, "omni-batch": 100}
@@ -94,8 +94,10 @@ def company_namespace_objects(ns, workloads):
     out.append({"apiVersion": "v1", "kind": "LimitRange",
                 "metadata": {"name": "team-defaults", "namespace": ns,
                              "labels": {"omni.io/organism": "standard", "omni.io/layer": "company"}},
-                "spec": {"limits": [{"type": "Container", "defaultRequest": {"cpu": "100m", "memory": "128Mi"},
-                                     "default": {"cpu": "1", "memory": "1Gi"}}]}})
+                # requests only (preregistration 6x): a default *limit* of 1 core and 1 GiB sat below the requests some
+                # stores set without a limit of their own, and the API server refused those pods as invalid (request above
+                # limit), in both arms of the stamp-15 runs; a default request leaves every workload's own sizes alone
+                "spec": {"limits": [{"type": "Container", "defaultRequest": {"cpu": "100m", "memory": "128Mi"}}]}})
     return out
 
 

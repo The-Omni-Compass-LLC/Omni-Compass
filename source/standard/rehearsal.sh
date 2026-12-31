@@ -101,6 +101,8 @@ for arm in $order; do
     echo "arm $arm ended with an error (its log is kept: $arm.log)" | tee -a "$RUN/ERRORS.txt"
   fi
   tail -5 "$RUN/$arm.log" || true
+  # every workload with no ready copy at the end of the day, into the job log (run_arm.py stuck_workloads)
+  grep -E "^stuck at the end|^  stuck " "$RUN/$arm.log" | sed "s/^/[$arm] /" | head -42 || true
   # what the governor did, from its own records, into the job's log (its files may not be reachable where the result is
   # read; the log always is)
   if [ "$arm" = omni ]; then
