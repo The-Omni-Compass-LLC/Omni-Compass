@@ -38,14 +38,15 @@ def candidate(**kwargs):
 def decide(samples, params=None, muscle=MUSCLE):
     if params is None:
         params = {"settle_s": 0., "batch_ticks": 2, "batches": 3}
-    brain = Brain([muscle], params)
+    muscles = muscle if isinstance(muscle, list) else [muscle]
+    brain = Brain(muscles, params)
     py = [json.loads(dump(brain.tick(s))) for s in samples]
     exe = os.environ.get("OMNI_BRAIN_TEST_BINARY")
     if exe:
         with tempfile.TemporaryDirectory() as temp:
             cfg = Path(temp) / "config.json"
             cfg.write_text(json.dumps({"params": params,
-                                       "muscles": [muscle]}))
+                                       "muscles": muscles}))
             p = subprocess.run([exe, "--config", str(cfg)],
                                input="\n".join(json.dumps(s) for s in samples) + "\n",
                                capture_output=True, text=True, check=True)
@@ -68,6 +69,29 @@ class Comprehensive(unittest.TestCase):
                 self.assertEqual([r["writes"][0][1] for r in rows if r["writes"]], [depth,0])
                 self.assertEqual(rows[-1]["events"][0]["kind"],
                                  "tail telemetry incomplete" if disconnect else "latency_guard_no_response")
+
+    def test_all_commissioned_muscles_have_bidirectional_probe_protection(self):
+        for mid in ("V28-0498","V28-0499","V28-0500","V28-0501","V28-0502"):
+            muscle = dict(MUSCLE, id=mid, max_more=1)
+            for ref, depth in ((5.0, 1), (40.0, -1)):
+                samples = [candidate(t=t) for t in range(20,381,5)]
+                result = decide(samples, {"latency_reference_ms":ref}, muscle)
+                writes = [w for row in result for w in row["writes"]]
+                self.assertEqual(writes, [[mid,depth],[mid,0]])
+                self.assertEqual(result[-1]["events"][0]["kind"], "latency_guard_no_response")
+
+    def test_five_muscles_share_one_silo_and_trial_scheduler(self):
+        ids = ["V28-0498","V28-0499","V28-0500","V28-0501","V28-0502"]
+        muscles = [dict(MUSCLE, id=mid, max_more=1) for mid in ids]
+        samples = [candidate(t=t) for t in range(20,2201,5)]
+        result = decide(samples, {"latency_reference_ms":5.0}, muscles)
+        writes = [(row["t"],mid,depth) for row in result for mid,depth in row["writes"]]
+        self.assertEqual({mid for _,mid,depth in writes if depth!=0}, set(ids))
+        active=set()
+        for _,mid,depth in writes:
+            if depth: active.add(mid)
+            else: active.discard(mid)
+            self.assertLessEqual(len(active),1)
 
     def test_pressure_reference(self):
         from valkey_receipt import reference
