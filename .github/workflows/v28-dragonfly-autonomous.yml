@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
-name: V28 Dragonfly adaptive self-wiring qualification (iteration 4)
+name: V28 Dragonfly self-wiring qualification (iteration 5, live and restart wires)
 on:
   workflow_dispatch:
   push:
@@ -13,7 +13,7 @@ jobs:
   live-dragonfly:
     if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - name: Checkout exact source snapshot
         run: |
@@ -65,12 +65,17 @@ jobs:
           for d in r.get("discovery", []):
               states[d.get("status")] = states.get(d.get("status"), 0) + 1
           print(f"- Settings sensed: {len(r.get('discovery', []))}; by state: {states}")
-          print(f"- Settings that passed the response screen: {list((r.get('qualified_fields') or {}).keys())}")
+          print(f"- Live settings that passed the response screen: {list((r.get('qualified_fields') or {}).keys())}")
+          rs = {}
+          for d in r.get("restart_discovery", []):
+              rs[d.get("status")] = rs.get(d.get("status"), 0) + 1
+          print(f"- Start-up settings listed: {r.get('startup_flags_listed')}; judged: {len(r.get('restart_discovery', []))}; by state: {rs}")
+          print(f"- Start-up settings that passed the restart screen: {r.get('restart_qualified')}; restart shams: {[(x['windows'], x['clean']) for x in r.get('restart_noise_floor', [])]}")
           if r.get("stop_reason"):
               print(f"- Stopped: {r['stop_reason']}")
           for k, a in (r.get("arms") or {}).items():
               s = a.get("summary") or {}
-              print(f"- Arm {k}: useful {s.get('useful')}, errors {s.get('errors')}, mean window P95 {s.get('mean_window_p95_ms')} ms, server CPU {s.get('server_cpu_s')} s, governor writes {len(a.get('writes', []))}")
+              print(f"- Arm {k}: useful {s.get('useful')}, errors {s.get('errors')}, mean window P95 {s.get('mean_window_p95_ms')} ms, server CPU {s.get('server_cpu_s')} s, governor writes {len(a.get('writes', []))}, restarts {s.get('restarts')}, downtime {s.get('downtime_s')} s, useful per wall second {s.get('useful_per_wall_s')}")
           print(f"- Engineering pass: {r.get('engineering_pass')}; errors: {r.get('errors')}")
           PY
           case "$rc" in

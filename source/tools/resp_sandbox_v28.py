@@ -21,13 +21,16 @@ class Conn:
   raise RuntimeError(repr(l))
  def cmd(self,*a):self.s.sendall(enc(*a));return self.read()
  def close(self):self.f.close();self.s.close()
-def start(port):
+# The harness's own start-up settings (native for every arm); a restart wire overrides one of them or adds one.
+HARNESS={'bind':'127.0.0.1','proactor_threads':'2','maxmemory':'768mb','force_epoll':'true','dbfilename':''}
+def start(port,extra=None):
  with socket.socket() as sock:
   sock.bind(('127.0.0.1',port))
  d=pathlib.Path(f'data_{port}').resolve();d.mkdir(exist_ok=True)
  log=open(f'process_{port}_{time.time_ns()}.log','w')
- p=subprocess.Popen([BIN,'--bind=127.0.0.1',f'--port={port}','--proactor_threads=2','--maxmemory=768mb','--force_epoll=true',f'--dir={d}','--dbfilename=','--logtostderr'],stdout=log,stderr=log)
- for _ in range(60):
+ args=dict(HARNESS);args.update({'port':str(port),'dir':str(d)});args.update(extra or {})
+ p=subprocess.Popen([BIN]+[f'--{k}={v}' for k,v in args.items()]+['--logtostderr'],stdout=log,stderr=log)
+ for _ in range(100):
   if p.poll() is not None: raise RuntimeError(f'exit {p.returncode}; see process log')
   try:
    c=Conn(port);c.cmd('PING'); info=c.cmd('INFO','SERVER');c.close()

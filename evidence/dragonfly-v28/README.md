@@ -37,5 +37,32 @@ used for every probe and recorded (`noise_floor`). The pending-burst safety bar 
 Local result with the sham check: sham probes silent at the first try; with a clean screen, the 9 settings Dragonfly lets
 be changed while running showed no effect on its work at this load; none qualified.
 
+## Iteration 5 (Claude, 31 December 2026): restart wires
+
+Run 53037276689 (iteration 4 with the sham check): screen silent at 4 windows; the 9 settings Dragonfly lets be changed
+while running showed no effect at 583,680 operations a second; 52 moves, 52 put back, no errors; none qualified.
+
+Dragonfly lists 279 start-up settings; its thread count, shard count and dispatch limits are among them and take effect
+only at start. **Restart wires** reach them with the same machinery:
+
+- **Discovery:** every setting in the vendor's help with its default, less the ones changeable while running (judged as
+  live wires); the harness's own start-up values (2 threads, memory cap) are native there. Same classification and
+  bounds; the protected classes are the same, plus append-only files, logs and warnings (start-up words are not a risk
+  class for a start-up wire).
+- **Screen:** A, B and A2 are three fresh processes (one unscored warm-up window each); restart shams (three fresh
+  processes, nothing changed) must pass silent first, else longer windows; the value the process actually started with is
+  read from its own command line (readback) and the native one after (restored).
+- **Governing:** the brain trials a restart wire like any wire; a write is a **handover** (the new process starts on the
+  other port with the new value and the live wires' current values while the old one serves; between two windows the
+  clients move to it; the old one stops). Charged to the Omni arm on that tick: the clients' switch time as lost work and
+  failed share, and the new process's start-up CPU. Hand-back: a handover to native, checked on the command line.
+- **Not measured:** the trace keeps no data across bursts, so no state is copied in a handover; a store holding data
+  needs a replica sync first, whose cost this sandbox does not measure.
+
+Local check (same binary): 3 threads against the harness's 2 read P95 2.07 against 2.96 ms on one fresh pair; the thread
+count passed the restart screen in both directions; in a governed arm the brain tried 1 thread, ran the trial to its
+full measurement, and refused it (CPU per operation better, response time worse) and handed back 2 threads; switch time
+3 ms for two handovers; no errors. No change to the law, the verdict or the brain.
+
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com

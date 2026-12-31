@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
 """Generic disposable RESP qualification. Never connects to an external server."""
-import re, math, statistics, subprocess
+import re, math, statistics, subprocess, pathlib
 from decimal import Decimal, InvalidOperation
 from tools import unseen_v28 as U
 
@@ -15,6 +15,10 @@ PROTECTED = re.compile(r'auth|password|credential|secret|tls|ssl|cert|acl|securi
     r'fail|timeout|retry|recover|heartbeat|script|lua|interpreter|'
     r'cuckoo|bloom|search|index|compression|serialization|'
     r'initial|startup|immutable|restart|experimental',re.I)
+# For restart wires the setting is a start-up one by construction, so those words are not a risk class there; every other
+# class stays protected (security, persistence, replication, eviction, logging, scripts, timeouts, experimental...).
+PROTECTED_RESTART = re.compile(PROTECTED.pattern.replace('initial|startup|immutable|restart|experimental','experimental')
+    +r'|\baof\b|append.only|\blog|warning',re.I)   # persistence files and log/warning settings: never tuned by restart
 FUNC = re.compile(r'capacity|concurren|parallel|thread|worker|batch|pipeline|queue|buffer|'
     r'scheduler|schedule|budget|yield|throttl|limit|rate|poll|sleep|throughput|'
     r'request|connection|client|memory|size|latency|performance|process|utili[sz]ation|command|operation|count',re.I)
@@ -59,10 +63,10 @@ def bounds(v,desc,fraction=Decimal(".05")):
         high=min(high,Decimal(1))
     return {str(d):format(x,'f') for d,x in [(-1,low),(0,n),(1,high)] if x>0}
 
-def classify(k,v,desc):
+def classify(k,v,desc,protected=PROTECTED):
     record={'field':k,'description':desc,'status':'unqualified'}
     why=U.set_aside(k,'number')
-    if PROTECTED.search(k+' '+desc): return record|{'reason':'protected semantic class'}
+    if protected.search(k+' '+desc): return record|{'reason':'protected semantic class'}
     if not desc: return record|{'reason':'no matching vendor documentation'}
     if why: return record|{'reason':why}
     kind=U.kind_of(k,desc)
@@ -158,6 +162,97 @@ def commission(c,docs,measure,checkpoint):
             inferred=set()
             for side,(_,response) in chosen.items():
                 for m,sign in (('useful_fraction',1),('pending_fraction',-1)):
+                    x=response.get(m)
+                    if x:
+                        improved=sign*(x['B']-x['A1'])>0
+                        inferred.add('+' if (side=='1')==improved else '-')
+            if len(inferred)==1:
+                direction=inferred.pop();rec['empirical_direction']=direction
+        if direction not in ('+','-'):rec['status']='abstain_direction_unresolved'
+        elif not chosen:rec['status']='abstain_no_safe_measured_response'
+        else:
+            mapping={0:native}
+            for side,(value,_) in chosen.items():
+                mapping[int(side)*(1 if direction=='+' else -1)]=value
+            active[k]=mapping;rec['status']='response_screened';rec['depth_values']=mapping
+        checkpoint(records)
+    return records,active
+
+
+# ---- restart wires: start-up settings, changed only by restarting the target with a new value ----
+def startup_flags(text):
+    """Every start-up setting the vendor's own help lists, with its default: {name: (description, default)}."""
+    out={}
+    for m in re.finditer(r'^\s*--([\w.\-]+)\s+\((.*?)\);\s*default:\s*(.*?);?\s*$',text,re.M|re.S):
+        out[m[1]]=(' '.join(m[2].split())[:1000],m[3].strip().strip('"'))
+    return out
+
+def flag_value(pid,k,native):
+    """The value the running process was started with: its own command line, else the native value (not overridden)."""
+    try:args=pathlib.Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
+    except OSError:return None
+    for a in args:
+        a=a.decode(errors='replace')
+        if a.startswith(f'--{k}='):return a.split('=',1)[1]
+    return native
+
+def sham_restart(trial,rounds=3):
+    """Restart shams: A/B/A where B is a fresh process with nothing changed. Cold starts must not read as an effect."""
+    out=[]
+    for _ in range(rounds):
+        a=trial({});b=trial({});z=trial({})
+        out.append({'response':signal(a['signals'],b['signals'],z['signals'],'sham',''),'safe':safe(a,b,z),
+                    'p95':[a['p95'],b['p95'],z['p95']],'pending':[a['pending'],b['pending'],z['pending']]})
+    return out
+
+def commission_restart(flags,live_names,harness,trial,checkpoint):
+    """flags: startup_flags(); live_names: settings changeable while running (handled by commission()); harness: the
+    harness's own start-up values (native there). trial(overrides) starts a fresh process with those overrides, measures it
+    and stops it, returning the sample and the process's own command-line value of each override ('started_with').
+    Same classification rules (restart-protected classes), same bounds, same 5/20/50% escalation, same signal() and safe()
+    as commission(); A, B and A2 are three fresh processes. Missing evidence: abstention."""
+    records=[];active={}
+    for k,(desc,default) in sorted(flags.items()):
+        if k in live_names or k in ('port','bind','dir','dbfilename','logtostderr'):continue
+        native=str(harness.get(k,default))
+        rec=classify(k,native,desc,PROTECTED_RESTART);rec['wire']='restart';records.append(rec);checkpoint(records)
+        if rec['status']!='candidate':continue
+        results={};chosen={};rec['probes']=results
+        for side in ('-1','1'):
+            attempts=[];results[side]=attempts;seen=set()
+            for fraction in (Decimal('.05'),Decimal('.20'),Decimal('.50')):
+                target=bounds(native,desc,fraction)[side]
+                if same(target,native) or target in seen:continue
+                seen.add(target);e={'fraction':str(fraction),'target':target};attempts.append(e)
+                def once():
+                    a=trial({});b=trial({k:target});z=trial({})
+                    return {'A1':a,'B':b,'A2':z,'readback':b['started_with'].get(k),'restored':z['started_with'].get(k,native),
+                            'response':signal(a['signals'],b['signals'],z['signals'],k,desc),'safe':safe(a,b,z)}
+                try:x=once();e['first']=x
+                except Exception as err:
+                    e['error']=repr(err);checkpoint(records);break
+                if not same(str(x['readback']),target):
+                    e['verdict']='start-up value not taken; abstain';checkpoint(records);break
+                if not x['safe']:
+                    e['verdict']='unsafe; no escalation';checkpoint(records);break
+                if not x['response']:
+                    e['verdict']='no response; escalate';checkpoint(records);continue
+                try:y=once();e['repeat']=y
+                except Exception as err:
+                    e['error']=repr(err);checkpoint(records);break
+                if not y['safe']:
+                    e['verdict']='unsafe repeat; no escalation';checkpoint(records);break
+                xresp,yresp=x['response'],y['response']
+                repeat={m:w for m,w in xresp.items() if m in yresp and (w['B']-w['A1'])*(yresp[m]['B']-yresp[m]['A1'])>0}
+                e['repeatable_response']=repeat
+                if repeat:
+                    e['verdict']='response-qualified';chosen[side]=(target,repeat);checkpoint(records);break
+                e['verdict']='nonrepeatable response; escalate';checkpoint(records)
+        direction=rec['direction_hypothesis']
+        if direction not in ('+','-'):
+            inferred=set()
+            for side,(_,response) in chosen.items():
+                for m,sign in (('useful_fraction',1),('pending_fraction',-1),('cpu_per_verified',-1),('p95_ms',-1)):
                     x=response.get(m)
                     if x:
                         improved=sign*(x['B']-x['A1'])>0

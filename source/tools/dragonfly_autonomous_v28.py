@@ -6,7 +6,7 @@ import sys, os, re, json, time, math, pathlib, hashlib, statistics, signal, subp
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 from omni_v28.brain import Brain
-from resp_sandbox_v28 import Conn,start,enc,BIN
+from resp_sandbox_v28 import Conn,start,enc,BIN,HARNESS
 import resp_selfwire_v28 as S
 OUT=pathlib.Path(os.environ.get('OMNI_RECEIPT','receipt.json'))
 OUT.parent.mkdir(parents=True,exist_ok=True)
@@ -150,6 +150,45 @@ def calibrate():
         R['workload']['schedule']='eight concurrent clients, deterministic burst pattern repeated scale times per second'
         save();print('CALIBRATION',json.dumps(R['pressure_calibration']),flush=True)
     finally:l.close();stop(p,log)
+def agg(xs):
+    for x in xs:check_correct(x)
+    s=dict(xs[0]);s['windows']=xs
+    for key in ('offered','work','verified','errors','pending','pods','cpu_s','elapsed_s','load_generator_cpu_s'):s[key]=sum(x[key] for x in xs)
+    s['p95']=statistics.mean(x['p95'] for x in xs)
+    s['signals']={k:statistics.mean(x['signals'][k] for x in xs) for k in set.intersection(*(set(x['signals']) for x in xs))}
+    return s
+TRIALS=[0]
+def trial(over):
+    """A fresh server started with these start-up overrides, one unscored warm-up window, WINDOWS scored windows, stopped.
+    Ports rotate so a closing socket never blocks the next start."""
+    TRIALS[0]+=1;port=PORT+40+TRIALS[0]%16
+    p,log=start(port,over);l=Load(port,p,'commission')
+    try:
+        l.measure()
+        s=agg([l.measure() for _ in range(WINDOWS)])
+        s['started_with']={k:S.flag_value(p.pid,k,v) for k,v in over.items()}
+        return s
+    finally:l.close();stop(p,log)
+def restart_commission(live_names,manual_text):
+    """Restart wires: the start-up settings the vendor's help lists and the running server does not let be changed.
+    Restart shams first (fresh processes, nothing changed) must pass silent; if not, longer windows (to 8)."""
+    global WINDOWS
+    R['restart_noise_floor']=[]
+    for w in sorted({WINDOWS,min(8,2*WINDOWS),8}):
+        WINDOWS=w;trials=S.sham_restart(trial)
+        clean=all(t['safe'] and not t['response'] for t in trials)
+        R['restart_noise_floor'].append({'windows':w,'clean':clean,'trials':trials});save()
+        print('RESTART NOISE',json.dumps({'windows':w,'clean':clean,'flags':[(sorted(t['response']),t['safe']) for t in trials]}),flush=True)
+        if clean:break
+    else:
+        R['restart_stop']='restart shams not silent at 8 windows; restart wires not judged';save();return {}
+    flags=S.startup_flags(manual_text);R['startup_flags_listed']=len(flags)
+    def checkpoint(records):R['restart_discovery']=records;save()
+    records,active=S.commission_restart(flags,live_names,HARNESS,trial,checkpoint)
+    R['restart_qualified']=active;save()
+    print('RESTART COMMISSION',json.dumps({'listed':len(flags),'judged':len(records),
+          'states':{x:sum(r['status']==x for r in records) for x in sorted({r['status'] for r in records})},'active':active}),flush=True)
+    return active
 def noise_floor(measure):
     # Before any real setting is judged, sham probes (nothing written) must pass the same screen:
     # no response and safe on all three. If not, measure longer (2, 4, 8 one-second windows per
@@ -176,13 +215,7 @@ def discover():
     p,log=start(PORT);c=Conn(PORT);l=Load(PORT,p,'commission')
     try:
         def measure():
-            xs=[l.measure() for _ in range(WINDOWS)]
-            for x in xs:check_correct(x)
-            s=dict(xs[0]);s['windows']=xs
-            for key in ('offered','work','verified','errors','pending','pods','cpu_s','elapsed_s','load_generator_cpu_s'):s[key]=sum(x[key] for x in xs)
-            s['p95']=statistics.mean(x['p95'] for x in xs)
-            s['signals']={k:statistics.mean(x['signals'][k] for x in xs) for k in set.intersection(*(set(x['signals']) for x in xs))}
-            return s
+            return agg([l.measure() for _ in range(WINDOWS)])
         measure()
         if not noise_floor(measure):
             R['config_count']=0;save()
@@ -192,50 +225,104 @@ def discover():
         records,active=S.commission(c,docs,measure,checkpoint)
         R['qualified_fields']=active;R['config_count']=len(records);save()
         print('COMMISSION',json.dumps({'discovered':len(records),'states':{x:sum(r['status']==x for r in records) for x in sorted({r['status'] for r in records})},'active':active}),flush=True)
-        return active
+        live_names=set(S.live(c))
     finally:l.close();c.close();stop(p,log)
+    restart=restart_commission(live_names,manual)
+    return {**active,**{'flag:'+k:v for k,v in restart.items()}}
 def run_arm(pair,mode,active):
+    """One measured arm on the holdout trace. Live wires are written with CONFIG SET. A restart wire ('flag:<name>') is
+    written by restarting the server with the new start-up value: the live wires' current values are put back on the new
+    process, its start-up CPU is added to that tick's server CPU, and the restart's wall time is charged as lost work on
+    that tick (useful work scaled by elapsed/(elapsed+downtime), the same share counted as failed): a restart is never
+    free. The hand-back restarts the server native and checks its command line."""
     port=PORT+1+2*pair+(mode=='omni');p,log=start(port);c=Conn(port);l=Load(port,p,'holdout')
-    arm={'samples':[],'writes':[],'events':[],'handback':{}};R['arms'][f'{pair+1}:{mode}']=arm
+    arm={'samples':[],'writes':[],'events':[],'handback':{},'restarts':0,'downtime_s':0.,'restart_cpu_s':0.,
+         'restart_mode':'handover: new process started first, clients moved between windows, old stopped; no state copied (stateless trace)'}
+    R['arms'][f'{pair+1}:{mode}']=arm
     mapping=active if mode=='omni' else {}
+    live={k:v for k,v in mapping.items() if not k.startswith('flag:')}
+    flags={k[5:]:v for k,v in mapping.items() if k.startswith('flag:')}
+    live_now={k:v[0] for k,v in live.items()};over={}
+    ports=[port,port+100]
+    def restart():
+        # A handover, as a replica promotion does it: the new process starts on the other port with the new start-up
+        # value (and the live wires' current values) while the old one still serves; between two windows the clients move
+        # to it; then the old one stops. Charged: the clients' switch time as downtime, the new process's start-up CPU.
+        # The trace keeps no data across bursts, so no state is copied; a store holding data would need a replica sync
+        # first, whose cost this sandbox does not measure (written in the receipt).
+        nonlocal p,log,c,l
+        ports.reverse();np_,nlog=start(ports[0],{k:v for k,v in over.items()});nc=Conn(ports[0])
+        for k,v in live_now.items():
+            if not S.same(v,live[k][0]):S.apply(nc,k,v)
+        boot=cpu(np_)
+        t=time.monotonic();l.close();c.close()
+        nl=Load(ports[0],np_,'holdout');down=time.monotonic()-t
+        stop(p,log);p,log,c,l=np_,nlog,nc,nl
+        arm['restarts']+=1;arm['downtime_s']+=down;arm['restart_cpu_s']+=boot
+        return down,boot
     try:
-        # Fresh discovery and exact original-value verification from target; commissioning is independent of holdout.
-        if mapping:
+        if live:
             native=S.live(c)
-            for k,steps in mapping.items():
+            for k,steps in live.items():
                 if k not in native or not S.same(native[k],steps[0]):raise RuntimeError('configuration drift '+k)
+        for k,steps in flags.items():
+            if not S.same(str(S.flag_value(p.pid,k,steps[0])),steps[0]):raise RuntimeError('start-up drift '+k)
         ms=[{'id':k,'part':'body','silo':'resp','max_more':int(1 in v),'max_less':int(-1 in v)} for k,v in mapping.items()]
         brain=Brain(ms,{'tick_s':1.,'settle_s':2.,'settle_floor_s':2.,'settle_cap_s':10.,'batch_ticks':2,'batches':4,'slo_ms':SLO,'recheck_s':1800.})
         check_correct(l.measure())
-        prior_ctl=0.; clock=time.monotonic()
+        prior_ctl=0.;clock=time.monotonic();charge=None
         for i in range(TICKS):
-            sample=l.measure();check_correct(sample);sample['t']=time.monotonic()-clock;arm['samples'].append(sample)
+            sample=l.measure();check_correct(sample);sample['t']=time.monotonic()-clock
+            if charge:
+                down,boot=charge;charge=None;share=sample['elapsed_s']/(sample['elapsed_s']+down)
+                sample['raw']={'work':sample['work'],'fail':sample['fail'],'cpu_s':sample['cpu_s']}
+                sample['work']=int(sample['work']*share);sample['fail']=max(sample['fail'],1-share)
+                sample['cpu_s']+=boot;sample['restart_charged']={'downtime_s':down,'startup_cpu_s':boot}
+            arm['samples'].append(sample)
             if mode=='omni':
                 if i==TICKS-36:
                     for m in brain.ms:m['max_more']=m['max_less']=0
                 # Real server CPU seconds + previous same-arm decision/executor CPU, per useful operation inside Brain.
                 sample['resource_costs']={'cpu_seconds':sample['cpu_s']+prior_ctl}
-                t0=time.process_time();dec=brain.tick(sample)
+                t0=time.process_time();dec=brain.tick(sample);again=False
                 for k,d in dec['writes']:
-                    S.apply(c,k,mapping[k][d]);arm['writes'].append({'t':i+1,'field':k,'depth':d,'readback':S.get(c,k)})
+                    if k.startswith('flag:'):
+                        f=k[5:];v=flags[f][d]
+                        if S.same(v,flags[f][0]):over.pop(f,None)
+                        else:over[f]=v
+                        again=True;arm['writes'].append({'t':i+1,'field':k,'depth':d,'restart':True})
+                    else:
+                        S.apply(c,k,mapping[k][d]);live_now[k]=mapping[k][d]
+                        arm['writes'].append({'t':i+1,'field':k,'depth':d,'readback':S.get(c,k)})
+                if again:
+                    charge=restart()
+                    for w in arm['writes']:
+                        if w.get('restart') and 'readback' not in w:
+                            f=w['field'][5:];w['readback']=S.flag_value(p.pid,f,flags[f][0])
                 prior_ctl=time.process_time()-t0;sample['controller_cpu_s']=prior_ctl
                 for e in dec['events']:arm['events'].append({'t':i+1,**e})
                 if dec['events']:print(pair,mode,i+1,dec['events'],flush=True)
             if (i+1)%10==0:print(pair,mode,i+1,'useful',sample['work'],'p95',sample['p95'],'CPU',sample['cpu_s'],flush=True)
             save()
         arm['unfinished']=brain.trial is not None
+        el=sum(x['elapsed_s'] for x in arm['samples'])
         arm['summary']={'offered':sum(x['offered'] for x in arm['samples']),
             'verified':sum(x['verified'] for x in arm['samples']),'useful':sum(x['work'] for x in arm['samples']),
             'errors':sum(x['errors'] for x in arm['samples']),'mean_window_p95_ms':statistics.mean(x['p95'] for x in arm['samples']),
             'server_cpu_s':sum(x['cpu_s'] for x in arm['samples']),
             'controller_cpu_s':sum(x.get('controller_cpu_s',0) for x in arm['samples']),
             'load_generator_cpu_s':sum(x['load_generator_cpu_s'] for x in arm['samples']),
-            'elapsed_s':sum(x['elapsed_s'] for x in arm['samples'])}
+            'elapsed_s':el,'restarts':arm['restarts'],'downtime_s':arm['downtime_s'],
+            'useful_per_wall_s':sum(x['work'] for x in arm['samples'])/max(1e-9,el+arm['downtime_s'])}
     finally:
         try:
-            for k,steps in mapping.items():
+            if over:
+                over.clear();restart()
+            for f,steps in flags.items():arm['handback']['flag:'+f]=S.flag_value(p.pid,f,steps[0])
+            for k,steps in live.items():
                 try:S.apply(c,k,steps[0]);arm['handback'][k]=S.get(c,k)
                 except Exception as e:R['errors'].append('handback '+k+':'+repr(e))
+        except Exception as e:R['errors'].append('handback restart:'+repr(e))
         finally:l.close();c.close();stop(p,log);save()
 def main():
     global TICKS
