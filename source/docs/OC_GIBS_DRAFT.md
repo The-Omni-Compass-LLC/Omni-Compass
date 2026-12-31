@@ -141,6 +141,28 @@ presented as the official results of the body that publishes it.
 | Energy | correct, completed work per kilowatt-hour (a meter only) |
 | Integrity | latency, errors, recovery, security, and the AIQ receipt |
 
+## 6a. Two rules for every receipt (the founder's orders of 31 December)
+
+**Rule 1: the vendor's own benchmark first.** For every target, the receipt first reproduces the benchmark its makers use
+to show they are better: the same open tool, the same command, the same categories, native and with Omni-Compass on top.
+Dragonfly, for example, shows itself with memtier_benchmark (`-c 20 --test-time 100 -t 4 -d 256 --distinct-client-seed`,
+run as SET with `--ratio 1:0` and as GET with `--ratio 0:1`), on throughput (operations a second), P99 and P99.9 for SET
+and for GET, and memory in use; so its receipt leads with exactly those, native against Omni-Compass.
+
+**Rule 2: one blanket metric set in every receipt.** Every receipt carries the same block, every field filled where the
+system gives it and written "not exposed" where it does not; each muscle and manager adds whatever else it reports.
+
+| Group | Fields |
+|---|---|
+| Work | operations done, operations a second, completed within deadline |
+| Correctness | errors, verification failures, misses where the system has them |
+| Latency | mean, P50, P95, P99, P99.9, P99.99, maximum (per command where the tool splits them) |
+| Backlog | requests or bursts pending at each window's end |
+| Resources | server CPU seconds and CPU per operation, client and governor CPU, memory in use (peak), network bytes per operation, disk bytes per operation |
+| Stability | restarts, downtime, recovery time |
+| Money and energy | machine-seconds; dollars from the cloud's own bill (cloud runs); joules from a meter (class P runs) |
+| The change | native against Omni-Compass for every field above, pair by pair, with the house reading |
+
 ## 7. The Benchmark Contribution Credit Program (draft)
 
 **What it is:** a reward for running the harness on one's own workload and handing in the receipts. **What it is not:** a
