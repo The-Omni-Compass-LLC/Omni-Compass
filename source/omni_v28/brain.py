@@ -323,6 +323,12 @@ class Brain:
             cost["~work"] = work
             cost["machines"] = float(s["nodes"]) / work
             cost["energy"] = float(s["power_w"]) / work
+            # Optional measured resource totals for a window. Unchanged law/verdict;
+            # omitted on legacy sensor streams. CPU seconds are not energy or node counts.
+            for name, value in sorted((s.get("resource_costs") or {}).items()):
+                v = float(value)
+                if name.isidentifier() and math.isfinite(v) and v > 0.0:
+                    cost["resource_" + name] = v / work
         if float(s["p95"]) > 0.0:
             cost["speed"] = float(s["p95"])
         cost["failed"] = float(s["fail"]) + 0.001
