@@ -157,13 +157,12 @@ change("source/cpp/v28/omni_wire.cpp",
        '        s.o->emplace_back("feedback_required", int_j(1));',
        '        s.o->emplace_back("feedback_required", int_j(as.size() == 1 && as.front()["app"] == "valkey"));')
 
-# Valkey only: guard the reversible probe even during settling. A stop cannot
+# Comprehensive feedback: guard any single eligible muscle probe even during settling. A stop cannot
 # approve a move. The unchanged A/B/A judge still decides every surviving trial.
 pyfile = "source/omni_v28/brain.py"
 cppfile = "source/cpp/v28/brain.hpp"
 anchor = '        if t < tr["t0"] + tr["settle"]:\n'
 change(pyfile, anchor, '''        if (tr["phase"] == "B" and tr["side"] == "give-back" and len(tr["m"]) == 1
-                and tr["m"][0][1] == 0 and self.ms[tr["m"][0][0]]["id"] == "V28-0498"
                 and "cpu_combined" in cost):
             # Ignore the transition reading and one complete settling sample.
             if t > tr["t0"] + P["tick_s"]:
@@ -201,7 +200,7 @@ anchor = '  std::vector<Cost> batch, A1, B, A2;'
 change(cppfile, anchor, anchor + '\n  std::vector<Cost> protect;')
 anchor = '    if (t < tr.t0 + tr.settle) return;'
 change(cppfile, anchor, '''    if (tr.phase == "B" && tr.side == "give-back" && tr.m.size() == 1 &&
-        tr.m[0].d0 == 0 && ms[tr.m[0].i].id == "V28-0498" && cost.count("cpu_combined") &&
+        cost.count("cpu_combined") &&
         t > tr.t0 + P.tick_s) {
       tr.protect.push_back(cost);
       if (tr.protect.size() == 12) {
