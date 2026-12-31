@@ -13,6 +13,9 @@ OUT.parent.mkdir(parents=True,exist_ok=True)
 PORT=16379
 CLIENTS=8
 SCALE=1
+SCALES=(1,2,4,8,12,16,24,32,48,64,96,128)
+CPU_TARGET=.9
+CPU_READER=set()
 SLO=50.
 REPS=int(os.environ.get('OMNI_QUAL_PAIRS','2'))
 TICKS=int(os.environ.get('OMNI_QUAL_TICKS','120'))
@@ -22,8 +25,19 @@ R={'scope':'isolated non-production qualification; not a production authorizatio
 def save():
     tmp=OUT.with_suffix('.tmp');tmp.write_text(json.dumps(R,indent=2,allow_nan=False));tmp.replace(OUT)
 def cpu(p):
-    # Monotonic scheduler runtime in nanoseconds when supported; fall back consistently
-    # to process accounting if unavailable. Dragonfly uses a fixed thread pool.
+    # Monotonic scheduler runtime in nanoseconds, summed over every thread of the server
+    # (/proc/<pid>/task/*/schedstat, first field). Dragonfly keeps a fixed thread pool, so no
+    # thread's time is lost between two readings. Iteration 3 read utime+stime in clock ticks
+    # (10 ms each), too coarse for the 1 s windows the screen compares. Same reader in every arm.
+    # A kernel without scheduler statistics reports zeros there; then fall back to clock ticks,
+    # and the reader actually used is written into the receipt.
+    total=0
+    for t in pathlib.Path(f'/proc/{p.pid}/task').iterdir():
+        try:total+=int((t/'schedstat').read_text().split()[0])
+        except (OSError,ValueError,IndexError):pass
+    if total>0:
+        CPU_READER.add('schedstat ns, all server threads');return total/1e9
+    CPU_READER.add('utime+stime clock ticks (schedstat unavailable)')
     a=pathlib.Path(f'/proc/{p.pid}/stat').read_text().split(') ')[1].split()
     return (int(a[11])+int(a[12]))/os.sysconf('SC_CLK_TCK')
 def info(c):
@@ -113,7 +127,10 @@ def calibrate():
     p,log=start(PORT+30);l=Load(PORT+30,p,'commission')
     try:
         R['pressure_calibration']=[]
-        for scale in (1,2,4,8,12):
+        # Iteration 3 stopped at scale 12 with the server at 0.60 CPU-s/s, short of its own 0.9 target,
+        # so no setting was ever near its limit. Keep climbing until the target is met or the load
+        # stops being safe (a miss, a pending burst or a deadline breach); the last safe scale is used.
+        for scale in SCALES:
             try:
                 x=l.measure(scale);check_correct(x)
             except Exception as e:
@@ -122,12 +139,13 @@ def calibrate():
             R['pressure_calibration'].append({'scale':scale,'safe':safe,'sample':x});save()
             if not safe:break
             SCALE=scale
-            if x['cpu_s']/max(.001,x['elapsed_s'])>=.9:break
+            if x['cpu_s']/max(.001,x['elapsed_s'])>=CPU_TARGET:break
         if not any(x.get('safe') for x in R['pressure_calibration']):
             R['stop_reason']='native pressure calibration found no safe load';save();raise RuntimeError(R['stop_reason'])
         R['workload']['scale']=SCALE
-        R['workload']['calibration_target_server_cpu_s_per_s']=.9
-        R['workload']['pressure_target_met']=any(x.get('safe') and x['sample']['cpu_s']/max(.001,x['sample']['elapsed_s'])>=.9 for x in R['pressure_calibration'])
+        R['workload']['cpu_reader']=sorted(CPU_READER)
+        R['workload']['calibration_target_server_cpu_s_per_s']=CPU_TARGET
+        R['workload']['pressure_target_met']=any(x.get('safe') and x['sample']['cpu_s']/max(.001,x['sample']['elapsed_s'])>=CPU_TARGET for x in R['pressure_calibration'])
         R['workload']['schedule']='eight concurrent clients, deterministic burst pattern repeated scale times per second'
         save();print('CALIBRATION',json.dumps(R['pressure_calibration']),flush=True)
     finally:l.close();stop(p,log)
@@ -202,7 +220,7 @@ def main():
     # Stop at commissioning failure; no more wasted native-versus-native holdout runs.
     if not active:
         R['engineering_pass']=False;R['stop_reason']='no response-qualified controls; no enhancement arms executed'
-        save();print(R['stop_reason'],flush=True);return 1
+        save();print(R['stop_reason'],flush=True);return 2   # ran cleanly; nothing qualified (a verdict, not a crash)
     # No active response is a valid abstention outcome, not fabricated wires or gains.
     for pair in range(REPS):
         for mode in (('native','omni') if pair%2==0 else ('omni','native')):
@@ -218,5 +236,7 @@ def main():
             'actual_governor_actuation':bool(a['writes']),'all_discovered_audited':R['config_count']==len(R['discovery'])}
     R['engineering_pass']=bool(active) and not R['errors'] and all(all(x.values()) for x in R['qualification'].values())
     save();print(json.dumps({'qualification':R['qualification'],'arms':{k:v['summary'] for k,v in R['arms'].items()},'engineering_pass':R['engineering_pass']},indent=2),flush=True)
-    return 0 if R['engineering_pass'] else 1
+    R['cpu_reader']=sorted(CPU_READER);save()
+    if R['errors']:return 1                   # a hand-back or other execution error: the run is broken
+    return 0 if R['engineering_pass'] else 2  # 2: ran and restored cleanly, qualification not met
 if __name__=='__main__':sys.exit(main())

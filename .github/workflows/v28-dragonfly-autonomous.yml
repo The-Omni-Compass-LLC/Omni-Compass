@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
-name: V28 Dragonfly adaptive self-wiring qualification
+name: V28 Dragonfly adaptive self-wiring qualification (iteration 4)
 on:
   workflow_dispatch:
   push:
-    branches: [v28-dragonfly-selfwire-v3]
+    branches: [v28-dragonfly-selfwire-v4]
     paths: ['source/tools/dragonfly_autonomous_v28.py', 'source/tools/resp_sandbox_v28.py', 'source/tools/resp_selfwire_v28.py', '.github/workflows/v28-dragonfly-autonomous.yml']
 permissions:
   contents: read
@@ -13,7 +13,7 @@ jobs:
   live-dragonfly:
     if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Checkout exact source snapshot
         run: |
@@ -47,12 +47,42 @@ jobs:
           export OMNI_RESP_BINARY="$RUNNER_TEMP/oc-dragonfly/dragonfly-x86_64"
           export OMNI_QUAL_TICKS=120 OMNI_QUAL_PAIRS=2
           export OMNI_RECEIPT="$PWD/receipt.json"
+          # Exit 0: qualified. Exit 2: ran, measured and restored cleanly, but no setting qualified
+          # (a verdict, shown as a warning and on the summary page). Anything else: the run broke.
+          set +e
           "$RUNNER_TEMP/oc-venv/bin/python" -u ../source/tools/dragonfly_autonomous_v28.py | tee execution.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          python3 -I - "$rc" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, sys, pathlib
+          rc = int(sys.argv[1]); p = pathlib.Path("receipt.json")
+          r = json.loads(p.read_text()) if p.exists() else {}
+          verdict = {0: "QUALIFIED", 2: "NOT QUALIFIED (ran and restored cleanly)"}.get(rc, f"RUN BROKEN (exit {rc})")
+          print(f"## Dragonfly self-wiring: {verdict}\n")
+          w = r.get("workload", {})
+          print(f"- Load scale used: {w.get('scale')}; server CPU target {w.get('calibration_target_server_cpu_s_per_s')} CPU-s/s met: {w.get('pressure_target_met')}; CPU reader: {w.get('cpu_reader')}")
+          states = {}
+          for d in r.get("discovery", []):
+              states[d.get("status")] = states.get(d.get("status"), 0) + 1
+          print(f"- Settings sensed: {len(r.get('discovery', []))}; by state: {states}")
+          print(f"- Settings that passed the response screen: {list((r.get('qualified_fields') or {}).keys())}")
+          if r.get("stop_reason"):
+              print(f"- Stopped: {r['stop_reason']}")
+          for k, a in (r.get("arms") or {}).items():
+              s = a.get("summary") or {}
+              print(f"- Arm {k}: useful {s.get('useful')}, errors {s.get('errors')}, mean window P95 {s.get('mean_window_p95_ms')} ms, server CPU {s.get('server_cpu_s')} s, governor writes {len(a.get('writes', []))}")
+          print(f"- Engineering pass: {r.get('engineering_pass')}; errors: {r.get('errors')}")
+          PY
+          case "$rc" in
+            0) echo "Qualified." ;;
+            2) echo "::warning title=Dragonfly self-wiring not qualified::Ran and restored cleanly; no setting qualified. Verdict and every row are on the summary page and in the receipt." ;;
+            *) exit "$rc" ;;
+          esac
       - name: Preserve all evidence even on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: v28-dragonfly-selfwire-v3-feedback
+          name: v28-dragonfly-selfwire-v4-feedback
           path: dragonfly-receipt/
           if-no-files-found: error
           retention-days: 90
