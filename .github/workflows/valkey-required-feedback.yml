@@ -8,6 +8,12 @@ on:
     branches: [qualification/v28-valkey-feedback-isolation-2026-12-30]
     paths: ['.github/workflows/valkey-required-feedback.yml', 'audit_tools/valkey_*', 'audit_tools/test_valkey_comprehensive.py']
   workflow_dispatch:
+    inputs:
+      experiment:
+        description: 'Independent wiring investigation or strict performance qualification'
+        type: choice
+        options: [wiring-diagnostic, performance-qualification]
+        default: performance-qualification
 concurrency:
   group: v28-valkey-feedback-isolation-${{ github.ref }}
   cancel-in-progress: false
@@ -21,6 +27,7 @@ jobs:
         sequence: [native-first, omni-first]
     env:
       ARM_ORDER: ${{ matrix.sequence }}
+      EXPERIMENT: ${{ inputs.experiment || 'wiring-diagnostic' }}
     runs-on: ubuntu-latest
     timeout-minutes: 95
     steps:
@@ -523,6 +530,8 @@ jobs:
           out["raw_ops_s_pct"]=100*(out["omni"]["ops_s"]/out["native"]["ops_s"]-1)
           out["governing_exercised"]=bool(out["non_native_successful_writes"])
           out["qualification_only"]=True
+          out["experiment"]=os.environ["EXPERIMENT"]
+          out["publication_eligible"]=False  # isolated candidate; never replace release receipts
           out["engine_candidate"]=json.loads((root/"CANDIDATE_ENGINE.json").read_text())["candidate_digest"]
           out["scope"]=json.loads((root/"scope.json").read_text())
           out["other_settings_native"]=all(x["muscle_id"]=="V28-0498" for x in w)
@@ -540,6 +549,9 @@ jobs:
           nc=n["cpu"].get("server_info_cpu_us_per_op")
           oc=o["cpu"].get("server_info_cpu_us_per_op")
           out["server_cpu_per_operation_gain"]=nc is not None and oc is not None and 0<oc<nc
+          out["latency_benefit_pct"]={k:-v for k,v in out["tail_observed_change_pct"].items()}
+          out["workload_valid"]=out["matched_demand"] and all(x["target_rate_met"] and not x["error"] and not x["errors"] and not x["misses"] and not x["verify_fail"] and x["check"]["fail"]==0 and x["check"]["warmup_fail"]==0 for x in (n,o))
+          out["performance_qualification_passed"]=out["service_screen_passed"] and out["server_cpu_per_operation_gain"]
           (root/"qualification.json").write_text(json.dumps(out,indent=2)+"\n")
           print(json.dumps(out,indent=2))
           assert chain[0], "audit chain failed"
@@ -550,8 +562,14 @@ jobs:
           assert not out["failed_writes"], "writes failed"
           assert out["governing_exercised"], "no nonnative movement: performance attribution not established"
           assert all(not out[x]["error"] and not out[x]["verify_fail"] for x in ("native","omni")), "workload/correctness failure"
-          assert out["service_screen_passed"], "matched-demand / customer no-observed-tail-loss screen not passed; raw results retained"
-          assert out["server_cpu_per_operation_gain"], "server CPU efficiency gain not demonstrated; raw results retained"
+          assert out["workload_valid"], "invalid or unmatched workload; cannot interpret wiring"
+          if out["experiment"] == "performance-qualification":
+              assert out["service_screen_passed"], "customer no-observed-tail-loss screen not passed; raw results retained"
+              assert out["server_cpu_per_operation_gain"], "server CPU efficiency gain not demonstrated; raw results retained"
+          elif out["experiment"] == "wiring-diagnostic":
+              print("WIRING DIAGNOSTIC ONLY: performance verdict retained independently:",out["performance_qualification_passed"])
+          else:
+              raise SystemExit("unknown experiment")
           PY
           exit "$outcome"
       - name: Independent comprehensive wiring and resource attribution verdict
@@ -566,11 +584,66 @@ jobs:
             printf '{"qualification":"FAIL","reason":"incomplete native or Omni feedback file"}\n' > valkey-evidence/comprehensive-wiring-verdict.json
             exit 1
           fi
+      - name: Replay actual live feedback through Python and C++ without actuators
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHONPATH="$PWD/source" python3 - <<'PY'
+          import json, pathlib, subprocess
+          from omni_v28.brain import Brain, dump
+          from tools.govern_v28 import Feed
+          root=pathlib.Path("valkey-evidence")
+          root.mkdir(exist_ok=True)
+          receipt=root/"measured-feedback-replay.json"
+          report={"experiment":"measured-feed-read-only-replay","performance_qualification":False,
+                  "actuator_writes":False,"status":"FAIL"}
+          def save():
+              receipt.write_text(json.dumps(report,indent=2)+"\n")
+          def read_lines(p):
+              return [json.loads(x) for x in p.read_text().splitlines() if x.strip()]
+          def write_lines(p,rows):
+              p.write_text("".join(json.dumps(x,allow_nan=False)+"\n" for x in rows))
+          def first_difference(a,b):
+              return next((i for i,(x,y) in enumerate(zip(a,b)) if x!=y), min(len(a),len(b)) if len(a)!=len(b) else None)
+          try:
+              muscles=json.loads((root/"auto/muscles.json").read_text())
+              assert [m["id"] for m in muscles]==["V28-0498"], "unexpected actuator scope"
+              cfg={"muscles":muscles,"params":{}}
+              config=root/"measured-replay-config.json"
+              config.write_text(json.dumps(cfg,indent=2)+"\n")
+              sensed=Feed(root/"auto-feed",True).poll()
+              expected=list(range(20,1116,5))
+              assert [r["t"] for r in sensed]==expected, "missing or duplicate measured ticks"
+              keys=("mean_response_ms","server_cpu_us_per_op","client_cpu_us_per_op","combined_cpu_us_per_op","disk_read_bytes_per_op","disk_write_bytes_per_op","host_iowait_pct","backlog")
+              assert all(r.get("feedback_required")==1 and all(k in r for k in keys) for r in sensed), "incomplete brain input"
+              senses=root/"measured-replay-senses.jsonl"
+              write_lines(senses,sensed)
+              brain=Brain(muscles,{})
+              py=[json.loads(dump(brain.tick(r))) for r in sensed]
+              write_lines(root/"measured-replay-python.jsonl",py)
+              cpp_result=subprocess.run([str((root/"omni_brain").resolve()),"--config",str(config)],
+                                        input=senses.read_text(),text=True,capture_output=True,check=True,timeout=120)
+              (root/"measured-replay-cpp.jsonl").write_text(cpp_result.stdout)
+              cpp=read_lines(root/"measured-replay-cpp.jsonl")
+              live=read_lines(root/"auto/decisions.jsonl")
+              report.update(ticks=len(sensed),python_decisions=len(py),cpp_decisions=len(cpp),live_decisions=len(live),
+                            python_cpp_first_difference=first_difference(py,cpp),
+                            replay_live_first_difference=first_difference(py,live))
+              assert report["python_cpp_first_difference"] is None, "Python/C++ measured-feedback decision mismatch"
+              assert report["replay_live_first_difference"] is None, "offline replay differs from live decisions"
+              report["status"]="PASS"
+          except Exception as exc:
+              report["error"]=str(exc)
+              raise
+          finally:
+              save()
+          PY
       - name: Preserve every receipt, including adverse or invalid attempts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: valkey-v28-comprehensive-feedback-qualification-${{ matrix.sequence }}
+          name: valkey-v28-${{ env.EXPERIMENT }}-${{ matrix.sequence }}
           path: valkey-evidence/
           retention-days: 14
 # © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with LICENSE, NOTICE and DISCLOSURES.md. SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0 All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
