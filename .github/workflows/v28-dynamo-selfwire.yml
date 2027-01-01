@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+name: V28 the same self-wiring mechanism on NVIDIA Dynamo, native vs Omni-Compass on top
+on:
+  workflow_dispatch:
+  push:
+    branches: [v28-dragonfly-cache]
+    paths: ['source/tools/dynamo_selfwire_v28.py', '.github/workflows/v28-dynamo-selfwire.yml']
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+  DYNAMO_VERSION: "1.8.0"
+  DYNAMO_MODEL: "Qwen/Qwen3-0.6B"
+permissions:
+  contents: read
+jobs:
+  wiring:
+    # NVIDIA Dynamo as shipped (PyPI ai-dynamo, its own no-card engine on these machines); Omni wires itself five times,
+    # each on a fresh Dynamo, and all five must agree before the test runs.
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact source snapshot (SHA-256 objects)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/cpp source/omni_controller source/omni_orchestrator source/omni_v28 source/omnicompass source/realms source/tools source/v28 source/scripts
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - working-directory: source
+        run: |
+          pip install -r requirements.txt redis
+          python3 tools/omni_version.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: NVIDIA Dynamo as shipped, in its own environment
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/dyn"
+          "$RUNNER_TEMP/dyn/bin/pip" install -q --upgrade pip
+          "$RUNNER_TEMP/dyn/bin/pip" install -q "ai-dynamo==$DYNAMO_VERSION" || { echo "full install refused; the runtime and the package without their optional simulator"; "$RUNNER_TEMP/dyn/bin/pip" install -q "ai-dynamo-runtime==$DYNAMO_VERSION"; "$RUNNER_TEMP/dyn/bin/pip" install -q --no-deps "ai-dynamo==$DYNAMO_VERSION"; "$RUNNER_TEMP/dyn/bin/pip" install -q aiohttp certifi kubernetes msgspec prometheus-client pyzmq redis tqdm transformers typing-extensions zstandard; }
+          "$RUNNER_TEMP/dyn/bin/python" -c "import importlib.metadata as m; print('NVIDIA Dynamo', m.version('ai-dynamo'))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Omni wires itself onto Dynamo, five times, each on a fresh Dynamo; all five must agree
+        working-directory: source
+        env: {DYNAMO_PYTHON: "${{ runner.temp }}/dyn/bin/python"}
+        run: |
+          set +e
+          ok=0; mkdir -p out
+          for i in 1 2 3 4 5; do
+            DYNAMO_LOG="$RUNNER_TEMP/dynamo-$i.log" timeout 25m python tools/dynamo_selfwire_v28.py --discover-only --out "out/check-$i" > "out/check-$i.log" 2>&1
+            code=$?; echo "check $i exit $code"; grep "^WIRING" "out/check-$i.log" | cut -c1-600
+            [ "$code" = 1 ] && { echo "check $i stopped on an error; the end of its log:"; grep -v "^[[:space:]]*$" "out/check-$i.log" | tail -25; tail -15 "$RUNNER_TEMP/dynamo-$i.log"; }
+            [ "$code" = 0 ] && ok=$((ok + 1))
+            cp "$RUNNER_TEMP/dynamo-$i.log" "out/check-$i/dynamo.log" 2>/dev/null || true
+          done
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          keys = ("knob", "limit_report", "used_report", "wire_proven")
+          runs = []
+          for i in range(1, 6):
+              try: runs.append(json.load(open(f"out/check-{i}/WIRING.json")))
+              except Exception: runs.append(None)
+          print("## NVIDIA Dynamo: five wirings, each on a fresh Dynamo")
+          print("| Check | The ceiling | Read through | Memory used | When full | Wire proven |")
+          print("|---|---|---|---|---|---|")
+          for i, w in enumerate(runs, 1):
+              if w is None: print(f"| {i} | (no wiring written) | | | | NO |"); continue
+              print(f"| {i} | `{w['knob']}` | `{w['limit_report']}` | `{w['used_report']}` | {(w['behaviour'] or '')[:70]} | {'yes' if w['wire_proven'] else 'NO'} |")
+          same = all(w is not None for w in runs) and len({json.dumps({k: w.get(k) for k in keys}, sort_keys=True) for w in runs}) == 1
+          print(f"\nAll five agree and every wire is proven: {'YES' if same and all(w['wire_proven'] for w in runs) else 'NO'}")
+          PY
+          [ "$ok" = 5 ] || exit 2
+      - if: always()
+        working-directory: source
+        run: cp ../LICENSE ../NOTICE ../DISCLOSURES.md out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "dynamo-wiring-${{ github.run_id }}", path: source/out/, retention-days: 90}
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+  run:
+    # Then the cache test on Dynamo: runs A, B and C, each on its own machine, two workloads, three paired repetitions,
+    # 30 s a notch, a fresh Dynamo every arm; Omni wires itself again at the start of every job.
+    needs: wiring
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        workload: [tuning, burst]
+        label: [A, B, C]
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact source snapshot (SHA-256 objects)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/cpp source/omni_controller source/omni_orchestrator source/omni_v28 source/omnicompass source/realms source/tools source/v28 source/scripts
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - working-directory: source
+        run: |
+          pip install -r requirements.txt redis
+          python3 tools/omni_version.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: NVIDIA Dynamo as shipped, in its own environment
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/dyn"
+          "$RUNNER_TEMP/dyn/bin/pip" install -q --upgrade pip
+          "$RUNNER_TEMP/dyn/bin/pip" install -q "ai-dynamo==$DYNAMO_VERSION" || { "$RUNNER_TEMP/dyn/bin/pip" install -q "ai-dynamo-runtime==$DYNAMO_VERSION"; "$RUNNER_TEMP/dyn/bin/pip" install -q --no-deps "ai-dynamo==$DYNAMO_VERSION"; "$RUNNER_TEMP/dyn/bin/pip" install -q aiohttp certifi kubernetes msgspec prometheus-client pyzmq redis tqdm transformers typing-extensions zstandard; }
+      - name: Omni wires itself, then native and Omni on top
+        working-directory: source
+        env: {DYNAMO_PYTHON: "${{ runner.temp }}/dyn/bin/python"}
+        run: |
+          set +e
+          mkdir -p out
+          DYNAMO_LOG="$RUNNER_TEMP/dynamo.log" timeout --kill-after=60s 150m python tools/dynamo_selfwire_v28.py --workloads "${{ matrix.workload }}" --reps 3 --step-s 30 --out out > out/run.log 2>&1
+          code=$?
+          tail -30 out/run.log
+          { echo "## NVIDIA Dynamo, run ${{ matrix.label }}, workload ${{ matrix.workload }}"; grep "^WIRING\|^==\|^   " out/run.log; } | tee -a "$GITHUB_STEP_SUMMARY"
+          cp "$RUNNER_TEMP/dynamo.log" out/dynamo.log 2>/dev/null || true
+          exit $code
+      - if: always()
+        working-directory: source
+        run: cp ../LICENSE ../NOTICE ../DISCLOSURES.md out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "dynamo-${{ matrix.workload }}-${{ matrix.label }}-${{ github.run_id }}", path: source/out/, retention-days: 90}
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
