@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
-# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 """Dragonfly run exactly as the Redis cache test was run (tools/run_redis.py, docs/REDIS_PREREGISTRATION.md).
 
 The founder's order of 1 January 2027: run Dragonfly the way Redis was run. Everything is run_redis.py's own code,

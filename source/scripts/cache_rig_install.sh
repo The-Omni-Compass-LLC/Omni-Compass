@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
-# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
 # The cache test rig: installs one cache server as shipped and prints the path of its binary on the last line. Omni never
 # reads this file; it only gets the server running (tools/cache_selfwire_v28.py wires itself onto it).
 #   bash scripts/cache_rig_install.sh dragonfly|valkey|redis|garnet DIR
