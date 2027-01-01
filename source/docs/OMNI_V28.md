@@ -234,6 +234,27 @@ real gain without costing the body is kept (`tests/test_organs_switch_v28.py`). 
 stamp's run had written the node pool 77 times), and the hand-back left nothing out. One body, one brain: nothing in the
 engine writes now that the brain has not judged.
 
+## 3i. The whole body judged (1 January 2027, the seventeenth stamp)
+
+The founder's order of 1 January 2027: "certain things can get worse, and in the end the whole system ends up better ...
+one thing is sacrificed to allow for the greater good of the whole system." The brain's keep rule (`Brain.judge`, both
+twins) now reads the whole body:
+
+- every body cost the trial read (machines, energy, resource channels such as CPU seconds, speed, failures; each per unit
+  of work where it is a total) gives its log change against each reference, the A before and the A after;
+- **the whole body** is the mean of those changes, equal weights: the geometric mean of the cost ratios, the same shape
+  as the Omni index;
+- **kept** when the whole body is better than the 0.5% floor against both references, a GAIN somewhere survives Holm's
+  correction, failures read no LOSS (failures are never traded for anything) and no part is harmed past its cushion;
+- a cost that worsens is still bounded: the wall ends any trial whose body reaches its line, and every reading, the
+  worse one included, is written in the event (`~whole` carries the whole body's two changes).
+
+Before this stamp every body cost had to stay within +0.5% on its estimate and +2% on its 95% bound, so a Dragonfly
+trial at part load that cut CPU per operation 17% for a 9% longer P95, far inside the line, was refused. The optional
+resource channel (`resource_costs` in a window's senses, written as `resource_<name>` per unit of work), which the
+Dragonfly harness feeds with server CPU seconds, now has its C++ twin. Both twins decide the same on 1,500 modelled
+bodies (635,109 ticks, `results/organism_v28/BRAIN_PARITY.json`). Every result runs again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |

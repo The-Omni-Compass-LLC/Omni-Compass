@@ -14,6 +14,7 @@
 // own line ends only a trial with a wire of that part. tools/brain_v28_parity.py proves the two twins decide the same, tick for tick.
 #pragma once
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -245,11 +246,14 @@ class Brain {
   }
 
   // pairs: (reference, moved), the A before and the A after each against B; GAIN only if better against both, LOSS if
-  // worse against either; keep: a GAIN, no LOSS, every body change's estimate within +tol and its 95% upper bound within
-  // +allow, no part LOSS beyond its cushion
+  // worse against either; keep (seventeenth stamp, the founder's order of 1 January 2027: the whole system is judged,
+  // one cost may be given up for the good of the whole): the whole body better, the mean change over every body cost
+  // read (equal weights, log scale) past the 0.5% floor against both references; a GAIN Holm keeps; no LOSS on
+  // "failed"; no part LOSS beyond its cushion (the wall, in tick, ends any trial whose body reaches its line)
   using Pair = std::pair<const std::vector<Cost>*, const std::vector<Cost>*>;
   Judgement judge(const std::vector<Pair>& pairs) const {
-    double tau = std::log(1.0 + P.tol), cap = std::log(1.0 + P.allow), cush = std::log(1.0 + P.part_cushion);
+    double tau = std::log(1.0 + P.tol), cush = std::log(1.0 + P.part_cushion);
+    std::vector<std::vector<double>> est;             // each body cost's estimate against each reference, in key order
     std::vector<std::set<std::string>> sets;
     for (auto& pr : pairs)
       for (const std::vector<Cost>* side : {pr.first, pr.second}) {
@@ -284,25 +288,37 @@ class Brain {
         continue;
       }
       bool loss = false, all_gain = true;
-      double dmax = -INFINITY, himax = -INFINITY;
+      std::vector<double> e;
       for (auto& iv : ivs) {
         if (std::get<1>(iv) > 0.0) loss = true;
         if (!(std::get<2>(iv) < 0.0)) all_gain = false;
-        dmax = std::max(dmax, std::get<0>(iv));
-        himax = std::max(himax, std::get<2>(iv));
+        e.push_back(std::get<0>(iv));
       }
       std::string w = loss ? "LOSS" : (all_gain ? "GAIN" : "STEADY");
       Reading r{w, {}};
       for (auto& iv : ivs) { r.bounds.push_back(std::get<1>(iv)); r.bounds.push_back(std::get<2>(iv)); }
       j.body.push_back({k, r});
       ps[k] = pk;                                    // better against both references: the larger p (F2)
-      if (w == "LOSS" || dmax > tau || himax > cap) j.ok = false;
+      est.push_back(e);
+      if (k == "failed" && w == "LOSS") j.ok = false;  // failures are never traded for anything
     }
+    // the whole body: the mean change over every body cost read, against each reference
+    std::vector<double> whole;
+    if (!est.empty())
+      for (size_t q = 0; q < pairs.size(); ++q) {
+        double sum = 0.0;
+        for (auto& e : est) sum += e[q];
+        whole.push_back(sum / static_cast<double>(est.size()));
+      }
+    bool whole_better = !whole.empty();
+    for (double w : whole) if (!(w < -tau)) whole_better = false;
+    if (!whole_better) j.ok = false;
+    if (!whole.empty()) j.body.push_back({"~whole", Reading{whole_better ? "GAIN" : "STEADY", whole}});
     // a GAIN stands only where Holm's correction across every body cost read here also rejects "no better" (fifteenth
     // stamp, the referee audit's finding F2); a LOSS is read uncorrected
     auto passed = holm(ps, HOLM_ALPHA);
     for (auto& [k, r] : j.body)
-      if (r.word == "GAIN") {
+      if (!k.empty() && k[0] != '~' && r.word == "GAIN") {
         if (passed.count(k)) gain = true;
         else r.word = "STEADY";
       }
@@ -348,6 +364,14 @@ class Brain {
       cost["~work"] = work;
       cost["machines"] = num(s.get("nodes")) / work;
       cost["energy"] = num(s.get("power_w")) / work;
+      // optional measured resource totals for a window (seventeenth stamp): "resource_<name>" per unit of work
+      if (const J* rc = s.get("resource_costs"); rc && rc->t == J::OBJ)
+        for (auto& [name, v] : *rc->o) {
+          bool ident = !name.empty() && !std::isdigit(static_cast<unsigned char>(name[0]));
+          for (char ch : name) if (!(std::isalnum(static_cast<unsigned char>(ch)) || ch == '_')) ident = false;
+          double x = num(&v);
+          if (ident && std::isfinite(x) && x > 0.0) cost["resource_" + name] = x / work;
+        }
     }
     if (p95 > 0.0) cost["speed"] = p95;
     cost["failed"] = fail + 0.001;

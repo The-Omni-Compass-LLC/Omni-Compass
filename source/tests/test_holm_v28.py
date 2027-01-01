@@ -91,6 +91,29 @@ class Holm(unittest.TestCase):
         ok, body, harm = b.judge([(ref, got), (ref, got)])
         self.assertGreater(lo, 0.0)
         self.assertEqual(body["p95"][0], "LOSS")
+        # seventeenth stamp (the founder's order of 1 January 2027): the whole body is judged; 3% fewer machines for a
+        # 0.5% longer tail leaves the whole body better, so the step is kept, with the LOSS still read and shown
+        self.assertTrue(ok)
+        self.assertEqual(body["~whole"][0], "GAIN")
+
+    def test_a_loss_that_outweighs_the_gain_is_refused(self):
+        b = Brain([{"id": "w1", "part": "body", "silo": "A", "max_more": 3, "max_less": 3}], {})
+        base = {"machines": (10.0, 0.004), "energy": (5.0, 0.004), "p95": (100.0, 0.004), "fail": (0.01, 0.004)}
+        ref = batches(6, **base)
+        got = batches(6, **dict(base, machines=(10.0 * 0.97, 0.004), p95=(100.0 * 1.10, 0.004)))
+        ok, body, harm = b.judge([(ref, got), (ref, got)])
+        self.assertEqual(body["machines"][0], "GAIN")
+        self.assertEqual(body["~whole"][0], "STEADY")
+        self.assertFalse(ok)
+
+    def test_failures_are_never_traded(self):
+        b = Brain([{"id": "w1", "part": "body", "silo": "A", "max_more": 3, "max_less": 3}], {})
+        base = {"machines": (10.0, 0.004), "energy": (5.0, 0.004), "p95": (100.0, 0.004), "failed": (0.01, 0.004)}
+        ref = batches(6, **base)
+        got = batches(6, **dict(base, machines=(10.0 * 0.80, 0.004), failed=(0.0105, 0.004)))
+        ok, body, harm = b.judge([(ref, got), (ref, got)])
+        self.assertEqual(body["failed"][0], "LOSS")
+        self.assertEqual(body["~whole"][0], "GAIN")
         self.assertFalse(ok)
 
 

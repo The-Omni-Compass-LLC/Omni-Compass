@@ -263,15 +263,17 @@ class Brain:
         """pairs: the two comparisons of one trial, (reference, moved): the A before and the A after, each against B.
         A cost reads GAIN only if it is better against both, LOSS if it is worse against either (the house's own rule:
         the same sign every time, every interval clear of zero; a load that drifts across the trial lifts one A and
-        not the other, so it cannot pass for a gain). keep: a GAIN somewhere, no LOSS, every body change within the
-        allowance (its estimate within +0.5%, its 95% upper bound within the 2% verdict), no part LOSS beyond its
-        cushion."""
+        not the other, so it cannot pass for a gain).
+        keep (seventeenth stamp, the founder's order of 1 January 2027: the whole system is judged, and one cost may be
+        given up for the good of the whole): the whole body better, its mean change over every body cost read (equal
+        weights, log scale: the geometric mean of the cost ratios) past the 0.5% floor against both references; a GAIN
+        somewhere that Holm's correction keeps; failures never traded (no LOSS on "failed"); no part LOSS beyond its
+        cushion. A cost that worsens stays inside the body's band: the wall ends any trial that reaches it (tick)."""
         tau = math.log(1.0 + self.P["tol"])
-        cap = math.log(1.0 + self.P["allow"])
         cush = math.log(1.0 + self.P["part_cushion"])
         sets = [{k for b in side for k in b} for pair in pairs for side in pair]
         keys = sorted(set.intersection(*sets))
-        body, harm, ps = {}, [], {}
+        body, harm, ps, est = {}, [], {}, {}
         gain, ok = False, True
         for k in keys:
             if k.startswith("~"):
@@ -289,11 +291,20 @@ class Brain:
             body[k] = [reading] + [x for iv in ivs for x in (iv[1], iv[2])]
             # better against both references: the larger of the two p-values (fifteenth stamp, the referee audit's finding F2)
             ps[k] = max(lower_p([b.get(k) for b in ref], [b.get(k) for b in got]) for ref, got in pairs)
-            if reading == "LOSS" or max(iv[0] for iv in ivs) > tau or max(iv[2] for iv in ivs) > cap:
-                ok = False
+            est[k] = [iv[0] for iv in ivs]
+            if k == "failed" and reading == "LOSS":
+                ok = False                              # failures are never traded for anything
+        # the whole body: the mean change over every body cost read, against each reference
+        whole = [sum(est[k][j] for k in est) / len(est) for j in range(len(pairs))] if est else []
+        if not whole or not all(w < -tau for w in whole):
+            ok = False
+        if whole:
+            body["~whole"] = ["GAIN" if all(w < -tau for w in whole) else "STEADY"] + whole
         # a GAIN stands only where Holm's correction across every body cost read here also rejects "no better"
         passed = holm(ps)
         for k, r in body.items():
+            if k.startswith("~"):
+                continue
             if r[0] == "GAIN":
                 if k in passed:
                     gain = True
@@ -323,6 +334,12 @@ class Brain:
             cost["~work"] = work
             cost["machines"] = float(s["nodes"]) / work
             cost["energy"] = float(s["power_w"]) / work
+            # Optional measured resource totals for a window (seventeenth stamp, both twins): each becomes a body cost
+            # per unit of work, "resource_<name>"; omitted on sensor streams that do not carry them.
+            for name, value in sorted((s.get("resource_costs") or {}).items()):
+                v = float(value)
+                if name.isidentifier() and math.isfinite(v) and v > 0.0:
+                    cost["resource_" + name] = v / work
         if float(s["p95"]) > 0.0:
             cost["speed"] = float(s["p95"])
         cost["failed"] = float(s["fail"]) + 0.001
