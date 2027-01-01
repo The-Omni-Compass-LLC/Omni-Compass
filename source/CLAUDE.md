@@ -1480,6 +1480,14 @@ already answered.
 - **A copy he can keep**: the manual's PDF and the whole repository as a downloadable zip, in parts, from a pushed commit,
   sent to the founder after each landed change.
 
+## Order of 1 January 2027 (the whole system judged)
+
+- "Certain things can get worse, and in the end, the whole system ends up better. Maybe one thing is sacrificed to allow
+  for the greater good of the whole system." The brain judges the whole body: a trial is kept when the whole is better,
+  even if one cost worsens, as long as failures are never traded and the body stays inside its band (the wall). This
+  replaces "nothing anywhere pushed to a LOSS to move one thing to a GAIN" below. Written into the engine as the
+  seventeenth stamp of omni-v28 (`docs/OMNI_V28.md`, section 3i).
+
 ## Orders of 10 October (afternoon)
 
 - The reflex rule is the whole mechanism: a trial runs to its full measurement and is never ended by the calm it causes;
