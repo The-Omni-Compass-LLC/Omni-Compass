@@ -482,6 +482,9 @@ def run_bodies(bodies, arm, groups):
                         last[id(p)] = dict(v)
                     continue
                 for p, knob in zip(b.plants, b.knobs):
+                    if knob is None:  # explicit abstention: this plant keeps its native controller
+                        p.override = {}
+                        continue
                     v = apply(p, knob)
                     if v and v != last.get(id(p)):
                         writes += 1
