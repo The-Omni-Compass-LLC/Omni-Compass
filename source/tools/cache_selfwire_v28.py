@@ -162,6 +162,25 @@ def cset(r, k, v):
     r.execute_command("CONFIG", "SET", k, v)
 
 
+def same_size(a, b):
+    """Two sizes read back as the same setting: equal to within 0.1% (one unit of the server's own way of writing it)."""
+    return a is not None and b is not None and abs(a - b) <= 0.001 * max(abs(b), 1)
+
+
+def write_size(r, k, example, nbytes, read):
+    """Write a size the way the server writes its own and read back what it took. A server may take a write without
+    effect: Garnet ignores a memory size equal to its start-up size ("same as configured, nothing to do",
+    libs/server/ServerConfig.cs), so its report keeps the last other value. Such a write is sent once more at the
+    nearest value one unit of the server's format below, which it does take."""
+    cset(r, k, fmt_like(example, nbytes))
+    got = read()
+    if got is None or same_size(got, nbytes):
+        return got
+    unit = 1 if re.fullmatch(r"\d+", str(example).strip()) else MB
+    cset(r, k, fmt_like(example, nbytes - unit))
+    return read()
+
+
 def knob_now(r, w):
     """The proven ceiling's live value in bytes: read back from the server, or from its own report where it reads none."""
     if w.get("read_via", "config") == "config":
@@ -261,17 +280,15 @@ def discover(r):
                                        "result": "taken, but no report showed it"})
                     continue
                 g = follows[0]; original = first[g]
-                back = None
-                for _ in range(6):                             # written back to its first value; the report given time
-                    try:
-                        cset(r, k, fmt_like(example, original))
-                    except Exception:
-                        break
-                    time.sleep(0.5)
-                    back = report(r).get(g)
-                    if back is not None and abs(back - original) <= 0.001 * original:
-                        break
-                ok = back is not None and abs(back - original) <= 0.001 * original
+
+                def read_g(g=g):
+                    time.sleep(0.5)                            # the report given a moment
+                    return report(r).get(g)
+                try:
+                    back = write_size(r, k, example, original, read_g)   # written back to its first value
+                except Exception:
+                    back = None
+                ok = same_size(back, original)
                 w["steps"].append({"step": "ceiling", "setting": k, "read_live": False, "its_report": g, "first_mb": original / MB,
                                    "wrote_mb": target / MB, "handed_back": ok})
                 if ok:
@@ -308,10 +325,11 @@ def discover(r):
     evicted = {f: e1.get(f, 0) - e0.get(f, 0) for f in evict_fields if e1.get(f, 0) - e0.get(f, 0) > 0}
     bounded = [f for f in grew if e1.get(f, 0.0) <= 1.3 * tight and e1.get(f, 0.0) - e0.get(f, 0.0) > 0.25 * tight]
     probe_delete(r, "omni:probe:f:", n2)
-    cset(r, w["knob"], w["knob_native"]); back = knob_now(r, w)
+    ex = w.get("format_example") or w["knob_native"]
+    back = write_size(r, w["knob"], ex, parse_size(w["knob_native"]), lambda: knob_now(r, w))
     w["steps"].append({"step": "full", "ceiling_mb": tight / MB, "probe_mb": n2 * size / MB, "written": ok, "refused": refused,
                        "earliest_64_gone": first_gone, "evict_reports_rose": evicted,
-                       "used_reports_held_near_ceiling": sorted(bounded), "handed_back": back == parse_size(w["knob_native"])})
+                       "used_reports_held_near_ceiling": sorted(bounded), "handed_back": same_size(back, parse_size(w["knob_native"]))})
     overflow = max(1, n2 - int(tight / size))
     if not evicted and first_gone == 0 and refused > 0.5 * overflow:
         w["behaviour"] = "store: refuses writes when full instead of dropping keys; Omni leaves its ceiling native"
@@ -333,11 +351,11 @@ def discover(r):
     w["evict_report"] = max(evicted, key=evicted.get) if evicted else None
     # 5. the wire, proven: one notch up, read back, handed back, read back equal
     b0 = parse_size(w["knob_native"])
-    cset(r, w["knob"], fmt_like(w["knob_native"], b0 - R.STEP_MB * MB)); down = knob_now(r, w)
-    cset(r, w["knob"], w["knob_native"]); back = knob_now(r, w)
+    down = write_size(r, w["knob"], ex, b0 - R.STEP_MB * MB, lambda: knob_now(r, w))
+    back = write_size(r, w["knob"], ex, b0, lambda: knob_now(r, w))
     w["steps"].append({"step": "wire", "native_mb": b0 / MB, "down_mb": None if down is None else down / MB,
                        "back_mb": None if back is None else back / MB})
-    w["wire_proven"] = bool(down and down < b0 and back == b0)
+    w["wire_proven"] = bool(down and down < b0 and same_size(down, b0 - R.STEP_MB * MB) and same_size(back, b0))
     return w
 
 
@@ -363,13 +381,12 @@ class Plug(R.Ceiling):
         return cur
 
     def write(self, mb):
-        cset(self.r, WIRING["knob"], fmt_like(self.raw, int(mb) * MB)); back = self._get(); self.last_written = back
+        back = write_size(self.r, WIRING["knob"], self.raw, int(mb) * MB, self._get); self.last_written = back
         return back // MB
 
     def restore(self):
         try:
-            cset(self.r, WIRING["knob"], self.raw)
-            return self._get() == self.snapshot
+            return same_size(write_size(self.r, WIRING["knob"], self.raw, self.snapshot, self._get), self.snapshot)
         except Exception:
             return False
 
@@ -403,7 +420,8 @@ def _config_set(self, name, value, *a, **k):
     """The cache test writes the operator's ceiling (maxmemory) and its eviction rule before each arm: the ceiling goes to
     the setting discovery proved, in the server's own unit; the rule is the rig's start-up setting, left as started."""
     if name == "maxmemory" and WIRING and WIRING.get("knob"):
-        return cset(self, WIRING["knob"], fmt_like(WIRING["format_example"] or WIRING["knob_native"], int(value)))
+        write_size(self, WIRING["knob"], WIRING["format_example"] or WIRING["knob_native"], int(value), lambda: knob_now(self, WIRING))
+        return True
     if name == "maxmemory-policy":
         return True
     return _orig_config_set(self, name, value, *a, **k)
