@@ -102,8 +102,12 @@ jobs:
               if isinstance(rows, dict) and test.endswith(" tally"):
                   ri, oi = rows.get("rows_index_pct"), rows.get("omni_index_pct")
                   print(f"\n**{test}: {rows['GAIN']} GAIN, {rows['LOSS']} LOSS, {rows['EVEN']} EVEN, {rows['GRAY']} GRAY. "
-                        f"One number (every counted row, geometric mean): {'n/a' if ri is None else f'{ri:+.3f}%'}; "
+                        f"Legacy composite (disabled): {'n/a' if ri is None else f'{ri:+.3f}%'}; "
                         f"Omni index ({rows['omni_index_measures']}): {'n/a' if oi is None else f'{oi:+.3f}%'}.**")
+                  print(f"Active governance evidence: {rows.get('active_governance_evidence')}; kept trials: {rows.get('kept_trials')}")
+                  for field in ("work_per_machine_second_pct", "work_per_cpu_second_pct", "work_per_joule_pct"):
+                      value=rows.get(field)
+                      print(f"- {field}: {'not established' if value is None else f'{value:+.3f}%'} (descriptive, not certified)")
                   continue
               if isinstance(rows, dict) and test == "combined":
                   print(f"\n## One final number, both tests together: {rows['rows_index_pct']:+.3f}% (every row); Omni index {rows['omni_index_pct']:+.3f}%")
@@ -144,3 +148,4 @@ jobs:
           name: dragonfly-vendor-benchmark-${{ github.run_id }}-${{ strategy.job-index }}
           path: vendor-receipt/
           retention-days: 90
+
