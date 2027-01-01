@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+name: V28 five-engine counterfactual diagnostic (not qualified performance)
+on:
+  workflow_dispatch:
+  push:
+    branches: [audit/v28-five-engine-counterfactual-20270101]
+    paths: ['.github/workflows/v28-counterfactual-audit.yml', 'source/tools/v28_counterfactual_audit.py', 'source/tests/test_v28_counterfactual_audit.py']
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+  DYNAMO_VERSION: "1.8.0"
+  DYNAMO_MODEL: "Qwen/Qwen3-0.6B"
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [dragonfly, valkey, redis, garnet, dynamo]
+    steps:
+      - name: Evidence classification
+        run: printf '> %s\n\nDiagnostic only. Historical receipts remain unqualified for equal-resource or V28 performance claims.\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact source snapshot (SHA-256 objects)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/cpp source/omni_controller source/omni_orchestrator source/omni_v28 source/omnicompass source/realms source/tools source/v28 source/scripts source/tests
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - working-directory: source
+        run: |
+          pip install -r requirements.txt redis
+          python3 tools/omni_version.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Test audit invariants
+        working-directory: source
+        run: python -m unittest discover -s tests -p test_v28_counterfactual_audit.py
+      - name: The server as shipped (the rig)
+        if: matrix.server != 'dynamo'
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          bash scripts/cache_rig_install.sh "${{ matrix.server }}" "$RUNNER_TEMP/rig" 2> out/rig.log | tail -1 > "$RUNNER_TEMP/binary.txt"
+          tail -5 out/rig.log; cat "$RUNNER_TEMP/binary.txt"
+      - name: NVIDIA Dynamo as shipped, in its own environment
+        if: matrix.server == 'dynamo'
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/dyn"
+          "$RUNNER_TEMP/dyn/bin/pip" install -q --upgrade pip
+          "$RUNNER_TEMP/dyn/bin/pip" install -q "ai-dynamo==$DYNAMO_VERSION" || { echo "full install refused; the runtime and the package without their optional simulator"; "$RUNNER_TEMP/dyn/bin/pip" install -q "ai-dynamo-runtime==$DYNAMO_VERSION"; "$RUNNER_TEMP/dyn/bin/pip" install -q --no-deps "ai-dynamo==$DYNAMO_VERSION"; "$RUNNER_TEMP/dyn/bin/pip" install -q aiohttp certifi kubernetes msgspec prometheus-client pyzmq redis tqdm transformers typing-extensions zstandard; }
+          "$RUNNER_TEMP/dyn/bin/python" -c "import importlib.metadata as m; print('NVIDIA Dynamo', m.version('ai-dynamo'))" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Run isolated diagnostic
+        working-directory: source
+        env:
+          DYNAMO_PYTHON: "${{ runner.temp }}/dyn/bin/python"
+          SERVER: "${{ matrix.server }}"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          printf '%s\n' "$OMNI_NOTICE" > out/LEGAL_NOTICE.txt
+          printf 'DIAGNOSTIC ONLY; no qualified performance claim.\n' > out/EVIDENCE_STATUS.txt
+          args=(--server "$SERVER" --out out --reps 1 --step-s 3 --workload tuning --isolated-test-rig)
+          if [ "$SERVER" != dynamo ]; then args+=(--binary "$(cat "$RUNNER_TEMP/binary.txt")"); fi
+          export CACHE_LOG="$PWD/out/server.log" DYNAMO_LOG="$PWD/out/dynamo.log"
+          timeout --kill-after=60s 40m python tools/v28_counterfactual_audit.py "${args[@]}" | tee out/run.log
+      - if: always()
+        working-directory: source
+        run: |
+          mkdir -p out
+          cp ../LICENSE ../NOTICE ../DISCLOSURES.md out/ 2>/dev/null || true
+          cd out
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "counterfactual-${{ matrix.server }}-${{ github.run_id }}", path: source/out/, retention-days: 90}
