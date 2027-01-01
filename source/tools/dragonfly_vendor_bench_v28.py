@@ -20,6 +20,7 @@ from omni_v28.brain import Brain
 import resp_sandbox_v28 as X
 from resp_sandbox_v28 import Conn, BIN
 import resp_selfwire_v28 as S
+from omnicompass.student_t import t95
 
 MT = str(pathlib.Path(os.environ['OMNI_MEMTIER']).resolve())
 OUT = pathlib.Path(os.environ.get('OMNI_RECEIPT', 'vendor-receipt.json'))
@@ -330,13 +331,40 @@ ROWS = [('ops_per_s', 'Operations a second (Dragonfly column)', +1), ('p99_ms', 
         ('server_cpu_s', 'Server CPU seconds', -1), ('cpu_us_per_op', 'Server CPU per operation, microseconds', -1),
         ('server_cpu_s_per_s', 'Server CPU-seconds a second', -1), ('used_memory_peak_mb', 'Dragonfly used_memory_peak, MB', -1),
         ('ops_per_machine_s', 'Operations per machine-second (work per dollar, same machine)', +1),
-        ('governor_cpu_s', 'Omni-Compass governor CPU seconds', -1), ('governor_writes', 'Governor writes', 0)]
+        ('governor_cpu_s', 'Omni-Compass governor CPU seconds', -1), ('governor_writes', 'Governor writes', 0),
+        ('energy_j', 'Electricity, joules (needs a power meter)', -1)]
+
+
+def verdict(pairs, better, noise, writes):
+    """One mark per row (the benchmark standard's universal verdict), never averaged away:
+    GAIN  - better, the 95% interval of the paired change (Student t over the pairs) clear of zero and the mean change
+            beyond the tolerance;
+    LOSS  - the same on the worse side;
+    EVEN  - the whole 95% interval inside the tolerance, or Omni-Compass changed nothing (both arms ran the same settings);
+    GRAY  - not measured, not applicable, or the interval too wide to say (inconclusive).
+    Tolerance: the spread between the native runs themselves on this machine, at least 0.5%."""
+    vals = [(q['native'], q['omni']) for q in pairs]
+    if better == 0: return 'GRAY', 'shown; no better direction'
+    if any(n is None or o is None for n, o in vals): return 'GRAY', 'not measured on this machine'
+    if all(n == o == 0 for n, o in vals): return 'EVEN', 'zero in both arms'
+    if writes == 0:
+        return 'EVEN', 'Omni-Compass changed nothing (no setting passed the screen): both arms ran the same settings'
+    if any(n == 0 for n, o in vals): return 'GRAY', 'native value zero: no percentage'
+    g = [better * 100. * (o - n) / abs(n) for n, o in vals]          # positive = better
+    tol = max(0.5, noise or 0.)
+    m = statistics.mean(g); h = t95(len(g) - 1) * statistics.stdev(g) / math.sqrt(len(g)) if len(g) > 1 else float('inf')
+    lo, hi = m - h, m + h
+    if lo > 0 and m > tol: return 'GAIN', f'better by {m:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%, tolerance {tol:.2f}%)'
+    if hi < 0 and m < -tol: return 'LOSS', f'worse by {-m:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%, tolerance {tol:.2f}%)'
+    if lo >= -tol and hi <= tol: return 'EVEN', f'inside the tolerance {tol:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%)'
+    return 'GRAY', f'inconclusive: 95% interval {lo:+.2f}% to {hi:+.2f}% against tolerance {tol:.2f}%'
 
 
 def table():
     out = {}
     for test in TESTS:
         rows = []
+        writes = sum(len(R['arms'].get(f'{test}:{i}:omni', {}).get('writes', [])) for i in range(1, REPS + 1))
         for f, name, better in ROWS:
             pairs = []
             for i in range(1, REPS + 1):
@@ -344,20 +372,16 @@ def table():
                 o = R['arms'].get(f'{test}:{i}:omni', {}).get('vendor', {}).get(f)
                 ch = None if n in (None, 0) or o is None else 100. * (o - n) / abs(n)
                 pairs.append({'native': n, 'omni': o, 'change_pct': ch})
-            chs = [p['change_pct'] for p in pairs]
             # Run-to-run noise on this machine: the spread between the native runs themselves (nothing governed).
             nat = [p['native'] for p in pairs if p['native'] is not None]
             noise = (100. * (max(nat) - min(nat)) / abs(statistics.mean(nat))) if len(nat) > 1 and statistics.mean(nat) else None
-            writes = sum(len(R['arms'].get(f'{test}:{i}:omni', {}).get('writes', [])) for i in range(1, REPS + 1))
-            if better == 0 or any(x is None for x in chs): reading = 'shown, not judged'
-            elif writes == 0: reading = 'Omni-Compass changed nothing (no setting qualified): any difference is run-to-run noise'
-            elif all(x == 0 for x in chs): reading = 'same'
-            elif noise is not None and any(abs(x) <= noise for x in chs):
-                reading = f'within run-to-run noise (native runs differ by {noise:.2f}%)'
-            elif all(better * x > 0 for x in chs): reading = 'better in every order, beyond the native spread'
-            elif all(better * x < 0 for x in chs): reading = 'worse in every order, beyond the native spread'
-            else: reading = 'the orders disagree'
-            rows.append({'field': f, 'name': name, 'pairs': pairs, 'native_spread_pct': noise, 'reading': reading})
+            mark, why = verdict(pairs, better, noise, writes)
+            nm = statistics.mean(nat) if nat else None
+            om = [p['omni'] for p in pairs if p['omni'] is not None]
+            om = statistics.mean(om) if om else None
+            rows.append({'field': f, 'name': name, 'pairs': pairs, 'native_mean': nm, 'omni_mean': om,
+                         'change_pct': None if not nm or om is None else 100. * (om - nm) / abs(nm),
+                         'native_spread_pct': noise, 'verdict': mark, 'reading': why})
         out[test] = rows
     return out
 
@@ -374,7 +398,12 @@ def main():
                         'GET runs read the vendor key range after one ordered fill (the README does not say how it filled)',
                         'start-up settings are not changed during these runs: a restart empties the store being measured']
     save()
+    global REPS
     active = discover()
+    # Three pairs cannot call a change of a few percent (the 95% interval over three pairs is several percent wide on
+    # this machine). When a setting passed the screen, run eight pairs so a real change of that size can be marked.
+    if active: REPS = max(REPS, int(os.environ.get('OMNI_VENDOR_PAIRS_ACTIVE', '8')))
+    R['pairs'] = REPS
     ticks = max(BASE_TICKS, 36 + 60 * len(active)); R['seconds_per_run'] = ticks; save()
     for test in TESTS:
         for pair in range(REPS):
@@ -392,7 +421,7 @@ def main():
             for p in r['pairs']:
                 ch = 'n/a' if p['change_pct'] is None else f"{p['change_pct']:+.2f}%"
                 cells.append(f"{p['native']} vs {p['omni']} ({ch})")
-            print(r['name'], ' | '.join(cells), '=>', r['reading'], flush=True)
+            print(r['name'], ' | '.join(cells), '=>', r['verdict'], '-', r['reading'], flush=True)
     return 1 if R['errors'] or not R['handback_clean'] else 0
 
 

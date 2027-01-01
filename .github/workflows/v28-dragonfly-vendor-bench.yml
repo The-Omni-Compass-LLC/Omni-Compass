@@ -78,19 +78,28 @@ jobs:
           print(f"- Settings that passed the screen: {list((r.get('qualified_fields') or {}).keys())}; seconds a run: {r.get('seconds_per_run')}")
           if r.get("stop_reason"):
               print(f"- Screen stopped: {r['stop_reason']}")
+          f = (lambda x: "n/a" if x is None else (f"{x:,.3f}" if isinstance(x, float) else f"{x:,}"))
+          marks = {"GAIN": "🟢 GAIN", "EVEN": "🟡 EVEN", "LOSS": "🔴 LOSS", "GRAY": "⚪ GRAY"}
           for test, rows in (r.get("table") or {}).items():
-              print(f"\n### {test}: native vs Omni-Compass on top\n")
+              print(f"\n### {test}: native vs Omni-Compass on top (mean of the pairs; every row marked)\n")
+              print("| Column | Native | Omni-Compass | Change | Mark | Why |")
+              print("|---|---|---|---|---|---|")
+              for row in rows:
+                  c = row.get("change_pct")
+                  print(f"| {row['name']} | {f(row.get('native_mean'))} | {f(row.get('omni_mean'))} | {'n/a' if c is None else f'{c:+.2f}%'} | {marks.get(row.get('verdict'), row.get('verdict'))} | {row['reading']} |")
               k = len(rows[0]["pairs"]) if rows else 0
-              print("| Column | " + " | ".join(f"Pair {i} native | Pair {i} Omni | Change" for i in range(1, k + 1)) + " | Native spread | Reading |")
-              print("|---|" + "---|---|---|" * k + "---|---|")
+              print(f"\n<details><summary>{test}: every pair</summary>\n")
+              print("| Column | " + " | ".join(f"Pair {i} native | Pair {i} Omni | Change" for i in range(1, k + 1)) + " | Native spread |")
+              print("|---|" + "---|---|---|" * k + "---|")
               for row in rows:
                   cells = []
                   for q in row["pairs"]:
-                      n, o, c = q["native"], q["omni"], q["change_pct"]
-                      f = (lambda x: "n/a" if x is None else (f"{x:,.3f}" if isinstance(x, float) else f"{x:,}"))
-                      cells += [f(n), f(o), "n/a" if c is None else f"{c:+.2f}%"]
+                      cells += [f(q["native"]), f(q["omni"]), "n/a" if q["change_pct"] is None else f"{q['change_pct']:+.2f}%"]
                   sp = row.get("native_spread_pct")
-                  print(f"| {row['name']} | " + " | ".join(cells) + f" | {'n/a' if sp is None else f'{sp:.2f}%'} | {row['reading']} |")
+                  print(f"| {row['name']} | " + " | ".join(cells) + f" | {'n/a' if sp is None else f'{sp:.2f}%'} |")
+              print("\n</details>")
+          print("\nMarks: GAIN = better, 95% interval clear of zero and beyond the native runs' own spread; LOSS = the same, worse; "
+                "EVEN = inside that spread, or Omni-Compass changed nothing; GRAY = not measured or inconclusive. A loss is never averaged away.")
           print(f"\n- Deviations from Dragonfly's own setup: {r.get('deviations')}")
           print(f"- Errors: {r.get('errors')}; hand-back clean: {r.get('handback_clean')}")
           print("\n© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com")
