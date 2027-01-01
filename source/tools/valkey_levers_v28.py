@@ -57,7 +57,8 @@ def cli(server, *a):
 
 
 def start(server, settings, workdir):
-    d = Path(workdir); d.mkdir(parents=True, exist_ok=True)
+    # an absolute folder: Valkey moves into --dir before it opens its log file, so a relative path would point nowhere
+    d = Path(workdir).resolve(); d.mkdir(parents=True, exist_ok=True)
     cmd = ["taskset", "-c", SERVER_CPUS, server, "--port", str(PORT), "--dir", str(d), "--daemonize", "yes",
            "--logfile", str(d / "server.log"), "--save", "", "--appendonly", "no", "--protected-mode", "no",
            "--maxmemory-policy", "allkeys-lru"]
