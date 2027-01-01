@@ -166,7 +166,9 @@ def start_rig(settings=None, n=None):
     stop_rig()
     shutil.rmtree(KV_DIR, ignore_errors=True)                # a fresh registry: no card of an earlier worker lingers
     KV_DIR.mkdir(parents=True, exist_ok=True)
-    _procs["frontend"] = _spawn(["dynamo.frontend", "--http-port", str(HTTP), "--router-mode", "kv"])
+    # the operator's deployment, both arms alike: KV-aware routing, and Dynamo's own request migration, which moves a
+    # request to another worker when its worker stops (a rolling update; Omni's swaps are rolling updates)
+    _procs["frontend"] = _spawn(["dynamo.frontend", "--http-port", str(HTTP), "--router-mode", "kv", "--migration-limit", "3"])
     _procs["workers"] = [start_worker(i, settings) for i in range(n or N_WORKERS)]
     if not wait_ready():
         raise RuntimeError("Dynamo did not start with " + json.dumps(settings or {}))
