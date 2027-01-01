@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+name: V28 Valkey levers, each against Valkey as shipped, on Valkey's own dashboard workload
+on:
+  push:
+    paths: ['.github/workflows/v28-valkey-levers.yml']
+  workflow_dispatch:
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+permissions:
+  contents: read
+jobs:
+  lever:
+    # One lever setting against Valkey as shipped: native, setting, setting, native, a fresh server every arm; runs A,
+    # B and C each on its own machine. The sham changes nothing: its spread is the machine's noise. No benchmark of
+    # Omni here: this measures how big each lever's gain is (tools/valkey_levers_v28.py says what is fixed beforehand).
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        label: [A, B, C]
+        lever:
+          - {name: sham, base: '', setting: ''}
+          - {name: io-threads-2, base: '', setting: 'io-threads=2'}
+          - {name: prefetch-64, base: 'io-threads=2', setting: 'prefetch-batch-max-size=64'}
+          - {name: prefetch-0, base: 'io-threads=2', setting: 'prefetch-batch-max-size=0'}
+          - {name: latency-tracking-off, base: '', setting: 'latency-tracking=no'}
+          - {name: list-block-4kb, base: '', setting: 'list-max-listpack-size=-1'}
+          - {name: list-block-16kb, base: '', setting: 'list-max-listpack-size=-3'}
+          - {name: stream-block-double, base: '', setting: 'stream-node-max-bytes=8192,stream-node-max-entries=200'}
+          - {name: stream-block-half, base: '', setting: 'stream-node-max-bytes=2048,stream-node-max-entries=50'}
+          - {name: hz-5, base: '', setting: 'hz=5'}
+          - {name: hz-20, base: '', setting: 'hz=20'}
+          - {name: rehashing-off, base: '', setting: 'activerehashing=no'}
+          - {name: allocator-helper-off, base: '', setting: 'jemalloc-bg-thread=no'}
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact source snapshot (SHA-256 objects)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/tools
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Valkey 9.2.2 built from its own source (pinned commit)
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --branch 9.2.2 https://github.com/valkey-io/valkey "$RUNNER_TEMP/valkey"
+          test "$(git -C "$RUNNER_TEMP/valkey" rev-parse HEAD)" = c949477343c6fcdd984530d905f8b73f35951da8
+          make -C "$RUNNER_TEMP/valkey" -j"$(nproc)" BUILD_TLS=no > "$RUNNER_TEMP/build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+          "$RUNNER_TEMP/valkey/src/valkey-server" --version
+          nproc; grep -m1 "model name" /proc/cpuinfo
+      - name: The lever against Valkey as shipped
+        working-directory: source
+        run: |
+          set -o pipefail
+          mkdir -p out
+          timeout 65m python3 tools/valkey_levers_v28.py --server "$RUNNER_TEMP/valkey/src/valkey-server" --bench "$RUNNER_TEMP/valkey/src/valkey-benchmark" \
+            --name "${{ matrix.lever.name }}" --base "${{ matrix.lever.base }}" --setting "${{ matrix.lever.setting }}" --out out 2>&1 | tee out/run.log
+          { echo "## ${{ matrix.lever.name }}, run ${{ matrix.label }}"; echo; grep "^RESULT" out/run.log | cut -c1-2000; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        working-directory: source
+        run: |
+          cp ../LICENSE ../NOTICE ../DISCLOSURES.md out/ 2>/dev/null || true
+          cd out && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "valkey-lever-${{ matrix.lever.name }}-${{ matrix.label }}-${{ github.run_id }}", path: source/out/, retention-days: 90}
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
