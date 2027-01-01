@@ -48,7 +48,13 @@ jobs:
           cp COPYING "$GITHUB_WORKSPACE/vendor-receipt/memtier-COPYING"
           cd "$GITHUB_WORKSPACE"
           sha256sum source/tools/{dragonfly_vendor_bench_v28,resp_sandbox_v28,resp_selfwire_v28,unseen_v28}.py source/omni_v28/brain.py source/omnicompass/{compass_law,student_t}.py | tee vendor-receipt/source-sha256.txt
+          # Electricity: load the chip energy-counter drivers where the kernel has them and let the harness read the
+          # package counters (a disposable runner). Whatever this machine exposes, or does not, goes into the receipt.
+          sudo modprobe intel_rapl_common 2>/dev/null || true
+          sudo modprobe intel_rapl_msr 2>/dev/null || true
+          sudo sh -c 'for f in /sys/class/powercap/*/energy_uj; do [ -e "$f" ] && chmod a+r "$f"; done' 2>/dev/null || true
           uname -a > vendor-receipt/host.txt
+          (ls -la /sys/class/powercap/ 2>&1 || true) >> vendor-receipt/host.txt
           lscpu >> vendor-receipt/host.txt
           free -m >> vendor-receipt/host.txt
       - name: Dragonfly's own benchmark, native and with Omni-Compass on top (SET and GET, both orders)
@@ -80,7 +86,12 @@ jobs:
               print(f"- Screen stopped: {r['stop_reason']}")
           f = (lambda x: "n/a" if x is None else (f"{x:,.3f}" if isinstance(x, float) else f"{x:,}"))
           marks = {"GAIN": "🟢 GAIN", "EVEN": "🟡 EVEN", "LOSS": "🔴 LOSS", "GRAY": "⚪ GRAY"}
+          er = r.get("energy_reader") or {}
+          print(f"- Electricity: chip energy counter readable: {er.get('available')}; tried: {er.get('tried')}")
           for test, rows in (r.get("table") or {}).items():
+              if isinstance(rows, dict):
+                  print(f"\n- {test}: {rows.get('changes_made')} setting changes, {rows.get('governor_cpu_s', 0):.3f} CPU-seconds; charged in the row '{rows.get('charged_in')}'")
+                  continue
               print(f"\n### {test}: native vs Omni-Compass on top (mean of the pairs; every row marked)\n")
               print("| Column | Native | Omni-Compass | Change | Mark | Why |")
               print("|---|---|---|---|---|---|")
@@ -99,7 +110,7 @@ jobs:
                   print(f"| {row['name']} | " + " | ".join(cells) + f" | {'n/a' if sp is None else f'{sp:.2f}%'} |")
               print("\n</details>")
           print("\nMarks: GAIN = better, 95% interval clear of zero and beyond the native runs' own spread; LOSS = the same, worse; "
-                "EVEN = inside that spread, or Omni-Compass changed nothing; GRAY = not measured or inconclusive. A loss is never averaged away.")
+                "EVEN = inside that spread, or Omni-Compass changed nothing; GRAY = not measured (what was tried is written) or measured but too wide to call. A loss is never averaged away.")
           print(f"\n- Deviations from Dragonfly's own setup: {r.get('deviations')}")
           print(f"- Errors: {r.get('errors')}; hand-back clean: {r.get('handback_clean')}")
           print("\n© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com")

@@ -39,6 +39,7 @@ WINDOWS = 2
 NATIVE = {'bind': '127.0.0.1', 'dbfilename': ''}
 X.HARNESS = NATIVE
 CPU_READER = set()
+ENERGY = None
 R = {'scope': 'isolated non-production evaluation on one machine; not a production authorization',
      'source': os.environ.get('GITHUB_SHA'), 'run': os.environ.get('GITHUB_RUN_ID'),
      'vendor_benchmark': {
@@ -90,6 +91,36 @@ def stop(p, log):
 
 def interrupt(signum, frame): raise KeyboardInterrupt('interrupted')
 signal.signal(signal.SIGTERM, interrupt)
+
+
+class Energy:
+    """Electricity from the chip's own energy counters (RAPL: /sys/class/powercap/*/energy_uj, the package domains),
+    read before and after each measured run. It counts the whole processor package (Dragonfly, memtier and everything
+    else on the machine) in both arms alike. Each attempt and its outcome go into the receipt: when this machine has no
+    such counter, or it cannot be read, the energy rows are marked GRAY with what was tried and why no reading came."""
+    def __init__(self):
+        self.domains = []; self.tried = []
+        base = pathlib.Path('/sys/class/powercap')
+        if not base.exists():
+            self.tried.append('/sys/class/powercap: not present on this machine (no RAPL energy counter exposed)')
+        else:
+            for d in sorted(base.iterdir()):
+                f = d / 'energy_uj'
+                if not f.exists() or ':' not in d.name or d.name.count(':') != 1: continue   # package domains only
+                try:
+                    int(f.read_text()); top = int((d / 'max_energy_range_uj').read_text())
+                    self.domains.append((f, top)); self.tried.append(f'{d.name}: readable')
+                except (OSError, ValueError) as e:
+                    self.tried.append(f'{d.name}: present but not readable ({e.__class__.__name__})')
+            if not self.domains and not self.tried: self.tried.append('/sys/class/powercap: no package energy domain')
+        self.available = bool(self.domains)
+
+    def read(self):
+        return [int(f.read_text()) for f, _ in self.domains] if self.available else None
+
+    def joules(self, a, b):
+        if a is None or b is None: return None
+        return sum(((y - x) % top if y < x else y - x) for (x, y, (_, top)) in zip(a, b, self.domains)) / 1e6
 
 
 class Server:
@@ -286,6 +317,7 @@ def run_arm(test, pair, mode, active, ticks):
             ms = [{'id': k, 'part': 'body', 'silo': 'resp', 'max_more': int(1 in v), 'max_less': int(-1 in v)} for k, v in live.items()]
             brain = Brain(ms, {'tick_s': 1., 'settle_s': 2., 'settle_floor_s': 2., 'settle_cap_s': 10., 'batch_ticks': 2,
                                'batches': 4, 'slo_ms': SLO, 'recheck_s': 1800.})
+        e0 = ENERGY.read()
         st = Stream(srv, test, ticks, key.replace(':', '_')); clock = time.monotonic(); prior_ctl = 0.; n = 0
         while True:
             t = st.tick()
@@ -304,14 +336,17 @@ def run_arm(test, pair, mode, active, ticks):
                 for e in dec['events']: arm['events'].append({'t': n, **e})
                 if dec['events']: print(key, n, dec['events'], flush=True)
             if n % 20 == 0: print(key, n, 'ops', s['work'], 'P99', round(s['latency_ms']['p99'], 3), 'CPU', round(s['cpu_s'], 3), flush=True)
-        j = st.finish(120); cpu_s = srv.cpu() - st.cpu0
+        j = st.finish(120); cpu_s = srv.cpu() - st.cpu0; joules = ENERGY.joules(e0, ENERGY.read())
         arm['unfinished'] = brain is not None and brain.trial is not None
         v = totals(j, test)
         v.update({'server_cpu_s': cpu_s, 'cpu_us_per_op': 1e6 * cpu_s / max(1, v['operations']),
                   'server_cpu_s_per_s': cpu_s / max(1e-9, v['duration_s']),
                   'ops_per_machine_s': v['operations'] / max(1e-9, v['duration_s']),
                   'governor_cpu_s': sum(x.get('controller_cpu_s', 0) for x in arm['samples']),
-                  'governor_writes': len(arm['writes']), **srv.memory()})
+                  'governor_writes': len(arm['writes']), 'energy_j': joules,
+                  'energy_uj_per_op': None if joules is None else 1e6 * joules / max(1, v['operations']), **srv.memory()})
+        # Omni-Compass's own CPU is charged: total CPU per operation counts the server and the governor together.
+        v['total_cpu_us_per_op'] = 1e6 * (cpu_s + v['governor_cpu_s']) / max(1, v['operations'])
         arm['vendor'] = v; arm['memtier_cpu'] = j['ALL STATS'].get('CPU Stats')
         print(key, json.dumps(v), flush=True)
     finally:
@@ -327,25 +362,26 @@ ROWS = [('ops_per_s', 'Operations a second (Dragonfly column)', +1), ('p99_ms', 
         ('p999_ms', 'P99.9 latency, ms (Dragonfly column)', -1), ('peak_rss_mb', 'Peak memory in use, MB (Dragonfly column)', -1),
         ('mean_ms', 'Mean latency, ms', -1), ('p50_ms', 'P50 latency, ms', -1), ('p95_ms', 'P95 latency, ms', -1),
         ('p9999_ms', 'P99.99 latency, ms', -1), ('max_ms', 'Maximum latency, ms', -1), ('kb_per_s', 'KB a second', +1),
-        ('hits_per_s', 'Hits a second', +1), ('misses_per_s', 'Misses a second', 0), ('connection_errors', 'Connection errors', -1),
+        ('hits_per_s', 'Hits a second', +1), ('misses_per_s', 'Misses a second', -1), ('connection_errors', 'Connection errors', -1),
         ('server_cpu_s', 'Server CPU seconds', -1), ('cpu_us_per_op', 'Server CPU per operation, microseconds', -1),
+        ('total_cpu_us_per_op', 'Total CPU per operation incl. Omni-Compass itself, microseconds', -1),
         ('server_cpu_s_per_s', 'Server CPU-seconds a second', -1), ('used_memory_peak_mb', 'Dragonfly used_memory_peak, MB', -1),
         ('ops_per_machine_s', 'Operations per machine-second (work per dollar, same machine)', +1),
-        ('governor_cpu_s', 'Omni-Compass governor CPU seconds', -1), ('governor_writes', 'Governor writes', 0),
-        ('energy_j', 'Electricity, joules (needs a power meter)', -1)]
+        ('energy_j', 'Electricity, joules (processor package)', -1), ('energy_uj_per_op', 'Electricity per operation, microjoules', -1)]
 
 
-def verdict(pairs, better, noise, writes):
+def verdict(pairs, better, noise, writes, why_missing=None):
     """One mark per row (the benchmark standard's universal verdict), never averaged away:
     GAIN  - better, the 95% interval of the paired change (Student t over the pairs) clear of zero and the mean change
             beyond the tolerance;
     LOSS  - the same on the worse side;
     EVEN  - the whole 95% interval inside the tolerance, or Omni-Compass changed nothing (both arms ran the same settings);
-    GRAY  - not measured, not applicable, or the interval too wide to say (inconclusive).
+    GRAY  - not measured (what was tried and why no reading came is written), or measured but the pairs spread too
+            wide to call (the interval is written).
     Tolerance: the spread between the native runs themselves on this machine, at least 0.5%."""
     vals = [(q['native'], q['omni']) for q in pairs]
-    if better == 0: return 'GRAY', 'shown; no better direction'
-    if any(n is None or o is None for n, o in vals): return 'GRAY', 'not measured on this machine'
+    if any(n is None or o is None for n, o in vals):
+        return 'GRAY', 'not measured: ' + (why_missing or 'the run produced no reading for it')
     if all(n == o == 0 for n, o in vals): return 'EVEN', 'zero in both arms'
     if writes == 0:
         return 'EVEN', 'Omni-Compass changed nothing (no setting passed the screen): both arms ran the same settings'
@@ -357,7 +393,7 @@ def verdict(pairs, better, noise, writes):
     if lo > 0 and m > tol: return 'GAIN', f'better by {m:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%, tolerance {tol:.2f}%)'
     if hi < 0 and m < -tol: return 'LOSS', f'worse by {-m:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%, tolerance {tol:.2f}%)'
     if lo >= -tol and hi <= tol: return 'EVEN', f'inside the tolerance {tol:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%)'
-    return 'GRAY', f'inconclusive: 95% interval {lo:+.2f}% to {hi:+.2f}% against tolerance {tol:.2f}%'
+    return 'GRAY', f'measured, too wide to call: 95% interval {lo:+.2f}% to {hi:+.2f}% against tolerance {tol:.2f}%'
 
 
 def table():
@@ -375,7 +411,8 @@ def table():
             # Run-to-run noise on this machine: the spread between the native runs themselves (nothing governed).
             nat = [p['native'] for p in pairs if p['native'] is not None]
             noise = (100. * (max(nat) - min(nat)) / abs(statistics.mean(nat))) if len(nat) > 1 and statistics.mean(nat) else None
-            mark, why = verdict(pairs, better, noise, writes)
+            miss = ('tried the chip energy counter: ' + '; '.join(ENERGY.tried)) if f.startswith('energy') else None
+            mark, why = verdict(pairs, better, noise, writes, miss)
             nm = statistics.mean(nat) if nat else None
             om = [p['omni'] for p in pairs if p['omni'] is not None]
             om = statistics.mean(om) if om else None
@@ -383,10 +420,17 @@ def table():
                          'change_pct': None if not nm or om is None else 100. * (om - nm) / abs(nm),
                          'native_spread_pct': noise, 'verdict': mark, 'reading': why})
         out[test] = rows
+        out[test + ' Omni-Compass own cost'] = {
+            'changes_made': writes,
+            'governor_cpu_s': sum(R['arms'].get(f'{test}:{i}:omni', {}).get('vendor', {}).get('governor_cpu_s') or 0 for i in range(1, REPS + 1)),
+            'charged_in': 'Total CPU per operation incl. Omni-Compass itself'}
     return out
 
 
 def main():
+    global ENERGY
+    ENERGY = Energy(); R['energy_reader'] = {'available': ENERGY.available, 'tried': ENERGY.tried,
+                                             'scope': 'whole processor package, both arms alike'}
     R['host'] = {'machine': platform.machine(), 'kernel': platform.release(), 'cpus': os.cpu_count(),
                  'memtotal_mb': int(re.search(r'MemTotal:\s+(\d+)', pathlib.Path('/proc/meminfo').read_text()).group(1)) // 1024,
                  'memtier': subprocess.run([MT, '--version'], capture_output=True, text=True).stdout.splitlines()[0],
@@ -415,6 +459,7 @@ def main():
                               for k, v in active.items())
     save()
     for test, rows in R['table'].items():
+        if not isinstance(rows, list): print(test, json.dumps(rows), flush=True); continue
         print(f'== Dragonfly {test}: native vs Omni-Compass on top ==', flush=True)
         for r in rows:
             cells = []
