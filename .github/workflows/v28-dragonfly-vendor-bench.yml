@@ -92,8 +92,9 @@ jobs:
               if isinstance(rows, dict):
                   print(f"\n- {test}: {rows.get('changes_made')} setting changes, {rows.get('governor_cpu_s', 0):.3f} CPU-seconds; charged in the row '{rows.get('charged_in')}'")
                   continue
-              print(f"\n### {test}: native vs Omni-Compass on top (mean of the pairs; every row marked)\n")
-              print("| Column | Native | Omni-Compass | Change | Mark | Beyond the noise? |")
+              title = {"SET": "Dragonfly writing data (its SET test)", "GET": "Dragonfly reading data (its GET test)"}.get(test, test)
+              print(f"\n### {title}: native against Omni-Compass on top (average of the pairs)\n")
+              print("| What | Native | Omni-Compass | Difference | Gain or loss | Beyond the noise? |")
               print("|---|---|---|---|---|---|")
               for row in rows:
                   c = row.get("change_pct")
