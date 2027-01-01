@@ -1,0 +1,180 @@
+{
+  "flawed_candidate": {
+    "energy_unavailable_omitted": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "integrated_no_meter": {
+      "committed_depth": 0,
+      "keeps": 0
+    },
+    "meter_disappears": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    },
+    "meter_dropout": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    },
+    "missing_speed": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    },
+    "no_meter": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    },
+    "valid_meter": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "energy",
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "zero_speed": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    }
+  },
+  "original": {
+    "energy_unavailable_omitted": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "integrated_no_meter": {
+      "committed_depth": -1,
+      "keeps": 1
+    },
+    "meter_disappears": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "meter_dropout": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "missing_speed": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds"
+      ]
+    },
+    "no_meter": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "valid_meter": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "energy",
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "zero_speed": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds"
+      ]
+    }
+  },
+  "revised_candidate": {
+    "energy_unavailable_omitted": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "integrated_no_meter": {
+      "committed_depth": -1,
+      "keeps": 1
+    },
+    "meter_disappears": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    },
+    "meter_dropout": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    },
+    "missing_speed": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    },
+    "no_meter": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "valid_meter": {
+      "harm": [],
+      "keep": true,
+      "metrics": [
+        "energy",
+        "resource_cpu_seconds",
+        "speed"
+      ]
+    },
+    "zero_speed": {
+      "harm": [
+        "incomplete_or_invalid_cost_telemetry"
+      ],
+      "keep": false,
+      "metrics": []
+    }
+  }
+}
