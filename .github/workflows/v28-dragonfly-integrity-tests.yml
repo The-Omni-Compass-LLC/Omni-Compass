@@ -1,0 +1,32 @@
+name: V28 Dragonfly wiring and measurement integrity regression
+on:
+  push:
+    branches: [fix/v28-dragonfly-integrity-2026-12-31]
+    paths: ['.github/workflows/v28-dragonfly-integrity-tests.yml', 'source/tools/dragonfly_vendor_bench_v28.py', 'source/tools/resp_selfwire_v28.py', 'source/tests/test_dragonfly_integrity_qualification.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact source snapshot (SHA-256 Git repository)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/omni_v28 source/omnicompass source/tools source/tests
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m venv "$RUNNER_TEMP/oc-venv"
+          "$RUNNER_TEMP/oc-venv/bin/pip" install --disable-pip-version-check PyYAML==6.0.3
+      - run: |
+          set -o pipefail
+          "$RUNNER_TEMP/oc-venv/bin/python" source/tests/test_dragonfly_integrity_qualification.py 2>&1 | tee qualification.log
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dragonfly-integrity-regression
+          path: qualification.log

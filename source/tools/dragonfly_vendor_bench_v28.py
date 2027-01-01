@@ -15,7 +15,7 @@ over every request of each run (its JSON file), so the receipt reads exactly as 
 Live settings are written with CONFIG SET. A start-up setting (the thread count, for one) is changed by a replica
 handover that keeps the data: see Server.handover. Part-load tests ('SET@35') hold Dragonfly's command at a share of its
 own full-speed rate, where real servers spend most of their hours; they are labelled as Omni-Compass's addition."""
-import sys, os, re, json, time, math, pathlib, statistics, signal, subprocess, socket, threading, queue, platform, random
+import sys, os, re, json, time, math, pathlib, statistics, signal, subprocess, socket, threading, queue, platform, random, hashlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from omni_v28.brain import Brain
 import resp_sandbox_v28 as X
@@ -32,7 +32,7 @@ VENDOR = ['-c', '20', '-t', '4', '-d', '256', '--distinct-client-seed']
 # exactly as its README runs them. 'SET@35' is the same command held at 35% of plain Dragonfly's full-speed rate on this
 # machine (memtier's own --rate-limiting, per connection): part load, where real servers spend most of their hours. The
 # part-load tests are Omni-Compass's addition to the vendor's test and are labelled so.
-TEST_LIST = [t.strip() for t in os.environ.get('OMNI_VENDOR_TESTS', 'SET,GET').split(',') if t.strip()]
+TEST_LIST = [t.strip() for t in os.environ.get('OMNI_VENDOR_TESTS', 'SET').split(',') if t.strip()]
 def spec(test):
     """'SET', 'GET', 'SETp30' (Dragonfly's own pipeline mode, --pipeline=30), each optionally '@35' (held at 35% of plain
     Dragonfly's full-speed rate). Returns (command, share of full speed or None)."""
@@ -42,9 +42,12 @@ def pipeline(test):
 TESTS = {t: {'SET': '1:0', 'GET': '0:1'}[spec(t)[0]] for t in TEST_LIST}
 RATE = {}                          # per-connection requests a second for the part-load tests, from the calibration
 CONNS = 80                         # -c 20 x -t 4
-# The screen runs Dragonfly's SET command at this run's load level (that of its first test).
-SCREEN_TEST = 'SET' + (f'p{pipeline(TEST_LIST[0])}' if pipeline(TEST_LIST[0]) > 1 else '') + \
-              (('@' + TEST_LIST[0].partition('@')[2]) if '@' in TEST_LIST[0] else '')
+# Commission under the same operation, pipeline and load as the actual comparison.
+# The workflow gives each job exactly one test. Reject mixed regimes rather than reuse an
+# identification result from a different workload.
+if len(TEST_LIST)!=1:
+    raise ValueError('one workload regime per autonomous qualification job')
+SCREEN_TEST = TEST_LIST[0]
 PCT = '50,95,99,99.9,99.99,100'
 PORT = 17379
 SLO = 50.
@@ -74,6 +77,7 @@ X.HARNESS = NATIVE
 CPU_READER = set()
 ENERGY = None
 R = {'scope': 'isolated non-production evaluation on one machine; not a production authorization',
+     'work_verification_scope':'memtier reports completed operations; not an independent per-operation correctness oracle',
      'source': os.environ.get('GITHUB_SHA'), 'run': os.environ.get('GITHUB_RUN_ID'),
      'vendor_benchmark': {
          'source': "Dragonfly README, section 'Benchmarks' (github.com/dragonflydb/dragonfly)",
@@ -212,20 +216,38 @@ class Server:
     def _route(self, to):
         _nat('-I', self.front, to); _nat('-D', self.front, self.routed); self.routed = to
 
-    def _pause_until_caught_up(self, rport):
-        """Pause writes on the serving process, then require the replica to hold exactly as many keys as it does (writes
-        are paused, so the two must match). Otherwise the handover is called off: writes resume on the serving process,
-        which keeps serving, and the replica is discarded. The data is never risked."""
-        self.c.cmd('CLIENT', 'PAUSE', '10000', 'WRITE')
-        rc = Conn(rport); want = None
+    def _pause_until_caught_up(self,rport):
+        """Disposable string-workload handover: bounded consistency check under a write pause.
+        Equal key counts alone cannot establish data integrity. Sampling is not a full-store proof."""
+        if self.c.cmd('CLIENT','PAUSE','10000','WRITE')!='OK':raise RuntimeError('write pause refused')
+        rc=None;success=False;deadline=time.monotonic()+5.;want=None
         try:
-            for _ in range(500):
-                want = self.c.cmd('DBSIZE')
-                if 'lag=0' in _rep(self.c).get('slave0', '') and rc.cmd('DBSIZE') == want: return want
+            rc=Conn(rport)
+            while time.monotonic()<deadline:
+                want=self.c.cmd('DBSIZE')
+                if 'lag=0' in _rep(self.c).get('slave0','') and rc.cmd('DBSIZE')==want:
+                    # Only string keys in this benchmark. SCAN is bounded in time, MGET checks
+                    # the same key/value sample on both sides. No complete data-integrity claim.
+                    cursor='0';keys=[]
+                    while len(keys)<32 and time.monotonic()<deadline:
+                        cursor,batch=self.c.cmd('SCAN',cursor,'COUNT','32')
+                        keys.extend(k for k in batch if k not in keys)
+                        if str(cursor)=='0':break
+                    keys=keys[:32]
+                    if want and not keys:raise RuntimeError('no key sample obtained')
+                    left=self.c.cmd('MGET',*keys) if keys else []
+                    right=rc.cmd('MGET',*keys) if keys else []
+                    if left!=right or any(v is None for v in left) or time.monotonic()>=deadline:
+                        raise RuntimeError('replica sample mismatch or verification timeout')
+                    self.last_integrity={'keys':want,'sampled_keys':len(keys),'matched':True,
+                        'sample_sha256':hashlib.sha256(json.dumps(list(zip(keys,left)),ensure_ascii=True).encode()).hexdigest(),
+                        'scope':'bounded decoded string sample, not exhaustive or binary-safe verification'}
+                    success=True;return want
                 time.sleep(.01)
-        finally: rc.close()
-        self.c.cmd('CLIENT', 'UNPAUSE')
-        raise RuntimeError(f'replica did not match the serving process ({want} keys) during the write pause; handover called off')
+            raise RuntimeError('replica not verified before pause budget elapsed')
+        finally:
+            if rc is not None:rc.close()
+            if not success:self.c.cmd('CLIENT','UNPAUSE')
 
     def _retire_current_to(self, np_, nlog, nport, nover, keep_standby):
         """Promote the caught-up replica, route the front to it, close the old one's clients, keep it as the standby."""
@@ -290,13 +312,13 @@ class Server:
             for k, v in live_values.items(): S.apply(nc, k, v)
             nc.close(); t_sync = time.monotonic() - t0; tp = time.monotonic()
             try: keys = self._pause_until_caught_up(new_port)
-            except RuntimeError:
+            except Exception:
                 np_.kill(); np_.wait(); nlog.close(); raise
             self._retire_current_to(np_, nlog, new_port, over, keep_standby)
             kind = 'new process; the old one kept as standby' if keep_standby else 'new process'
         rec = {'to': over, 'kind': kind, 'copy_s': round(t_sync, 3), 'pause_to_switch_s': round(time.monotonic() - tp, 3),
                'total_s': round(time.monotonic() - t0, 3), 'keys_matched_at_switch': keys, 'keys_after': self.c.cmd('DBSIZE'),
-               'pair_rss_mb': round(self.pair_peak_mb, 1)}
+               'pair_rss_mb': round(self.pair_peak_mb, 1),'integrity':self.last_integrity}
         self.handovers.append(rec); return rec
 
     def memory(self):
@@ -388,32 +410,31 @@ class Stream:
         return json.loads(self.json.read_text())
 
 
-def tick_lat(t):
-    """One second of memtier's own live percentiles. A second with no work is read as the deadline (no answer is never
-    fast)."""
-    if t.get('ops_sec', 0) <= 0:
-        return {'mean': SLO, 'p50': SLO, 'p95': SLO, 'p99': SLO, 'p999': SLO, 'p9999': SLO, 'max': SLO}
-    if 'latency_p99' not in t:
-        # Work done but memtier sent no percentiles for that second (its last, partial second): the second's mean
-        # stands in for every percentile rather than a false stall.
-        m = t.get('latency_ms', SLO); return {k: m for k in ('mean', 'p50', 'p95', 'p99', 'p999', 'p9999', 'max')}
-    return {'mean': t.get('latency_ms', SLO), 'p50': t['latency_p50'], 'p95': t['latency_p95'], 'p99': t['latency_p99'],
-            'p999': t['latency_p99_9'], 'p9999': t['latency_p99_99'], 'max': t['latency_p100']}
+LAT_FIELDS={'mean':'latency_ms','p50':'latency_p50','p95':'latency_p95','p99':'latency_p99',
+            'p999':'latency_p99_9','p9999':'latency_p99_99','max':'latency_p100'}
 
+def tick_lat(t):
+    """Missing or invalid measurements stay missing; no mean substitution or invented deadline."""
+    def measured(k):
+        x=t.get(k)
+        return x if isinstance(x,(int,float)) and math.isfinite(x) and x>0 and t.get('ops_sec',0)>0 else None
+    return {k:measured(v) for k,v in LAT_FIELDS.items()}
 
 def sample(ticks, counters=None):
-    """The brain's and the screen's reading: Dragonfly's own columns, live. The brain's latency input is the vendor's
-    P99 for the window (Dragonfly's first tail column); the work is memtier's operations; the cost is server CPU."""
-    ops = sum(t.get('ops_sec', 0.) for t in ticks); errs = sum(t['errors'] for t in ticks)
-    lat = [tick_lat(t) for t in ticks]; c = sum(t['cpu_s'] for t in ticks); el = sum(t['dt'] for t in ticks)
-    p99 = statistics.mean(x['p99'] for x in lat)
-    fail = 1. if ops <= 0 else errs / (ops + errs)
-    return {'offered': int(ops + errs), 'work': int(ops), 'verified': int(ops), 'errors': int(errs), 'fail': fail,
-            'p95': p99, 'brain_latency_input': 'vendor P99 (memtier live, per second)',
-            'latency_ms': {k: statistics.mean(x[k] for x in lat) for k in lat[0]},
-            'pending': 0, 'pods': 1, 'nodes': 1, 'power_w': 0, 'cpu_s': c, 'elapsed_s': el,
-            'signals': {'p95_ms': p99, 'cpu_per_verified': c / max(1., ops), 'useful_fraction': 1. - fail, 'work_rate': ops / max(1e-9, el),
-                        'pending_fraction': 0., **(counters or {})}}
+    """Mean of per-window vendor readings; not pooled request percentiles.
+    Whole-arm quantiles come directly from memtier's JSON in totals()."""
+    ops=sum(t.get('ops_sec',0.) for t in ticks); errs=sum(t['errors'] for t in ticks)
+    lat=[tick_lat(t) for t in ticks]; c=sum(t['cpu_s'] for t in ticks); el=sum(t['dt'] for t in ticks)
+    metrics={k:statistics.mean(x[k] for x in lat) if all(x[k] is not None for x in lat) else None for k in LAT_FIELDS}
+    p99=metrics['p99']; fail=1. if ops<=0 else errs/(ops+errs)
+    valid=ops>0 and el>0 and c>0 and all(metrics[k] is not None for k in LAT_FIELDS)
+    signals={'cpu_per_verified':c/max(1.,ops),'useful_fraction':1.-fail,
+             'work_rate':ops/max(1e-9,el),'pending_fraction':0.,**(counters or {})}
+    if p99 is not None: signals['p95_ms']=p99
+    return {'offered':int(ops+errs),'work':int(ops),'verified':int(ops),'errors':int(errs),'fail':fail,
+            'p95':p99,'brain_latency_input':'vendor P99 (memtier live, per second)',
+            'latency_ms':metrics,'telemetry_valid':valid,'pending':0,'pods':1,'nodes':1,
+            'power_w':0,'cpu_s':c,'elapsed_s':el,'signals':signals}
 
 
 def counters_per_op(pre, after, ops):
@@ -427,12 +448,18 @@ def discover():
     own live numbers as the readings. Sham probes (nothing written) must pass silent first."""
     global WINDOWS
     docs, manual = S.manual(BIN); pathlib.Path('vendor-manual.txt').write_text(manual)
-    srv = Server(PORT); st = Stream(srv, SCREEN_TEST, 7200, 'discovery'); c = Conn(PORT)
+    srv = Server(PORT); st=None; c=None
+    try:
+        if spec(SCREEN_TEST)[0]=='GET': R['discovery_prefill']=prefill(srv,'discovery');save()
+        st=Stream(srv,SCREEN_TEST,7200,'discovery');c=Conn(PORT)
+    except BaseException:
+        if st is not None:st.kill()
+        srv.close();raise
     try:
         def measure():
             st.tick()                                    # the second in which the setting changed is not scored
             pre = info(c); ticks = [st.tick() for _ in range(WINDOWS)]; after = info(c)
-            if CALIBRATING[0]: NATIVE_SECONDS.extend(tick_lat(x)['p99'] for x in ticks if x is not None)
+            if CALIBRATING[0]: NATIVE_SECONDS.extend(y for x in ticks if x is not None for y in [tick_lat(x)['p99']] if y is not None)
             if any(t is None for t in ticks): raise RuntimeError('memtier stream ended during the screen')
             return sample(ticks, counters_per_op(pre, after, sum(t.get('ops_sec', 0.) for t in ticks)))
         for _ in range(5): st.tick()                     # warm-up seconds
@@ -455,7 +482,9 @@ def discover():
         R['screen'] = {'response_floor': S.REL_FLOOR, 'seconds_per_phase': WINDOWS}
         global LINE
         CALIBRATING[0] = False
-        secs = sorted(NATIVE_SECONDS); med = statistics.median(secs); q99 = secs[min(len(secs) - 1, int(.99 * len(secs)))]
+        secs = sorted(NATIVE_SECONDS)
+        if not secs: raise RuntimeError('no valid native tail telemetry')
+        med = statistics.median(secs); q99 = secs[min(len(secs) - 1, int(.99 * len(secs)))]
         LINE = max(med / 0.55, q99 / 0.90)
         R['service_line'] = {'native_p99_median_ms': med, 'native_p99_q99_second_ms': q99, 'seconds': len(secs), 'line_ms': LINE,
                              'rule': 'every native second of the sham calibration: the line puts a typical native second at or '
@@ -483,16 +512,21 @@ def trial(over):
     """A fresh Dragonfly started with these start-up values under the same load: 3 warm-up seconds, then WINDOWS
     scored seconds, then stopped. Ports rotate so a closing socket never blocks the next start."""
     TRIALS[0] += 1; port = PORT + 300 + TRIALS[0] % 50
-    srv = Server(port, over); st = Stream(srv, SCREEN_TEST, 3600, f'trial{TRIALS[0]}'); c = Conn(port)
+    srv=Server(port,over);st=None;c=None
     try:
-        for _ in range(3): st.tick()
+        if spec(SCREEN_TEST)[0]=='GET': prefill(srv,f'trial{TRIALS[0]}')
+        st=Stream(srv,SCREEN_TEST,3600,f'trial{TRIALS[0]}');c=Conn(port)
+        for _ in range(WARMUP_S):
+            if st.tick() is None:raise RuntimeError('stream ended during restart warmup')
         pre = info(c); ticks = [st.tick() for _ in range(WINDOWS)]; after = info(c)
         if any(t is None for t in ticks): raise RuntimeError('memtier stream ended during a restart trial')
         x = sample(ticks, counters_per_op(pre, after, sum(t.get('ops_sec', 0.) for t in ticks)))
         x['started_with'] = {k: S.flag_value(srv.p.pid, k, v) for k, v in over.items()}
         return x
     finally:
-        st.kill(); c.close(); srv.close()
+        if st is not None:st.kill()
+        if c is not None:c.close()
+        srv.close()
 
 
 def restart_screen(manual, live_names):
@@ -531,16 +565,20 @@ def calibrate_rate():
     """For the part-load tests: plain Dragonfly's full-speed rate on this machine (Dragonfly's SET command, 12 seconds,
     the median of the last 8), then each part-load test's per-connection rate."""
     if not any(spec(t)[1] for t in list(TESTS) + [SCREEN_TEST]): return
-    srv = Server(PORT + 250); st = Stream(srv, 'SET', 14, 'rate_calibration')
+    srv=Server(PORT+250);st=None
     try:
+        operation=spec(SCREEN_TEST)[0]
+        if operation=='GET':prefill(srv,'rate_calibration')
+        st=Stream(srv,operation,14,'rate_calibration')
         ticks = [t for t in iter(st.tick, None)]
         full = statistics.median(t['ops_sec'] for t in ticks[-8:])
     finally:
-        st.kill(); srv.close()
+        if st is not None:st.kill()
+        srv.close()
     for t in list(TESTS) + [SCREEN_TEST]:
         frac = spec(t)[1]
         if frac: RATE[t] = max(1, int(frac * full / CONNS))
-    R['part_load'] = {'native_full_rate_ops_per_s': full, 'per_connection_rate': dict(RATE), 'connections': CONNS}
+    R['part_load'] = {'native_calibration_operation':operation,'native_full_rate_ops_per_s': full, 'per_connection_rate': dict(RATE), 'connections': CONNS}
     print('PART LOAD', json.dumps(R['part_load']), flush=True); save()
 
 
@@ -609,8 +647,14 @@ def run_arm(test, pair, mode, active, ticks):
                 continue
             n += 1; s = sample([t]); s['t'] = time.monotonic() - clock
             arm['samples'].append({'t': round(s['t'], 3), 'ops': s['work'], 'errors': s['errors'], 'cpu_s': round(s['cpu_s'], 6),
-                                   **{k: round(v, 4) for k, v in s['latency_ms'].items()}})
+                                   'telemetry_valid':s['telemetry_valid'], **{k: round(v,4) if v is not None else None for k,v in s['latency_ms'].items()}})
             if brain is not None:
+                if not s['telemetry_valid']:
+                    # Do not allow an incomplete observation to pass as a safe trial. The
+                    # existing finally block restores native; completed vendor evidence remains separate.
+                    arm['telemetry_abort']={'tick':n,'missing':[k for k,v in s['latency_ms'].items() if v is None]}
+                    save()
+                    raise RuntimeError('invalid live observation; stop governance and restore native')
                 if n == ticks - 36:
                     for m in brain.ms: m['max_more'] = m['max_less'] = 0    # last 36 seconds: everything handed back
                 s['resource_costs'] = {'cpu_seconds': s['cpu_s'] + prior_ctl}
@@ -641,7 +685,7 @@ def run_arm(test, pair, mode, active, ticks):
                     arm['events'].append({'t': n, **e})
                     if e.get('kind') == 'keep' and srv.standby and not again: srv.drop_standby()   # kept: no undo needed
                 if dec['events']: print(key, n, dec['events'], flush=True)
-            if n % 20 == 0: print(key, n, 'ops', s['work'], 'P99', round(s['latency_ms']['p99'], 3), 'CPU', round(s['cpu_s'], 3), flush=True)
+            if n % 20 == 0: print(key, n, 'ops', s['work'], 'P99', round(s['latency_ms']['p99'],3) if s['latency_ms']['p99'] is not None else None, 'CPU', round(s['cpu_s'], 3), flush=True)
         j = st.finish(120); cpu_s = srv.cpu() - st.cpu0; joules = ENERGY.joules(e0, ENERGY.read())
         arm['unfinished'] = brain is not None and brain.trial is not None
         v = totals(j, test)
@@ -733,48 +777,35 @@ def table():
                          'change_pct': None if not nm or om is None else 100. * (om - nm) / abs(nm),
                          'native_spread_pct': noise, 'verdict': mark, 'reading': why})
         out[test] = rows
-        out[test + ' tally'] = tally(rows)
+        omni_arms=[R['arms'].get(f'{test}:{i}:omni',{}) for i in range(1,REPS+1)]
+        kept=sum(sum(e.get('kind')=='keep' for e in arm.get('events',[])) for arm in omni_arms)
+        complete=all(R['arms'].get(f'{test}:{i}:{mode}',{}).get('vendor') for i in range(1,REPS+1) for mode in ('native','omni'))
+        out[test + ' tally'] = tally(rows, bool(complete and kept and all(not a.get('telemetry_abort') for a in omni_arms)))
+        out[test + ' tally']['kept_trials']=kept
         out[test + ' Omni-Compass own cost'] = {
             'changes_made': writes,
             'governor_cpu_s': sum(R['arms'].get(f'{test}:{i}:omni', {}).get('vendor', {}).get('governor_cpu_s') or 0 for i in range(1, REPS + 1)),
             'charged_in': 'Total CPU per operation incl. Omni-Compass itself'}
-    # One final number across the tests: the geometric mean of each test's number, both readings.
-    ts = [out[t + ' tally'] for t in TESTS if out.get(t + ' tally', {}).get('rows_index_pct') is not None]
-    if ts:
-        out['combined'] = {k: 100. * (math.exp(statistics.mean(math.log(1 + x[k] / 100.) for x in ts)) - 1)
-                           for k in ('rows_index_pct', 'omni_index_pct')}
+    # Different workload regimes and correlated metrics are not averaged into a gain claim.
     return out
 
 
-# Rows in a test's tally and one number: each distinct measurement once (KB a second, hits, the server's own memory count,
-# server-only CPU and CPU-seconds repeat these; total CPU includes Omni-Compass's own), electricity counted once measured.
-INDEX_ROWS = ('ops_per_s', 'p99_ms', 'p999_ms', 'peak_rss_mb', 'mean_ms', 'p50_ms', 'p95_ms', 'p9999_ms', 'max_ms',
-              'total_cpu_us_per_op', 'ops_per_machine_s', 'connection_errors', 'energy_uj_per_op')
-
-
-def tally(rows):
-    """A test's tally of marks and its one number. Every counted row becomes a ratio above 1 when Omni-Compass is better
-    (more work: Omni/native; less latency, memory, CPU, errors or energy: native/Omni; equal: 1); the test's number is the
-    geometric mean of those ratios, minus one, in percent, so no row weighs more than another. Beside it, the house Omni
-    index (tools/omni_index.py's measures: work, P95 speed, machines, energy; raw means, machines equal on one machine)."""
-    counted = [r for r in rows if r['field'] in INDEX_ROWS]
-    marks = {m: sum(r['verdict'] == m for r in counted) for m in ('GAIN', 'LOSS', 'EVEN', 'GRAY')}
-    better = {f: b for f, _, b in ROWS}; ratios = []
-    for r in counted:
-        n, o = r['native_mean'], r['omni_mean']
-        if r['verdict'] == 'GRAY' or n is None or o is None: continue
-        if n == o: ratios.append(1.); continue
-        if n <= 0 or o <= 0: continue
-        ratios.append(o / n if better[r['field']] > 0 else n / o)
-    by = {r['field']: r for r in rows}
-    def ratio(f, up):
-        r = by.get(f)
-        if not r or r['native_mean'] in (None, 0) or r['omni_mean'] in (None, 0): return None
-        return r['omni_mean'] / r['native_mean'] if up else r['native_mean'] / r['omni_mean']
-    house = [x for x in (ratio('ops_per_s', True), ratio('p95_ms', False), 1.0, ratio('energy_j', False)) if x is not None]
-    gm = lambda xs: 100. * (math.exp(statistics.mean(math.log(x) for x in xs)) - 1) if xs else None
-    return {**marks, 'rows_counted': len(ratios), 'rows_index_pct': gm(ratios), 'omni_index_pct': gm(house),
-            'omni_index_measures': 'work, P95 speed, machines (equal, one machine)' + (', energy' if len(house) == 4 else '')}
+def tally(rows, active_evidence=False):
+    """Independent quantities; CPU is CPU, not electricity. Raw directions are not causal verdicts."""
+    marks={m:sum(r['verdict']==m for r in rows) for m in ('GAIN','LOSS','EVEN','GRAY')}
+    by={r['field']:r for r in rows}
+    def ratio(f, higher):
+        r=by.get(f,{})
+        n,o=r.get('native_mean'),r.get('omni_mean')
+        if not active_evidence or n is None or o is None or min(n,o)<=0:return None
+        return 100.*((o/n if higher else n/o)-1.)
+    return {**marks,'rows_counted':0,'rows_index_pct':None,'omni_index_pct':None,
+            'omni_index_measures':'not combined; separate physical metrics',
+            'active_governance_evidence':active_evidence,
+            'work_per_machine_second_pct':ratio('ops_per_machine_s',True),
+            'work_per_cpu_second_pct':ratio('total_cpu_us_per_op',False),
+            'work_per_joule_pct':ratio('energy_uj_per_op',False),
+            'interpretation':'descriptive ratios only; use individual paired intervals and protected service outcomes'}
 
 
 def main():
@@ -785,7 +816,9 @@ def main():
                  'memtotal_mb': int(re.search(r'MemTotal:\s+(\d+)', pathlib.Path('/proc/meminfo').read_text()).group(1)) // 1024,
                  'memtier': subprocess.run([MT, '--version'], capture_output=True, text=True).stdout.splitlines()[0],
                  'dragonfly': re.sub(r'\x1b\[[0-9;]*m', '', subprocess.run([BIN, '--version'], capture_output=True, text=True).stdout).strip().splitlines()[0]}
-    R['deviations'] += ['memtier and Dragonfly share one machine here; Dragonfly ran its client on a separate instance',
+    R['deviations'] += ['one workload per qualification job; matching operation and prefill in screen, with 25-second default restart warm-up',
+                         'missing live measurements are not imputed; interrupted control trials fail closed',
+                         'memtier and Dragonfly share one machine here; Dragonfly ran its client on a separate instance',
                         'no snapshot file is written (--dbfilename empty), so the vendor memory-during-snapshot test is not run',
                         'memtier also streams its per-second numbers to the governor over loopback UDP (StatsD), in both arms',
                         f'each run lasts {BASE_TICKS} s or more instead of 100 s, so the brain has time to try each setting',
@@ -832,3 +865,4 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
