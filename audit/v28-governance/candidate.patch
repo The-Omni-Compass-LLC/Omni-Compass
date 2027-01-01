@@ -1,0 +1,59 @@
+--- a/tools/resp_selfwire_v28.py
++++ b/tools/resp_selfwire_v28.py
+@@ -61,6 +61,12 @@
+         high=min(high,Decimal(100) if n>1 or integer else Decimal(1))
+     elif re.search(r'ratio|fraction|share',desc,re.I) and n<=1:
+         high=min(high,Decimal(1))
++    # Recognize this explicit numeric range grammar only; other vendor schemas need typed bounds.
++    declared=re.search(r"\ballowed\s+(\d+(?:\.\d+)?)\s+to\s+(\d+(?:\.\d+)?)\b",desc,re.I)
++    if declared:
++        floor,ceil=map(Decimal,declared.groups())
++        if not floor<=n<=ceil:return None
++        low=max(low,floor);high=min(high,ceil)
+     return {str(d):format(x,'f') for d,x in [(-1,low),(0,n),(1,high)] if x>0}
+ 
+ def classify(k,v,desc,protected=PROTECTED):
+@@ -158,16 +164,17 @@
+                     e['verdict']='response-qualified';chosen[side]=(target,repeat);checkpoint(records);break
+                 e['verdict']='nonrepeatable response; escalate';checkpoint(records)
+         direction=rec['direction_hypothesis']
+-        if direction not in ('+','-'):
+-            inferred=set()
+-            for side,(_,response) in chosen.items():
+-                for m,sign in (('useful_fraction',1),('pending_fraction',-1)):
+-                    x=response.get(m)
+-                    if x:
+-                        improved=sign*(x['B']-x['A1'])>0
+-                        inferred.add('+' if (side=='1')==improved else '-')
+-            if len(inferred)==1:
+-                direction=inferred.pop();rec['empirical_direction']=direction
++        inferred=set()
++        for side,(_,response) in chosen.items():
++            for m,sign in (('useful_fraction',1),('pending_fraction',-1)):
++                x=response.get(m)
++                if x:
++                    improved=sign*(x['B']-x['A1'])>0
++                    inferred.add('+' if (side=='1')==improved else '-')
++        if len(inferred)==1:
++            direction=inferred.pop();rec['empirical_direction']=direction
++        elif len(inferred)>1:
++            direction='choice';rec['empirical_direction']='conflicting'
+         if direction not in ('+','-'):rec['status']='abstain_direction_unresolved'
+         elif not chosen:rec['status']='abstain_no_safe_measured_response'
+         else:
+--- a/omni_v28/brain.py
++++ b/omni_v28/brain.py
+@@ -270,7 +270,12 @@
+         cap = math.log(1.0 + self.P["allow"])
+         cush = math.log(1.0 + self.P["part_cushion"])
+         sets = [{k for b in side for k in b} for pair in pairs for side in pair]
+-        keys = sorted(set.intersection(*sets))
++        keys = sorted(set.union(*sets))
++        # Fail closed when a previously observed cost is missing/nonpositive in any batch.
++        if any(k not in sample or not math.isfinite(sample[k]) or sample[k] <= 0
++               for k in keys if not k.startswith("~")
++               for pair in pairs for side in pair for sample in side):
++            return False, {}, ["incomplete_or_invalid_cost_telemetry"]
+         body, harm, ps = {}, [], {}
+         gain, ok = False, True
+         for k in keys:
