@@ -63,8 +63,8 @@ def bounds(v,desc,fraction=Decimal(".05")):
         high=min(high,Decimal(1))
     return {str(d):format(x,'f') for d,x in [(-1,low),(0,n),(1,high)] if x>0}
 
-UP=(Decimal('1.25'),Decimal(2),Decimal(4),Decimal(10))
-DOWN=(Decimal('0.8'),Decimal('0.5'),Decimal('0.25'),Decimal('0.1'))
+UP=(Decimal('1.05'),Decimal('1.25'),Decimal(2),Decimal(4),Decimal(10))
+DOWN=(Decimal('0.95'),Decimal('0.8'),Decimal('0.5'),Decimal('0.25'),Decimal('0.1'))
 ZERO_OFF=re.compile(r'0 (?:means|to) disabl|0 disables|0 means off|set to 0 to disable',re.I)
 
 def ladder(v,k,desc):
@@ -85,13 +85,25 @@ def ladder(v,k,desc):
     else:
         up=[n*f for f in UP]; down=[n*f for f in DOWN]+([Decimal(0)] if off else [])
         if integer: up=[max(x.to_integral_value(),n+1) for x in up]; down=[x.to_integral_value() for x in down]
+    # Explicit documented numerical intervals override the exploratory ladder. No guessing
+    # a range from a bare number in prose. Unrecognized grammar remains an open qualification gap.
+    declared=re.search(r"\b(?:allowed|range(?:\s+is)?)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:to|\.\.)\s*(\d+(?:\.\d+)?)\b",desc,re.I)
+    floor=None
+    if declared:
+        floor,limit=map(Decimal,declared.groups())
+        cap=min(cap,limit) if cap is not None else limit
+        if not floor<=n<=cap:return None
     if cap is not None: up=[min(x,cap) for x in up]
+    if floor is not None: down=[max(x,floor) for x in down]
+    if integer:
+        if cap is not None: up=[x.to_integral_value(rounding='ROUND_FLOOR') for x in up]
+        if floor is not None: down=[x.to_integral_value(rounding='ROUND_CEILING') for x in down]
     out={}
     for side,xs in (('1',up),('-1',down)):
         rung=[]
         for x in xs:
             t=format(x,'f') if integer else format(x.normalize(),'f')
-            if (x>0 or (side=='-1' and off)) and not same(t,v) and t not in rung: rung.append(t)
+            if (x>0 or (side=='-1' and off)) and (floor is None or x>=floor) and (cap is None or x<=cap) and ((x>n) if side=='1' else (x<n)) and not same(t,v) and t not in rung: rung.append(t)
         if rung: out[side]=rung
     return out or None
 
@@ -139,6 +151,11 @@ def safe(a,b,z):
     # allows 2|A1-A2|): at load, bursts still in flight at a window's edge vary between identical
     # native windows, and a fixed +1 read that edge noise as harm (iteration 3: an idle client cap
     # of 64,000 with 9 clients connected was marked unsafe).
+    if any(x.get('telemetry_valid',True) is not True for x in (a,b,z)): return False
+    required=('errors','p95','pending','work')
+    if any(not isinstance(x.get(k),(int,float)) or not math.isfinite(x[k]) or x[k]<0
+           for x in (a,b,z) for k in required): return False
+    if min(x['work'] for x in (a,b,z))<=0 or min(x['p95'] for x in (a,b,z))<=0: return False
     return (b['errors']==0 and b['p95']<=max(50.,2*max(a['p95'],z['p95']))
             and b['pending']<=max(a['pending'],z['pending'])+max(1,2*abs(a['pending']-z['pending']))
             and b['work']>=min(a['work'],z['work'])-max(.01*min(a['work'],z['work']),2*abs(a['work']-z['work'])))
@@ -159,8 +176,7 @@ def orient(hypothesis,chosen):
     its 'give-back' (depth -1: fewer resources, offered when calm). The measured resource decides first: the side whose
     probe lowered CPU per operation is the give-back side, the side that raised it the spend side. Where CPU did not
     answer, the service readings decide (more work, a shorter tail or fewer failures: the spend side), a name's guess
-    yielding to consistent measurement. Mixed or unnamed: the raw orientation, and the brain's own matched trials decide
-    whether either side helps, as for every wire. Returns ('+' or '-', how), '+' meaning probe side '1' is depth +1."""
+    yielding to consistent measurement. Mixed or unnamed without a consistent measured orientation: abstain. A name is not causal evidence. Returns ('+' or '-', how), '+' meaning probe side '1' is depth +1."""
     res=set();svc=set()
     for side,(_,response) in chosen.items():
         x=response.get('cpu_per_verified')
@@ -170,8 +186,7 @@ def orient(hypothesis,chosen):
             if x: svc.add('+' if (side=='1')==(sign*(x['B']-x['A1'])>0) else '-')
     if len(res)==1: d=res.pop();return d,'by CPU per operation: the side that lowers it is the give-back side'
     if len(svc)==1: return svc.pop(),'by service readings (work, tail, failures)'
-    if chosen and hypothesis not in ('+','-'): return '+','mixed or unnamed: raw orientation; the brain\'s trials judge'
-    return hypothesis,None
+    return None,'no consistent measured direction; abstain' if chosen else None
 
 def commission(c,docs,measure,checkpoint):
     records=[];active={}
@@ -198,14 +213,18 @@ def commission(c,docs,measure,checkpoint):
                       'safe':safe(a,b,z)}
                 try:x=once();e['first']=x
                 except Exception as err:
-                    e['error']=repr(err);checkpoint(records);break
+                    e['error']=repr(err);checkpoint(records)
+                    if not same(get(c,k),native): raise RuntimeError('rollback not verified: '+k) from err
+                    break
                 if not x['safe']:
                     e['verdict']='unsafe; no escalation';checkpoint(records);break
                 if not x['response']:
                     e['verdict']='no response; escalate';checkpoint(records);continue
                 try:y=once();e['repeat']=y
                 except Exception as err:
-                    e['error']=repr(err);checkpoint(records);break
+                    e['error']=repr(err);checkpoint(records)
+                    if not same(get(c,k),native): raise RuntimeError('rollback not verified: '+k) from err
+                    break
                 if not y['safe']:
                     e['verdict']='unsafe repeat; no escalation';checkpoint(records);break
                 xresp,yresp=x['response'],y['response']
@@ -218,6 +237,7 @@ def commission(c,docs,measure,checkpoint):
         direction,how=orient(rec['direction_hypothesis'],chosen)
         if how:rec['empirical_direction']=how
         if not chosen:rec['status']='abstain_no_safe_measured_response'
+        elif direction not in ('+','-'):rec['status']='abstain_direction_unresolved'
         else:
             mapping={0:native}
             for side,(value,_) in chosen.items():
@@ -272,6 +292,8 @@ def commission_restart(flags,live_names,harness,trial,checkpoint,order=None,dead
         for side in ('-1','1'):
             attempts=[];results[side]=attempts;seen=set()
             for target in rec['rungs'].get(side,[]):
+                if deadline is not None and time.monotonic()>deadline:
+                    rec['budget_exhausted']=True;break
                 if same(target,native) or target in seen:continue
                 seen.add(target);e={'target':target};attempts.append(e)
                 def once():
@@ -290,6 +312,8 @@ def commission_restart(flags,live_names,harness,trial,checkpoint,order=None,dead
                 try:y=once();e['repeat']=y
                 except Exception as err:
                     e['error']=repr(err);checkpoint(records);break
+                if not same(str(y['readback']),target):
+                    e['verdict']='repeat start-up value not taken; abstain';checkpoint(records);break
                 if not y['safe']:
                     e['verdict']='unsafe repeat; no escalation';checkpoint(records);break
                 xresp,yresp=x['response'],y['response']
@@ -301,6 +325,7 @@ def commission_restart(flags,live_names,harness,trial,checkpoint,order=None,dead
         direction,how=orient(rec['direction_hypothesis'],chosen)
         if how:rec['empirical_direction']=how
         if not chosen:rec['status']='abstain_no_safe_measured_response'
+        elif direction not in ('+','-'):rec['status']='abstain_direction_unresolved'
         else:
             mapping={0:native}
             for side,(value,_) in chosen.items():
@@ -308,3 +333,4 @@ def commission_restart(flags,live_names,harness,trial,checkpoint,order=None,dead
             active[k]=mapping;rec['status']='response_screened';rec['depth_values']=mapping
         checkpoint(records)
     return records,active
+
