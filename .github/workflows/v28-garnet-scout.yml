@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+name: V28 Garnet scout (build Garnet and its own benchmark, run its own commands native, list every setting)
+on:
+  workflow_dispatch:
+  push:
+    branches: [v28-garnet-scout]
+    paths: ['.github/workflows/v28-garnet-scout.yml']
+permissions:
+  contents: read
+jobs:
+  scout:
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: .NET 10 SDK, Garnet v2.2.15 (MIT, pinned commit) and its own benchmark tool (Resp.benchmark)
+        run: |
+          set -euo pipefail
+          curl -sSL --retry 3 https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --channel 10.0 --install-dir "$RUNNER_TEMP/dotnet" >/dev/null
+          export PATH="$RUNNER_TEMP/dotnet:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1
+          dotnet --version
+          git clone -q https://github.com/microsoft/garnet "$RUNNER_TEMP/garnet"
+          cd "$RUNNER_TEMP/garnet"
+          git checkout -q 5d2fe0b28d59d6ba448aefa9a36fb1bb3879e8d9
+          test "$(git rev-parse HEAD)" = 5d2fe0b28d59d6ba448aefa9a36fb1bb3879e8d9
+          dotnet build -v q -nologo benchmark/Resp.benchmark/Resp.benchmark.csproj -c Release -f net10.0
+          dotnet build -v q -nologo main/GarnetServer/GarnetServer.csproj -c Release -f net10.0
+          nproc; free -m
+      - name: Garnet's settings and its own benchmark commands, native
+        run: |
+          set -uo pipefail
+          export PATH="$RUNNER_TEMP/dotnet:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1
+          G="$RUNNER_TEMP/garnet"
+          GS="$G/main/GarnetServer/bin/Release/net10.0/GarnetServer.dll"
+          RB="$G/benchmark/Resp.benchmark/bin/Release/net10.0/Resp.benchmark.dll"
+          echo "===== GARNET HELP"; dotnet "$GS" --help 2>&1 | head -400
+          dotnet "$GS" --port 6379 --bind 127.0.0.1 > garnet.log 2>&1 &
+          for i in $(seq 1 60); do python3 -c "import socket;s=socket.create_connection(('127.0.0.1',6379),1);s.sendall(b'PING\r\n');print(s.recv(64))" 2>/dev/null && break; sleep 1; done
+          python3 - <<'PY'
+          import socket
+          def cmd(*a):
+              s=socket.create_connection(('127.0.0.1',6379),5)
+              s.sendall(b'*%d\r\n'%len(a)+b''.join(b'$%d\r\n%s\r\n'%(len(x.encode()),x.encode()) for x in a))
+              import time;time.sleep(0.5);data=b''
+              s.settimeout(1)
+              try:
+                  while True:
+                      d=s.recv(65536)
+                      if not d: break
+                      data+=d
+              except Exception: pass
+              return data.decode(errors='replace')
+          print('===== CONFIG GET *'); print(cmd('CONFIG','GET','*'))
+          print('===== INFO'); print(cmd('INFO'))
+          print('===== CONFIG SET memory 2g'); print(cmd('CONFIG','SET','memory','2g'))
+          PY
+          echo "===== OFFLINE GET (README: --op GET --dbsize 1000000 -b 512), threads 1,2,4"
+          timeout 600 dotnet "$RB" --op GET --dbsize 1000000 -t 1,2,4 -b 512 --runtime 10 2>&1 | tail -40
+          echo "===== ONLINE GET/SET 50/50 (README online command), 4 threads, 20 s"
+          timeout 300 dotnet "$RB" --online --op-workload GET,SET --op-percent 50,50 --dbsize 1000000 -t 4 --runtime 20 --client GarnetClientSession 2>&1 | tail -30
+          echo "===== ONLINE GET, itp 64 (README), 4 threads, 20 s"
+          timeout 300 dotnet "$RB" --online --op-workload GET --op-percent 100 --dbsize 1000000 -t 4 --itp 64 --runtime 20 --client GarnetClientSession 2>&1 | tail -30
+          echo "===== server log tail"; tail -20 garnet.log
