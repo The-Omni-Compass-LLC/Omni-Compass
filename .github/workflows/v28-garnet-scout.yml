@@ -26,8 +26,11 @@ jobs:
           cd "$RUNNER_TEMP/garnet"
           git checkout -q 5d2fe0b28d59d6ba448aefa9a36fb1bb3879e8d9
           test "$(git rev-parse HEAD)" = 5d2fe0b28d59d6ba448aefa9a36fb1bb3879e8d9
-          dotnet build -v q -nologo benchmark/Resp.benchmark/Resp.benchmark.csproj -c Release -f net10.0
-          dotnet build -v q -nologo main/GarnetServer/GarnetServer.csproj -c Release -f net10.0
+          # NuGet's advisory check is off for this throwaway build (Microsoft.Bcl.Cryptography 10.0.2 carries a published
+          # advisory, GHSA-jhxf-6qff-p2jg, and Garnet builds warnings as errors). The server listens on loopback only, on
+          # an isolated, disposable runner; stated in the receipt.
+          dotnet build -v q -nologo -p:NuGetAudit=false benchmark/Resp.benchmark/Resp.benchmark.csproj -c Release -f net10.0
+          dotnet build -v q -nologo -p:NuGetAudit=false main/GarnetServer/GarnetServer.csproj -c Release -f net10.0
           nproc; free -m
       - name: Garnet's settings and its own benchmark commands, native
         run: |
