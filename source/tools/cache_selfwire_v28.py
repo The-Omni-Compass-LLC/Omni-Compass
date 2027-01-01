@@ -53,12 +53,14 @@ PORT = int(os.environ.get("CACHE_PORT", "6392"))
 LOG = Path(os.environ.get("CACHE_LOG", "/tmp/omni-cache-server.log"))
 PROTECTED = re.compile(r"aof|append|replic|repl|cluster|readcache|read-cache|buffer|index|heap|page|segment|client|"
                        r"query|proto|lua|script|log-memory-budget|network|tls|password|acl", re.I)
-# the rig: how the operator starts each server in its own cache mode at the operator's ceiling (Omni never reads this)
+# the rig: how the operator starts each server in its own cache mode (Omni never reads this). Garnet's memory can be
+# lowered live but never raised above the size it started with, so its operator starts it at the cover's top and the
+# operator's ceiling is then set live before every arm, as for the others
 RIG = {
     "redis": "{bin} --port {port} --save '' --appendonly no --maxmemory {mb}mb --maxmemory-policy allkeys-lru",
     "valkey": "{bin} --port {port} --save '' --appendonly no --maxmemory {mb}mb --maxmemory-policy allkeys-lru",
     "dragonfly": "{bin} --port {port} --maxmemory={mb}mb --cache_mode=true --dbfilename= --logtostderr",
-    "garnet": "{bin} --port {port} --memory {mb}m",
+    "garnet": "{bin} --port {port} --memory {top}m",
 }
 PROC = {"redis": "redis-server", "valkey": "valkey-server", "dragonfly": "dragonfly", "garnet": "GarnetServer"}
 
@@ -129,16 +131,19 @@ def config_all(r):
 
 
 def manual_names(binary):
-    """Setting names from the server's own manual (--help, and --helpfull where it has one): a server may take settings
-    live that its live list does not show."""
-    names = set()
+    """Setting names from the server's own manual (--help, and --helpfull where it has one), each with the default the
+    manual shows (its way of writing a size): a server may take settings live that its live list does not show."""
+    names = {}
     for flag in ("--help", "--helpfull"):
         try:
             out = subprocess.run([str(binary), flag], capture_output=True, text=True, timeout=30)
-            names |= set(re.findall(r"(?<![\w-])--([A-Za-z][\w.-]*)", out.stdout + out.stderr))
         except (OSError, subprocess.SubprocessError):
-            pass
-    return sorted(names)
+            continue
+        text = out.stdout + out.stderr
+        for m in re.finditer(r"(?<![\w-])--([A-Za-z][\w.-]*)(?:[^\n]*?Default:\s*\"?([^\")\s]*))?", text):
+            if m.group(1) not in names or (m.group(2) and not names[m.group(1)]):
+                names[m.group(1)] = m.group(2) or None
+    return names
 
 
 def cget(r, k):
@@ -155,6 +160,13 @@ def cget(r, k):
 
 def cset(r, k, v):
     r.execute_command("CONFIG", "SET", k, v)
+
+
+def knob_now(r, w):
+    """The proven ceiling's live value in bytes: read back from the server, or from its own report where it reads none."""
+    if w.get("read_via", "config") == "config":
+        return parse_size(cget(r, w["knob"]))
+    return int(report(r).get(w["read_via"], 0)) or None
 
 
 # ----------------------------------------------------------------------------------------------------------- discovery
@@ -189,14 +201,15 @@ def discover(r):
     w = {"server_says": versions(r), "settings_read": 0, "candidates": [], "knob": None, "knob_native": None,
          "limit_report": None, "used_report": None, "evict_report": None, "behaviour": None, "wire_proven": False, "steps": []}
     cfg = config_all(r); w["settings_read"] = len(cfg)
-    manual_extra = {}
-    for n in manual_names(BINARY):                          # settings the manual names that the live list does not show
+    manual_extra, unread = {}, {}
+    for n, dflt in manual_names(BINARY).items():            # settings the manual names that the live list does not show
         if "memory" in n.lower() and n not in cfg and not PROTECTED.search(n):
             try:
                 manual_extra[n] = cget(r, n)
             except Exception:
-                pass
-    w["read_from_manual"] = manual_extra; cfg.update(manual_extra)
+                unread[n] = dflt or "1g"
+    w["read_from_manual"] = manual_extra; cfg.update(manual_extra); w["manual_not_read_live"] = unread
+    w["read_via"] = "config"; w["format_example"] = None
     cands = [k for k, v in cfg.items() if "memory" in k.lower() and parse_size(v) is not None and not PROTECTED.search(k)]
     cands.sort(key=lambda k: (0 if "max" in k.lower() else 1, len(k)))
     w["candidates"] = cands
@@ -227,6 +240,32 @@ def discover(r):
             w["knob"], w["knob_native"], w["limit_report"] = k, v0, moved[0]
             break
     if not w["knob"]:
+        # a setting the server takes but will not read back: found by writing it a notch below a size the server
+        # reports and seeing that report follow it, then written back; that report is the setting's live read
+        for k, example in unread.items():
+            sizes = {f: v for f, v in report(r).items() if v >= 2 * R.STEP_MB * MB and f.lower() not in ("total_system_memory",)}
+            for f, v in sorted(sizes.items(), key=lambda kv: (0 if "memory" in kv[0].lower() else 1, kv[0])):
+                try:
+                    cset(r, k, fmt_like(example, v - R.STEP_MB * MB))
+                except Exception as e:
+                    continue
+                after = report(r).get(f)
+                if after is not None and abs(after - (v - R.STEP_MB * MB)) <= 0.01 * v:
+                    try:
+                        cset(r, k, fmt_like(example, v)); back = report(r).get(f)
+                    except Exception:
+                        back = None
+                    w["steps"].append({"step": "ceiling", "setting": k, "read_live": False, "its_report": f, "from_mb": v / MB,
+                                       "to_mb": after / MB, "handed_back": back == v})
+                    if back == v:
+                        w["knob"], w["knob_native"], w["limit_report"] = k, fmt_like(example, v), f
+                        w["read_via"], w["format_example"] = f, example
+                    break
+                w["steps"].append({"step": "ceiling", "setting": k, "read_live": False, "tried_report": f,
+                                   "result": "taken, but no report followed it"})
+            if w["knob"]:
+                break
+    if not w["knob"]:
         w["behaviour"] = "no memory ceiling proven: Omni leaves memory native"
         return w
     # 3. the used gauge, by proof: probe keys of a known size make it grow by about their size
@@ -244,7 +283,7 @@ def discover(r):
     # 4. full: a cache drops keys, a store refuses writes; a memory-used report stays near the ceiling when the cache is
     # overfilled (a running count of bytes received does not), which proves which report is memory held
     used_now = max(m2.get(f, 0.0) for f in grew)
-    tight = max(parse_size(w["knob_native"]), int(used_now) + 64 * MB)   # the operator's own ceiling: a fair fill
+    tight = max(R.NATIVE_MB * MB, int(used_now) + 64 * MB)   # the operator's ceiling (the same for every server): a fair fill
     e0 = report(r)
     cset(r, w["knob"], fmt_like(w["knob_native"], tight)); time.sleep(0.5)
     n2 = int(2 * tight / size) + 256
@@ -254,7 +293,7 @@ def discover(r):
     evicted = {f: e1.get(f, 0) - e0.get(f, 0) for f in evict_fields if e1.get(f, 0) - e0.get(f, 0) > 0}
     bounded = [f for f in grew if e1.get(f, 0.0) <= 1.3 * tight and e1.get(f, 0.0) - e0.get(f, 0.0) > 0.25 * tight]
     probe_delete(r, "omni:probe:f:", n2)
-    cset(r, w["knob"], w["knob_native"]); back = parse_size(cget(r, w["knob"]))
+    cset(r, w["knob"], w["knob_native"]); back = knob_now(r, w)
     w["steps"].append({"step": "full", "ceiling_mb": tight / MB, "probe_mb": n2 * size / MB, "written": ok, "refused": refused,
                        "earliest_64_gone": first_gone, "evict_reports_rose": evicted,
                        "used_reports_held_near_ceiling": sorted(bounded), "handed_back": back == parse_size(w["knob_native"])})
@@ -279,10 +318,11 @@ def discover(r):
     w["evict_report"] = max(evicted, key=evicted.get) if evicted else None
     # 5. the wire, proven: one notch up, read back, handed back, read back equal
     b0 = parse_size(w["knob_native"])
-    cset(r, w["knob"], fmt_like(w["knob_native"], b0 + R.STEP_MB * MB)); up = parse_size(cget(r, w["knob"]))
-    cset(r, w["knob"], w["knob_native"]); back = parse_size(cget(r, w["knob"]))
-    w["steps"].append({"step": "wire", "native_mb": b0 / MB, "up_mb": None if up is None else up / MB, "back_mb": None if back is None else back / MB})
-    w["wire_proven"] = bool(up and up > b0 and back == b0)
+    cset(r, w["knob"], fmt_like(w["knob_native"], b0 - R.STEP_MB * MB)); down = knob_now(r, w)
+    cset(r, w["knob"], w["knob_native"]); back = knob_now(r, w)
+    w["steps"].append({"step": "wire", "native_mb": b0 / MB, "down_mb": None if down is None else down / MB,
+                       "back_mb": None if back is None else back / MB})
+    w["wire_proven"] = bool(down and down < b0 and back == b0)
     return w
 
 
@@ -294,10 +334,11 @@ class Plug(R.Ceiling):
         super().__init__(r); self.raw = None
 
     def _get(self):
-        return parse_size(cget(self.r, WIRING["knob"]))
+        return knob_now(self.r, WIRING)
 
     def attach(self):
-        self.raw = cget(self.r, WIRING["knob"]); self.snapshot = parse_size(self.raw); self.last_written = self.snapshot
+        self.snapshot = self._get(); self.last_written = self.snapshot
+        self.raw = fmt_like(WIRING["format_example"] or WIRING["knob_native"], self.snapshot)
         return self.snapshot
 
     def lever(self):
@@ -330,7 +371,7 @@ class Sampler(R.Sampler):
         while not self.stop_flag.is_set():
             try:
                 rep = report(self.r)
-                self.rows.append((parse_size(cget(self.r, WIRING["knob"])) / MB, rep.get(WIRING["used_report"], 0.0) / MB,
+                self.rows.append(((knob_now(self.r, WIRING) or 0) / MB, rep.get(WIRING["used_report"], 0.0) / MB,
                                   int(rep.get(WIRING["evict_report"], 0)) if WIRING.get("evict_report") else 0))
             except Exception:
                 pass
@@ -347,7 +388,7 @@ def _config_set(self, name, value, *a, **k):
     """The cache test writes the operator's ceiling (maxmemory) and its eviction rule before each arm: the ceiling goes to
     the setting discovery proved, in the server's own unit; the rule is the rig's start-up setting, left as started."""
     if name == "maxmemory" and WIRING and WIRING.get("knob"):
-        return cset(self, WIRING["knob"], fmt_like(WIRING["knob_native"], int(value)))
+        return cset(self, WIRING["knob"], fmt_like(WIRING["format_example"] or WIRING["knob_native"], int(value)))
     if name == "maxmemory-policy":
         return True
     return _orig_config_set(self, name, value, *a, **k)
@@ -382,7 +423,7 @@ redis.Redis.flushall = _flushall
 def start_server():
     global _server
     stop_server()
-    cmd = RIG[SERVER].format(bin=shlex.quote(str(BINARY)), port=PORT, mb=R.NATIVE_MB)
+    cmd = RIG[SERVER].format(bin=shlex.quote(str(BINARY)), port=PORT, mb=R.NATIVE_MB, top=R.COVER_MB[1])
     _server = subprocess.Popen(cmd, shell=True, stdout=open(LOG, "a"), stderr=subprocess.STDOUT, start_new_session=True)
     for _ in range(240):
         try:
