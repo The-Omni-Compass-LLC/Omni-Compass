@@ -425,11 +425,48 @@ def table():
                          'change_pct': None if not nm or om is None else 100. * (om - nm) / abs(nm),
                          'native_spread_pct': noise, 'verdict': mark, 'reading': why})
         out[test] = rows
+        out[test + ' tally'] = tally(rows)
         out[test + ' Omni-Compass own cost'] = {
             'changes_made': writes,
             'governor_cpu_s': sum(R['arms'].get(f'{test}:{i}:omni', {}).get('vendor', {}).get('governor_cpu_s') or 0 for i in range(1, REPS + 1)),
             'charged_in': 'Total CPU per operation incl. Omni-Compass itself'}
+    # One final number across the tests: the geometric mean of each test's number, both readings.
+    ts = [out[t + ' tally'] for t in TESTS if out.get(t + ' tally', {}).get('rows_index_pct') is not None]
+    if ts:
+        out['combined'] = {k: 100. * (math.exp(statistics.mean(math.log(1 + x[k] / 100.) for x in ts)) - 1)
+                           for k in ('rows_index_pct', 'omni_index_pct')}
     return out
+
+
+# Rows in a test's tally and one number: each distinct measurement once (KB a second, hits, the server's own memory count,
+# server-only CPU and CPU-seconds repeat these; total CPU includes Omni-Compass's own), electricity counted once measured.
+INDEX_ROWS = ('ops_per_s', 'p99_ms', 'p999_ms', 'peak_rss_mb', 'mean_ms', 'p50_ms', 'p95_ms', 'p9999_ms', 'max_ms',
+              'total_cpu_us_per_op', 'ops_per_machine_s', 'connection_errors', 'energy_uj_per_op')
+
+
+def tally(rows):
+    """A test's tally of marks and its one number. Every counted row becomes a ratio above 1 when Omni-Compass is better
+    (more work: Omni/native; less latency, memory, CPU, errors or energy: native/Omni; equal: 1); the test's number is the
+    geometric mean of those ratios, minus one, in percent, so no row weighs more than another. Beside it, the house Omni
+    index (tools/omni_index.py's measures: work, P95 speed, machines, energy; raw means, machines equal on one machine)."""
+    counted = [r for r in rows if r['field'] in INDEX_ROWS]
+    marks = {m: sum(r['verdict'] == m for r in counted) for m in ('GAIN', 'LOSS', 'EVEN', 'GRAY')}
+    better = {f: b for f, _, b in ROWS}; ratios = []
+    for r in counted:
+        n, o = r['native_mean'], r['omni_mean']
+        if r['verdict'] == 'GRAY' or n is None or o is None: continue
+        if n == o: ratios.append(1.); continue
+        if n <= 0 or o <= 0: continue
+        ratios.append(o / n if better[r['field']] > 0 else n / o)
+    by = {r['field']: r for r in rows}
+    def ratio(f, up):
+        r = by.get(f)
+        if not r or r['native_mean'] in (None, 0) or r['omni_mean'] in (None, 0): return None
+        return r['omni_mean'] / r['native_mean'] if up else r['native_mean'] / r['omni_mean']
+    house = [x for x in (ratio('ops_per_s', True), ratio('p95_ms', False), 1.0, ratio('energy_j', False)) if x is not None]
+    gm = lambda xs: 100. * (math.exp(statistics.mean(math.log(x) for x in xs)) - 1) if xs else None
+    return {**marks, 'rows_counted': len(ratios), 'rows_index_pct': gm(ratios), 'omni_index_pct': gm(house),
+            'omni_index_measures': 'work, P95 speed, machines (equal, one machine)' + (', energy' if len(house) == 4 else '')}
 
 
 def main():

@@ -89,6 +89,15 @@ jobs:
           er = r.get("energy_reader") or {}
           print(f"- Electricity: chip energy counter readable: {er.get('available')}; tried: {er.get('tried')}")
           for test, rows in (r.get("table") or {}).items():
+              if isinstance(rows, dict) and test.endswith(" tally"):
+                  ri, oi = rows.get("rows_index_pct"), rows.get("omni_index_pct")
+                  print(f"\n**{test}: {rows['GAIN']} GAIN, {rows['LOSS']} LOSS, {rows['EVEN']} EVEN, {rows['GRAY']} GRAY. "
+                        f"One number (every counted row, geometric mean): {'n/a' if ri is None else f'{ri:+.3f}%'}; "
+                        f"Omni index ({rows['omni_index_measures']}): {'n/a' if oi is None else f'{oi:+.3f}%'}.**")
+                  continue
+              if isinstance(rows, dict) and test == "combined":
+                  print(f"\n## One final number, both tests together: {rows['rows_index_pct']:+.3f}% (every row); Omni index {rows['omni_index_pct']:+.3f}%")
+                  continue
               if isinstance(rows, dict):
                   print(f"\n- {test}: {rows.get('changes_made')} setting changes, {rows.get('governor_cpu_s', 0):.3f} CPU-seconds; charged in the row '{rows.get('charged_in')}'")
                   continue
