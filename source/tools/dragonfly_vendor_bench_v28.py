@@ -154,6 +154,7 @@ class Stream:
             except socket.timeout:
                 if self.p.poll() is not None: break
                 continue
+            except OSError: break                        # the stream was closed by kill(): stop reading
             for line in d.decode(errors='replace').splitlines():
                 m = re.match(r'memtier\.omni\.([a-z0-9_]+):([-0-9.eE]+)\|', line)
                 if not m: continue
@@ -181,10 +182,14 @@ class Stream:
 
 
 def tick_lat(t):
-    """One second of memtier's own live percentiles. A second with no reply has no percentiles: it is read as the
-    deadline (no answer is never fast)."""
-    if t.get('ops_sec', 0) <= 0 or 'latency_p99' not in t:
+    """One second of memtier's own live percentiles. A second with no work is read as the deadline (no answer is never
+    fast)."""
+    if t.get('ops_sec', 0) <= 0:
         return {'mean': SLO, 'p50': SLO, 'p95': SLO, 'p99': SLO, 'p999': SLO, 'p9999': SLO, 'max': SLO}
+    if 'latency_p99' not in t:
+        # Work done but memtier sent no percentiles for that second (its last, partial second): the second's mean
+        # stands in for every percentile rather than a false stall.
+        m = t.get('latency_ms', SLO); return {k: m for k in ('mean', 'p50', 'p95', 'p99', 'p999', 'p9999', 'max')}
     return {'mean': t.get('latency_ms', SLO), 'p50': t['latency_p50'], 'p95': t['latency_p95'], 'p99': t['latency_p99'],
             'p999': t['latency_p99_9'], 'p9999': t['latency_p99_99'], 'max': t['latency_p100']}
 
