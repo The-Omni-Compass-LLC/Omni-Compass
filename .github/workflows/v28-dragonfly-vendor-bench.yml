@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+name: V28 Dragonfly on its own benchmark (memtier, native vs Omni-Compass)
+on:
+  workflow_dispatch:
+  push:
+    branches: [v28-dragonfly-selfwire-v4]
+    paths: ['source/tools/dragonfly_vendor_bench_v28.py', 'source/tools/resp_sandbox_v28.py', 'source/tools/resp_selfwire_v28.py', '.github/workflows/v28-dragonfly-vendor-bench.yml']
+permissions:
+  contents: read
+jobs:
+  vendor-benchmark:
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout exact source snapshot
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/omni_v28 source/omnicompass source/tools
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p vendor-receipt
+          cp LICENSE NOTICE DISCLOSURES.md vendor-receipt/
+      - name: Dragonfly binary (pinned) and Dragonfly's own benchmark tool, memtier_benchmark 2.6.2 (GPL-2.0, pinned commit)
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential autoconf automake libpcre3-dev libevent-dev pkg-config zlib1g-dev libssl-dev
+          python3 -m venv "$RUNNER_TEMP/oc-venv"
+          "$RUNNER_TEMP/oc-venv/bin/pip" install --disable-pip-version-check PyYAML==6.0.3
+          mkdir -p "$RUNNER_TEMP/oc-dragonfly"
+          curl --fail --location --retry 3 --max-time 180 https://github.com/dragonflydb/dragonfly/releases/download/v2.2.0/dragonfly-x86_64.tar.gz -o "$RUNNER_TEMP/oc-dragonfly/dragonfly.tar.gz"
+          echo "532f86e3a6b6ba87bad41a2600640f7b589d627200a074a26da6da558bec11d8  $RUNNER_TEMP/oc-dragonfly/dragonfly.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/oc-dragonfly/dragonfly.tar.gz" -C "$RUNNER_TEMP/oc-dragonfly"
+          "$RUNNER_TEMP/oc-dragonfly/dragonfly-x86_64" --version | tee vendor-receipt/version.txt
+          cp "$RUNNER_TEMP/oc-dragonfly/LICENSE.md" vendor-receipt/Dragonfly-LICENSE.md
+          git clone -q https://github.com/RedisLabs/memtier_benchmark "$RUNNER_TEMP/memtier"
+          cd "$RUNNER_TEMP/memtier"
+          git checkout -q ffcaed71e557d033b7c798577198025cbffd3ae5
+          test "$(git rev-parse HEAD)" = ffcaed71e557d033b7c798577198025cbffd3ae5
+          autoreconf -ivf >/dev/null 2>&1 && ./configure -q && make -s -j"$(nproc)"
+          ./memtier_benchmark --version | tee -a "$GITHUB_WORKSPACE/vendor-receipt/version.txt"
+          cp COPYING "$GITHUB_WORKSPACE/vendor-receipt/memtier-COPYING"
+          cd "$GITHUB_WORKSPACE"
+          sha256sum source/tools/{dragonfly_vendor_bench_v28,resp_sandbox_v28,resp_selfwire_v28,unseen_v28}.py source/omni_v28/brain.py source/omnicompass/{compass_law,student_t}.py | tee vendor-receipt/source-sha256.txt
+          uname -a > vendor-receipt/host.txt
+          lscpu >> vendor-receipt/host.txt
+          free -m >> vendor-receipt/host.txt
+      - name: Dragonfly's own benchmark, native and with Omni-Compass on top (SET and GET, both orders)
+        working-directory: vendor-receipt
+        run: |
+          set -euo pipefail
+          export OMNI_RESP_BINARY="$RUNNER_TEMP/oc-dragonfly/dragonfly-x86_64"
+          export OMNI_MEMTIER="$RUNNER_TEMP/memtier/memtier_benchmark"
+          export OMNI_VENDOR_TICKS=120 OMNI_VENDOR_PAIRS=3
+          export OMNI_RECEIPT="$PWD/receipt.json"
+          set +e
+          "$RUNNER_TEMP/oc-venv/bin/python" -u ../source/tools/dragonfly_vendor_bench_v28.py | tee execution.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          python3 -I - "$rc" <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, sys, pathlib
+          rc = int(sys.argv[1]); p = pathlib.Path("receipt.json")
+          r = json.loads(p.read_text()) if p.exists() else {}
+          print("© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. "
+                "Any commercialization or monetization requires a signed, paid Omni-Compass Enterprise License. "
+                "All patents, copyrights and trademarks filed in the USA. www.omni-compass.com\n")
+          print(f"## Dragonfly on its own benchmark: {'ran clean' if rc == 0 else f'RUN BROKEN (exit {rc})'}\n")
+          v = r.get("vendor_benchmark", {})
+          print(f"- Dragonfly's command: memtier_benchmark {' '.join(v.get('command', []))}, SET --ratio 1:0, GET --ratio 0:1")
+          print(f"- Host: {r.get('host')}")
+          print(f"- Native settings (Dragonfly defaults): {r.get('native_settings')}")
+          print(f"- Settings that passed the screen: {list((r.get('qualified_fields') or {}).keys())}; seconds a run: {r.get('seconds_per_run')}")
+          if r.get("stop_reason"):
+              print(f"- Screen stopped: {r['stop_reason']}")
+          for test, rows in (r.get("table") or {}).items():
+              print(f"\n### {test}: native vs Omni-Compass on top\n")
+              k = len(rows[0]["pairs"]) if rows else 0
+              print("| Column | " + " | ".join(f"Pair {i} native | Pair {i} Omni | Change" for i in range(1, k + 1)) + " | Native spread | Reading |")
+              print("|---|" + "---|---|---|" * k + "---|---|")
+              for row in rows:
+                  cells = []
+                  for q in row["pairs"]:
+                      n, o, c = q["native"], q["omni"], q["change_pct"]
+                      f = (lambda x: "n/a" if x is None else (f"{x:,.3f}" if isinstance(x, float) else f"{x:,}"))
+                      cells += [f(n), f(o), "n/a" if c is None else f"{c:+.2f}%"]
+                  sp = row.get("native_spread_pct")
+                  print(f"| {row['name']} | " + " | ".join(cells) + f" | {'n/a' if sp is None else f'{sp:.2f}%'} | {row['reading']} |")
+          print(f"\n- Deviations from Dragonfly's own setup: {r.get('deviations')}")
+          print(f"- Errors: {r.get('errors')}; hand-back clean: {r.get('handback_clean')}")
+          print("\n© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com")
+          PY
+          exit "$rc"
+      - name: Keep the receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dragonfly-vendor-benchmark-${{ github.run_id }}
+          path: vendor-receipt/
+          retention-days: 90

@@ -75,4 +75,28 @@ about 51 a wire. Every setting handed back; 2 handovers, 1 ms switch time; no er
 differences are not Omni-Compass's effect. Arms now run 36 + 60 ticks per qualified wire.
 
 
+## Dragonfly on its own benchmark (Claude, 1 January 2027)
+
+Rule from the founder: every target is first run on the benchmark its makers use to show they are better, in the same
+columns, native against Omni-Compass on top. Dragonfly's README shows itself with memtier_benchmark
+(`-c 20 -t 4 -d 256 --distinct-client-seed`, SET `--ratio 1:0`, GET `--ratio 0:1`) on operations a second, P99 and
+P99.9, and memory. `source/tools/dragonfly_vendor_bench_v28.py` and the workflow `v28-dragonfly-vendor-bench.yml` run
+exactly that:
+
+- the same Dragonfly binary (v2.2.0, pinned hash) at **Dragonfly's own default settings** (no thread cap, no memory cap;
+  the self-wiring harness above capped native at 2 threads, so its thread-count reading is not used);
+- memtier_benchmark 2.6.2 built from its pinned commit (GPL-2.0, open source);
+- the brain's live wires are Dragonfly's own columns: memtier's per-second stream (operations, P50 to P99.99, maximum)
+  and the server CPU; the brain's latency input is the vendor's P99;
+- three pairs per test in alternating order, each run 120 s or more, both SET and GET (GET after one ordered fill of the
+  vendor's key range);
+- each row is read against the spread between the native runs themselves; a change inside that spread is written as
+  run-to-run noise, and where Omni-Compass changed nothing the row says so;
+- only live settings are governed: a restart empties the store being measured, so start-up settings wait for a replica
+  handover.
+
+Receipt: one table per test in Dragonfly's columns first (operations a second, P99, P99.9, peak memory), then mean,
+P50, P95, P99.99, maximum, KB a second, hits and misses, connection errors, server CPU, CPU per operation, operations per
+machine-second, governor CPU and writes. Energy: not exposed (no meter on a GitHub machine).
+
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
