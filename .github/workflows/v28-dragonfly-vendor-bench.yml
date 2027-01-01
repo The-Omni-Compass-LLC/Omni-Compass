@@ -13,7 +13,7 @@ jobs:
   vendor-benchmark:
     if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 350
     steps:
       - name: Checkout exact source snapshot
         run: |
@@ -81,7 +81,9 @@ jobs:
           print(f"- Dragonfly's command: memtier_benchmark {' '.join(v.get('command', []))}, SET --ratio 1:0, GET --ratio 0:1")
           print(f"- Host: {r.get('host')}")
           print(f"- Native settings (Dragonfly defaults): {r.get('native_settings')}")
-          print(f"- Settings that passed the screen: {list((r.get('qualified_fields') or {}).keys())}; seconds a run: {r.get('seconds_per_run')}")
+          print(f"- Screen calibrated on this machine: {r.get('screen')}; settings tried: {sum(1 for d in r.get('discovery', []) if 'probes' in d)}")
+          print(f"- Brain's service line: {r.get('service_line')}")
+          print(f"- Settings that passed the screen: {list((r.get('qualified_fields') or {}).keys())}; pairs: {r.get('pairs')}; seconds a run: {r.get('seconds_per_run')}")
           if r.get("stop_reason"):
               print(f"- Screen stopped: {r['stop_reason']}")
           f = (lambda x: "n/a" if x is None else (f"{x:,.3f}" if isinstance(x, float) else f"{x:,}"))

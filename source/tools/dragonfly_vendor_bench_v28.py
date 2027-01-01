@@ -35,6 +35,12 @@ REPS = int(os.environ.get('OMNI_VENDOR_PAIRS', '3'))
 BASE_TICKS = int(os.environ.get('OMNI_VENDOR_TICKS', '120'))
 assert REPS >= 2 and BASE_TICKS >= 100
 WINDOWS = 2
+# The brain's service line (its slo_ms). The brain places the body in its band from the tail it reads: at a line of 50 ms
+# a Dragonfly answering in under 1 ms sat at the floor of the band, so the brain only ever gave resources back and never
+# tried a harder setting. The line is set once, before any arm, from Dragonfly's own native P99 in the sham windows
+# (nothing written), so native sits at the band's middle: line = native P99 / 0.55 (the brain's position reads
+# (tail - line/10) / (line - line/10)). It is the same line for every Omni-Compass arm and is written in the receipt.
+LINE = None
 # Dragonfly's defaults: no thread cap, no memory cap. Loopback only; no snapshot file (nothing written to disk).
 NATIVE = {'bind': '127.0.0.1', 'dbfilename': ''}
 X.HARNESS = NATIVE
@@ -237,7 +243,7 @@ def sample(ticks, counters=None):
             'p95': p99, 'brain_latency_input': 'vendor P99 (memtier live, per second)',
             'latency_ms': {k: statistics.mean(x[k] for x in lat) for k in lat[0]},
             'pending': 0, 'pods': 1, 'nodes': 1, 'power_w': 0, 'cpu_s': c, 'elapsed_s': el,
-            'signals': {'p95_ms': p99, 'cpu_per_verified': c / max(1., ops), 'useful_fraction': 1. - fail,
+            'signals': {'p95_ms': p99, 'cpu_per_verified': c / max(1., ops), 'useful_fraction': 1. - fail, 'work_rate': ops / max(1e-9, el),
                         'pending_fraction': 0., **(counters or {})}}
 
 
@@ -260,19 +266,37 @@ def discover():
             if any(t is None for t in ticks): raise RuntimeError('memtier stream ended during the screen')
             return sample(ticks, counters_per_op(pre, after, sum(t.get('ops_sec', 0.) for t in ticks)))
         for _ in range(5): st.tick()                     # warm-up seconds
-        R['noise_floor'] = []
-        for w in (2, 4, 8):
-            WINDOWS = w; trials = S.sham(measure)
-            clean = all(t['safe'] and not t['response'] for t in trials)
-            R['noise_floor'].append({'windows': w, 'clean': clean, 'trials': trials}); save()
-            print('NOISE', json.dumps({'windows': w, 'clean': clean, 'flags': [(sorted(t['response']), t['safe']) for t in trials]}), flush=True)
+        # Calibrate the screen on this machine: the smallest response floor (2%, 4%, then the default 8%) and the shortest
+        # phase (2, 4, 8 seconds) at which sham probes, nothing written, stay silent and safe. A fixed 8% floor hid every
+        # change of a few percent (run 53060064029); the floor used is the one the shams earn, written in the receipt.
+        R['noise_floor'] = []; clean = False
+        for floor in (.02, .04, .08):
+            S.REL_FLOOR = floor
+            for w in (2, 4, 8):
+                WINDOWS = w; trials = S.sham(measure)
+                clean = all(t['safe'] and not t['response'] for t in trials)
+                R['noise_floor'].append({'floor': floor, 'windows': w, 'clean': clean, 'trials': trials}); save()
+                print('NOISE', json.dumps({'floor': floor, 'windows': w, 'clean': clean, 'flags': [(sorted(t['response']), t['safe']) for t in trials]}), flush=True)
+                if clean: break
             if clean: break
-        else:
-            R['stop_reason'] = 'sham probes not silent at 8 seconds a phase: the screen cannot separate a setting from noise here'
+        if not clean:
+            R['stop_reason'] = 'sham probes not silent at an 8% floor and 8 seconds a phase: the screen cannot separate a setting from noise here'
             save(); return {}
+        R['screen'] = {'response_floor': S.REL_FLOOR, 'seconds_per_phase': WINDOWS}
+        global LINE
+        native_p99 = statistics.median(x for row in R['noise_floor'] for t in row['trials'] for x in t['p95'])
+        LINE = native_p99 / 0.55
+        R['service_line'] = {'native_p99_ms': native_p99, 'line_ms': LINE,
+                             'rule': 'native P99 over every sham window, divided by 0.55: native at the middle of the band'}
         def checkpoint(records): R['discovery'] = records; save()
         records, active = S.commission(c, docs, measure, checkpoint)
         R['qualified_fields'] = active; R['config_count'] = len(records); save()
+        for r in records:
+            if 'probes' not in r: continue
+            tried = [(side, e.get('target'), e.get('verdict') or e.get('error')) for side, es in r['probes'].items() for e in es]
+            print('SETTING', json.dumps({'field': r['field'], 'native': r.get('native'), 'status': r['status'],
+                  'direction': r.get('empirical_direction', r.get('direction_hypothesis')), 'tried': tried,
+                  'kept_values': r.get('depth_values')}), flush=True)
         print('COMMISSION', json.dumps({'discovered': len(records), 'states': {x: sum(r['status'] == x for r in records)
               for x in sorted({r['status'] for r in records})}, 'active': active}), flush=True)
         return active
@@ -316,7 +340,7 @@ def run_arm(test, pair, mode, active, ticks):
         if live:
             ms = [{'id': k, 'part': 'body', 'silo': 'resp', 'max_more': int(1 in v), 'max_less': int(-1 in v)} for k, v in live.items()]
             brain = Brain(ms, {'tick_s': 1., 'settle_s': 2., 'settle_floor_s': 2., 'settle_cap_s': 10., 'batch_ticks': 2,
-                               'batches': 4, 'slo_ms': SLO, 'recheck_s': 1800.})
+                               'batches': 4, 'slo_ms': LINE or SLO, 'recheck_s': 1800.})
         e0 = ENERGY.read()
         st = Stream(srv, test, ticks, key.replace(':', '_')); clock = time.monotonic(); prior_ctl = 0.; n = 0
         while True:
