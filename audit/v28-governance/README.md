@@ -1,3 +1,5 @@
+> **2027-01-01 correction — do not apply candidate.patch alone.** The blanket positive-cost test wrongly rejects the legacy no-meter energy=0 sentinel. Claude identified this real candidate regression; [reproduction, revised candidate and limitations](energy-sentinel-reassessment/READ_ME.md). Original results below are retained as historical evidence, not verified operational readiness.
+
 # V28 general-governance qualification — 2026-12-31
 Source: v28-dragonfly-selfwire-v4 at 43c0fadc421e23b0f1fe5177a36c615a4bda1fdd9e4e4307de0cf087dae33987.
 This is a reproducible **synthetic software qualification**, not a live Dragonfly, cloud, GPU, energy, security or economic benchmark. It uses the production Python commissioning and governor source with generated fixtures. The patch is a candidate only, not merged or applied to operational files.
