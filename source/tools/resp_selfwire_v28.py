@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
 """Generic disposable RESP qualification. Never connects to an external server."""
-import re, math, statistics, subprocess, pathlib
+import re, math, statistics, subprocess, pathlib, time
 from decimal import Decimal, InvalidOperation
 from tools import unseen_v28 as U
 
@@ -71,7 +71,8 @@ def ladder(v,k,desc):
     """The values a probe may try, in escalation order, per side. A switch (true/false) tries its other state. A number
     tries x1.25, x2, x4, x10 up and x0.8, x0.5, x0.25, x0.1 down (the setting's own scale; a response at a small step
     stops the climb), capped by documented percentage/ratio bounds. A setting at 0 ("if non-zero ...") tries small
-    positive values on its unit's scale. Where the vendor writes that 0 turns the feature off, 0 is the last rung down."""
+    positive values on its unit's scale (microseconds 10..1000; counts 1, 2, 4, 8, 16, 64). Where the vendor writes that 0
+    turns the feature off, 0 is the last rung down."""
     if v.lower() in ('true','false'): return {'1':['false' if v.lower()=='true' else 'true']}
     if not NUM.fullmatch(v): return None
     n=Decimal(v); integer='.' not in v; off=bool(ZERO_OFF.search(desc))
@@ -79,7 +80,7 @@ def ladder(v,k,desc):
     if re.search(r'probability|percentage|percent',desc,re.I): cap=Decimal(100) if n>1 or integer else Decimal(1)
     elif re.search(r'ratio|fraction|share',desc,re.I) and n<=1: cap=Decimal(1)
     if n==0:
-        base=(10,50,200,1000) if re.search(r'usec|_us\b|microsecond',k+' '+desc,re.I) else (1,4,16,64)
+        base=(10,50,200,1000) if re.search(r'usec|_us\b|microsecond',k+' '+desc,re.I) else (1,2,4,8,16,64)
         up=[Decimal(b) for b in base]; down=[]
     else:
         up=[n*f for f in UP]; down=[n*f for f in DOWN]+([Decimal(0)] if off else [])
@@ -153,6 +154,25 @@ def sham(measure,rounds=3):
                     'p95':[a['p95'],b['p95'],z['p95']],'pending':[a['pending'],b['pending'],z['pending']]})
     return out
 
+def orient(hypothesis,chosen):
+    """Which side of a screened wire is the brain's 'spend' (depth +1: more resources, asked for under pressure) and which
+    its 'give-back' (depth -1: fewer resources, offered when calm). The measured resource decides first: the side whose
+    probe lowered CPU per operation is the give-back side, the side that raised it the spend side. Where CPU did not
+    answer, the service readings decide (more work, a shorter tail or fewer failures: the spend side), a name's guess
+    yielding to consistent measurement. Mixed or unnamed: the raw orientation, and the brain's own matched trials decide
+    whether either side helps, as for every wire. Returns ('+' or '-', how), '+' meaning probe side '1' is depth +1."""
+    res=set();svc=set()
+    for side,(_,response) in chosen.items():
+        x=response.get('cpu_per_verified')
+        if x: res.add('-' if (side=='1')==(x['B']<x['A1']) else '+')
+        for m,sign in (('useful_fraction',1),('pending_fraction',-1),('work_rate',1),('p95_ms',-1)):
+            x=response.get(m)
+            if x: svc.add('+' if (side=='1')==(sign*(x['B']-x['A1'])>0) else '-')
+    if len(res)==1: d=res.pop();return d,'by CPU per operation: the side that lowers it is the give-back side'
+    if len(svc)==1: return svc.pop(),'by service readings (work, tail, failures)'
+    if chosen and hypothesis not in ('+','-'): return '+','mixed or unnamed: raw orientation; the brain\'s trials judge'
+    return hypothesis,None
+
 def commission(c,docs,measure,checkpoint):
     records=[];active={}
     for k,v in sorted(live(c).items()):
@@ -195,20 +215,8 @@ def commission(c,docs,measure,checkpoint):
                 if repeat:
                     e['verdict']='response-qualified';chosen[side]=(target,repeat);checkpoint(records);break
                 e['verdict']='nonrepeatable response; escalate';checkpoint(records)
-        direction=rec['direction_hypothesis']
-        inferred=set()
-        for side,(_,response) in chosen.items():
-            for m,sign in (('useful_fraction',1),('pending_fraction',-1),('work_rate',1),('p95_ms',-1),('cpu_per_verified',-1)):
-                x=response.get(m)
-                if x:
-                    improved=sign*(x['B']-x['A1'])>0
-                    inferred.add('+' if (side=='1')==improved else '-')
-        if len(inferred)==1:
-            direction=inferred.pop();rec['empirical_direction']=direction   # consistent measurement outranks the name
-        elif chosen and direction not in ('+','-'):
-            # Readings disagree (e.g. more work at more CPU) or none names a side: the wire keeps its raw orientation and
-            # the brain's own matched trials decide whether either side helps, as for every wire.
-            direction='+';rec['empirical_direction']='mixed or unnamed: raw orientation; the brain\'s trials judge'
+        direction,how=orient(rec['direction_hypothesis'],chosen)
+        if how:rec['empirical_direction']=how
         if not chosen:rec['status']='abstain_no_safe_measured_response'
         else:
             mapping={0:native}
@@ -245,18 +253,21 @@ def sham_restart(trial,rounds=3):
                     'p95':[a['p95'],b['p95'],z['p95']],'pending':[a['pending'],b['pending'],z['pending']]})
     return out
 
-def commission_restart(flags,live_names,harness,trial,checkpoint):
+def commission_restart(flags,live_names,harness,trial,checkpoint,order=None,deadline=None):
     """flags: startup_flags(); live_names: settings changeable while running (handled by commission()); harness: the
     harness's own start-up values (native there). trial(overrides) starts a fresh process with those overrides, measures it
     and stops it, returning the sample and the process's own command-line value of each override ('started_with').
     Same classification rules (restart-protected classes), same probe ladder, same signal() and safe()
     as commission(); A, B and A2 are three fresh processes. Missing evidence: abstention."""
     records=[];active={}
-    for k,(desc,default) in sorted(flags.items()):
+    items=sorted(flags.items(),key=(lambda kv:(order(kv[0],kv[1][0]),kv[0])) if order else None)
+    for k,(desc,default) in items:
         if k in live_names or k in ('port','bind','dir','dbfilename','logtostderr'):continue
         native=str(harness.get(k,default))
         rec=classify(k,native,desc,PROTECTED_RESTART);rec['wire']='restart';records.append(rec);checkpoint(records)
         if rec['status']!='candidate':continue
+        if deadline is not None and time.monotonic()>deadline:
+            rec['status']='not_judged_time_budget';checkpoint(records);continue
         results={};chosen={};rec['probes']=results
         for side in ('-1','1'):
             attempts=[];results[side]=attempts;seen=set()
@@ -287,18 +298,8 @@ def commission_restart(flags,live_names,harness,trial,checkpoint):
                 if repeat:
                     e['verdict']='response-qualified';chosen[side]=(target,repeat);checkpoint(records);break
                 e['verdict']='nonrepeatable response; escalate';checkpoint(records)
-        direction=rec['direction_hypothesis']
-        inferred=set()
-        for side,(_,response) in chosen.items():
-            for m,sign in (('useful_fraction',1),('pending_fraction',-1),('work_rate',1),('p95_ms',-1),('cpu_per_verified',-1)):
-                x=response.get(m)
-                if x:
-                    improved=sign*(x['B']-x['A1'])>0
-                    inferred.add('+' if (side=='1')==improved else '-')
-        if len(inferred)==1:
-            direction=inferred.pop();rec['empirical_direction']=direction
-        elif chosen and direction not in ('+','-'):
-            direction='+';rec['empirical_direction']='mixed or unnamed: raw orientation; the brain\'s trials judge'
+        direction,how=orient(rec['direction_hypothesis'],chosen)
+        if how:rec['empirical_direction']=how
         if not chosen:rec['status']='abstain_no_safe_measured_response'
         else:
             mapping={0:native}

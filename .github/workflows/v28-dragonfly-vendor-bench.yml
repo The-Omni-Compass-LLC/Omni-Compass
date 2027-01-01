@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
 # Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
 # Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
-name: V28 Dragonfly on its own benchmark (memtier, native vs Omni-Compass)
+name: V28 Dragonfly on its own benchmark and at part load (memtier, native vs Omni-Compass)
 on:
   workflow_dispatch:
   push:
@@ -14,6 +14,14 @@ jobs:
     if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
     runs-on: ubuntu-24.04
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        # Dragonfly's own test at full speed (SET, GET) and in its own pipeline mode (--pipeline=30); reads in batches of
+        # 512 (GETp512: the batched regime Garnet's own benchmark uses, -b 512); then Dragonfly's command held at 35% of
+        # plain Dragonfly's full-speed rate (part load, Omni-Compass's addition): seven machines at once, each its own
+        # native-vs-Omni run.
+        test: ['SET', 'GET', 'SETp30', 'GETp30', 'GETp512', 'SET@35', 'GET@35']
     steps:
       - name: Checkout exact source snapshot
         run: |
@@ -63,7 +71,7 @@ jobs:
           set -euo pipefail
           export OMNI_RESP_BINARY="$RUNNER_TEMP/oc-dragonfly/dragonfly-x86_64"
           export OMNI_MEMTIER="$RUNNER_TEMP/memtier/memtier_benchmark"
-          export OMNI_VENDOR_TICKS=120 OMNI_VENDOR_PAIRS=3
+          export OMNI_VENDOR_TICKS=120 OMNI_VENDOR_PAIRS=3 OMNI_VENDOR_TESTS='${{ matrix.test }}' OMNI_RESTART_BUDGET_MIN=75
           export OMNI_RECEIPT="$PWD/receipt.json"
           set +e
           "$RUNNER_TEMP/oc-venv/bin/python" -u ../source/tools/dragonfly_vendor_bench_v28.py | tee execution.log
@@ -133,6 +141,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: dragonfly-vendor-benchmark-${{ github.run_id }}
+          name: dragonfly-vendor-benchmark-${{ github.run_id }}-${{ strategy.job-index }}
           path: vendor-receipt/
           retention-days: 90
