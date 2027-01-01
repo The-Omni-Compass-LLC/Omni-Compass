@@ -166,6 +166,7 @@ def knob_now(r, w):
     """The proven ceiling's live value in bytes: read back from the server, or from its own report where it reads none."""
     if w.get("read_via", "config") == "config":
         return parse_size(cget(r, w["knob"]))
+    time.sleep(0.3)                                           # a setting read through a report: the server given a moment
     return int(report(r).get(w["read_via"], 0)) or None
 
 
@@ -240,29 +241,43 @@ def discover(r):
             w["knob"], w["knob_native"], w["limit_report"] = k, v0, moved[0]
             break
     if not w["knob"]:
-        # a setting the server takes but will not read back: found by writing it a notch below a size the server
-        # reports and seeing that report follow it, then written back; that report is the setting's live read
+        # a setting the server takes but will not read back: written a notch below a size the server reports; whichever
+        # report then shows the value written is the setting's live read (every report is looked at after every write,
+        # the server given a moment to report); the setting is then written back to that report's first value
         for k, example in unread.items():
-            sizes = {f: v for f, v in report(r).items() if v >= 2 * R.STEP_MB * MB and f.lower() not in ("total_system_memory",)}
-            for f, v in sorted(sizes.items(), key=lambda kv: (0 if "memory" in kv[0].lower() else 1, kv[0])):
+            first = report(r)
+            sizes = {f: v for f, v in first.items() if v >= 2 * R.STEP_MB * MB and f.lower() not in ("total_system_memory",)}
+            for f, v in sorted(sizes.items(), key=lambda kv: kv[1]):
+                target = v - R.STEP_MB * MB
                 try:
-                    cset(r, k, fmt_like(example, v - R.STEP_MB * MB))
-                except Exception as e:
+                    cset(r, k, fmt_like(example, target))
+                except Exception:
                     continue
-                after = report(r).get(f)
-                if after is not None and abs(after - (v - R.STEP_MB * MB)) <= 0.01 * v:
+                time.sleep(0.5)
+                now = report(r)
+                follows = [g for g in now if g in first and abs(now[g] - target) <= 0.01 * target and abs(first[g] - target) > 0.01 * target]
+                if not follows:
+                    w["steps"].append({"step": "ceiling", "setting": k, "read_live": False, "wrote_mb": target / MB,
+                                       "result": "taken, but no report showed it"})
+                    continue
+                g = follows[0]; original = first[g]
+                back = None
+                for _ in range(6):                             # written back to its first value; the report given time
                     try:
-                        cset(r, k, fmt_like(example, v)); back = report(r).get(f)
+                        cset(r, k, fmt_like(example, original))
                     except Exception:
-                        back = None
-                    w["steps"].append({"step": "ceiling", "setting": k, "read_live": False, "its_report": f, "from_mb": v / MB,
-                                       "to_mb": after / MB, "handed_back": back == v})
-                    if back == v:
-                        w["knob"], w["knob_native"], w["limit_report"] = k, fmt_like(example, v), f
-                        w["read_via"], w["format_example"] = f, example
-                    break
-                w["steps"].append({"step": "ceiling", "setting": k, "read_live": False, "tried_report": f,
-                                   "result": "taken, but no report followed it"})
+                        break
+                    time.sleep(0.5)
+                    back = report(r).get(g)
+                    if back is not None and abs(back - original) <= 0.001 * original:
+                        break
+                ok = back is not None and abs(back - original) <= 0.001 * original
+                w["steps"].append({"step": "ceiling", "setting": k, "read_live": False, "its_report": g, "first_mb": original / MB,
+                                   "wrote_mb": target / MB, "handed_back": ok})
+                if ok:
+                    w["knob"], w["knob_native"], w["limit_report"] = k, fmt_like(example, original), g
+                    w["read_via"], w["format_example"] = g, example
+                break
             if w["knob"]:
                 break
     if not w["knob"]:
