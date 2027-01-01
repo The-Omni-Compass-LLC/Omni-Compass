@@ -33,6 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from realms.presets import PRESETS  # noqa: E402
 from realms.harness import catalog, run_muscle_arm, paired, run_organism, paired_organism, organism_sizes, interval  # noqa: E402
 
 KINDS = ("capacity", "admission", "setpoint", "power")       # every kind of setting a plant model reads (realms/plants.py)
@@ -100,6 +101,10 @@ def main():
         raise SystemExit("the preregistered seeds are not for a look")
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
     rows = catalog(a.catalog)
+    # a row whose plant model does not exist cannot be run in the modelled harness: it is put aside and counted, never
+    # given another plant by hand (v28/catalog_v28.csv names 52 data-software manager rows "data", a model not written)
+    no_model = [r for r in rows if r["preset"] not in PRESETS]
+    rows = [r for r in rows if r["preset"] in PRESETS]
     uniq = {r["muscle_id"]: r for r in rows}
     t0 = time.time()
     with ProcessPoolExecutor(a.workers) as ex:
@@ -107,7 +112,8 @@ def main():
     found = {x["muscle_id"]: x["found"] for x in att}
     same = sum(1 for x in att if x["found"] == x["table"]); native = sum(1 for x in att if x["found"] is None)
     diff = [x for x in att if x["found"] is not None and x["found"] != x["table"]]
-    summary = {"catalog": a.catalog, "muscles": len(att), "attached": len(att) - native, "stays_native": native,
+    summary = {"catalog": a.catalog, "no_plant_model": len(no_model),
+               "no_plant_model_families": sorted({r["family"] for r in no_model}), "muscles": len(att), "attached": len(att) - native, "stays_native": native,
                "same_as_table": same, "different_from_table": len(diff), "attach_s": round(time.time() - t0, 1)}
     (out / "ATTACH.json").write_text(json.dumps({"summary": summary, "muscles": att}, indent=1))
     print("ATTACH " + json.dumps(summary), flush=True)
