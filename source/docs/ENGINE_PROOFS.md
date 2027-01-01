@@ -110,14 +110,14 @@ its tune.
 **L5 (proved, class T, computer-assisted): the damped, lagging loop stays bounded and inside the wall.** For model M2 with
 the default damping, on all eight cases above (the two gain sets, τ = 0.25, 1, 2 and 4 beats), with the three states
 together (the reading, the muscle's target and the velocity estimate) and every push sequence of size at most D: from
-the centre the reading never goes further than e_max from the centre, for ever, and never reaches the wall. Proved by
+the centre the reading never goes further than eₘₐₓ from the centre, for ever, and never reaches the wall. Proved by
 `tools/prove_compass_lag.py` (`results/formal/COMPASS_LAG_PROOF.md`) with two independent methods in rigorous,
 outward-rounded interval arithmetic: an invariant ellipsoid checked box by box (closes on 3 of 8), and an invariant set
 of small cells closed under the one-beat map with no shape assumed (closes on 8 of 8, re-checked on 2,000 cells per case
 by a second enclosure written in mpmath). Lemma N: the no-take-back rule never fires on this law (it needs f < 0 with
 e > 0 and v > 0, where kp e + kd v > 0). The bounds:
 
-| kp | A | b | τ (beats) | e_max | e_max / R* | Margin to the wall | By |
+| kp | A | b | τ (beats) | eₘₐₓ | eₘₐₓ / R* | Margin to the wall | By |
 |---|---|---|---|---|---|---|---|
 | 1 | 1 | 0.4 | 0.25 | 0.1576 | 1.074 | 0.292 | ellipsoid |
 | 1 | 1 | 0.4 | 1 | 0.2285 | 1.558 | 0.221 | ellipsoid |
@@ -128,7 +128,7 @@ e > 0 and v > 0, where kp e + kd v > 0). The bounds:
 | 4 | 0.3 | 0.2 | 2 | 0.0918 | 2.230 | 0.358 | cells |
 | 4 | 0.3 | 0.2 | 4 | 0.0928 | 2.254 | 0.357 | cells |
 
-e_max above R* is room the certificate allows for the lag and the damping's estimate; the computed runs above stay within
+eₘₐₓ above R* is room the certificate allows for the lag and the damping's estimate; the computed runs above stay within
 1.105 R*, so the bounds are what the two methods can certify, not the worst case itself. L5 is a theorem about model M2
 with these constants in exact real arithmetic; it is not a measurement, and it does not cover a muscle that is not first
 order or a damping set for a response time the muscle does not have (section 5).
