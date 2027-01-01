@@ -27,12 +27,15 @@ jobs:
     steps:
       - name: Legal notice at the top of this job's report
         run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/source/results/*
+      - name: Checkout exact source snapshot (the repository keeps SHA-256 objects, which actions/checkout cannot fetch)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/cpp source/omni_controller source/omni_orchestrator source/omni_v28 source/omnicompass source/realms source/tools source/v28
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Engine and source receipt
         working-directory: source
         run: |
