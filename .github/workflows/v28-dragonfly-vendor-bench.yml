@@ -93,11 +93,11 @@ jobs:
                   print(f"\n- {test}: {rows.get('changes_made')} setting changes, {rows.get('governor_cpu_s', 0):.3f} CPU-seconds; charged in the row '{rows.get('charged_in')}'")
                   continue
               print(f"\n### {test}: native vs Omni-Compass on top (mean of the pairs; every row marked)\n")
-              print("| Column | Native | Omni-Compass | Change | Mark | Why |")
+              print("| Column | Native | Omni-Compass | Change | Mark | Beyond the noise? |")
               print("|---|---|---|---|---|---|")
               for row in rows:
                   c = row.get("change_pct")
-                  print(f"| {row['name']} | {f(row.get('native_mean'))} | {f(row.get('omni_mean'))} | {'n/a' if c is None else f'{c:+.2f}%'} | {marks.get(row.get('verdict'), row.get('verdict'))} | {row['reading']} |")
+                  print(f"| {row['name']} | {f(row.get('native_mean'))} | {f(row.get('omni_mean'))} | {'n/a' if c is None else (f'{c:+.2f}%' if abs(c) >= 0.01 or c == 0 else f'{c:+.4f}%')} | {marks.get(row.get('verdict'), row.get('verdict'))} | {row['reading']} |")
               k = len(rows[0]["pairs"]) if rows else 0
               print(f"\n<details><summary>{test}: every pair</summary>\n")
               print("| Column | " + " | ".join(f"Pair {i} native | Pair {i} Omni | Change" for i in range(1, k + 1)) + " | Native spread |")
@@ -109,8 +109,9 @@ jobs:
                   sp = row.get("native_spread_pct")
                   print(f"| {row['name']} | " + " | ".join(cells) + f" | {'n/a' if sp is None else f'{sp:.2f}%'} |")
               print("\n</details>")
-          print("\nMarks: GAIN = better, 95% interval clear of zero and beyond the native runs' own spread; LOSS = the same, worse; "
-                "EVEN = inside that spread, or Omni-Compass changed nothing; GRAY = not measured (what was tried is written) or measured but too wide to call. A loss is never averaged away.")
+          print("\nMarks: GAIN = Omni-Compass better by any amount; LOSS = worse by any amount; EVEN = exactly equal; GRAY = not measured "
+                "(what was tried is written). 'Beyond the noise' says whether the change stands clear of this machine's run-to-run noise "
+                "(paired 95% interval clear of zero and past the native runs' own spread). A loss is never averaged away.")
           print(f"\n- Deviations from Dragonfly's own setup: {r.get('deviations')}")
           print(f"- Errors: {r.get('errors')}; hand-back clean: {r.get('handback_clean')}")
           print("\n© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com")

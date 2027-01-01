@@ -371,29 +371,34 @@ ROWS = [('ops_per_s', 'Operations a second (Dragonfly column)', +1), ('p99_ms', 
 
 
 def verdict(pairs, better, noise, writes, why_missing=None):
-    """One mark per row (the benchmark standard's universal verdict), never averaged away:
-    GAIN  - better, the 95% interval of the paired change (Student t over the pairs) clear of zero and the mean change
-            beyond the tolerance;
-    LOSS  - the same on the worse side;
-    EVEN  - the whole 95% interval inside the tolerance, or Omni-Compass changed nothing (both arms ran the same settings);
-    GRAY  - not measured (what was tried and why no reading came is written), or measured but the pairs spread too
-            wide to call (the interval is written).
-    Tolerance: the spread between the native runs themselves on this machine, at least 0.5%."""
+    """Two readings per row, never averaged away.
+    Mark (the founder's order of 1 January 2027: every change shows its direction, however small):
+      GAIN - the Omni-Compass mean is better than the native mean by any amount;
+      LOSS - worse by any amount;
+      EVEN - exactly equal;
+      GRAY - not measured (what was tried and why no reading came is written).
+    Beyond the noise: whether the change stands clear of this machine's run-to-run noise - the 95% interval of the
+    paired change (Student t over the pairs) clear of zero and the mean past the spread between the native runs
+    themselves (at least 0.5%). When Omni-Compass changed nothing, the change is noise by construction and says so."""
     vals = [(q['native'], q['omni']) for q in pairs]
     if any(n is None or o is None for n, o in vals):
         return 'GRAY', 'not measured: ' + (why_missing or 'the run produced no reading for it')
-    if all(n == o == 0 for n, o in vals): return 'EVEN', 'zero in both arms'
+    nm = statistics.mean(n for n, _ in vals); om = statistics.mean(o for _, o in vals)
+    if om == nm: mark = 'EVEN'
+    elif better == 0: mark = 'GRAY'
+    else: mark = 'GAIN' if better * (om - nm) > 0 else 'LOSS'
+    if mark == 'GRAY': return mark, 'measured; this column has no better direction'
     if writes == 0:
-        return 'EVEN', 'Omni-Compass changed nothing (no setting passed the screen): both arms ran the same settings'
-    if any(n == 0 for n, o in vals): return 'GRAY', 'native value zero: no percentage'
+        return mark, 'not beyond the noise: Omni-Compass changed nothing (no setting passed the screen), both arms ran the same settings'
+    if mark == 'EVEN': return mark, 'identical'
+    if any(n == 0 for n, _ in vals): return mark, 'native value zero: no interval'
     g = [better * 100. * (o - n) / abs(n) for n, o in vals]          # positive = better
     tol = max(0.5, noise or 0.)
     m = statistics.mean(g); h = t95(len(g) - 1) * statistics.stdev(g) / math.sqrt(len(g)) if len(g) > 1 else float('inf')
     lo, hi = m - h, m + h
-    if lo > 0 and m > tol: return 'GAIN', f'better by {m:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%, tolerance {tol:.2f}%)'
-    if hi < 0 and m < -tol: return 'LOSS', f'worse by {-m:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%, tolerance {tol:.2f}%)'
-    if lo >= -tol and hi <= tol: return 'EVEN', f'inside the tolerance {tol:.2f}% (95% interval {lo:+.2f}% to {hi:+.2f}%)'
-    return 'GRAY', f'measured, too wide to call: 95% interval {lo:+.2f}% to {hi:+.2f}% against tolerance {tol:.2f}%'
+    clear = (lo > 0 or hi < 0) and abs(m) > tol
+    return mark, (f"{'beyond the noise' if clear else 'not beyond the noise'}: 95% interval {lo:+.2f}% to {hi:+.2f}% "
+                  f"(positive = better), native spread {tol:.2f}%")
 
 
 def table():

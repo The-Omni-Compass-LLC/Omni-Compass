@@ -102,20 +102,20 @@ machine-second, governor CPU and writes. Energy: not exposed (no meter on a GitH
 ### Run 53060064029 (commit 43c0fad): Dragonfly's own benchmark, result
 
 No setting passed the screen under Dragonfly's own load (80 live settings tested; sham probes needed 8-second phases to
-be silent), so Omni-Compass changed nothing and both arms ran Dragonfly's defaults. Every row is marked EVEN for that
-reason; the differences are the machine's run-to-run noise. Means of three pairs:
+be silent), so Omni-Compass changed nothing and both arms ran Dragonfly's defaults: no change below is beyond the noise.
+Means of three pairs, each row marked by the direction of its change:
 
-| Column | SET native | SET Omni | GET native | GET Omni | Mark |
-|---|---|---|---|---|---|
-| Operations a second | 100,504 | 101,113 | 104,014 | 104,504 | EVEN |
-| P99 latency, ms | 1.802 | 1.804 | 1.788 | 1.788 | EVEN |
-| P99.9 latency, ms | 3.039 | 3.023 | 3.034 | 3.071 | EVEN |
-| Peak memory, MB | 2,004 | 2,015 | 2,692 | 2,692 | EVEN |
-| Server CPU per operation, µs | 19.80 | 19.61 | 18.87 | 18.73 | EVEN |
-| Connection errors | 0 | 0 | 0 | 0 | EVEN |
-| Electricity | not measured | not measured | not measured | not measured | GRAY |
+| Column | SET native | SET Omni | Change | Mark | GET native | GET Omni | Change | Mark |
+|---|---|---|---|---|---|---|---|---|
+| Operations a second | 100,504 | 101,113 | +0.61% | GAIN | 104,014 | 104,504 | +0.47% | GAIN |
+| P99 latency, ms | 1.802 | 1.804 | +0.15% | LOSS | 1.788 | 1.788 | 0.00% | EVEN |
+| P99.9 latency, ms | 3.039 | 3.023 | −0.53% | GAIN | 3.034 | 3.071 | +1.23% | LOSS |
+| Peak memory, MB | 2,004 | 2,015 | +0.55% | LOSS | 2,692 | 2,692 | +0.003% | LOSS |
+| Server CPU per operation, µs | 19.80 | 19.61 | −0.96% | GAIN | 18.87 | 18.73 | −0.76% | GAIN |
+| Connection errors | 0 | 0 | 0 | EVEN | 0 | 0 | 0 | EVEN |
+| Electricity | not measured | not measured | — | GRAY | not measured | not measured | — | GRAY |
 
-From this run on, every row carries one mark: GAIN, EVEN, LOSS or GRAY (see `verdict()` in the harness). When a
+From this run on, every row carries a mark by direction (GAIN or LOSS by any amount, EVEN only when equal, GRAY when not measured) and a second reading, whether the change is beyond the machine's noise (see `verdict()` in the harness). When a
 setting passes the screen, the run uses eight pairs, because three pairs give 95% intervals several percent wide here.
 
 > © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
