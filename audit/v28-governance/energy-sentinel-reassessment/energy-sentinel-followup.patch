@@ -1,0 +1,22 @@
+--- a/omni_v28/brain.py
++++ b/omni_v28/brain.py
+@@ -271,10 +271,16 @@
+         cush = math.log(1.0 + self.P["part_cushion"])
+         sets = [{k for b in side for k in b} for pair in pairs for side in pair]
+         keys = sorted(set.union(*sets))
+-        # Fail closed when a previously observed cost is missing/nonpositive in any batch.
+-        if any(k not in sample or not math.isfinite(sample[k]) or sample[k] <= 0
++        # Legacy sensor protocol: energy=0 in every sample means no energy meter.
++        # Never treat absence as a gain, and reject a dropout of an observed energy metric.
++        # A future typed availability contract must distinguish no meter from failed meter.
++        samples = [sample for pair in pairs for side in pair for sample in side]
++        if "energy" in keys and all("energy" in b and b["energy"] == 0 for b in samples):
++            keys.remove("energy")
++        if "speed" not in keys or any(k not in sample or not isinstance(sample[k], (int,float))
++               or not math.isfinite(sample[k]) or sample[k] <= 0
+                for k in keys if not k.startswith("~")
+-               for pair in pairs for side in pair for sample in side):
++               for sample in samples):
+             return False, {}, ["incomplete_or_invalid_cost_telemetry"]
+         body, harm, ps = {}, [], {}
+         gain, ok = False, True
