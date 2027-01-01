@@ -105,8 +105,33 @@ our own model, class S, never a proof), every row kept whichever way it fell:
 
 So on a lagging muscle the damping keeps the reading inside the proved radius where the undamped loop overshoots it, and a
 damping set from a response time the muscle does not have can cost more than it gives: each wire's declared τ is part of
-its tune. A proof of the damped, lagging loop (three states: the reading, the lever and the velocity estimate) is open
-(section 5).
+its tune.
+
+**L5 (proved, class T, computer-assisted): the damped, lagging loop stays bounded and inside the wall.** For model M2 with
+the default damping, on all eight cases above (the two gain sets, τ = 0.25, 1, 2 and 4 beats), with the three states
+together (the reading, the muscle's target and the velocity estimate) and every push sequence of size at most D: from
+the centre the reading never goes further than e_max from the centre, for ever, and never reaches the wall. Proved by
+`tools/prove_compass_lag.py` (`results/formal/COMPASS_LAG_PROOF.md`) with two independent methods in rigorous,
+outward-rounded interval arithmetic: an invariant ellipsoid checked box by box (closes on 3 of 8), and an invariant set
+of small cells closed under the one-beat map with no shape assumed (closes on 8 of 8, re-checked on 2,000 cells per case
+by a second enclosure written in mpmath). Lemma N: the no-take-back rule never fires on this law (it needs f < 0 with
+e > 0 and v > 0, where kp e + kd v > 0). The bounds:
+
+| kp | A | b | τ (beats) | e_max | e_max / R* | Margin to the wall | By |
+|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.4 | 0.25 | 0.1576 | 1.074 | 0.292 | ellipsoid |
+| 1 | 1 | 0.4 | 1 | 0.2285 | 1.558 | 0.221 | ellipsoid |
+| 1 | 1 | 0.4 | 2 | 0.2441 | 1.664 | 0.206 | cells |
+| 1 | 1 | 0.4 | 4 | 0.2402 | 1.638 | 0.210 | cells |
+| 4 | 0.3 | 0.2 | 0.25 | 0.1050 | 2.550 | 0.345 | cells |
+| 4 | 0.3 | 0.2 | 1 | 0.0957 | 2.325 | 0.354 | cells |
+| 4 | 0.3 | 0.2 | 2 | 0.0918 | 2.230 | 0.358 | cells |
+| 4 | 0.3 | 0.2 | 4 | 0.0928 | 2.254 | 0.357 | cells |
+
+e_max above R* is room the certificate allows for the lag and the damping's estimate; the computed runs above stay within
+1.105 R*, so the bounds are what the two methods can certify, not the worst case itself. L5 is a theorem about model M2
+with these constants in exact real arithmetic; it is not a measurement, and it does not cover a muscle that is not first
+order or a damping set for a response time the muscle does not have (section 5).
 
 ## 2. The plug's clip (`Plug.write`)
 
@@ -198,10 +223,10 @@ end inside the basin.
 - **Starts below S₋.** From there S leaves every bound (the basin's negative side, `docs/book/THEORY.md`). They are
   outside every claim on this page, and the quartic closure named in the theory is the engine change that would remove
   them.
-- **The damped, lagging compass loop.** L1 to L4 prove the loop without damping on a muscle that follows its lever within
-  the beat (section 1b). With the default damping, and on a muscle that lags, the loop is computed (class S), not proved;
-  the proof needs a Lyapunov function, or an interval certificate, over the reading, the lever and the velocity estimate
-  together.
+- **The damped, lagging compass loop beyond L5.** L5 proves the default damping on a first-order lagging muscle for the
+  eight cases of `tools/compass_loop.py` (section 1b). Not proved: other gains and response times, a muscle that is not
+  first order, a damping set for a response time the muscle does not have (computed above: up to 2.629 R* at three times
+  the default), and a bound tighter than the certificates' (the computed runs stay within 1.105 R*).
 - **The live governors** (`omni_controller/*`) are proved here only through the parts they share: the compass law, the
   plug's clip and the verdict. Their Kubernetes, GPU and cloud wiring is tested, not proved; none of them runs the compass
   loop's proved case (section 1b).
