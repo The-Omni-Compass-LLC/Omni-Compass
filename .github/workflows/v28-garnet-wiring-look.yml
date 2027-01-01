@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+name: V28 look at how Garnet answers the self-wiring (its memory setting, read and write, and its reports)
+on:
+  workflow_dispatch:
+  push:
+    branches: [v28-dragonfly-cache]
+    paths: ['.github/workflows/v28-garnet-wiring-look.yml']
+permissions:
+  contents: read
+jobs:
+  look:
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact source snapshot (SHA-256 objects)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/cpp source/omni_controller source/omni_orchestrator source/omni_v28 source/omnicompass source/realms source/tools source/v28 source/scripts
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.12"}
+      - working-directory: source
+        run: pip install -q -r requirements.txt redis
+      - name: Garnet as shipped
+        working-directory: source
+        run: bash scripts/cache_rig_install.sh garnet "$RUNNER_TEMP/rig" 2> rig.log | tail -1 > "$RUNNER_TEMP/binary.txt"; tail -3 rig.log
+      - name: How Garnet answers
+        working-directory: source
+        run: |
+          B="$(cat "$RUNNER_TEMP/binary.txt")"
+          "$B" --help 2>&1 | grep -i -n "memory" | head -20
+          "$B" --port 6399 --memory 1024m > "$RUNNER_TEMP/g.log" 2>&1 &
+          sleep 8
+          python3 - <<'PY'
+          import redis
+          r = redis.Redis(port=6399, decode_responses=True)
+          def mem():
+              d = r.info("memory"); return {k: v for k, v in d.items() if "Log" in k or "mainlog" in k or "memory" in k.lower()}
+          for cmd in (("CONFIG", "GET", "memory"), ("CONFIG", "GET", "*memory*")):
+              try: print(cmd, "->", r.execute_command(*cmd))
+              except Exception as e: print(cmd, "-> error", e)
+          print("INFO memory before:", mem())
+          for v in ("1088m", "2048m", "2g", "1g"):
+              try: print("CONFIG SET memory", v, "->", r.execute_command("CONFIG", "SET", "memory", v))
+              except Exception as e: print("CONFIG SET memory", v, "-> error", e)
+              try: print("   CONFIG GET memory ->", r.execute_command("CONFIG", "GET", "memory"))
+              except Exception as e: print("   CONFIG GET memory -> error", e)
+              print("   INFO memory:", mem())
+          print("INFO stats keys:", [k for k in r.info("stats")][:60])
+          PY
+          kill %1 || true
+          sleep 2
+          CACHE_PORT=6400 python tools/cache_selfwire_v28.py --server garnet --binary "$B" --discover-only --out out > run.log 2>&1; echo "exit $?"
+          tail -5 run.log; cat out/WIRING.json
+          tail -20 "$RUNNER_TEMP/g.log"
