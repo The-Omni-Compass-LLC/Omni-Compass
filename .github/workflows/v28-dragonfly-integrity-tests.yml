@@ -1,0 +1,23 @@
+name: V28 Dragonfly wiring and measurement integrity regression
+on:
+  push:
+    branches: [fix/v28-dragonfly-integrity-2026-12-31]
+    paths: ['.github/workflows/v28-dragonfly-integrity-tests.yml', 'source/tools/dragonfly_vendor_bench_v28.py', 'source/tools/resp_selfwire_v28.py', 'source/tests/test_dragonfly_integrity_qualification.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea0c73d27597364c9af683
+      - run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
+      - run: |
+          set -o pipefail
+          python3 source/tests/test_dragonfly_integrity_qualification.py 2>&1 | tee qualification.log
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dragonfly-integrity-regression
+          path: qualification.log
