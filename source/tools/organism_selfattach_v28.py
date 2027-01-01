@@ -34,7 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from realms.presets import PRESETS  # noqa: E402
-from realms.harness import catalog, run_muscle_arm, paired, run_organism, paired_organism, organism_sizes, interval  # noqa: E402
+from realms.harness import catalog, run_muscle_arm, paired, run_organism_arm, paired_organism, organism_sizes, interval  # noqa: E402
 
 KINDS = ("capacity", "admission", "setpoint", "power")       # every kind of setting a plant model reads (realms/plants.py)
 PROBE_SEED = 11
@@ -78,14 +78,20 @@ def rows_for(rows, organism):
 def organism_pair(args):
     organism, rows, found, seed = args
     table = rows_for(rows, organism)
-    selfw = [dict(r, knob=found[r["muscle_id"]] or r["knob"]) for r in table]
+    selfw = [dict(r, knob=found[r["muscle_id"]]) for r in table]
     native_only = {r["muscle_id"] for r in table if not found[r["muscle_id"]]}
     t0 = time.time()
-    a = run_organism(table, seed)
-    b = run_organism(selfw, seed) if any(found[r["muscle_id"]] != r["knob"] for r in table) else a
+    # A rejected candidate is an explicit no-write, never a fallback to the hand table.
+    native = run_organism_arm(table, seed, "native")
+    hand = run_organism_arm(table, seed, "compass")
+    auto = run_organism_arm(selfw, seed, "compass")
+    auto_native = run_organism_arm(selfw, seed, "native")
+    if auto_native["plants"] != native["plants"]:
+        raise RuntimeError("native plant outputs differ after changing wiring metadata")
     return {"organism": organism, "seed": seed, "muscles": len(table), "self_native": len(native_only),
-            "table": paired_organism(a["compass"], a["native"]), "self": paired_organism(b["compass"], b["native"]),
-            "restore_ok": [a["compass"]["restore_ok"], b["compass"]["restore_ok"]], "elapsed_s": round(time.time() - t0, 1)}
+            "table": paired_organism(hand, native), "self": paired_organism(auto, native),
+            "writes": {"hand": hand["writes"], "self": auto["writes"]},
+            "restore_ok": [hand["restore_ok"], auto["restore_ok"]], "elapsed_s": round(time.time() - t0, 1)}
 
 
 def main():
