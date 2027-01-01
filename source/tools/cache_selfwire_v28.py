@@ -314,8 +314,16 @@ def discover(r):
     evict_fields = [f for f in report(r) if "evict" in f.lower()]
     # 4. full: a cache drops keys, a store refuses writes; a memory-used report stays near the ceiling when the cache is
     # overfilled (a running count of bytes received does not), which proves which report is memory held
+    ceiling_now = knob_now(r, w) or parse_size(w["knob_native"])
+    held = [f for f in grew if m2.get(f, 0.0) <= ceiling_now]  # memory in use sits under the ceiling (an address-space
+    w["steps"][-1]["under_the_ceiling"] = sorted(held)         # size, far above it, is not memory in use)
+    if not held:
+        w["behaviour"] = "no memory-used report under the ceiling: Omni leaves memory native"
+        return w
+    grew = held
     used_now = max(m2.get(f, 0.0) for f in grew)
-    tight = max(R.NATIVE_MB * MB, int(used_now) + 64 * MB)   # the operator's ceiling (the same for every server): a fair fill
+    # the operator's ceiling (the same for every server): a fair fill, above what is in use, never above the start ceiling
+    tight = min(max(R.NATIVE_MB * MB, int(used_now) + 64 * MB), ceiling_now)
     e0 = report(r)
     cset(r, w["knob"], fmt_like(w["knob_native"], tight)); time.sleep(0.5)
     n2 = int(2 * tight / size) + 256

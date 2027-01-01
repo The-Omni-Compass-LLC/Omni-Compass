@@ -55,6 +55,7 @@ jobs:
           for i in 1 2 3 4 5; do
             CACHE_LOG="$RUNNER_TEMP/server-$i.log" timeout 20m python tools/cache_selfwire_v28.py --server "${{ matrix.server }}" --binary "$(cat "$RUNNER_TEMP/binary.txt")" --discover-only --out "out/check-$i" > "out/check-$i.log" 2>&1
             code=$?; echo "check $i exit $code"; grep "^WIRING" "out/check-$i.log" | cut -c1-600
+            [ "$code" = 1 ] && { echo "check $i stopped on an error; the end of its log:"; grep -v "^[[:space:]]*$" "out/check-$i.log" | tail -25; }
             [ "$code" = 0 ] && ok=$((ok + 1))
             cp "$RUNNER_TEMP/server-$i.log" "out/check-$i/server.log" 2>/dev/null || true
           done
