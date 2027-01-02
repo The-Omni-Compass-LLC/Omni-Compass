@@ -9,6 +9,7 @@ from test_collective_organism import WholePlant
 from omni_v28.observation_auth import attest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from omni_v28.reference_watchdog import ReferenceWatchdog
+from omni_v28.work_identity import WorkProof,WorkIdentity
 
 class Hardening(unittest.TestCase):
     def setUp(self):
@@ -35,7 +36,8 @@ class Hardening(unittest.TestCase):
     def test_renewal_preserves_native_and_fences_old_revision(self):
         s=self.f.store;n=self.f.native
         token,rev=s.begin(s.snapshot(),n|{"o0/control":2},ttl=5)
-        rev2=s.renew(token,rev,ttl=5)
+        challenge=digest("challenge");s.arm_feedback(token,rev,challenge)
+        rev2=s.renew(token,rev,ttl=5,challenge=challenge,evidence=digest("evidence"))
         self.assertGreater(rev2,rev)
         with self.assertRaises(Refused):s.renew(token,rev,ttl=5)
         s.restore(token);self.assertEqual(s.snapshot()["values"],n)
@@ -95,15 +97,15 @@ class Hardening(unittest.TestCase):
     def test_forged_reference_refused_before_lease(self):
         f=self.f;r,e,_=self.online_plan(f);o=OnlineSupervisor(f.top,f.store,f.p,f.key,f.engine,clock=lambda:20,watchdog_alive=lambda:True,reference_public=f.ref_key.public_key(),controlled_public=f.control_key.public_key())
         plant=ContinuousFixture(f)
-        def forged(replay,settings):
-            return attest(f.control_key,"native_reference",20,*plant.frame(replay,settings,False))
+        def forged(replay,settings,challenge):
+            return attest(f.control_key,"native_reference",20,*plant.frame(replay,settings,False),challenge=challenge)
         with self.assertRaises(Refused):o.step(e,digest("live1"),forged,plant.observe)
         self.assertFalse(f.store.snapshot()["leased"])
     def test_tampered_controlled_frame_restores(self):
         f=self.f;r,e,_=self.online_plan(f);o=OnlineSupervisor(f.top,f.store,f.p,f.key,f.engine,clock=lambda:20,watchdog_alive=lambda:True,reference_public=f.ref_key.public_key(),controlled_public=f.control_key.public_key())
         plant=ContinuousFixture(f)
-        def tampered(replay,settings):
-            x=plant.observe(replay,settings)
+        def tampered(replay,settings,challenge):
+            x=plant.observe(replay,settings,challenge)
             x.frame.meters["energy"]=replace(x.frame.meters["energy"],value=1)
             return x
         with self.assertRaises(Refused):o.step(e,digest("live1"),plant.reference,tampered)
@@ -111,7 +113,7 @@ class Hardening(unittest.TestCase):
     def test_stale_observation_refused(self):
         f=self.f;r,e,_=self.online_plan(f);o=OnlineSupervisor(f.top,f.store,f.p,f.key,f.engine,clock=lambda:20,watchdog_alive=lambda:True,reference_public=f.ref_key.public_key(),controlled_public=f.control_key.public_key())
         plant=ContinuousFixture(f)
-        with self.assertRaises(Refused):o.step(e,digest("live1"),lambda replay,settings:attest(f.ref_key,"native_reference",10,*plant.frame(replay,settings,False)),plant.observe)
+        with self.assertRaises(Refused):o.step(e,digest("live1"),lambda replay,settings,challenge:attest(f.ref_key,"native_reference",10,*plant.frame(replay,settings,False),challenge=challenge),plant.observe)
         self.assertFalse(f.store.snapshot()["leased"])
     def test_actual_watchdog_integrated_with_continuous_supervisor(self):
         f=self.f;r,e,_=self.online_plan(f);plant=ContinuousFixture(f)
@@ -146,12 +148,15 @@ class ContinuousFixture:
             x=predict(State(*self.initial[n.id]),f.p,self.t,f.dt,u).as_tuple()
             ss[n.id]=NodeSample(x,n.state_map,100 if i==0 else 0,100 if i==len(f.nodes)-1 else 0,0,0,0,8 if controlled else 10,n.cost_meter,9 if controlled else 10)
         meters={"energy":MeterReading("measured",120 if controlled and self.bad else 80 if controlled else 100,"fixture.energy","J"),"security":MeterReading("measured",1,"fixture.security","count"),"temperature":MeterReading("unmeasured",None,"fixture.temp","C")}
-        fr=Frame(f.top.fingerprint(),f.top.entitlement,replay,digest(self.initial),digest(settings),self.t,self.t+f.dt,ss,{e.id:(100,100) for e in f.edges},meters)
+        items=tuple(replay+":"+str(i) for i in range(100))
+        proof=WorkProof({n.id:WorkIdentity(items if i==0 else (),items if i==len(f.nodes)-1 else (),(),(),()) for i,n in enumerate(f.nodes)},
+                        {e.id:(items,items) for e in f.edges})
+        fr=Frame(f.top.fingerprint(),f.top.entitlement,replay,digest(self.initial),digest(settings),self.t,self.t+f.dt,ss,{e.id:(100,100) for e in f.edges},meters,proof)
         if controlled:self.end={k:v.state for k,v in ss.items()}
         return copy.deepcopy(self.initial),fr
-    def reference(self,replay,settings):return attest(self.f.ref_key,"native_reference",20,*self.frame(replay,settings,False))
-    def observe(self,replay,settings):
+    def reference(self,replay,settings,challenge):return attest(self.f.ref_key,"native_reference",20,*self.frame(replay,settings,False),challenge=challenge)
+    def observe(self,replay,settings,challenge):
         if self.f.store.snapshot()["values"]!=settings:raise Refused("not actual reference setting")
-        return attest(self.f.control_key,"controlled",20,*self.frame(replay,settings,True))
+        return attest(self.f.control_key,"controlled",20,*self.frame(replay,settings,True),challenge=challenge)
     def advance(self):self.initial=self.end;self.t+=self.f.dt
 if __name__=="__main__":unittest.main()
