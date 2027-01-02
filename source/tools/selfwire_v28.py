@@ -430,17 +430,21 @@ def commission(a):
         return ok
 
     levers = plug.levers()
+    budget = getattr(a, "budget", None)               # seconds: no new try begins after it (the twenty-third stamp)
     try:
         res = screen(levers, plug.read, write, measure, max(2, a.reps), max(0, a.pairs), kinds=KUBE_KINDS,
-                     stop=getattr(a, "stop", None) or master.is_off)
+                     stop=getattr(a, "stop", None) or master.is_off,
+                     deadline=(time.time() + budget) if budget else None)
     except Foreign as e:
         res = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten", "moved": []}
     except Stopped as e:
         res = {"stopped": f"the master switch went OFF at {e}: nothing new tried, every wire handed back", "moved": []}
+    late = {u["lever"] for u in res.get("untried", []) if "lever" in u}
     for x in levers:
         if not any(r["lever"] == x["lever"] for r in res.get("screened", [])):
             not_screened.append({"muscle_id": x["lever"].split("@", 1)[0],
-                                 "why": f"no step to try from its value {x['value']!r}"})
+                                 "why": ("the time budget ran out before it was tried" if x["lever"] in late
+                                         else f"no step to try from its value {x['value']!r}")})
     wire = lambda lv: lv.split("@", 1)[0]               # noqa: E731  (a lever on one object belongs to its wire)
     moved = sorted({wire(x) for x in res.get("moved", [])})
     report = {"tables_sha256": sha, "engine": engine, "cluster": a.cluster, "at": time.time(), "chain_sha": chain.prev,
@@ -561,6 +565,8 @@ def main():
     p.add_argument("--restarts", action="store_true", help="grant restarts: start-up settings (a container's flags and "
                    "environment) are tried, each try rolling the workload's pods out, and settings in settings files (a "
                    "program may restart when its file changes); without it they stay native")
+    p.add_argument("--budget", type=float, default=None, help="seconds: no new try begins after this; every try begun "
+                   "runs to its end and hands back (a run given a fixed time is never cut off mid-try)")
     p.add_argument("--rollout", type=int, default=300, help="seconds a rollout may take before the try is refused")
     p.add_argument("--settle", type=float, default=15.0, help="seconds after a rollout before the body is measured")
     p.add_argument("--doc-settle", type=float, default=90.0, help="seconds after a settings document is written before "

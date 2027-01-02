@@ -280,7 +280,7 @@ def within(x, value):
 
 
 def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_KINDS, stop=None, atomic=True,
-           exclusive=False):
+           exclusive=False, deadline=None, clock=time.time):
     """Step 7 and 8 over the audited levers: every live lever of a kind it may touch, each notch; then the pairs. only:
     a pattern naming the levers to screen (a shorter run); None screens every lever it may touch. kinds: the kinds the
     plug allows (a Kubernetes plug names its own: capacity, pacing, size). stop: the master switch, read before every move.
@@ -292,7 +292,9 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
     grants the mechanism sole control of those levers (exclusive); otherwise the mechanism abstains and writes nothing
     (the outside audit's second pass, finding 1: a check just before the write can still overwrite another writer).
     Every write is held to the lever's declared envelope at the point of writing, the trial values a plug names
-    included (finding 4); a hand-back to the lever's own value is always allowed."""
+    included (finding 4); a hand-back to the lever's own value is always allowed.
+    deadline (the twenty-third stamp): the time after which no new try is started; each try already begun runs to its
+    end and hands back, so commissioning is never cut off mid-try; the tries not started are named (untried)."""
     if not atomic and not exclusive:
         return {"refused": "this plug cannot test the value at the source in the same write; without sole control "
                            "granted by the operator (exclusive) the mechanism abstains and writes nothing",
@@ -306,7 +308,11 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
             return False
         return inner(lever, value, expect)
 
-    rows = []
+    rows, untried = [], []
+
+    def late():
+        return deadline is not None and clock() > deadline
+
     for x in levers:
         if not x.get("live") or x["kind"] not in kinds:
             continue
@@ -317,10 +323,13 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
                 rows.append({"lever": x["lever"], "notch": notch, "refused": True,
                              "why": "outside the envelope declared for this lever"})
                 continue
+            if late():
+                untried.append({"lever": x["lever"], "notch": notch})
+                continue
             rows.append(screen_lever(read, write, measure, x["lever"], x["value"], notch, reps, stop))
     # the sham: the machine's own noise, native against native, reported beside every lever (it decides nothing)
     sham = {"work": [], "cost": []}
-    for _ in range(reps):
+    for _ in range(0 if late() else reps):
         a1, b, a2 = measure(), measure(), measure()
         if good(a1) and good(b) and good(a2):
             for g in sham:
@@ -350,11 +359,14 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
     for i in range(len(top)):
         for j in range(i + 1, len(top)):
             a, b = top[i], top[j]
+            if late():
+                untried.append({"pair": [a, b]})
+                continue
             pair_rows.append(pair_test(read, write, measure, (a, orig[a], notch_of[a]), (b, orig[b], notch_of[b]), reps,
                                        stop))
     helping = [p for p in pair_rows if not p.get("refused") and p.get("together") == "help each other"]
     return {"screened": rows, "sham": {g: interval_of(v) for g, v in sham.items()},
-            "moved": sorted(moved), "pairs": pair_rows, "together": [p["pair"] for p in helping]}
+            "moved": sorted(moved), "pairs": pair_rows, "together": [p["pair"] for p in helping], "untried": untried}
 
 
 def feed_window(path, seconds, cost="nodes", sleep=time.sleep):

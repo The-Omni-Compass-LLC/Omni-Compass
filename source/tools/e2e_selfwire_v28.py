@@ -101,6 +101,8 @@ def main(argv=None):
     ap.add_argument("--reps", type=int, default=2)
     ap.add_argument("--pairs", type=int, default=3)
     ap.add_argument("--govern-s", type=float, default=900.0)
+    ap.add_argument("--commission-budget", type=float, default=4800.0, help="seconds after which commissioning begins "
+                    "no new try (every try begun runs to its end and hands back; the step's own limit is an hour more)")
     ap.add_argument("--restarts", action="store_true", help="grant commissioning restarts (a test cluster: start-up "
                     "settings and settings files are tried too)")
     a = ap.parse_args(argv)
@@ -119,8 +121,8 @@ def main(argv=None):
     before = objects(out, a.kubectl)
     run("commission on the live body", sw + ["commission", "--kubectl", a.kubectl, "--out", str(out), "--feed",
         str(Path(a.feed) / "flat.csv"), "--window", str(a.window), "--reps", str(a.reps), "--pairs", str(a.pairs),
-        "--cost", "pods", "--key", str(key), "--cluster", a.cluster] + (["--restarts"] if a.restarts else []),
-        log, steps, 7200)
+        "--cost", "pods", "--key", str(key), "--cluster", a.cluster, "--budget", str(a.commission_budget)]
+        + (["--restarts"] if a.restarts else []), log, steps, a.commission_budget + 3600)
     mid = objects(out, a.kubectl)
     run("sign", sw + ["sign", "--out", str(out), "--key", str(key), "--cluster", a.cluster, "--hours", "6"], log, steps, 120)
     signed = json.loads((out / "SENSED_SIGNED.json").read_text())["muscles"] if (out / "SENSED_SIGNED.json").exists() else []

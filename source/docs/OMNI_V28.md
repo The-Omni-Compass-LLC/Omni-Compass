@@ -429,7 +429,15 @@ text and not itself a flag (a negative number is a value); a write rewrites that
 with nothing after it, or with another flag after it, reads as not set and is never written. Both twins write the same
 lists on 4,000 seeded start-up list cases, two-word flags among them (`tools/wire_v28_parity.py`,
 `results/organism_v28/WIRE_PARITY.json`); `tests/test_stamp23_v28.py`. Stated limit: where a flag is given twice, the
-first is read (a program may take the last). Every result runs again on this stamp.
+first is read (a program may take the last).
+
+Commissioning's time budget (`omni_v28/commission.py screen`, `tools/selfwire_v28.py commission --budget`): the fourth
+live run tried settings files, each write waiting for the file to reach the pods, under a live test that gave
+commissioning a fixed time and would have stopped it outright at the end of it, with a setting possibly left moved.
+Commissioning now takes a budget: no new try begins after it; a try already begun runs to its end and hands back; the
+tries not begun are named in the report, each "the time budget ran out before it was tried", and stay native. The live
+test gives commissioning a budget an hour inside its own limit (`tools/e2e_selfwire_v28.py --commission-budget`). Every
+result runs again on this stamp.
 
 ## 4. The twins, proved before the declaration
 
