@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+name: Rivals probe - can a GitHub machine hold Autothrottle's own test, and fetch FIRM's code
+on:
+  push:
+    paths: ['.github/workflows/rivals-probe.yml']
+  workflow_dispatch:
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+permissions:
+  contents: read
+jobs:
+  probe:
+    # No benchmark: a feasibility check only. (1) FIRM's public code, on the University of Illinois GitLab; (2) Microsoft's
+    # Autothrottle repository at a pinned commit; (3) a real four-worker Kubernetes (kind) on one GitHub machine;
+    # (4) Autothrottle's own hotel app (DeathStarBench, 19 services, images pinned by digest) deployed from their file,
+    # only the machine names changed; (5) the lever every column of their test moves (each container's processor
+    # limit, the cgroup cpu.max and cpu.stat files); (6) one minute of their own traffic script at a low rate.
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: The machine
+        run: |
+          nproc; free -g | head -2; grep -m1 "model name" /proc/cpuinfo; stat -fc %T /sys/fs/cgroup; kind version || true; kubectl version --client || true
+      - name: FIRM's code (University of Illinois GitLab)
+        run: |
+          set +e
+          { echo "## FIRM"; echo; } >> "$GITHUB_STEP_SUMMARY"
+          if timeout 120 git clone -q --depth 1 https://gitlab.engr.illinois.edu/DEPEND/firm "$RUNNER_TEMP/firm"; then
+            c=$(git -C "$RUNNER_TEMP/firm" rev-parse HEAD); echo "fetched, commit $c"; ls "$RUNNER_TEMP/firm" | head -30
+            echo "- fetched from gitlab.engr.illinois.edu, commit `$c`: $(ls "$RUNNER_TEMP/firm" | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- could not fetch from gitlab.engr.illinois.edu" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Autothrottle's repository (pinned commit)
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/microsoft/autothrottle "$RUNNER_TEMP/at"
+          git -C "$RUNNER_TEMP/at" checkout -q d237d7f3d765ee9ab67bcf4aeb626164a87c6bfa
+          test "$(git -C "$RUNNER_TEMP/at" rev-parse HEAD)" = d237d7f3d765ee9ab67bcf4aeb626164a87c6bfa
+      - name: A real four-worker Kubernetes on this machine (kind)
+        run: |
+          set -euo pipefail
+          printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n- role: worker\n- role: worker\n- role: worker\n- role: worker\n' > "$RUNNER_TEMP/kind.yaml"
+          kind create cluster --name autothrottle --config "$RUNNER_TEMP/kind.yaml" --wait 180s
+          kubectl get nodes -o wide
+      - name: Autothrottle's hotel app, from their own file (only the machine names changed)
+        run: |
+          set -euo pipefail
+          sed -e 's/"autothrottle-2"/"autothrottle-worker"/g' -e 's/"autothrottle-3"/"autothrottle-worker2"/g' \
+              -e 's/"autothrottle-4"/"autothrottle-worker3"/g' -e 's/"autothrottle-5"/"autothrottle-worker4"/g' \
+              "$RUNNER_TEMP/at/hotel-reservation/1.json" > "$RUNNER_TEMP/hotel.json"
+          kubectl apply -f "$RUNNER_TEMP/hotel.json"
+          for i in $(seq 1 90); do
+            total=$(kubectl -n hotel-reservation get pods --no-headers | wc -l)
+            running=$(kubectl -n hotel-reservation get pods --no-headers | grep -c " Running " || true)
+            echo "pods running $running of $total"; [ "$total" -gt 0 ] && [ "$running" = "$total" ] && break; sleep 10
+          done
+          kubectl -n hotel-reservation get pods -o wide
+          { echo "## The hotel app"; echo; echo "- pods running: $running of $total"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: The lever every column moves - each container's processor limit (cgroup files inside a worker)
+        run: |
+          set +e
+          docker exec autothrottle-worker sh -c 'stat -fc %T /sys/fs/cgroup; ls /sys/fs/cgroup | head -20; find /sys/fs/cgroup -maxdepth 3 -name "*kubepods*" | head -5'
+          f=$(docker exec autothrottle-worker sh -c 'find /sys/fs/cgroup -path "*kubepods*" -name cpu.max 2>/dev/null | grep -E "cri-containerd|containerd" | head -1')
+          echo "a container's limit file: $f"
+          docker exec autothrottle-worker sh -c "cat $f; cat $(dirname $f)/cpu.stat | head -6; ls -l $f"
+          { echo "## The lever"; echo; echo "- cgroup type in a worker: $(docker exec autothrottle-worker stat -fc %T /sys/fs/cgroup)"; echo "- a container's limit file: `$f`"; echo "- its value: $(docker exec autothrottle-worker cat $f)"; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.10"}
+      - name: One minute of their own traffic script at 20 users
+        run: |
+          set +e
+          pip install -q -r "$RUNNER_TEMP/at/requirements.txt" || pip install -q locust==2.16.1
+          ip=$(docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' autothrottle-worker)
+          cd "$RUNNER_TEMP/at/hotel-reservation"
+          for i in $(seq 1 60); do echo 20; done > rps.txt
+          timeout 180 locust --headless -f locustfile.py -H "http://$ip:30001" --csv "$RUNNER_TEMP/loc" --run-time 70s > "$RUNNER_TEMP/locust.log" 2>&1
+          tail -5 "$RUNNER_TEMP/locust.log"; cat "$RUNNER_TEMP/loc_stats.csv" | cut -c1-200
+          { echo "## Their traffic, one minute, 20 users"; echo; echo '```'; cut -d, -f1-12 "$RUNNER_TEMP/loc_stats.csv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
