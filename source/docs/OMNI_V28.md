@@ -278,6 +278,27 @@ the same on 1,500 modelled bodies and both refuse all seven locked numbers (`too
 `results/organism_v28/BRAIN_PARITY.json`); both guards on every reading of their twin check (`tools/guard_v28_parity.py`).
 Every result runs again on this stamp.
 
+## 3k. Self-wiring that proves what it wires (2 January 2027, the nineteenth stamp)
+
+The founder's order of 2 January 2027 ("keep building ... we're building the mechanism"): the self-wiring must find,
+prove and wire the levers itself, and say plainly what it cannot yet do. The nineteenth stamp adds the step between
+finding a lever and wiring it, and two corrections from the outside audit's branch `audit/v28-realization-correction-20270102`:
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | Commissioning (`omni_v28/commission.py`) | One mechanism for every system. A plug gives it three hands: read a lever, write a lever, measure the body (work and cost). **Screen:** every lever of a kind it may touch, one notch each way, native, notch, native, repeated; kept only where the change clears the noise (the 95% interval of its repeats excludes zero); a sham shows the machine's own noise beside every row. **Pairs:** among the levers that moved most, both, one, the other and neither in a fold-over order; the interaction (both, less each alone, plus neither, on the log scale) says whether two levers help each other, get in each other's way or act apart. **One writer:** a lever is written only if it still holds what Omni left there; otherwise the mechanism stops and overwrites nothing. Every lever is handed back, read back equal. Safety kinds are never screened; a memory ceiling is only raised and never from "no limit". |
+| 2 | Plugs | Kubernetes objects (`omni_v28/commission_kube.py`: a field under /spec or /data, written with a JSON patch that first tests the value it expects, so the API server itself refuses a write over another controller's change); a Linux control group and a card's power limit (`omni_v28/commission_host.py`); any server speaking the Redis protocol (`tools/lever_audit_v28.py --screen --pairs`). One command for every plug: `tools/commission_v28.py`. |
+| 3 | Self-wiring's commission step | `tools/selfwire_v28.py commission`: between the dry-run and the operator's signature, every sensed wire that passed the dry-run is screened on the live body; `sign` then signs only the wires that moved it, and every other stays native. |
+| 4 | The load check (both brains) | A trial is judged when the load held; the load is now the **work offered** where the feed measures it (`offered_work`), else the work done. Before, a step that got more than the allowance more work done read as a load that moved and was never judged. |
+| 5 | Cost per unit of work (both brains) | A batch's machines, energy and measured resources per unit of work are the batch's total over its total work, as a bill is read, never the mean of each tick's own ratio. |
+| 6 | The six equations against a measured body | `tools/realization_v28.py`, the outside audit's own code: advances the original core between two readings of the six states from one named map of a body's meters and returns the gap. A diagnostic; it decides nothing, and no map from a real body's meters to the six states exists yet. |
+
+Stated limits: the one-at-a-time screen does not see two levers that do nothing unless both move; a wire over every
+object of a type, a list item chosen by a selector and a setting inside a document are wired by the wire layer but not
+screened yet; a card's clock ceiling is not offered because the card does not report it back. What is left to the founder:
+the outside audit's one-main-cost verdict (the whole body judged stands, the founder's order of 1 January). Both brains
+decide the same on 1,500 modelled bodies, half of them with the offered-work meter. Every result runs again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |

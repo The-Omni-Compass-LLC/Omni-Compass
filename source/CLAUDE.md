@@ -1488,6 +1488,13 @@ already answered.
   replaces "nothing anywhere pushed to a LOSS to move one thing to a GAIN" below. Written into the engine as the
   seventeenth stamp of omni-v28 (`docs/OMNI_V28.md`, section 3i).
 
+## Order of 2 January 2027, night (the mechanism before any benchmark)
+
+- "We're building the mechanism, and then once we achieve that is when I'll decide to put it on something ... Keep
+  building." No benchmark is run while the mechanism is built. The self-wiring proves what it wires: every lever found is
+  screened on the live body and only the levers that move it are wired (commissioning, the nineteenth stamp of omni-v28,
+  `docs/OMNI_V28.md` section 3k); the founder chooses the system it goes on.
+
 ## Order of 2 January 2027 (the whole's own confidence, nothing silent)
 
 - "Fix. Fix." The four weak points an outside audit named in the seventeenth stamp and the three holes named beside them
