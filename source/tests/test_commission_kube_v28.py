@@ -62,11 +62,11 @@ class Plug(unittest.TestCase):
         api = Api()
         p = KubePlug(KNOBS, run=api)
         self.assertEqual(p.read("web.min"), "2")
-        self.assertTrue(p.write("web.min", "3"))
+        self.assertTrue(p.write("web.min", "3", "2"))
         self.assertEqual(api.objs[("shop", "horizontalpodautoscaler", "web")]["spec"]["minReplicas"], 3)   # a number
         # another controller changes the field between our read and our patch: the server refuses the patch
         api.before_patch = lambda o: o["spec"].__setitem__("minReplicas", 7)
-        self.assertFalse(p.write("web.min", "4"))
+        self.assertFalse(p.write("web.min", "4", "3"))
         self.assertEqual(api.objs[("shop", "horizontalpodautoscaler", "web")]["spec"]["minReplicas"], 7)
 
     def test_only_spec_or_data_fields(self):
