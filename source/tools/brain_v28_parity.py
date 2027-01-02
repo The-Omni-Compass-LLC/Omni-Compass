@@ -62,6 +62,7 @@ def make_case(rng):
 
 def senses(rng, parts, muscles, params, eff, ticks):
     cpu_channel = rng.random() < 0.6
+    offered_channel = rng.random() < 0.5   # the nineteenth stamp's offered-work meter, in half the bodies
     """The modelled body answering the Python brain's writes; returns the sense lines and the Python decisions."""
     brain = Brain(muscles, params)
     depth = {m["id"]: 0 for m in muscles}
@@ -102,6 +103,8 @@ def senses(rng, parts, muscles, params, eff, ticks):
         s = {"t": round(t, 4), "p95": round(p95, 3), "fail": fail, "nodes": int(nodes),
              "power_w": round(nodes * 100.0 + 200.0 * load * nodes, 2), "pending": pending, "pods": pods,
              "work": round(work, 3), "parts": ps}
+        if offered_channel and rng.random() < 0.97:   # the load given, apart from the work done; now and then missing
+            s["offered_work"] = round(10000.0 * load * (1.0 + rng.gauss(0, noise / 2.0)), 3)
         if cpu_channel and rng.random() < 0.97:        # the seventeenth stamp's resource channel, now and then missing
             s["resource_costs"] = {"cpu_seconds": round(max(0.0, 0.8 * nodes * load + rng.gauss(0, 0.05)), 4)}
         line = json.dumps(s, separators=(",", ":"))

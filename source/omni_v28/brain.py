@@ -218,11 +218,28 @@ def holm(ps, alpha=HOLM_ALPHA):
     return out
 
 
+def per_work(k):
+    """A cost counted per unit of work (machines, energy, a measured resource)."""
+    return k in ("machines", "energy") or k.startswith("resource_")
+
+
 def batch_mean(ticks):
-    """One batch: each cost's mean over the ticks that read it."""
+    """One batch: each cost's mean over the ticks that read it; a cost per unit of work is the batch's total over the
+    batch's total work (nineteenth stamp: the sum of the resource over the sum of the work, as a bill is read, never the
+    mean of each tick's own ratio, which weighs a slow tick as much as a busy one)."""
     keys = sorted({k for c in ticks for k in c})
     out = {}
     for k in keys:
+        if per_work(k):
+            n = 0.0
+            w = 0.0
+            for c in ticks:
+                if k in c and "~work" in c:
+                    n += c[k] * c["~work"]
+                    w += c["~work"]
+            if w > 0.0:
+                out[k] = n / w
+                continue
         xs = [c[k] for c in ticks if k in c]
         out[k] = _mean(xs)
     return out
@@ -427,6 +444,11 @@ class Brain:
                 v = float(value)
                 if name.isidentifier() and math.isfinite(v) and v > 0.0:
                     cost["resource_" + name] = v / work
+        # the work offered, where the feed measures it apart from the work done (nineteenth stamp): the load the body
+        # was given, so a step that gets more of it done is judged, never set aside as a load that moved
+        ov = s.get("offered_work")
+        if isinstance(ov, (int, float)) and not isinstance(ov, bool) and math.isfinite(float(ov)) and float(ov) > 0.0:
+            cost["~offered"] = float(ov)
         if float(s["p95"]) > 0.0:
             cost["speed"] = float(s["p95"])
         cost["failed"] = float(s["fail"]) + 0.001
@@ -612,11 +634,15 @@ class Brain:
                 self.settle[i] = min(self.settle[i], max(float(P["settle_floor_s"]), 0.5 * st))
 
     def balanced(self, tr):
-        """B's mean work inside the span of the two A's, widened by the allowance on each side; False if a phase read
-        no work at all."""
+        """B's mean load inside the span of the two A's, widened by the allowance on each side; False if a phase read
+        none. The load is the work offered where every batch of the trial measured it (nineteenth stamp), else the work
+        done: with the work done alone, a step that finished more than the allowance more work read as a load that
+        moved and was never judged."""
+        phases = [tr[ph] for ph in ("A1", "B", "A2")]
+        key = "~offered" if all(xs and all("~offered" in b for b in xs) for xs in phases) else "~work"
         w = []
         for ph in ("A1", "B", "A2"):
-            xs = [b["~work"] for b in tr[ph] if "~work" in b]
+            xs = [b[key] for b in tr[ph] if key in b]
             if not xs:
                 return False
             w.append(_mean(xs))

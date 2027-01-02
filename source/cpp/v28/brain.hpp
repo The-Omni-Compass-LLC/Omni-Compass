@@ -190,12 +190,31 @@ inline std::set<std::string> holm(const std::map<std::string, double>& ps, doubl
   return out;
 }
 
+// a cost counted per unit of work (machines, energy, a measured resource)
+inline bool per_work(const std::string& k) { return k == "machines" || k == "energy" || k.rfind("resource_", 0) == 0; }
+
+// one batch: each cost's mean over the ticks that read it; a cost per unit of work is the batch's total over the batch's
+// total work (nineteenth stamp), never the mean of each tick's own ratio
 inline Cost batch_mean(const std::vector<Cost>& ticks) {
   std::set<std::string> keys;
   for (auto& c : ticks)
     for (auto& [k, _] : c) keys.insert(k);
   Cost out;
   for (auto& k : keys) {
+    if (per_work(k)) {
+      double n = 0.0, w = 0.0;
+      for (auto& c : ticks) {
+        auto it = c.find(k), wt = c.find("~work");
+        if (it != c.end() && wt != c.end()) {
+          n += it->second * wt->second;
+          w += wt->second;
+        }
+      }
+      if (w > 0.0) {
+        out[k] = n / w;
+        continue;
+      }
+    }
     std::vector<double> xs;
     for (auto& c : ticks) {
       auto it = c.find(k);
@@ -410,13 +429,20 @@ class Brain {
     return j;
   }
 
-  // B's mean work inside the span of the two A's, widened by the allowance; false if a phase read no work
+  // B's mean load inside the span of the two A's, widened by the allowance; false if a phase read none. The load is the
+  // work offered where every batch of the trial measured it (nineteenth stamp), else the work done
   bool balanced(const Trial& tr) const {
     double w[3];
     const std::vector<Cost>* ph[3] = {&tr.A1, &tr.B, &tr.A2};
+    bool offered = true;
+    for (int k = 0; k < 3; ++k) {
+      if (ph[k]->empty()) offered = false;
+      for (auto& b : *ph[k]) if (!b.count("~offered")) offered = false;
+    }
+    const std::string key = offered ? "~offered" : "~work";
     for (int k = 0; k < 3; ++k) {
       std::vector<double> xs;
-      for (auto& b : *ph[k]) { auto it = b.find("~work"); if (it != b.end()) xs.push_back(it->second); }
+      for (auto& b : *ph[k]) { auto it = b.find(key); if (it != b.end()) xs.push_back(it->second); }
       if (xs.empty()) return false;
       w[k] = mean(xs);
     }
@@ -456,6 +482,11 @@ class Brain {
           double x = num(&v);
           if (ident && std::isfinite(x) && x > 0.0) cost["resource_" + name] = x / work;
         }
+    }
+    // the work offered, where the feed measures it apart from the work done (nineteenth stamp)
+    if (const J* ov = s.get("offered_work"); ov && (ov->t == J::INT || ov->t == J::DBL)) {
+      double x = num(ov);
+      if (std::isfinite(x) && x > 0.0) cost["~offered"] = x;
     }
     if (p95 > 0.0) cost["speed"] = p95;
     cost["failed"] = fail + 0.001;
