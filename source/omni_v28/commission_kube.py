@@ -116,12 +116,18 @@ class KubePlug:
 
     @staticmethod
     def _list(x, obj):
-        """(the container's position, the pointer to its list, the list or None)."""
+        """(the container's position, the pointer to its list, the list or None). Flags are read where the wire layer
+        writes them (tools/wire_v28.py): in the arguments, or in the command when the container has no arguments and
+        its command carries flags (the cluster autoscaler, kube-proxy)."""
         cs = obj["spec"]["template"]["spec"]["containers"]
         i = next((k for k, c in enumerate(cs) if c.get("name") == x["container"]), None)
         if i is None:
             raise KeyError(f"{x['lever']}: no container {x['container']} in {x['name']}")
-        return i, f"/spec/template/spec/containers/{i}/{x['form']}", cs[i].get(x["form"])
+        c, part = cs[i], x["form"]
+        if part == "args" and "args" not in c and any(isinstance(v, str) and v.startswith("--")
+                                                      for v in c.get("command") or []):
+            part = "command"
+        return i, f"/spec/template/spec/containers/{i}/{part}", c.get(part)
 
     def _value(self, x, obj):
         form = x.get("form", "field")

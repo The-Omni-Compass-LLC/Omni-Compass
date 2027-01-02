@@ -153,6 +153,20 @@ class StartUpSettings(unittest.TestCase):
         self.assertTrue(out["refused"])
         self.assertEqual(api.app()["args"], ["--workers=4", "--port=8080"])  # back where it was
 
+    def test_a_flag_in_the_command_is_reached_where_the_wire_layer_writes_it(self):
+        api = Api()
+        api.objs[("kube-system", "deployments.apps", "cluster-autoscaler")] = {"spec": {"template": {"spec": {
+            "containers": [{"name": "ca", "command": ["./cluster-autoscaler", "--scale-down-delay-after-add=10m",
+                                                      "--max-node-provision-time=15m"]}]}}}}
+        k = dict(ARG, lever="L-delay", namespace="kube-system", name="cluster-autoscaler", container="ca",
+                 item="--scale-down-delay-after-add")
+        p, _ = plug(api, [k])
+        self.assertEqual(p.read("L-delay"), "10m")
+        self.assertEqual(C.notches("10m", "pacing"), ["20m", "5m"])
+        self.assertTrue(p.write("L-delay", "20m", "10m"))
+        cmd = api.objs[("kube-system", "deployments.apps", "cluster-autoscaler")]["spec"]["template"]["spec"]["containers"][0]["command"]
+        self.assertEqual(cmd, ["./cluster-autoscaler", "--scale-down-delay-after-add=20m", "--max-node-provision-time=15m"])
+
     def test_only_a_workload_holds_a_start_up_setting(self):
         with self.assertRaises(ValueError):
             KubePlug([dict(ARG, resource="configmaps")], run=Api())
