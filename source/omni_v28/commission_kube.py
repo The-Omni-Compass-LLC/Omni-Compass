@@ -60,11 +60,17 @@ def text_of(v):
 class KubePlug:
     def __init__(self, knobs, kubectl="kubectl", run=subprocess.run):
         self.knobs = {}
+        self.identities = {}
+        targets = set()
         for x in knobs:
             if not str(x.get("pointer", "")).startswith(("/spec/", "/data/")):
                 raise ValueError(f"{x.get('lever')}: only a field under /spec or /data is a lever")
             if x["lever"] in self.knobs:
                 raise ValueError(f"{x['lever']}: named twice")
+            target = (x["namespace"], x["resource"], x["name"], x["pointer"])
+            if target in targets:
+                raise ValueError("duplicate actuator target")
+            targets.add(target)
             self.knobs[x["lever"]] = x
         self.kubectl, self.run = kubectl, run
 
@@ -74,16 +80,45 @@ class KubePlug:
         return json.loads(r.stdout)
 
     def read(self, lever):
-        return text_of(at(self._obj(self.knobs[lever]), self.knobs[lever]["pointer"]))
+        o = self._obj(self.knobs[lever])
+        m = o.get("metadata", {})
+        identity = (m.get("uid"), m.get("resourceVersion"))
+        self.identities[lever] = identity
+        return text_of(at(o, self.knobs[lever]["pointer"]))
 
     def write(self, lever, value, expect=None):
         """The patch tests the value Omni expects (the outside audit's finding 1: a value read again here would let a
         change made since the mechanism's check pass as Omni's own); the field's present value only gives the type."""
         x = self.knobs[lever]
-        old = at(self._obj(x), x["pointer"])
-        want = old if expect is None else typed(expect, old)
-        patch = [{"op": "test", "path": x["pointer"], "value": want},
-                 {"op": "replace", "path": x["pointer"], "value": typed(value, old)}]
+        o = self._obj(x)
+        old = at(o, x["pointer"])
+        m = o.get("metadata", {})
+        identity = (m.get("uid"), m.get("resourceVersion"))
+        before = self.identities.get(lever)
+        if before is not None and before != identity:
+            return False
+        # Direct calls without an independently observed expectation are not writes.
+        if expect is None or text_of(old) != str(expect):
+            return False
+        if isinstance(old, bool) and str(value).lower() not in ("yes", "no", "true", "false"):
+            return False
+        if type(old) is int:
+            try:
+                n = float(value)
+                if not n.is_integer() or abs(n) >= 2**53:
+                    return False
+            except (TypeError, ValueError, OverflowError):
+                return False
+        if type(old) not in (int, float, bool, str):
+            return False
+        patch = []
+        if all(identity):
+            patch += [{"op":"test","path":"/metadata/uid","value":identity[0]},
+                      {"op":"test","path":"/metadata/resourceVersion","value":identity[1]}]
+        elif self.run is subprocess.run:
+            return False
+        patch += [{"op": "test", "path": x["pointer"], "value": old},
+                  {"op": "replace", "path": x["pointer"], "value": typed(value, old)}]
         r = self.run([self.kubectl, "-n", x["namespace"], "patch", x["resource"], x["name"], "--type=json", "-p",
                       json.dumps(patch, separators=(",", ":"))], capture_output=True, text=True, timeout=30, check=False)
         return r.returncode == 0
