@@ -29,3 +29,7 @@ Next engineering handoff:
 
 Run in this directory: python -m unittest -v
 Live read-only inventory: python dragonfly_inventory.py /path/to/authorized/dragonfly-x86_64
+
+## Additional real actuation smoke (separate transport test)
+`dragonfly_actuation_smoke.py` discovers a boolean response-flushing control using a deliberately narrow documented semantic policy, not a named parameter rule. It does **not** use the commissioning engine or certify CAS; RESP CONFIG SET has no general atomic mutation contract. In a fresh owned, loopback-only disposable instance, it discovered always_flush_pipeline, toggled false -> true -> false, verified all 32 stored values in each of three windows, and verified no other enumerated config changed. The process was destroyed at the end. No resource entitlement change, no timing claims, no assertion of autonomous original-core control. The initial help parser abstained (zero candidates); corrected parser isolates flag sections and does not change the policy. The successful result is in dragonfly_actuation_smoke.json. The policy and environment were engineering choices, not autonomous safety discovery. Real commissioning remains blocked on genuine authority, isolation/atomic ownership and physically mapped feedback.
+Run: python dragonfly_actuation_smoke.py /path/to/authorized/dragonfly-x86_64
