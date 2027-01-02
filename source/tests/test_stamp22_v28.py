@@ -167,6 +167,18 @@ class StartUpSettings(unittest.TestCase):
         cmd = api.objs[("kube-system", "deployments.apps", "cluster-autoscaler")]["spec"]["template"]["spec"]["containers"][0]["command"]
         self.assertEqual(cmd, ["./cluster-autoscaler", "--scale-down-delay-after-add=20m", "--max-node-provision-time=15m"])
 
+    def test_a_setting_not_there_reads_not_set_and_is_never_written(self):
+        api = Api()
+        p, _ = plug(api, [dict(ARG, lever="L-gone", container="nobody"),
+                          {"lever": "L-field", "kind": "pacing", "resource": "deployments.apps", "namespace": "shop",
+                           "name": "web", "pointer": "/spec/minReadySeconds"},
+                          dict(DOCK, lever="L-nokey", key="absent.yaml")])
+        self.assertEqual([p.read(k) for k in ("L-gone", "L-field", "L-nokey")], ["not set"] * 3)
+        self.assertEqual([lv["value"] for lv in p.levers()], ["not set"] * 3)       # the run goes on: nothing to step
+        self.assertFalse(p.write("L-gone", "8", "4"))
+        self.assertFalse(p.write("L-field", "10", "5"))
+        self.assertFalse(any(c[3] == "patch" for c in api.calls))
+
     def test_only_a_workload_holds_a_start_up_setting(self):
         with self.assertRaises(ValueError):
             KubePlug([dict(ARG, resource="configmaps")], run=Api())

@@ -153,8 +153,13 @@ class KubePlug:
         return text
 
     def read(self, lever):
+        """The lever's value as text; "not set" where the field, the container or the document is not there (nothing to
+        step, so the lever is never tried, rather than the whole run stopping on it)."""
         x = self.knobs[lever]
-        return text_of(self._value(x, self._obj(x)))
+        try:
+            return text_of(self._value(x, self._obj(x)))
+        except (KeyError, IndexError, TypeError, ValueError):
+            return NOT_SET
 
     def write(self, lever, value, expect=None):
         """The patch tests the value Omni expects (the outside audit's finding 1: a value read again here would let a
@@ -166,6 +171,31 @@ class KubePlug:
         x = self.knobs[lever]
         form = x.get("form", "field")
         obj = self._obj(x)
+        try:
+            patch = self._patch(x, form, obj, lever, value, expect)
+        except (KeyError, IndexError, TypeError, ValueError):
+            return False                     # the field, container or document is not there: nothing written
+        if patch is None:
+            return False
+        r = self.run([self.kubectl, "-n", x["namespace"], "patch", x["resource"].lower(), x["name"], "--type=json", "-p",
+                      json.dumps(patch, separators=(",", ":"))], capture_output=True, text=True, timeout=30, check=False)
+        if r.returncode != 0:
+            return False
+        if form in ("args", "env"):
+            # the template changed: the workload rolls its pods out; the write is done when every pod runs the new value
+            # (a rollout that does not finish is reported refused, and the screen hands the setting back)
+            rr = self.run([self.kubectl, "-n", x["namespace"], "rollout", "status", f"{x['resource'].lower()}/{x['name']}",
+                           f"--timeout={int(self.rollout_s)}s"], capture_output=True, text=True,
+                          timeout=int(self.rollout_s) + 60, check=False)
+            if rr.returncode != 0:
+                return False
+            self.sleep(self.settle_s)
+        elif form == "doc":
+            self.sleep(self.doc_settle_s)               # a mounted file reaches the pods within a minute or so
+        return True
+
+    def _patch(self, x, form, obj, lever, value, expect):
+        """The JSON patch for one write, or None where the setting is not at the value Omni expects."""
         ident = ([{"op": "test", "path": "/metadata/uid", "value": x["uid"]}] if x.get("uid") else [])
         if form == "field":
             old = at(obj, x["pointer"])
@@ -175,7 +205,7 @@ class KubePlug:
             i, ptr, items = self._list(x, obj)
             cur = list_value(form, items, x["item"])
             if items is None or cur is None or cur == NOT_SET or text_of(cur) != str(expect):
-                return False
+                return None
             patch = ident + [{"op": "test", "path": f"/spec/template/spec/containers/{i}/name", "value": x["container"]},
                              {"op": "test", "path": ptr, "value": items},
                              {"op": "replace", "path": ptr, "value": list_set(form, items, x["item"], str(value))}]
@@ -198,25 +228,10 @@ class KubePlug:
                 if text == self._rebuild(native, mine, now):
                     new_text = self._rebuild(native, mine, want)
             if new_text is None:
-                return False
+                return None
             ptr = "/data/" + esc(x["key"])
             patch = ident + [{"op": "test", "path": ptr, "value": text}, {"op": "replace", "path": ptr, "value": new_text}]
-        r = self.run([self.kubectl, "-n", x["namespace"], "patch", x["resource"].lower(), x["name"], "--type=json", "-p",
-                      json.dumps(patch, separators=(",", ":"))], capture_output=True, text=True, timeout=30, check=False)
-        if r.returncode != 0:
-            return False
-        if form in ("args", "env"):
-            # the template changed: the workload rolls its pods out; the write is done when every pod runs the new value
-            # (a rollout that does not finish is reported refused, and the screen hands the setting back)
-            rr = self.run([self.kubectl, "-n", x["namespace"], "rollout", "status", f"{x['resource'].lower()}/{x['name']}",
-                           f"--timeout={int(self.rollout_s)}s"], capture_output=True, text=True,
-                          timeout=int(self.rollout_s) + 60, check=False)
-            if rr.returncode != 0:
-                return False
-            self.sleep(self.settle_s)
-        elif form == "doc":
-            self.sleep(self.doc_settle_s)               # a mounted file reaches the pods within a minute or so
-        return True
+        return patch
 
     def levers(self):
         return [{"lever": k, "kind": x["kind"], "value": self.read(k), "live": True,
