@@ -3,28 +3,12 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""Self-wiring, commissioning (nineteenth stamp): which of a system's levers move its body, and how they act together.
-
-One mechanism for every system. A plug gives it three hands and nothing else: read a lever, write a lever (the system
-may refuse), and measure the body for a window (the work done and its cost, both positive). The mechanism:
-
-  screen   every lever of a kind it may touch, one notch each way (notches below), native, notch, native, repeated;
-           a lever is kept only where its change clears the noise (the 95% interval of its repeats excludes zero); a
-           sham (native, native, native) shows the machine's own noise beside every row and decides nothing
-  pairs    among the levers that moved most, every pair set both, one, the other and neither, in the order
-           00 10 01 11 11 01 10 00 (a steady drift cancels); the interaction Y11 - Y10 - Y01 + Y00 on the log scale,
-           with its 95% interval, says whether the two help each other, get in each other's way or act apart
-  one      a lever is written only if it still holds what Omni last left there; found otherwise, someone else holds
-  writer   it: the mechanism stops and overwrites nothing (Foreign)
-  back     every lever is handed back to its original value, read back equal, before the mechanism returns
-
-Safety kinds are never screened (the plug names each lever's kind; only SCREEN_KINDS are touched); a memory setting
-is only raised, never lowered and never from 0 ("no limit"). Limit, stated: a pair that does nothing unless both move
-is not seen by the one-at-a-time screen, which keeps only levers that move alone (the pair test then runs among those).
-It decides which levers are worth wiring; whether a step is kept in the running body stays the brain's verdict.
-
-The plugs: tools/lever_audit_v28.py (any server speaking the Redis protocol), omni_v28/commission_kube.py (a field of
-a Kubernetes object, written with a JSON patch that first tests the value it expects).
+"""Unsealed V28 commissioning hardening candidate. Model/isolated trial logic:
+validate declared steps, compare expected values, stop before new interventions,
+attempt every independently owned restoration, and report unresolved ownership.
+Pair-only observations remain grouped candidates, not individual runtime authority.
+The legacy live CLI is inventory-only pending actual qualified evidence and
+authority. No general CAS or guarantee of physical gain is implied.
 """
 from __future__ import annotations
 
@@ -41,7 +25,8 @@ from omnicompass.student_t import t95  # noqa: E402
 
 def num(v):
     try:
-        return float(str(v).strip())
+        x = float(str(v).strip())
+        return x if math.isfinite(x) else None
     except (TypeError, ValueError):
         return None
 
@@ -51,6 +36,13 @@ SCREEN_KINDS = ("threads", "batching", "pacing", "layout", "memory")   # protect
 
 class Foreign(RuntimeError):
     """A lever found at a value Omni did not write: someone else holds it; the screen stops and overwrites nothing."""
+
+
+class RestorationUnverified(Foreign):
+    """One or more settings may remain changed; never claim successful restoration."""
+    def __init__(self, failures):
+        self.failures = failures
+        super().__init__(str(failures))
 
 
 class Stopped(RuntimeError):
@@ -98,18 +90,63 @@ def clears(iv):
     return iv is not None and (iv[1] > 0.0 or iv[2] < 0.0)
 
 
-def set_lever(read, write, lever, expect, value):
-    """Write one lever only if it still holds what Omni last left there (one writer); True if the server took it. The
-    plug's write is given the value Omni expects, so a plug that can (Kubernetes) tests it at the source in the same
-    write; a write refused because the lever moved underneath is someone else's lever (Foreign), never a retry."""
+def set_lever(read, write, lever, expect, value, stop=None):
+    """Expected value is fixed; never rebase a refused write onto a fresh value."""
     if str(read(lever)) != str(expect):
         raise Foreign(lever)
-    if not write(lever, value, expect):
-        now = str(read(lever))
-        if now not in (str(expect), str(value)):
-            raise Foreign(lever)
+    if stop and stop():
+        raise Stopped(lever)
+    try:
+        ok = write(lever, value, expect)
+    except BaseException as exc:
+        raise RestorationUnverified({lever: "write outcome uncertain; inspect isolated rig"}) from exc
+    now = str(read(lever))
+    if not ok:
+        if now != str(expect):
+            raise RestorationUnverified({lever: "refused write with changed readback; no overwrite"})
         return False
-    return str(read(lever)) == str(value)
+    if now != str(value):
+        raise RestorationUnverified({lever: "accepted write readback differs; no overwrite"})
+    return True
+
+
+def restore(read, write, owned, originals):
+    """Try every independently owned setting; aggregate failures, never rebase."""
+    failures = {}
+    for lever, current in reversed(list(owned.items())):
+        if str(current) == str(originals[lever]):
+            continue
+        try:
+            if not set_lever(read, write, lever, current, originals[lever]):
+                failures[lever] = "restore refused"
+        except BaseException as exc:
+            failures[lever] = f"{type(exc).__name__}: {exc}"
+    if failures:
+        raise RestorationUnverified(failures)
+
+
+def admissible_notches(x):
+    """Every explicit notch also passes bounds; no memory bypass."""
+    current = num(x["value"])
+    cap = num(x.get("envelope"))
+    low, high = num(x.get("low")), num(x.get("high"))
+    proposed = x["notches"] if "notches" in x else notches(x["value"], x["kind"], x.get("envelope"))
+    out = []
+    for raw in proposed:
+        v = num(raw)
+        if x["kind"] == "memory" and (v is None or current is None or cap is None or not 0 < current < v <= cap):
+            continue
+        if ("low" in x or "high" in x) and (v is None or current is None or low is None or high is None or not low <= current <= high or not low <= v <= high):
+            continue
+        if v is None and str(raw).lower() not in ("yes", "no", "true", "false"):
+            continue
+        if str(raw) != str(x["value"]) and raw not in out:
+            out.append(raw)
+    return out
+
+
+def valid_measurement(g):
+    return isinstance(g, dict) and all(num(g.get(k)) is not None and float(g[k]) > 0 for k in ("work", "cost"))
 
 
 def screen_lever(read, write, measure, lever, original, notch, reps, stop=None):
@@ -123,19 +160,19 @@ def screen_lever(read, write, measure, lever, original, notch, reps, stop=None):
         if stop and stop():
             raise Stopped(lever)
         a1 = measure()
-        if not set_lever(read, write, lever, original, notch):
-            if str(read(lever)) != str(original):            # taken partly: put it back, then stop this lever
-                set_lever(read, write, lever, read(lever), original)
+        if not valid_measurement(a1):
+            missing += 1
+            continue
+        if not set_lever(read, write, lever, original, notch, stop):
             return {"lever": lever, "notch": notch, "refused": True}
         try:
             b = measure()
         finally:
-            if not set_lever(read, write, lever, notch, original):
-                raise Foreign(lever)
+            restore(read, write, {lever: notch}, {lever: original})
         if stop and stop():
             raise Stopped(lever)
         a2 = measure()
-        if not (a1 and b and a2):
+        if not all(valid_measurement(g) for g in (a1,b,a2)):
             missing += 1
             continue
         for g in d:
@@ -165,11 +202,11 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
                     if cur[lever] != want and want != orig and stop and stop():
                         raise Stopped(lever)
                     if cur[lever] != want:
-                        if not set_lever(read, write, lever, cur[lever], want):
+                        if not set_lever(read, write, lever, cur[lever], want, stop if want != orig else None):
                             return {"pair": [la, lb], "refused": True}
                         cur[lever] = want
                 g = measure()
-                if g:
+                if valid_measurement(g):
                     for k in ("work", "cost"):
                         y[st][k].append(math.log(g[k]))
                 else:
@@ -182,11 +219,7 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
                 rows[k]["B"].append((m["01"] + m["11"] - m["00"] - m["10"]) / 2.0)
                 rows[k]["I"].append(m["11"] - m["10"] - m["01"] + m["00"])
     finally:
-        for lever, orig in ((la, oa), (lb, ob)):
-            if cur[lever] != orig:
-                if not set_lever(read, write, lever, cur[lever], orig):
-                    raise Foreign(lever)
-                cur[lever] = orig
+        restore(read, write, cur, {la: oa, lb: ob})
     out = {"pair": [la, lb], "notches": [na, nb], "refused": False, "missing": missing}
     for k in ("work", "cost"):
         out[k] = {e: interval_of(v) for e, v in rows[k].items()}
@@ -214,13 +247,13 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
             continue
         if only and not re.search(only, x["lever"]):
             continue
-        for notch in (x.get("notches") or notches(x["value"], x["kind"], x.get("envelope"))):
+        for notch in admissible_notches(x):
             rows.append(screen_lever(read, write, measure, x["lever"], x["value"], notch, reps, stop))
     # the sham: the machine's own noise, native against native, reported beside every lever (it decides nothing)
     sham = {"work": [], "cost": []}
     for _ in range(reps):
         a1, b, a2 = measure(), measure(), measure()
-        if a1 and b and a2:
+        if all(valid_measurement(g) for g in (a1,b,a2)):
             for g in sham:
                 sham[g].append(math.log(b[g]) - (math.log(a1[g]) + math.log(a2[g])) / 2.0)
 
@@ -229,7 +262,7 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
 
     moved, still = {}, {}
     for r_ in rows:
-        if r_.get("refused"):
+        if r_.get("refused") or r_.get("missing"):
             continue
         box = moved if r_.get("moved") else still
         if r_["lever"] not in box or size(r_) > box[r_["lever"]][0]:
@@ -238,7 +271,7 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
         still.pop(lv, None)
     first = {}
     for r_ in rows:                                  # an unmoved lever goes into the pairs at its first notch
-        if not r_.get("refused") and r_["lever"] not in moved:
+        if not r_.get("refused") and not r_.get("missing") and r_["lever"] not in moved:
             first.setdefault(r_["lever"], r_["notch"])
     orig = {x["lever"]: x["value"] for x in levers}
     top = sorted(moved, key=lambda k: -moved[k][0])[:pairs_k]
@@ -250,8 +283,13 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
             a, b = top[i], top[j]
             pair_rows.append(pair_test(read, write, measure, (a, orig[a], notch_of[a]), (b, orig[b], notch_of[b]), reps,
                                        stop))
+    joint = [dict(pair=p["pair"], notches=p["notches"], status="requires_atomic_group_governor")
+             for p in pair_rows if p.get("together") == "help each other" and not p.get("missing")
+             and any(k not in moved for k in p["pair"])]
     return {"screened": rows, "sham": {g: interval_of(v) for g, v in sham.items()},
-            "moved": sorted(moved), "pairs": pair_rows}
+            "moved": sorted(moved), "pairs": pair_rows, "joint_candidates": joint,
+            "joint_execution": "not_qualified", "eligible_pair_controls": len(moved | still),
+            "pair_controls_tested": top}
 
 
 def feed_window(path, seconds, cost="nodes", sleep=time.sleep):
@@ -261,7 +299,10 @@ def feed_window(path, seconds, cost="nodes", sleep=time.sleep):
     is dropped (the outside audit's finding 4): a row that burned the cost doing no work counts its cost; a row with a
     reading missing, or a window with no rows or no work at all, gives no reading (None), and the trial has no verdict."""
     path = Path(path)
-    n0 = sum(1 for _ in path.open()) if path.exists() else 0
+    n0 = 0
+    if path.exists():
+        with path.open() as f:
+            n0 = sum(1 for _ in f)
     sleep(seconds)
     with path.open() as f:
         rows = list(csv.DictReader(f))[max(0, n0 - 1):]
