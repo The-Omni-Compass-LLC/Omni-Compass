@@ -1,0 +1,149 @@
+{
+  "evidence_contract": {
+    "bounds": {
+      "latency": [
+        0,
+        20
+      ],
+      "work_cost": [
+        0,
+        120
+      ]
+    },
+    "context": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "entitlement": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "noise_floor": {
+      "latency": 0.1,
+      "work_cost": 0.1
+    },
+    "replay": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "inventory": [
+    {
+      "id": "unknown",
+      "status": "observed_no_authoritative_schema"
+    },
+    {
+      "id": "x",
+      "status": "eligible_for_isolated_probe"
+    },
+    {
+      "id": "y",
+      "status": "eligible_for_isolated_probe"
+    }
+  ],
+  "native_restored": true,
+  "pair_candidates": 1,
+  "pair_probes": [
+    {
+      "alternate": [
+        2,
+        2
+      ],
+      "ids": [
+        "x",
+        "y"
+      ],
+      "interaction": {
+        "latency": {
+          "median": 0,
+          "observed_noise_threshold": 0.1,
+          "repeatable_screen": false,
+          "samples": [
+            0,
+            0,
+            0
+          ]
+        },
+        "work_cost": {
+          "median": -8,
+          "observed_noise_threshold": 0.1,
+          "repeatable_screen": true,
+          "samples": [
+            -8,
+            -8,
+            -8
+          ]
+        }
+      },
+      "orders": [
+        [
+          2,
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          1,
+          3,
+          2
+        ],
+        [
+          0,
+          2,
+          1,
+          3
+        ]
+      ]
+    }
+  ],
+  "repeats": 3,
+  "scope": "synthetic fixture; no real workload gains",
+  "seed": 0,
+  "single_probes": [
+    {
+      "alternate": 2,
+      "effects": {
+        "latency": {
+          "median": 1.0,
+          "observed_noise_threshold": 0.1,
+          "repeatable_screen": true,
+          "samples": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "work_cost": {
+          "median": 0.0,
+          "observed_noise_threshold": 0.1,
+          "repeatable_screen": false,
+          "samples": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "id": "x"
+    },
+    {
+      "alternate": 2,
+      "effects": {
+        "latency": {
+          "median": 1.0,
+          "observed_noise_threshold": 0.1,
+          "repeatable_screen": true,
+          "samples": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "work_cost": {
+          "median": 0.0,
+          "observed_noise_threshold": 0.1,
+          "repeatable_screen": false,
+          "samples": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "id": "y"
+    }
+  ],
+  "untested_pairs": 0
+}
