@@ -46,6 +46,10 @@ def main(argv=None):
     ap.add_argument("--pairs", type=int, default=4)
     ap.add_argument("--cost", default="nodes", help="the feed column counted as the cost (over the work)")
     ap.add_argument("--kubectl", default="kubectl")
+    ap.add_argument("--exclusive", action="store_true", help="linux, chip: the operator grants the mechanism sole "
+                    "control of these levers (those plugs cannot test a value at the source; without it they abstain)")
+    ap.add_argument("--envelope", action="append", default=[], metavar="LEVER=MAX",
+                    help="the most a lever may be set to (a memory lever is raised only inside its envelope)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.plug == "kube":
@@ -67,16 +71,22 @@ def main(argv=None):
         return ok
 
     levers = plug.levers()
+    env = dict(e.split("=", 1) for e in a.envelope)
+    for x in levers:
+        if x["lever"] in env:
+            x["envelope"] = env[x["lever"]]
+    chain.append({"exclusive_granted": bool(a.exclusive), "plug": a.plug, "envelopes": env})
     try:
         out = screen(levers, plug.read, write, lambda: feed_window(a.feed, a.window, a.cost), max(2, a.reps),
-                     max(0, a.pairs), kinds=kinds, stop=master.is_off)
+                     max(0, a.pairs), kinds=kinds, stop=master.is_off, atomic=plug.atomic, exclusive=a.exclusive)
     except Foreign as e:
         out = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten"}
     except Stopped as e:
         out = {"stopped": f"the master switch went OFF at {e}: nothing new tried, every lever handed back"}
     (a.out / "COMMISSION.json").write_text(json.dumps({"levers": levers, "result": out}, indent=1))
     print("COMMISSION " + json.dumps({"levers": len(levers), "moved": out.get("moved"), "pairs": len(out.get("pairs", [])),
-                                      "stopped": out.get("stopped")}))
+                                      "together": out.get("together"), "stopped": out.get("stopped"),
+                                      "refused": out.get("refused")}))
     return 0
 
 

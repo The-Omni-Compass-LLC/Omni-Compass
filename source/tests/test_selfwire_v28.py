@@ -37,13 +37,26 @@ def sensed_dir(tmp):
             wr.writerow(row)
     (d / S.TRIED).write_text(json.dumps({"tables_sha256": S.tables_sha(d),
                                          "muscles": [{"muscle_id": w["muscle_id"], "result": "passed"}]}))
-    # commissioned on the live body (nineteenth stamp: nothing is signed without it): the wire moved the body
-    (d / S.COMMISSIONED).write_text(json.dumps({"tables_sha256": S.tables_sha(d), "moved": [w["muscle_id"]]}))
+    # commissioned on the live body (nineteenth stamp: nothing is signed without it): an armed run's signed report, its
+    # signed write log, and the measurement that shows the wire moving the body (a fixture: class S)
+    key = guard.read_key(str(key_file(tmp)))
+    chain = guard.Chain(d / S.CHAIN, key)
+    chain.append({"muscle": w["muscle_id"], "to": "8", "expected": "4", "taken": True})
+    chain.append({"muscle": w["muscle_id"], "to": "4", "expected": "8", "taken": True})
+    row = {"lever": w["muscle_id"], "notch": "8", "refused": False, "repeats": 3, "missing": 0,
+           "work": [0.1, 0.08, 0.12], "cost": [-0.05, -0.07, -0.03], "moved": True, "better": True}
+    rep = {"tables_sha256": S.tables_sha(d), "cluster": "c1", "at": time.time(), "chain_sha": chain.prev,
+           "moved": [w["muscle_id"]], "together": [], "moved_nothing": [], "not_screened": [],
+           "result": {"screened": [row], "pairs": [], "moved": [w["muscle_id"]]}}
+    rep["mac"] = guard.mac(key, S.canonical(rep))
+    (d / S.COMMISSIONED).write_text(json.dumps(rep))
     return d, w["muscle_id"]
 
 
 def key_file(tmp, name="arm.key"):
     p = Path(tmp) / name
+    if p.exists():
+        return p
     p.write_bytes(os.urandom(48).hex().encode())
     p.chmod(stat.S_IRUSR)
     return p

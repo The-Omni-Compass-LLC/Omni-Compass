@@ -13,7 +13,9 @@ ChipPlug    one graphics card through NVIDIA's own tool: its power limit, read w
             tenth each way inside them. The clock ceiling is not offered: the card does not report a locked ceiling
             back, so the one-writer rule (a lever written only if it still holds what Omni left there) cannot be kept.
 
-The body's work and cost come from the governor's feed as for every plug (omni_v28/commission.py feed_window).
+Neither can test a value at the source in the same write: the mechanism uses them only where the operator grants it sole
+control of those levers (exclusive), and otherwise abstains. The body's work and cost come from the governor's feed as
+for every plug (omni_v28/commission.py feed_window).
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ HOST_KINDS = ("capacity", "power", "memory")
 
 
 class LinuxPlug:
+    atomic = False           # the kernel's files have no test-and-set: used only with sole control granted
     FILES = {"cpu.weight": "capacity", "cpu.max": "capacity", "memory.high": "memory"}
 
     def __init__(self, cgroup):
@@ -54,6 +57,8 @@ class LinuxPlug:
 
 
 class ChipPlug:
+    atomic = False           # the card's tool has no test-and-set: used only with sole control granted
+
     def __init__(self, index=0, nvidia_smi="nvidia-smi", run=subprocess.run):
         self.i, self.smi, self.run = str(index), nvidia_smi, run
 

@@ -58,6 +58,62 @@ import unseen_v28 as U  # noqa: E402
 
 WIRES, OBJECTS, TRIED, SIGNED = "SENSED_WIRES.csv", "SENSED_OBJECTS.csv", "SENSED_TRIED.json", "SENSED_SIGNED.json"
 COMMISSIONED = "SENSED_COMMISSIONED.json"
+CHAIN = "commission_chain.jsonl"
+
+
+def canonical(d):
+    return json.dumps(d, sort_keys=True, separators=(",", ":"))
+
+
+def proven(com):
+    """(wires, pairs): the wires the report's own measurements show moving the body alone (every repeat read, the 95%
+    interval of work or cost clear of zero), and the pairs its measurements show helping each other."""
+    res = com.get("result") or {}
+    singles = set()
+    for r in res.get("screened", []):
+        if r.get("refused") or not r.get("moved") or r.get("missing", 1) != 0 or (r.get("repeats") or 0) < 2:
+            continue
+        if any(iv and len(iv) == 3 and (iv[1] > 0.0 or iv[2] < 0.0) for iv in (r.get("work"), r.get("cost"))):
+            singles.add(r["lever"])
+    pairs = []
+    for q in res.get("pairs", []):
+        if q.get("refused") or q.get("missing", 1) != 0 or q.get("together") != "help each other":
+            continue
+        iw, ic = (q.get("work") or {}).get("I"), (q.get("cost") or {}).get("I")
+        if (iw and iw[1] > 0.0) or (ic and ic[2] < 0.0):
+            pairs.append(sorted(q["pair"]))
+    return singles, pairs
+
+
+def commission_problems(out, com, key, cluster, now=None):
+    """Why a commissioning report cannot be signed, or nothing (the outside audit's second pass, finding 6): it must be
+    the armed run's own (its mac verifies with the arming key), on these tables, this cluster, less than a day old, its
+    signed write log intact and ending where the report says, and every wire or pair it claims shown by its own
+    measurements."""
+    from omni_v28 import guard
+    body = {k: v for k, v in com.items() if k != "mac"}
+    if not hmac.compare_digest(guard.mac(key, canonical(body)), str(com.get("mac", ""))):
+        return ["the report is not signed by an armed commissioning run (its mac does not verify with the arming key)"]
+    why = []
+    if com.get("tables_sha256") != tables_sha(out):
+        why.append("the sensed tables changed after commissioning")
+    if com.get("cluster") != cluster:
+        why.append(f"commissioned on another cluster ({com.get('cluster')})")
+    t = now or time.time()
+    if not (t - 24 * 3600 <= float(com.get("at", 0)) <= t + 60):
+        why.append("the commissioning is more than a day old")
+    p = out / CHAIN
+    ok = guard.verify_chain(p, key) if p.exists() else (False, 0, "missing")
+    last = p.read_text().splitlines()[-1] if p.exists() and p.read_text().strip() else ""
+    if not ok[0] or hashlib.sha256(last.encode()).hexdigest() != com.get("chain_sha"):
+        why.append("the commissioning's signed write log is missing, altered or not the one the report names")
+    singles, pairs = proven(com)
+    for m in sorted(set(com.get("moved", [])) - singles):
+        why.append(f"{m} is claimed to move the body with no measurement that shows it")
+    for pr in com.get("together", []):
+        if sorted(pr) not in pairs:
+            why.append(f"{pr} is claimed to help together with no measurement that shows it")
+    return why
 PACING = re.compile(r"(second|period|window|interval|delay|timeout|duration|backoff)", re.I)
 WIRE_COLS = ["muscle_id", "group", "software", "body", "object", "field", "unit", "native_default", "low", "high",
              "more_capacity", "write_as", "found_by", "in_stack_today", "engine_wire_today", "kin_in_tower", "restore", "note"]
@@ -238,7 +294,10 @@ def commission(a):
             knobs.append({"lever": w["muscle_id"], "kind": "pacing" if PACING.search(w["field"]) else "capacity",
                           "resource": o["resource"], "namespace": o["namespace"], "name": o["name"], "pointer": ptr})
     plug = KubePlug(knobs, kubectl=a.kubectl, run=getattr(a, "run", None) or subprocess.run)
-    chain = guard.Chain(out / "commission_chain.jsonl", b"")
+    key = guard.read_key(a.key)                   # the operator's arming key: commissioning writes live, so it is armed
+    if (out / CHAIN).exists():
+        (out / CHAIN).unlink()                    # a fresh write log for this run: its last line is bound to the report
+    chain = guard.Chain(out / CHAIN, key)
     measure = getattr(a, "measure", None) or (lambda: feed_window(a.feed, a.window, a.cost))
 
     def write(lever, value, expect=None):
@@ -258,10 +317,14 @@ def commission(a):
         if not any(r["lever"] == x["lever"] for r in res.get("screened", [])):
             not_screened.append({"muscle_id": x["lever"], "why": f"no step to try from its value {x['value']!r}"})
     moved = sorted(res.get("moved", []))
-    (out / COMMISSIONED).write_text(json.dumps({"tables_sha256": sha, "moved": moved,
-        "moved_nothing": sorted({r["lever"] for r in res.get("screened", [])} - set(moved)),
-        "not_screened": not_screened, "result": res}, indent=1) + "\n")
-    print(f"commission: {len(knobs)} wires screened on the live body, {len(moved)} moved it, "
+    report = {"tables_sha256": sha, "cluster": a.cluster, "at": time.time(), "chain_sha": chain.prev, "moved": moved,
+              "together": res.get("together", []),
+              "moved_nothing": sorted({r["lever"] for r in res.get("screened", [])} - set(moved)),
+              "not_screened": not_screened, "result": res}
+    report["mac"] = guard.mac(key, canonical(report))
+    (out / COMMISSIONED).write_text(json.dumps(report, indent=1) + "\n")
+    print(f"commission: {len(knobs)} wires screened on the live body, {len(moved)} moved it alone, "
+          f"{len(report['together'])} pairs help each other, "
           f"{len(not_screened)} not screened{'; ' + res['stopped'] if res.get('stopped') else ''}")
     return 0
 
@@ -281,16 +344,19 @@ def sign(a):
     if not (out / COMMISSIONED).exists():         # the outside audit's finding 6: commissioning is not optional
         raise SystemExit("sign: the wires have not been commissioned on the live body; commission them first "
                          "(tools/selfwire_v28.py commission): only wires that move the body are signed")
-    if True:                                      # commissioned: only the wires that moved the body are signed
-        com = json.loads((out / COMMISSIONED).read_text())
-        if com["tables_sha256"] != sha:
-            raise SystemExit("sign: the sensed tables changed after they were commissioned; commission them again")
-        left = sorted(set(muscles) - set(com["moved"]))
-        muscles = [m for m in muscles if m in set(com["moved"])]
+    key = guard.read_key(a.key)
+    com = json.loads((out / COMMISSIONED).read_text())
+    why = commission_problems(out, com, key, a.cluster)
+    if why:
+        raise SystemExit("sign: the commissioning evidence does not hold: " + "; ".join(why[:6]))
+    singles, pairs = proven(com)
+    keep = singles | {m for pr in pairs for m in pr}     # a pair that helps only together is signed as a pair
+    if True:
+        left = sorted(set(muscles) - keep)
+        muscles = [m for m in muscles if m in keep]
         print(f"sign: {len(left)} wires that passed the dry-run moved nothing on the live body (or were not screened): "
               f"left native")
     not_after = int(time.time() + min(a.hours, 24) * 3600)
-    key = guard.read_key(a.key)
     text = sign_text(a.cluster, not_after, sha, muscles)
     (out / SIGNED).write_text(json.dumps({"cluster": a.cluster, "not_after": not_after, "tables_sha256": sha,
                                           "muscles": sorted(muscles), "mac": guard.mac(key, text)}, indent=1) + "\n")
@@ -338,6 +404,8 @@ def main():
     p = sub.add_parser("commission")
     p.add_argument("--kubectl", default="kubectl")
     p.add_argument("--out", required=True)
+    p.add_argument("--key", required=True, help="the operator's arming key file: commissioning writes live, so it is armed")
+    p.add_argument("--cluster", required=True, help="the cluster this runs on (the signature must name the same)")
     p.add_argument("--feed", required=True, help="the governor's feed CSV (work and cost every tick)")
     p.add_argument("--window", type=float, default=60.0)
     p.add_argument("--reps", type=int, default=3)

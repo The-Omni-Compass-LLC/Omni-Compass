@@ -60,8 +60,11 @@ class Commission(unittest.TestCase):
                 work = 1000.0 * (1.0 + 0.001 * (1 if n["k"] % 2 else -1))
                 return {"work": work, "cost": (4.0 + spec["minReplicas"]) / work}
 
+            key = out / "key"
+            key.write_bytes(b"k" * 40)
+            os.chmod(key, 0o400)
             a = SimpleNamespace(out=str(out), kubectl="kubectl", feed="", window=0, reps=3, pairs=2, cost="nodes",
-                                run=api, measure=measure)
+                                run=api, measure=measure, key=str(key), cluster="test", stop=lambda: False)
             self.assertEqual(S.commission(a), 0)
             com = json.loads((out / S.COMMISSIONED).read_text())
             self.assertEqual(com["moved"], ["B28-min"])
@@ -69,9 +72,6 @@ class Commission(unittest.TestCase):
             self.assertEqual([x["muscle_id"] for x in com["not_screened"]], ["B28-list"])
             spec = api.objs[("shop", "horizontalpodautoscaler", "web")]["spec"]
             self.assertEqual((spec["minReplicas"], spec["behavior"]["scaleDown"]["stabilizationWindowSeconds"]), (2, 300))
-            key = out / "key"
-            key.write_bytes(b"k" * 40)
-            os.chmod(key, 0o400)
             S.sign(SimpleNamespace(out=str(out), key=str(key), cluster="test", hours=1))
             self.assertEqual(json.loads((out / S.SIGNED).read_text())["muscles"], ["B28-min"])
             with self.assertRaises(SystemExit):                      # signed: commissioning again is refused

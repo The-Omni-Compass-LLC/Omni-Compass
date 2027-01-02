@@ -58,6 +58,8 @@ def text_of(v):
 
 
 class KubePlug:
+    atomic = True            # the JSON patch's test is made by the API server in the same write
+
     def __init__(self, knobs, kubectl="kubectl", run=subprocess.run):
         self.knobs = {}
         for x in knobs:
@@ -89,4 +91,5 @@ class KubePlug:
         return r.returncode == 0
 
     def levers(self):
-        return [{"lever": k, "kind": x["kind"], "value": self.read(k), "live": True} for k, x in sorted(self.knobs.items())]
+        return [{"lever": k, "kind": x["kind"], "value": self.read(k), "live": True,
+                 **{f: x[f] for f in ("envelope", "floor") if f in x}} for k, x in sorted(self.knobs.items())]

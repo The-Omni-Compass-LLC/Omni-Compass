@@ -98,12 +98,16 @@ def clears(iv):
     return iv is not None and (iv[1] > 0.0 or iv[2] < 0.0)
 
 
-def set_lever(read, write, lever, expect, value):
+def set_lever(read, write, lever, expect, value, stop=None):
     """Write one lever only if it still holds what Omni last left there (one writer); True if the server took it. The
     plug's write is given the value Omni expects, so a plug that can (Kubernetes) tests it at the source in the same
-    write; a write refused because the lever moved underneath is someone else's lever (Foreign), never a retry."""
+    write; a write refused because the lever moved underneath is someone else's lever (Foreign), never a retry. stop:
+    given for a move (never for a hand-back), the master switch read at the moment of the write (the outside audit's
+    second pass, finding 2)."""
     if str(read(lever)) != str(expect):
         raise Foreign(lever)
+    if stop and stop():
+        raise Stopped(lever)
     if not write(lever, value, expect):
         now = str(read(lever))
         if now not in (str(expect), str(value)):
@@ -123,7 +127,7 @@ def screen_lever(read, write, measure, lever, original, notch, reps, stop=None):
         if stop and stop():
             raise Stopped(lever)
         a1 = measure()
-        if not set_lever(read, write, lever, original, notch):
+        if not set_lever(read, write, lever, original, notch, stop):
             if str(read(lever)) != str(original):            # taken partly: put it back, then stop this lever
                 set_lever(read, write, lever, read(lever), original)
             return {"lever": lever, "notch": notch, "refused": True}
@@ -162,10 +166,8 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
             for st in order:
                 for lever, on, orig, notch in ((la, st[0], oa, na), (lb, st[1], ob, nb)):
                     want = notch if on == "1" else orig
-                    if cur[lever] != want and want != orig and stop and stop():
-                        raise Stopped(lever)
                     if cur[lever] != want:
-                        if not set_lever(read, write, lever, cur[lever], want):
+                        if not set_lever(read, write, lever, cur[lever], want, stop if want != orig else None):
                             return {"pair": [la, lb], "refused": True}
                         cur[lever] = want
                 g = measure()
@@ -182,11 +184,20 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
                 rows[k]["B"].append((m["01"] + m["11"] - m["00"] - m["10"]) / 2.0)
                 rows[k]["I"].append(m["11"] - m["10"] - m["01"] + m["00"])
     finally:
+        # every lever handed back on its own: one held by someone else never leaves the other moved (the outside
+        # audit's second pass, finding 3); those that could not be handed back are named after all were tried
+        held = []
         for lever, orig in ((la, oa), (lb, ob)):
             if cur[lever] != orig:
-                if not set_lever(read, write, lever, cur[lever], orig):
-                    raise Foreign(lever)
-                cur[lever] = orig
+                try:
+                    if set_lever(read, write, lever, cur[lever], orig):
+                        cur[lever] = orig
+                    else:
+                        held.append(lever)
+                except Foreign:
+                    held.append(lever)
+        if held:
+            raise Foreign(",".join(held))
     out = {"pair": [la, lb], "notches": [na, nb], "refused": False, "missing": missing}
     for k in ("work", "cost"):
         out[k] = {e: interval_of(v) for e, v in rows[k].items()}
@@ -201,13 +212,47 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
     return out
 
 
-def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_KINDS, stop=None):
+def within(x, value):
+    """A value inside what the operator declared for the lever: a memory setting only raised, and only up to its
+    envelope (none declared: not at all); any lever with an envelope never above it, with a floor never below it."""
+    v, base = num(value), num(x.get("value"))
+    if x.get("kind") == "memory":
+        cap = num(x.get("envelope")) if x.get("envelope") is not None else None
+        return v is not None and base is not None and cap is not None and base < v <= cap
+    if x.get("envelope") is not None and (v is None or v > num(x["envelope"])):
+        return False
+    if x.get("floor") is not None and (v is None or v < num(x["floor"])):
+        return False
+    return True
+
+
+def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_KINDS, stop=None, atomic=True,
+           exclusive=False):
     """Step 7 and 8 over the audited levers: every live lever of a kind it may touch, each notch; then the pairs. only:
     a pattern naming the levers to screen (a shorter run); None screens every lever it may touch. kinds: the kinds the
     plug allows (a Kubernetes plug names its own: capacity, pacing, size). stop: the master switch, read before every move.
     The pairs: the levers that moved most, then, while there is room under pairs_k, levers that moved nothing alone (the
     outside audit's finding 5: two levers may act only together), each at the notch that moved it most, else its first
-    ("more") notch."""
+    ("more") notch.
+    atomic: whether the plug tests the expected value at the source in the same write (Kubernetes does; a Linux control
+    group's files, a card's tool and the Redis protocol do not). A plug that does not is used only where the operator
+    grants the mechanism sole control of those levers (exclusive); otherwise the mechanism abstains and writes nothing
+    (the outside audit's second pass, finding 1: a check just before the write can still overwrite another writer).
+    Every write is held to the lever's declared envelope at the point of writing, the trial values a plug names
+    included (finding 4); a hand-back to the lever's own value is always allowed."""
+    if not atomic and not exclusive:
+        return {"refused": "this plug cannot test the value at the source in the same write; without sole control "
+                           "granted by the operator (exclusive) the mechanism abstains and writes nothing",
+                "screened": [], "sham": {}, "moved": [], "pairs": []}
+    spec = {x["lever"]: x for x in levers}
+    inner = write
+
+    def write(lever, value, expect=None):              # noqa: F811  (the envelope, at the point of every write)
+        x = spec.get(lever)
+        if x is not None and str(value) != str(x["value"]) and not within(x, value):
+            return False
+        return inner(lever, value, expect)
+
     rows = []
     for x in levers:
         if not x.get("live") or x["kind"] not in kinds:
@@ -215,6 +260,10 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
         if only and not re.search(only, x["lever"]):
             continue
         for notch in (x.get("notches") or notches(x["value"], x["kind"], x.get("envelope"))):
+            if not within(x, notch):
+                rows.append({"lever": x["lever"], "notch": notch, "refused": True,
+                             "why": "outside the envelope declared for this lever"})
+                continue
             rows.append(screen_lever(read, write, measure, x["lever"], x["value"], notch, reps, stop))
     # the sham: the machine's own noise, native against native, reported beside every lever (it decides nothing)
     sham = {"work": [], "cost": []}
@@ -250,8 +299,9 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
             a, b = top[i], top[j]
             pair_rows.append(pair_test(read, write, measure, (a, orig[a], notch_of[a]), (b, orig[b], notch_of[b]), reps,
                                        stop))
+    helping = [p for p in pair_rows if not p.get("refused") and p.get("together") == "help each other"]
     return {"screened": rows, "sham": {g: interval_of(v) for g, v in sham.items()},
-            "moved": sorted(moved), "pairs": pair_rows}
+            "moved": sorted(moved), "pairs": pair_rows, "together": [p["pair"] for p in helping]}
 
 
 def feed_window(path, seconds, cost="nodes", sleep=time.sleep):

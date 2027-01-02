@@ -305,12 +305,22 @@ The outside audit of this stamp's first build (commit d1f4f15, 2 January 2027) r
 | 5 | Two levers that act only together were never paired | The pairs take the levers that moved most, then, while there is room, levers that moved nothing alone, each at its first ("more") notch |
 | 6 | Signing fell back to the dry-run alone when no commissioning file existed | Signing refuses without commissioning |
 
-Plugs without a test at the source (a Linux control group's files, a card's power limit, the Redis protocol) check the
-value just before writing; that narrows the window another writer could slip into but does not close it, as
-Kubernetes' test does.
+The same audit's second pass on the fixed build (commit a608425) confirmed those six fixed and reproduced six more, each
+now a test (`tests/test_stamp19_audit2_v28.py`, failing on a608425 and passing here):
+
+| # | Defect in a608425 | Fixed |
+|---|---|---|
+| 1 | The Linux, card and Redis plugs checked the value just before writing; another writer slipping in between was overwritten | A plug that cannot test the value at the source in the same write abstains and writes nothing, unless the operator grants the mechanism sole control of those levers (`--exclusive`, written in the signed log); only Kubernetes tests at the source |
+| 2 | The master switch, thrown while the native was being measured, did not stop the next move | The switch is read at the moment of every move, inside the write step itself |
+| 3 | In a pair, a lever held by someone else stopped the hand-back before the other lever was put back | Every lever is handed back on its own; those held by someone else are named after all were tried |
+| 4 | A trial value a plug named (or supplied by hand) bypassed the declared envelope | Every write is held to the lever's envelope (and floor) at the point of writing; a hand-back to the lever's own value is always allowed |
+| 5 | A pair proven to help only together was found but never signed, so the running governor could not use it | Both wires of a pair proven to help together are signed |
+| 6 | A commissioning report with a bare list of claims and no measurements was accepted for signing | Commissioning is armed with the operator's key and signs its report and its write log; signing checks the key's signature, the tables, the cluster, that it is less than a day old, that the write log is intact and the one named, and that every wire or pair claimed is shown by the report's own measurements; one claim added by hand is refused |
 
 Stated limits: a pair that acts only together is found when both levers fit under the pair limit (the limit bounds the
-trials), and at the first notch only; a wire over every
+trials), and at the first notch only; the running brain moves two wires of one silo one at a time, so a signed pair on
+one object is tried together only when its wires sit in different silos; the Linux, card and Redis plugs act only with
+sole control granted; a wire over every
 object of a type, a list item chosen by a selector and a setting inside a document are wired by the wire layer but not
 screened yet; a card's clock ceiling is not offered because the card does not report it back. What is left to the founder:
 the outside audit's one-main-cost verdict (the whole body judged stands, the founder's order of 1 January). Both brains

@@ -560,6 +560,8 @@ def main(argv=None):
     ap.add_argument("--reps", type=int, default=3, help="repeats of each screen and pair trial")
     ap.add_argument("--pairs", type=int, default=0, help="test every pair among the K levers that moved most")
     ap.add_argument("--only", default=None, help="screen only the levers whose name matches this pattern")
+    ap.add_argument("--exclusive", action="store_true", help="the operator grants the screen sole control of the server's "
+                    "settings (the protocol cannot test a value in the same write; without it the screen abstains)")
     a = ap.parse_args(argv)
     if redis is None:
         ap.error("the Python redis library is needed to read a live server: pip install redis")
@@ -619,7 +621,7 @@ def main(argv=None):
                 return False
 
         screened = screen(levers, lambda lv: config_all(r).get(lv), write_, lambda: gauges(read_body(r, pid, win)),
-                          max(2, a.reps), max(0, a.pairs), a.only)
+                          max(2, a.reps), max(0, a.pairs), a.only, atomic=False, exclusive=a.exclusive)
     a.out.mkdir(parents=True, exist_ok=True)
     summary = {
         "server": {k: str(v) for k, v in srv.items() if k in ("redis_version", "valkey_version", "server_name",
