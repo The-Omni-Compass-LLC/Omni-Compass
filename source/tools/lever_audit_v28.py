@@ -152,14 +152,8 @@ def dedupe(cfg):
 
 
 def live_test(r, name, value):
-    """Write the setting's own value back to it: the server answers whether it takes it while running."""
-    try:
-        r.execute_command("CONFIG", "SET", name, value)
-        return True, "takes a change while running"
-    except redis.ResponseError as e:
-        return False, str(e)[:120]
-    except Exception as e:  # noqa: BLE001
-        return False, f"{type(e).__name__}: {str(e)[:100]}"
+    """Enumeration does not prove mutability. Never write to an unowned endpoint."""
+    return None, "observed only: no atomic/exclusive actuator authority"
 
 
 def threads_of(pid):
@@ -506,38 +500,8 @@ def gaps(body, lines, building, levers, cfg):
 
 
 def wire(r, pid, lever, value, window):
-    """Prove the wire on a lever with a gain possible: one notch, read back, the server's own gauges must show it, then
-    handed back and read back equal. The lever is left exactly as it was."""
-    v = num(value)
-    if v is None:
-        return {"proven": False, "why": "not a number"}
-    step = str(int(v + 1)) if float(v).is_integer() else str(v * 1.25)
-    before = read_body(r, pid, window)
-    r.execute_command("CONFIG", "SET", lever, step)
-    back1 = config_all(r).get(lever)
-    time.sleep(1.0)
-    after = read_body(r, pid, window)
-    names0 = {t["thread"] for t in before["threads"] if t["busy"] > 0.05}
-    names1 = {t["thread"] for t in after["threads"] if t["busy"] > 0.05}
-    g0, g1 = before["server_thread_gauges"], after["server_thread_gauges"]
-    moved = {k: (g1.get(k, 0) or 0) - (g0.get(k, 0) or 0) for k in g1
-             if isinstance(g1.get(k), (int, float)) and (g1.get(k, 0) or 0) > (g0.get(k, 0) or 0)}
-    # gauges that count since start keep rising by themselves; only growth the notch switched on counts
-    moved = {k: d for k, d in moved.items() if not (g0.get(k, 0) or 0)}
-    r.execute_command("CONFIG", "SET", lever, value)
-    back2 = config_all(r).get(lever)
-    shows = bool(names1 - names0) or bool(moved)
-    return {"notch": step, "read_back": back1, "new_busy_threads": sorted(names1 - names0), "gauges_switched_on": moved,
-            "cores_busy_before": before["server_cores_busy"], "cores_busy_after": after["server_cores_busy"],
-            "handed_back": back2 == value, "proven": back1 == step and shows and back2 == value,
-            "why": "the server's own gauges show the notch and the lever is back as it was" if shows and back2 == value
-                   else "the notch did not show in the server's own gauges" if not shows else "hand-back failed"}
-
-
-# ---------------------------------------------------------------------------------------------------------------------
-# step 7 and 8 (nineteenth stamp): the engine's commissioning mechanism (omni_v28/commission.py), this file its plug for
-# a server speaking the Redis protocol
-from omni_v28.commission import SCREEN_KINDS, Foreign, Stopped, notches, screen  # noqa: E402,F401
+    """Retired unsafe direct write path; no performance judgment."""
+    return {"proven": False, "status": "read_only_no_exclusive_authority"}
 
 
 def gauges(body):
@@ -561,6 +525,8 @@ def main(argv=None):
     ap.add_argument("--pairs", type=int, default=0, help="test every pair among the K levers that moved most")
     ap.add_argument("--only", default=None, help="screen only the levers whose name matches this pattern")
     a = ap.parse_args(argv)
+    if a.wire or a.screen:
+        ap.error("RESP write commissioning disabled until exclusive/atomic authority is qualified; inventory only")
     if redis is None:
         ap.error("the Python redis library is needed to read a live server: pip install redis")
     r = redis.Redis(host=a.host, port=a.port, socket_timeout=30)
@@ -598,28 +564,8 @@ def main(argv=None):
                           ("NOT WIRED", "start-up only (named in the manual, not listed live)")
         levers.append({"lever": name, "kind": k, "value": None, "live": False, "live_answer": "manual only",
                        "verdict": verdict, "reason": reason})
-    wired = []
-    if a.wire:
-        for x in levers:
-            if x["verdict"] == "GAIN POSSIBLE" and x["live"]:
-                x["wire"] = wire(r, pid, x["lever"], x["value"], min(a.window, 5.0))
-                if x["wire"]["proven"]:
-                    wired.append(x["lever"])
+    wired = []  # read-only inventory; no qualified actuator
     screened = None
-    if a.screen:
-        win = min(a.window, 5.0)
-
-        def write_(lever, value, expect=None):
-            if expect is not None and str(config_all(r).get(lever)) != str(expect):   # a check: the protocol has no test
-                return False
-            try:
-                r.execute_command("CONFIG", "SET", lever, value)
-                return True
-            except redis.exceptions.ResponseError:
-                return False
-
-        screened = screen(levers, lambda lv: config_all(r).get(lv), write_, lambda: gauges(read_body(r, pid, win)),
-                          max(2, a.reps), max(0, a.pairs), a.only)
     a.out.mkdir(parents=True, exist_ok=True)
     summary = {
         "server": {k: str(v) for k, v in srv.items() if k in ("redis_version", "valkey_version", "server_name",
