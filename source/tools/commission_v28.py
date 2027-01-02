@@ -4,18 +4,9 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""Commission a body's levers (self-wiring steps 7 and 8, nineteenth stamp): which move the body, and how
-they act together. The engine's mechanism (omni_v28/commission.py) through one of its plugs: Kubernetes objects
-(omni_v28/commission_kube.py), a Linux control group or a card's power limit (omni_v28/commission_host.py); every write is logged in the guard's chain, the master switch is read before each, and
-every lever is handed back.
-
-  python3 tools/commission_v28.py --plug kube --knobs KNOBS.json --feed FEED.csv [--window 60] [--reps 3] [--pairs 4]
-                                  [--cost nodes] [--kubectl kubectl] --out DIR
-  python3 tools/commission_v28.py --plug linux --cgroup /sys/fs/cgroup/PATH --feed FEED.csv --cost resource_cpu_seconds --out DIR
-  python3 tools/commission_v28.py --plug chip --gpu 0 --feed FEED.csv --cost power_w --out DIR
-
-KNOBS.json: a list of {"lever", "kind", "resource", "namespace", "name", "pointer"} (discovery's or the unseen-stack
-reader's candidates, or the wires tables'). FEED.csv: the governor's feed (tools/feed_prom_v28.py or the plant).
+"""Read-only commissioning inventory for Kubernetes, Linux and GPU.
+Legacy work/cost feeds cannot establish safe live authority or matched workloads.
+Returns nonzero after inventory to indicate commissioning withheld.
 """
 from __future__ import annotations
 
@@ -58,26 +49,17 @@ def main(argv=None):
         plug, kinds = LinuxPlug(a.cgroup), HOST_KINDS
     else:
         plug, kinds = ChipPlug(a.gpu, a.nvidia_smi), HOST_KINDS
+    # These legacy feeds contain only work/cost and cannot establish matched
+    # entitlement, correctness, ownership or physical realization. Inventory
+    # is useful but is not permission to mutate any live system.
     a.out.mkdir(parents=True, exist_ok=True)
-    chain = G.Chain(a.out / "commission_chain.jsonl", b"")
-
-    def write(lever, value, expect=None):
-        ok = plug.write(lever, value, expect)
-        chain.append({"lever": lever, "to": str(value), "expected": str(expect), "taken": ok})
-        return ok
-
     levers = plug.levers()
-    try:
-        out = screen(levers, plug.read, write, lambda: feed_window(a.feed, a.window, a.cost), max(2, a.reps),
-                     max(0, a.pairs), kinds=kinds, stop=master.is_off)
-    except Foreign as e:
-        out = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten"}
-    except Stopped as e:
-        out = {"stopped": f"the master switch went OFF at {e}: nothing new tried, every lever handed back"}
-    (a.out / "COMMISSION.json").write_text(json.dumps({"levers": levers, "result": out}, indent=1))
-    print("COMMISSION " + json.dumps({"levers": len(levers), "moved": out.get("moved"), "pairs": len(out.get("pairs", [])),
-                                      "stopped": out.get("stopped")}))
-    return 0
+    receipt = {"scope":"read_only_inventory", "levers":levers,
+               "result":{"stopped":"live authority and independent replay/correctness/entitlement qualification not integrated",
+                         "moved":[], "pairs":[], "writes":0}}
+    (a.out / "COMMISSION.json").write_text(json.dumps(receipt, indent=1))
+    print("COMMISSION: read-only inventory; live writes not authorized")
+    return 2
 
 
 if __name__ == "__main__":
