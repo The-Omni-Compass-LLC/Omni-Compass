@@ -7,7 +7,7 @@ qualified causal evaluation. A fabricated/predicted comparator is not evidence.
 No actual external device adapter is supplied by this module.
 """
 import copy, math, secrets
-from omni_v28.work_identity import validate_work, match_work, queues
+from omni_v28.work_identity import validate_work, match_work, queues, history_epoch
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from omni_v28.observation_auth import verify
 from omni_v28.collective_organism import (Supervisor, Refused, digest, canonical, sha,
@@ -113,6 +113,8 @@ class OnlineSupervisor(Supervisor):
             initial,a=verify(self.reference_public,ref_observation,"native_reference",self.now(),self.max_observation_age,ref_challenge)
             validate_frame(self.t,a,native,r["dt"]);initial_states(self.t,initial,a.initial)
             validate_work(self.t,a,a.work_proof)
+            h=history_epoch(scope,a.work_proof)
+            self.transport.check_work_history(scope,h["admitted"],h["queued_before"])
             if a.replay!=replay or self.transport.snapshot()!=snap:raise Refused("native reference identity or authority race")
             if self.previous is not None:
                 prior_end,prior_state,prior_queues=self.previous
@@ -155,7 +157,7 @@ class OnlineSupervisor(Supervisor):
             lifetime=min(ttl,plan["expires"]-self.now())
             if lifetime<=0:raise Refused("plan expired before renewal")
             self.transport.confirm(token,rev)
-            rev=self.transport.renew(token,rev,ttl=lifetime,challenge=challenge,evidence=digest({"reference":ref_observation.signature,"controlled":ctrl_observation.signature,"plan":identity,"replay":replay}))
+            rev=self.transport.renew(token,rev,ttl=lifetime,challenge=challenge,evidence=digest({"reference":ref_observation.signature,"controlled":ctrl_observation.signature,"plan":identity,"replay":replay}),work_epoch=history_epoch(scope,b.work_proof))
             self.active=(token,rev,native,dict(g["changes"]))
             self.previous=(b.end,{k:tuple(v.state) for k,v in b.nodes.items()},queues(b.work_proof,True))
             return {"status":"verified_continuous_epoch","changes":dict(g["changes"]),"residual":residual,"revision":rev}
