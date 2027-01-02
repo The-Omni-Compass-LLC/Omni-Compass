@@ -48,7 +48,8 @@ class AtomicSettings:
     def _recover(self):
         rev,v,stop,token,expiry,base=self.row()
         boot=self.db.execute("SELECT boot FROM state WHERE id=1").fetchone()[0]
-        if token is not None and (stop or boot!=self.boot_id or self.clock()>=expiry):
+        now=self.clock()
+        if token is not None and (stop or boot!=self.boot_id or not valid_value(now) or not valid_value(expiry) or now>=expiry):
             self.db.execute("UPDATE state SET rev=?,vals=?,token=NULL,expiry=NULL,baseline=NULL,boot=NULL WHERE id=1",(rev+1,encode(base)))
             self.log("recovered",rev+1,{"reason":"stop" if stop else "boot_changed" if boot!=self.boot_id else "expired","native":base})
     def snapshot(self):
@@ -64,8 +65,10 @@ class AtomicSettings:
             self._recover()
             rev,v,stop,token,_,_=self.row()
             if not stop and token is None and expected=={"rev":rev,"values":v,"stopped":False,"leased":False} and set(desired)==set(v) and all(valid_value(x) for x in desired.values()):
+                now=self.clock()
+                if not valid_value(now):raise Refused("invalid monotonic clock")
                 token=secrets.token_hex(24)
-                self.db.execute("UPDATE state SET rev=?,vals=?,token=?,expiry=?,baseline=?,boot=? WHERE id=1",(rev+1,encode(desired),token,self.clock()+ttl,encode(v),self.boot_id))
+                self.db.execute("UPDATE state SET rev=?,vals=?,token=?,expiry=?,baseline=?,boot=? WHERE id=1",(rev+1,encode(desired),token,now+ttl,encode(v),self.boot_id))
                 self.log("group_applied",rev+1,{"before":v,"after":desired})
                 result=token,rev+1
         # Do not raise inside the transaction after expiry restoration: that
@@ -77,10 +80,25 @@ class AtomicSettings:
         with self.tx():
             self._recover()
             rev,v,stop,owner,_,_=self.row()
-            if not stop and owner==token and rev==revision:
+            if not stop and owner is not None and isinstance(token,str) and owner==token and type(revision)==int and rev==revision:
                 self.log("group_verified",rev,{"settings":v})
                 ok=True
         if not ok:raise Refused("authority expired, stop or ownership changed")
+    def renew(self,token,revision,*,ttl):
+        """Renew only an active, unchanged lease; retain its original baseline."""
+        if not valid_value(ttl) or not 0<ttl<=60:raise ValueError("invalid renewal ttl")
+        result=None
+        with self.tx():
+            self._recover()
+            rev,values,stop,owner,_,base=self.row()
+            if not stop and owner is not None and isinstance(token,str) and owner==token and type(revision)==int and rev==revision:
+                now=self.clock()
+                if not valid_value(now):raise Refused("invalid monotonic clock")
+                self.db.execute("UPDATE state SET expiry=?,rev=? WHERE id=1",(now+ttl,rev+1))
+                self.log("lease_renewed",rev+1,{"settings":values})
+                result=rev+1
+        if result is None:raise Refused("lease cannot be renewed")
+        return result
     def restore(self,token):
         result=None
         with self.tx():
@@ -116,12 +134,30 @@ class AtomicSettings:
         """
         if any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in (scope,replay)):
             raise Refused("invalid replay identity")
+        accepted=False
         with self.tx():
+            self._recover()
             rev,_,stop,token,_,_=self.row()
-            if stop or token is not None:raise Refused("replay fence not available")
-            cur=self.db.execute("INSERT OR IGNORE INTO runtime_replay(scope,replay) VALUES(?,?)",(scope,replay))
-            if cur.rowcount!=1:raise Refused("runtime replay already consumed")
-            self.log("replay_claimed",rev,{"scope":scope,"replay":replay})
+            if not stop and token is None:
+                cur=self.db.execute("INSERT OR IGNORE INTO runtime_replay(scope,replay) VALUES(?,?)",(scope,replay))
+                if cur.rowcount==1:
+                    self.log("replay_claimed",rev,{"scope":scope,"replay":replay})
+                    accepted=True
+        if not accepted:raise Refused("replay fence unavailable or replay consumed")
+    def claim_owned_replay(self,token,revision,scope,replay):
+        """Persist fresh epoch identity while a verified continuous lease is held."""
+        if any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in (scope,replay)):
+            raise Refused("invalid replay identity")
+        accepted=False
+        with self.tx():
+            self._recover()
+            rev,_,stop,owner,_,_=self.row()
+            if not stop and owner is not None and isinstance(token,str) and owner==token and type(revision)==int and rev==revision:
+                cur=self.db.execute("INSERT OR IGNORE INTO runtime_replay(scope,replay) VALUES(?,?)",(scope,replay))
+                if cur.rowcount==1:
+                    self.log("owned_replay_claimed",rev,{"scope":scope,"replay":replay})
+                    accepted=True
+        if not accepted:raise Refused("active replay fence unavailable or consumed")
     def events(self):
         return self.db.execute("SELECT event,revision,detail FROM audit ORDER BY seq").fetchall()
     def close(self):self.db.close()
