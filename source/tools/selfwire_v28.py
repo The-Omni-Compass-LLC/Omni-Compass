@@ -4,39 +4,11 @@
 # Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
 # Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
 # All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
-"""Self-wiring: Omni-Compass sits on a body, feels everything under it, and wires what it can move.
-
-  python3 tools/selfwire_v28.py sense --kubectl K --out DIR [--manuals FOLDER]
-  python3 tools/selfwire_v28.py try   --kubectl K --out DIR
-  python3 tools/selfwire_v28.py commission --kubectl K --out DIR --feed FEED.csv [--window 60] [--reps 3] [--pairs 4]
-  python3 tools/selfwire_v28.py sign  --out DIR --key OPERATOR_KEY --cluster NAME [--hours 24]
-
-sense  reads the body it sits on, never a list made for it: the managers the organism's tables know (discovery wires
-       those) and everything else, with tools/unseen_v28.py: every object type and its maker's definition, every live
-       object's values, every controller's flags, variables and its program's own manual, every ConfigMap's settings and
-       settings documents. Every knob sensed becomes a wire of its own in DIR/SENSED_WIRES.csv and DIR/SENSED_OBJECTS.csv,
-       in the wires table's own columns (its object, field, native value, a safe range inside the maker's limits, its
-       guessed side), apart from the release's tables, which stay sealed.
-try    reads each sensed wire's present value through the wire layer (nothing written) and sends its first write each way
-       to the API server as a server-side dry-run: the object, the field, the permission, the schema and the cluster's
-       own admission all judge it, and nothing changes. DIR/SENSED_TRIED.json: passed, refused (left native) or barred
-       one way.
-commission (nineteenth stamp) moves each wire that passed the dry-run one notch each way on the live body, native, notch,
-       native, repeated, reading the body's work and cost from the governor's own feed, and keeps only the wires whose
-       change clears the noise; then tests the pairs among the wires that moved most (the engine's mechanism,
-       omni_v28/commission.py, through its Kubernetes plug, which writes with a patch that first tests the value it
-       expects). Every wire is handed back. DIR/SENSED_COMMISSIONED.json: the wires that moved, those that moved nothing
-       (left native), those it could not screen and why, and the pairs.
-sign   the operator, with the key only the operator holds (the key that arms Omni-Compass, omni_v28/guard.py), signs the
-       wires that passed the dry-run and moved the live body in commissioning (no commissioning, nothing is signed):
-       DIR/SENSED_SIGNED.json names the cluster, an expiry (at most 24 hours), the SHA-256 of
-       SENSED_WIRES.csv and SENSED_OBJECTS.csv and the muscles signed, with an HMAC over all of it. The AI never holds the key.
-
-Then tools/wire_v28.py --sensed DIR (watch, recommend, commission, auto) and the governor read the sensed wires beside the
-release's: watching needs no signature; any write to a sensed wire needs SENSED_SIGNED.json to verify with the arming key,
-match the files byte for byte, name the cluster and be in date, and the muscle to be among those signed. Each sensed muscle
-is then moved by the brain like any other: one trial at a time, measured to its end, kept only if the verdict keeps it,
-handed back on the kill switch, by the watchdog and at the arming's end.
+"""Discovery, dry-run inspection and fail-closed qualification.
+Legacy commissioning is read-only pending independent replay/correctness and
+entitlement evidence. Runtime authorization needs a verified sealed engine and
+a scoped, authenticated independent qualification attestation. Pair-only groups
+are not individually signed. This candidate is deliberately unsealed.
 """
 from __future__ import annotations
 
@@ -208,115 +180,68 @@ def field_pointer(prefix, field):
 
 
 def commission(a):
-    """Screen every wire that passed the dry-run on the live body, then the pairs; SENSED_COMMISSIONED.json."""
-    from omnicompass import master
-    from omni_v28 import guard
-    from omni_v28.commission import Foreign, Stopped, feed_window, screen
-    from omni_v28.commission_kube import KUBE_KINDS, KubePlug
+    """Legacy feed lacks independent replay, entitlement and correctness qualification.
+    Preserve diagnostic discovery; do not touch live systems or overwrite earlier receipts.
+    """
     out = Path(a.out)
-    tried = json.loads((out / TRIED).read_text())
-    sha = tables_sha(out)
-    if tried["tables_sha256"] != sha:
-        raise SystemExit("commission: the sensed tables changed after they were tried; try them again first")
-    if (out / SIGNED).exists():
-        raise SystemExit("commission: the wires are already signed; commission before the operator signs")
-    passed = {m["muscle_id"] for m in tried["muscles"] if m.get("result") == "passed"}
-    objects = {o["object"]: o for o in csv.DictReader((out / OBJECTS).open())}
-    knobs, not_screened = [], []
-    for w in csv.DictReader((out / WIRES).open()):
-        if w["muscle_id"] not in passed:
-            continue
-        o = objects.get(w["object"], {})
-        ptr = field_pointer(o.get("prefix", ""), w["field"]) if not o.get("embed") else None
-        if not (o.get("namespace") and o.get("name")):
-            not_screened.append({"muscle_id": w["muscle_id"], "why": "a wire over every object of a type: screened one "
-                                 "object at a time, not yet"})
-        elif ptr is None:
-            not_screened.append({"muscle_id": w["muscle_id"], "why": "not one plain field (a list item or a setting in "
-                                 "a document): wired by the wire layer, not screened yet"})
-        else:
-            knobs.append({"lever": w["muscle_id"], "kind": "pacing" if PACING.search(w["field"]) else "capacity",
-                          "resource": o["resource"], "namespace": o["namespace"], "name": o["name"], "pointer": ptr})
-    plug = KubePlug(knobs, kubectl=a.kubectl, run=getattr(a, "run", None) or subprocess.run)
-    chain = guard.Chain(out / "commission_chain.jsonl", b"")
-    measure = getattr(a, "measure", None) or (lambda: feed_window(a.feed, a.window, a.cost))
-
-    def write(lever, value, expect=None):
-        ok = plug.write(lever, value, expect)
-        chain.append({"muscle": lever, "to": str(value), "expected": str(expect), "taken": ok})
-        return ok
-
-    levers = plug.levers()
-    try:
-        res = screen(levers, plug.read, write, measure, max(2, a.reps), max(0, a.pairs), kinds=KUBE_KINDS,
-                     stop=getattr(a, "stop", None) or master.is_off)
-    except Foreign as e:
-        res = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten", "moved": []}
-    except Stopped as e:
-        res = {"stopped": f"the master switch went OFF at {e}: nothing new tried, every wire handed back", "moved": []}
-    for x in levers:
-        if not any(r["lever"] == x["lever"] for r in res.get("screened", [])):
-            not_screened.append({"muscle_id": x["lever"], "why": f"no step to try from its value {x['value']!r}"})
-    moved = sorted(res.get("moved", []))
-    (out / COMMISSIONED).write_text(json.dumps({"tables_sha256": sha, "moved": moved,
-        "moved_nothing": sorted({r["lever"] for r in res.get("screened", [])} - set(moved)),
-        "not_screened": not_screened, "result": res}, indent=1) + "\n")
-    print(f"commission: {len(knobs)} wires screened on the live body, {len(moved)} moved it, "
-          f"{len(not_screened)} not screened{'; ' + res['stopped'] if res.get('stopped') else ''}")
-    return 0
+    out.mkdir(parents=True, exist_ok=True)
+    diagnostic = out / "SENSED_COMMISSION_DIAGNOSTIC.json"
+    diagnostic.write_text(json.dumps({"scope":"read_only", "tables_sha256":tables_sha(out),
+      "status":"unqualified_live_authority_and_evidence", "writes":0}, indent=1)+"\n")
+    print("commission: withheld; independent physical qualification required")
+    return 2
 
 
-def sign_text(cluster, not_after, sha, muscles):
-    return f"omni-v28-sensed:v1:{cluster}:{not_after}:{sha}:" + ",".join(sorted(muscles))
+def sign_text(cluster, not_after, sha, muscles, evidence_sha):
+    return f"omni-v28-sensed:v2:{cluster}:{not_after}:{sha}:{evidence_sha}:" + ",".join(sorted(muscles))
 
 
 def sign(a):
     from omni_v28 import guard
+    from omni_v28.commission_evidence import verify, verified_engine_digest
     out = Path(a.out)
     tried = json.loads((out / TRIED).read_text())
     sha = tables_sha(out)
     if tried["tables_sha256"] != sha:
-        raise SystemExit("sign: the sensed tables changed after they were tried; try them again first")
-    muscles = [m["muscle_id"] for m in tried["muscles"] if m.get("result") == "passed"]
-    if not (out / COMMISSIONED).exists():         # the outside audit's finding 6: commissioning is not optional
-        raise SystemExit("sign: the wires have not been commissioned on the live body; commission them first "
-                         "(tools/selfwire_v28.py commission): only wires that move the body are signed")
-    if True:                                      # commissioned: only the wires that moved the body are signed
-        com = json.loads((out / COMMISSIONED).read_text())
-        if com["tables_sha256"] != sha:
-            raise SystemExit("sign: the sensed tables changed after they were commissioned; commission them again")
-        left = sorted(set(muscles) - set(com["moved"]))
-        muscles = [m for m in muscles if m in set(com["moved"])]
-        print(f"sign: {len(left)} wires that passed the dry-run moved nothing on the live body (or were not screened): "
-              f"left native")
-    not_after = int(time.time() + min(a.hours, 24) * 3600)
+        raise SystemExit("sign: sensed tables changed")
+    if not (out / COMMISSIONED).is_file():
+        raise SystemExit("sign: independently qualified commissioning evidence required")
     key = guard.read_key(a.key)
-    text = sign_text(a.cluster, not_after, sha, muscles)
-    (out / SIGNED).write_text(json.dumps({"cluster": a.cluster, "not_after": not_after, "tables_sha256": sha,
-                                          "muscles": sorted(muscles), "mac": guard.mac(key, text)}, indent=1) + "\n")
-    print(f"sign: {len(muscles)} sensed muscles signed for {a.cluster} until {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(not_after))}")
+    try:
+        ids, evidence_sha, expiry = verify(json.loads((out / COMMISSIONED).read_text()),key,a.cluster,sha,engine_digest=verified_engine_digest(ROOT))
+    except (OSError,ValueError,TypeError,KeyError) as e:
+        raise SystemExit(f"sign: {e}") from e
+    passed={m["muscle_id"] for m in tried["muscles"] if m.get("result")=="passed"}
+    if not ids <= passed or not ids:
+        raise SystemExit("sign: qualified controls must be nonempty and passed dry-run")
+    now = time.time()
+    not_after = int(min(expiry, now + min(a.hours,24)*3600))
+    if not_after<=now:
+        raise SystemExit("sign: expired authority")
+    muscles=sorted(ids)
+    text=sign_text(a.cluster,not_after,sha,muscles,evidence_sha)
+    (out / SIGNED).write_text(json.dumps({"cluster":a.cluster,"not_after":not_after,"tables_sha256":sha,
+           "muscles":muscles,"evidence_sha256":evidence_sha,"mac":guard.mac(key,text)},indent=1)+"\n")
     return 0
 
 
 def signed_muscles(out, key, cluster, now=None):
-    """The sensed muscles the operator signed for this cluster, if SENSED_SIGNED.json verifies with the arming key, matches
-    the sensed tables byte for byte and is in date; else an empty set and the reason."""
     from omni_v28 import guard
-    out = Path(out)
-    p = out / SIGNED
-    if not p.exists():
-        return set(), "no signature: the sensed wires are watched, never written"
-    s = json.loads(p.read_text())
-    if s.get("cluster") != cluster:
-        return set(), f"signed for another cluster ({s.get('cluster')})"
-    if (now or time.time()) > s.get("not_after", 0):
-        return set(), "the signature has expired"
-    if s.get("tables_sha256") != tables_sha(out):
-        return set(), "the sensed tables differ from what was signed"
-    text = sign_text(cluster, s["not_after"], s["tables_sha256"], s["muscles"])
-    if not hmac.compare_digest(guard.mac(key, text), s.get("mac", "")):
-        return set(), "the signature does not verify with the arming key"
-    return set(s["muscles"]), ""
+    from omni_v28.commission_evidence import verify, verified_engine_digest
+    out=Path(out)
+    now=time.time() if now is None else now
+    try:
+        s=json.loads((out/SIGNED).read_text())
+        sha=tables_sha(out)
+        ids,evidence_sha,expiry=verify(json.loads((out/COMMISSIONED).read_text()),key,cluster,sha,now,engine_digest=verified_engine_digest(ROOT))
+        if s["cluster"]!=cluster or not now<s["not_after"]<=expiry or s["tables_sha256"]!=sha or s["evidence_sha256"]!=evidence_sha or set(s["muscles"])!=ids:
+            return set(),"scope, expiry, controls or evidence differs"
+        text=sign_text(cluster,s["not_after"],sha,s["muscles"],evidence_sha)
+        if not hmac.compare_digest(guard.mac(key,text),s["mac"]):
+            return set(),"invalid signature"
+        return ids,""
+    except (OSError,ValueError,TypeError,KeyError):
+        return set(),"missing or unqualified commissioning evidence"
 
 
 def main():
