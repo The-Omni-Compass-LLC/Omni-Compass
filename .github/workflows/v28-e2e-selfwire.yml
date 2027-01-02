@@ -1,6 +1,7 @@
 name: V28 self-wiring end to end on a live Kubernetes, nobody naming a knob
 on:
   push:
+    branches: ['omni-v28-e2e']
     paths: ['.github/workflows/v28-e2e-selfwire.yml']
   workflow_dispatch:
 env:

@@ -336,6 +336,39 @@ the outside audit's one-main-cost verdict (the whole body judged stands, the fou
 decide the same on 1,500 modelled bodies, half of them with the offered-work meter (agreement of two twins, not proof
 that what they decide is right: the audit's tests check that). Every result runs again on this stamp.
 
+## 3l. The chain on a live Kubernetes, nobody naming a knob (2 January 2027, the twentieth stamp)
+
+The founder's order of 2 January 2027 ("keep giving me till it's a complete universal organism ... test it ... to see
+if it does what it's supposed to do, which is self-automate, wire and run"). The nineteenth stamp's chain was run whole
+on a live Kubernetes (kind, three machines, GitHub's own runner) with a real application, the Kubernetes project's own
+autoscaling example (php-apache) under its own autoscaler and a stepped load, the organism's tables hidden
+(the repository's workflow `v28-e2e-selfwire.yml`, `tools/e2e_selfwire_v28.py`; the load and its meter `tools/loadgen_v28.py`,
+the feed from real meters only `tools/kind_feed_v28.py`). A test of the mechanism: no native arm and no gain claimed.
+The first run (GitHub run 53253436049) read no type at all, because sense read only custom types and the autoscaler is
+one of Kubernetes' own; it wrote nothing and changed nothing. Three changes, in sealed files:
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | Sense reads Kubernetes' own types (`tools/unseen_v28.py`) | The autoscaler (HorizontalPodAutoscaler) and the disruption budget (PodDisruptionBudget) are read like any custom type, from the schema the API server itself publishes (OpenAPI v3), its references written in place; list and get only |
+| 2 | A wire over a whole type is screened (`tools/selfwire_v28.py commission`) | On its live objects, one at a time, at most three (the limit bounds the trials); each object is its own lever, and the wire counts as moved when any of them moved the body; a wire with no live object stays native |
+| 3 | The write log always opens (`tools/selfwire_v28.py commission`) | Its first line names the engine, the cluster, the tables and the number of levers, so a run with nothing to wire signs cleanly instead of failing on a missing log |
+
+The second run (GitHub run 53258695589, commit 0260c0e), every step on the live body:
+
+| Step | What it did |
+|---|---|
+| Sense (tables hidden) | 2 of Kubernetes' own types read; 12 knobs sensed on 4 objects (29 more with no range and 15 set aside, never wired) |
+| Dry-run | 12 of 12 passed (the API server accepted each write without making it) |
+| Commission (armed) | 2 wires screened on the live body, 2 moved it alone, no pair helped, 10 not screened (the network proxy's flags, which need a restart) |
+| Sign | 2 signed: the autoscaler's floor and ceiling of copies (`spec.minReplicas`, `spec.maxReplicas`); 10 left native |
+| Govern (armed, 15 minutes) | 10 writes, all on the 2 signed wires |
+| Hand-back | 2 settings, 2 written back, 0 failed, 0 not back |
+| Read again | no setting Omni did not sign was written; no object differs from its reading before the run |
+
+Stated limits: one cluster, one application, one load; a wire proven on at most three objects of a type is governed on
+every object of it (the running brain's verdict judges each move there); the flags that need a restart are not screened;
+no native arm was run and nothing here is a gain. Every result runs again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |
