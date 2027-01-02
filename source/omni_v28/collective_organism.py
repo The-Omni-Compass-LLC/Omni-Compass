@@ -266,6 +266,7 @@ class Frame:
     nodes: dict
     flows: dict
     meters: dict=field(default_factory=dict)
+    work_proof: object=None
     # Edge counters represent transfers committed at both endpoints over this
     # exact epoch, not estimated RPC counts. In-flight edge backlog must be
     # represented by its own queue node rather than silently dropped.
