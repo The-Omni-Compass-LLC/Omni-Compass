@@ -69,7 +69,10 @@ jobs:
           f=$(docker exec autothrottle-worker sh -c 'find /sys/fs/cgroup -path "*kubepods*" -name cpu.max 2>/dev/null | grep -E "cri-containerd|containerd" | head -1')
           echo "a container's limit file: $f"
           docker exec autothrottle-worker sh -c "cat $f; cat $(dirname $f)/cpu.stat | head -6; ls -l $f"
-          { echo "## The lever"; echo; echo "- cgroup type in a worker: $(docker exec autothrottle-worker stat -fc %T /sys/fs/cgroup)"; echo "- a container's limit file: `$f`"; echo "- its value: $(docker exec autothrottle-worker cat $f)"; } >> "$GITHUB_STEP_SUMMARY"
+          # the lever itself: a half-core limit written, read back, then the limit handed back
+          docker exec autothrottle-worker sh -c "echo '50000 100000' > $f; cat $f; echo 'max 100000' > $f; cat $f"
+          w=$(docker exec autothrottle-worker sh -c "echo '50000 100000' > $f && cat $f; echo 'max 100000' > $f")
+          { echo "## The lever"; echo; echo "- cgroup type in a worker: $(docker exec autothrottle-worker stat -fc %T /sys/fs/cgroup)"; echo "- a container's limit file: `$f`"; echo "- its value: $(docker exec autothrottle-worker cat $f)"; echo "- a half-core limit written and read back: $w (then handed back)"; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with: {python-version: "3.10"}
       - name: One minute of their own traffic script at 20 users
@@ -79,8 +82,9 @@ jobs:
           ip=$(docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' autothrottle-worker)
           cd "$RUNNER_TEMP/at/hotel-reservation"
           for i in $(seq 1 60); do echo 20; done > rps.txt
-          timeout 180 locust --headless -f locustfile.py -H "http://$ip:30001" --csv "$RUNNER_TEMP/loc" --run-time 70s > "$RUNNER_TEMP/locust.log" 2>&1
-          tail -5 "$RUNNER_TEMP/locust.log"; cat "$RUNNER_TEMP/loc_stats.csv" | cut -c1-200
+          # their own test passes no run time: the load shape ends when rps.txt ends (locust refuses both at once)
+          timeout 180 locust --headless -f locustfile.py -H "http://$ip:30001" --csv "$RUNNER_TEMP/loc" > "$RUNNER_TEMP/locust.log" 2>&1
+          grep -vE "^\s*$" "$RUNNER_TEMP/locust.log" | head -12; cat "$RUNNER_TEMP/loc_stats.csv" | cut -c1-200
           { echo "## Their traffic, one minute, 20 users"; echo; echo '```'; cut -d, -f1-12 "$RUNNER_TEMP/loc_stats.csv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Legal notice at the end of this job's report
         if: always()
