@@ -8,6 +8,7 @@ from omni_v28.online_supervisor import OnlineSupervisor,online_authority
 from test_collective_organism import WholePlant
 from omni_v28.observation_auth import attest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from omni_v28.reference_watchdog import ReferenceWatchdog
 
 class Hardening(unittest.TestCase):
     def setUp(self):
@@ -112,6 +113,18 @@ class Hardening(unittest.TestCase):
         plant=ContinuousFixture(f)
         with self.assertRaises(Refused):o.step(e,digest("live1"),lambda replay,settings:attest(f.ref_key,"native_reference",10,*plant.frame(replay,settings,False)),plant.observe)
         self.assertFalse(f.store.snapshot()["leased"])
+    def test_actual_watchdog_integrated_with_continuous_supervisor(self):
+        f=self.f;r,e,_=self.online_plan(f);plant=ContinuousFixture(f)
+        w=ReferenceWatchdog(Path(self.tmp.name)/"settings.db")
+        o=OnlineSupervisor(f.top,f.store,f.p,f.key,f.engine,clock=lambda:20,watchdog_alive=w.alive,reference_public=f.ref_key.public_key(),controlled_public=f.control_key.public_key())
+        try:
+            self.assertEqual(o.step(e,digest("epoch1"),plant.reference,plant.observe)["status"],"verified_continuous_epoch")
+            plant.advance()
+            self.assertEqual(o.step(e,digest("epoch2"),plant.reference,plant.observe)["status"],"verified_continuous_epoch")
+            self.assertTrue(f.store.snapshot()["leased"])
+        finally:w.close();o.close()
+        self.assertEqual(f.store.row()[1],f.native)
+        self.assertTrue(f.store.row()[2]);self.assertIsNone(f.store.row()[3])
     def test_continuous_bad_meter_restores(self):
         f=self.f;r,e,_=self.online_plan(f);o=OnlineSupervisor(f.top,f.store,f.p,f.key,f.engine,clock=lambda:20,watchdog_alive=lambda:True,reference_public=f.ref_key.public_key(),controlled_public=f.control_key.public_key())
         plant=ContinuousFixture(f)
