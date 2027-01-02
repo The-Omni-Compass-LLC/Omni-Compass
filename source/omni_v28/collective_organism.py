@@ -237,28 +237,45 @@ class Frame:
     # exact epoch, not estimated RPC counts. In-flight edge backlog must be
     # represented by its own queue node rather than silently dropped.
 
+@dataclass(frozen=True)
+class FlowCount:
+    admitted: int
+    succeeded: int
+    failed: int
+    queued_before: int
+    queued_after: int
+
+def validate_flow(t, flows, counts):
+    """Flow-only invariant; does not claim valid state or meter observations."""
+    nodes=t.validate()
+    if set(counts)!=set(nodes) or set(flows)!={e.id for e in t.edges}:
+        raise Refused("missing or extra node/edge measurements")
+    incoming=defaultdict(int);outgoing=defaultdict(int)
+    for e in t.edges:
+        x=flows[e.id]
+        if not isinstance(x,(tuple,list)) or len(x)!=2 or any(type(v)!=int or v<0 for v in x) or x[0]!=x[1]:
+            raise Refused("edge endpoint reconciliation failed")
+        outgoing[e.source]+=x[0];incoming[e.destination]+=x[1]
+    for k,s in counts.items():
+        if any(type(v)!=int or v<0 for v in (s.admitted,s.succeeded,s.failed,s.queued_before,s.queued_after)):
+            raise Refused("invalid work counters")
+        if s.queued_before+s.admitted+incoming[k]!=s.queued_after+s.succeeded+s.failed+outgoing[k]:
+            raise Refused("node flow conservation failed")
+    if sum(s.admitted+s.queued_before for s in counts.values())<=0:
+        raise Refused("no accountable work")
+
 def validate_frame(t, f, settings, dt):
     nodes=t.validate()
     if (f.topology,f.entitlement,f.settings)!=(t.fingerprint(),t.entitlement,digest(settings)) or not sha(f.replay) or not sha(f.initial):
         raise Refused("topology, replay, initial or settings identity mismatch")
     if not all(valid_value(x) for x in (f.start,f.end,dt)) or not 0<dt<=.1 or not math.isclose(f.end-f.start,dt,rel_tol=1e-9,abs_tol=1e-9):
         raise Refused("invalid epoch")
-    if set(f.nodes)!=set(nodes) or set(f.flows)!={e.id for e in t.edges}:
-        raise Refused("missing or extra node/edge measurements")
-    incoming=defaultdict(int);outgoing=defaultdict(int)
-    for e in t.edges:
-        x=f.flows[e.id]
-        if not isinstance(x,(tuple,list)) or len(x)!=2 or any(type(v)!=int or v<0 for v in x) or x[0]!=x[1]:
-            raise Refused("edge endpoint reconciliation failed")
-        outgoing[e.source]+=x[0];incoming[e.destination]+=x[1]
+    validate_flow(t,f.flows,f.nodes)
     for k,s in f.nodes.items():
-        ints=(s.admitted,s.succeeded,s.failed,s.queued_before,s.queued_after)
-        if any(type(v)!=int or v<0 for v in ints) or s.state_map!=nodes[k].state_map or s.cost_meter!=nodes[k].cost_meter:
-            raise Refused("invalid counters or measurement provenance")
+        if s.state_map!=nodes[k].state_map or s.cost_meter!=nodes[k].cost_meter:
+            raise Refused("invalid measurement provenance")
         if len(s.state)!=6 or not all(valid_value(v) for v in s.state) or not valid_value(s.cost) or s.cost<0 or not valid_value(s.tail_ms) or s.tail_ms<0:
             raise Refused("invalid or incomplete measurement")
-        if s.queued_before+s.admitted+incoming[k]!=s.queued_after+s.succeeded+s.failed+outgoing[k]:
-            raise Refused("node flow conservation failed")
     if set(f.meters)!={m.id for m in t.meters}:raise Refused("metric inventory changed")
     for m in t.meters:
         v=f.meters[m.id]
@@ -268,8 +285,6 @@ def validate_frame(t, f, settings, dt):
             if not valid_value(v.value):raise Refused("nonfinite measured metric")
         elif v.value is not None or m.required:
             raise Refused("required metric missing or unavailable misrepresented")
-    if sum(s.admitted+s.queued_before for s in f.nodes.values())<=0:
-        raise Refused("no accountable work")
     return f
 
 def state_distance(s,target=1):
