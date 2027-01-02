@@ -68,7 +68,12 @@ def list_cases(rng):
         if rng.random() < 0.5:
             name = rng.choice(flags)
             items = rng.choice([None, [], [f"--leader-elect", f"{name}=7"], [f"{name}=1", "--zap-log-level=info"],
-                                ["--a=1", "--b"], [f"{name}=2", f"{name}=3"], ["server", f"--x={rng.randint(1, 9)}"]])
+                                ["--a=1", "--b"], [f"{name}=2", f"{name}=3"], ["server", f"--x={rng.randint(1, 9)}"],
+                                # a flag written as two words (the twenty-third stamp): its value, a flag after it, at the
+                                # end with nothing after it, a negative number, a value after the other form
+                                [name, "7"], ["--leader-elect", name, "12", "--v=2"], [name], [name, "--other"],
+                                [name, "-1"], [name, "-1.5"], [name, "-x"], [name, "-1."], [name, "8", f"{name}=9"],
+                                [f"{name}=9", name, "8"], ["./manager", name, "30s", "--b", "2"]])
             out.append(("args", items, name, val, unit))
         else:
             name = rng.choice(names)

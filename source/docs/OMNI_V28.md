@@ -418,6 +418,19 @@ a flag written as two words ("--name value") is not tried; a settings file in an
 format (CoreDNS's Corefile) is not tried; each try of a start-up setting costs a rollout, so commissioning a body with many
 takes long. Every result runs again on this stamp.
 
+## 3o. Flags written as two words (2 January 2027, the twenty-third stamp)
+
+The twenty-second stamp's stated limit: a flag written as two words ("--name value", two items in a container's list)
+was neither read nor written, by the wire layer or by commissioning; self-wiring sensed it (the sensing reads both forms)
+and left it. Many programs take their flags so. The twenty-third stamp reads and writes it where it stands, in both twins
+of the wire layer (`omni_v28/wires.py` `word_value`, `list_value`, `list_set`; `cpp/v28/jsonv28.hpp`, the same), and so in
+commissioning, which uses the wire layer's own list reader and writer: the word after the flag is its value when it is
+text and not itself a flag (a negative number is a value); a write rewrites that word and keeps the two words; a flag
+with nothing after it, or with another flag after it, reads as not set and is never written. Both twins write the same
+lists on 4,000 seeded start-up list cases, two-word flags among them (`tools/wire_v28_parity.py`,
+`results/organism_v28/WIRE_PARITY.json`); `tests/test_stamp23_v28.py`. Stated limit: where a flag is given twice, the
+first is read (a program may take the last). Every result runs again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |

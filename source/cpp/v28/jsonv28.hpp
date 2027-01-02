@@ -174,11 +174,29 @@ enum class ListKind { ARGS, ENV };
 
 inline J jstring(const std::string& s) { J v; v.t = J::STR; v.s = s; return v; }
 
+// a flag written as two words ("--name", "value"; the twenty-third stamp, omni_v28/wires.py word_value): the item after
+// it is its value when it is text and not itself a flag (a negative number is a value)
+inline bool word_value(const JArr& a, size_t i) {
+  if (i + 1 >= a.size() || a[i + 1].t != J::STR) return false;
+  const std::string& x = a[i + 1].s;
+  if (x.empty() || x[0] != '-') return true;
+  size_t k = 1, digits = 0;
+  while (k < x.size() && std::isdigit(static_cast<unsigned char>(x[k]))) { ++k; ++digits; }
+  if (!digits) return false;
+  if (k == x.size()) return true;
+  if (x[k] != '.') return false;
+  size_t frac = 0;
+  for (++k; k < x.size() && std::isdigit(static_cast<unsigned char>(x[k])); ++k) ++frac;
+  return frac > 0 && k == x.size();
+}
+
 // 0: not set; 1: found (its value in out); 2: there, but not a value this wire moves (a variable read from a secret)
 inline int list_value(ListKind k, const J* items, const std::string& name, std::string& out) {
   if (!items || items->t != J::ARR) return 0;
-  for (const J& it : *items->a) {
+  for (size_t i = 0; i < items->a->size(); ++i) {
+    const J& it = (*items->a)[i];
     if (k == ListKind::ARGS && it.t == J::STR && it.s.rfind(name + "=", 0) == 0) { out = it.s.substr(name.size() + 1); return 1; }
+    if (k == ListKind::ARGS && it.t == J::STR && it.s == name && word_value(*items->a, i)) { out = (*items->a)[i + 1].s; return 1; }
     if (k == ListKind::ENV && it.t == J::OBJ) {
       const J* n = it.get("name");
       if (n && n->t == J::STR && n->s == name) {
@@ -199,8 +217,10 @@ inline J list_set(ListKind k, const J* items, const std::string& name, const std
       if (it.t == J::OBJ) { c.o = std::make_shared<JObj>(*it.o); }   // a copy: the snapshot's own list is never changed
       out.a->push_back(c);
     }
-  for (J& it : *out.a) {
+  for (size_t i = 0; i < out.a->size(); ++i) {
+    J& it = (*out.a)[i];
     if (k == ListKind::ARGS && it.t == J::STR && it.s.rfind(name + "=", 0) == 0) { it.s = name + "=" + nv; return out; }
+    if (k == ListKind::ARGS && it.t == J::STR && it.s == name && word_value(*out.a, i)) { (*out.a)[i + 1].s = nv; return out; }
     if (k == ListKind::ENV && it.t == J::OBJ) {
       const J* n = it.get("name");
       if (n && n->t == J::STR && n->s == name) {

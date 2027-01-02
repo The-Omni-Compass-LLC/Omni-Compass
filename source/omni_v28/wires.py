@@ -478,24 +478,43 @@ def embed_handback(key, original_text):
 ARGS, ENV = "args", "env"
 
 
+NEGATIVE = re.compile(r"-[0-9]+(\.[0-9]+)?")
+
+
+def word_value(items, i):
+    """The twenty-third stamp: a flag written as two words ("--name", "value"): the item after it is its value when it is
+    text and not itself a flag (a negative number is a value)."""
+    if i + 1 >= len(items) or not isinstance(items[i + 1], str):
+        return False
+    x = items[i + 1]
+    return not x.startswith("-") or bool(NEGATIVE.fullmatch(x))
+
+
 def list_value(kind, items, name):
-    """The setting's value in the list: the text after "name=" in the arguments, the variable's value in the environment;
-    NOT_SET when absent; None when it is there but not a value this wire moves (a variable read from a secret or a field)."""
-    for it in items or []:
+    """The setting's value in the list: the text after "name=" in the arguments (or the word after "name", a flag written
+    as two words: the twenty-third stamp), the variable's value in the environment; NOT_SET when absent; None when it is
+    there but not a value this wire moves (a variable read from a secret or a field)."""
+    items = items or []
+    for i, it in enumerate(items):
         if kind == ARGS and isinstance(it, str) and it.startswith(name + "="):
             return it[len(name) + 1:]
+        if kind == ARGS and it == name and word_value(items, i):
+            return items[i + 1]
         if kind == ENV and isinstance(it, dict) and it.get("name") == name:
             return it["value"] if isinstance(it.get("value"), str) and "valueFrom" not in it else None
     return NOT_SET
 
 
 def list_set(kind, items, name, new):
-    """The list with the one setting at new (a string): the matching item rewritten in place, else appended; every other
-    item as it was."""
+    """The list with the one setting at new (a string): the matching item rewritten in place (a flag written as two words
+    keeps its two words, the second rewritten), else appended; every other item as it was."""
     out = [dict(it) if isinstance(it, dict) else it for it in (items or [])]
     for i, it in enumerate(out):
         if kind == ARGS and isinstance(it, str) and it.startswith(name + "="):
             out[i] = f"{name}={new}"
+            return out
+        if kind == ARGS and it == name and word_value(out, i):
+            out[i + 1] = new
             return out
         if kind == ENV and isinstance(it, dict) and it.get("name") == name:
             it["value"] = new
