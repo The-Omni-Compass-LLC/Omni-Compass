@@ -1,0 +1,221 @@
+{
+  "scope": "mechanism integration fixture only; synthetic plant, no benchmark, no measured commercial performance",
+  "topology": {
+    "organisms": 3,
+    "nodes": 12,
+    "layers": 4,
+    "edges": 11,
+    "controls": 3,
+    "fingerprint": "307b0460e198daa27eaacf7830ed708dac4627931218cc32f87bbb065cbb9ab6"
+  },
+  "discovery": {
+    "inventory": [
+      {
+        "id": "o0/control",
+        "status": "probe_eligible"
+      },
+      {
+        "id": "o1/control",
+        "status": "probe_eligible"
+      },
+      {
+        "id": "o2/control",
+        "status": "probe_eligible"
+      },
+      {
+        "id": "unknown",
+        "status": "observed_no_schema"
+      }
+    ],
+    "groups": [
+      {
+        "o0/control": 2,
+        "o1/control": 2,
+        "o2/control": 2
+      },
+      {
+        "o0/control": 2
+      },
+      {
+        "o1/control": 2
+      },
+      {
+        "o2/control": 2
+      },
+      {
+        "o0/control": 2,
+        "o1/control": 2
+      },
+      {
+        "o0/control": 2,
+        "o2/control": 2
+      },
+      {
+        "o1/control": 2,
+        "o2/control": 2
+      }
+    ],
+    "examined_combinations": 7,
+    "alias_rejections": 0,
+    "budget_truncated": false,
+    "order_limited": false,
+    "max_order": 3,
+    "budget": 30,
+    "structural_group_modes": "whole component, organism, layer; coherent directions only",
+    "coverage": "declared topology only; unobserved controls/components unknown"
+  },
+  "mappings": [
+    {
+      "controls": [
+        "o0/control",
+        "o1/control",
+        "o2/control"
+      ],
+      "train": 3,
+      "holdout": 2,
+      "node_count": 12,
+      "evidence": "1f8a813fd85159dd83cdb5c6bd966eaf4eb502384ec1a4f9667960d251a2516c"
+    },
+    {
+      "controls": [
+        "o0/control"
+      ],
+      "train": 3,
+      "holdout": 2,
+      "node_count": 12,
+      "evidence": "22bd39d0af6030f999b5e1d457aa31bd908a878f554890ce9c8bf8c850b0e5cb"
+    },
+    {
+      "controls": [
+        "o1/control"
+      ],
+      "train": 3,
+      "holdout": 2,
+      "node_count": 12,
+      "evidence": "32b9bf493a3a52b5027aac4ca8d3aaa3bab4e1738c381822c9d9907db5d5b263"
+    },
+    {
+      "controls": [
+        "o2/control"
+      ],
+      "train": 3,
+      "holdout": 2,
+      "node_count": 12,
+      "evidence": "8491b3caa8866157a3db3fd36b590a55715fdc6fe8eb1779a2301e910fd4476f"
+    },
+    {
+      "controls": [
+        "o0/control",
+        "o1/control"
+      ],
+      "train": 3,
+      "holdout": 2,
+      "node_count": 12,
+      "evidence": "6dffddfba7f9ca7fcde1996a4c9eff12f10b8ce4236e9ced61490eb0a0607f72"
+    },
+    {
+      "controls": [
+        "o0/control",
+        "o2/control"
+      ],
+      "train": 3,
+      "holdout": 2,
+      "node_count": 12,
+      "evidence": "e2d5ebc45ce74ede32da877b2eb7669ffa8b68c0703f6598ef2b1763d1fc4a6f"
+    },
+    {
+      "controls": [
+        "o1/control",
+        "o2/control"
+      ],
+      "train": 3,
+      "holdout": 2,
+      "node_count": 12,
+      "evidence": "55172119cdffc697a148e413532e7bd8701b3095330cc0499ed70b562000f92f"
+    }
+  ],
+  "mapping_rejected": [],
+  "epoch_results": [
+    {
+      "status": "qualified_epoch",
+      "controls": [
+        "o0/control",
+        "o1/control",
+        "o2/control"
+      ],
+      "nodes": 12,
+      "measurement_scope": {
+        "measured": [
+          "energy",
+          "security"
+        ],
+        "unavailable": [
+          "temperature"
+        ]
+      }
+    },
+    {
+      "status": "qualified_epoch",
+      "controls": [
+        "o0/control",
+        "o1/control",
+        "o2/control"
+      ],
+      "nodes": 12,
+      "measurement_scope": {
+        "measured": [
+          "energy",
+          "security"
+        ],
+        "unavailable": [
+          "temperature"
+        ]
+      }
+    },
+    {
+      "status": "qualified_epoch",
+      "controls": [
+        "o0/control",
+        "o1/control",
+        "o2/control"
+      ],
+      "nodes": 12,
+      "measurement_scope": {
+        "measured": [
+          "energy",
+          "security"
+        ],
+        "unavailable": [
+          "temperature"
+        ]
+      }
+    },
+    {
+      "status": "qualified_epoch",
+      "controls": [
+        "o0/control",
+        "o1/control",
+        "o2/control"
+      ],
+      "nodes": 12,
+      "measurement_scope": {
+        "measured": [
+          "energy",
+          "security"
+        ],
+        "unavailable": [
+          "temperature"
+        ]
+      }
+    }
+  ],
+  "transport_events": {
+    "initialized": 1,
+    "group_applied": 39,
+    "group_verified": 39,
+    "restored": 39,
+    "replay_claimed": 4
+  },
+  "native_restored": true,
+  "original_python_core_sha256": "bd615f156169f6794b41439c4ce0726deb6a0b620fac76e072d24b357ab8b0a4"
+}
