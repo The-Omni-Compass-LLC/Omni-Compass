@@ -81,3 +81,12 @@ def match_work(native,controlled):
 
 def queues(proof,ending):
     return {k:tuple(sorted(v.queued_after if ending else v.queued_before)) for k,v in proof.nodes.items()}
+
+
+def history_epoch(scope,proof):
+    """Scoped hashed identities: store accepted-epoch history, not raw customer IDs."""
+    from omni_v28.group_realization import digest
+    def collect(*names):
+        return sorted(digest(x) for v in proof.nodes.values() for name in names for x in getattr(v,name))
+    return {"scope":scope,"admitted":collect("admitted"),"queued_before":collect("queued_before"),
+            "terminal":collect("succeeded","failed"),"queued_after":collect("queued_after")}
