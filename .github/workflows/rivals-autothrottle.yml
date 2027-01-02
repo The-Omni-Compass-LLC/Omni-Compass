@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; see LICENSE, NOTICE and DISCLOSURES.md.
+name: Autothrottle's own hotel test on one GitHub machine, their columns and the Omni column
+on:
+  push:
+    paths: ['.github/workflows/rivals-autothrottle.yml']
+  workflow_dispatch:
+    inputs:
+      columns: {description: 'columns, in order', default: 'k8s-cpu omni autothrottle'}
+      trace: {description: 'their traffic pattern', default: 'diurnal'}
+      scale: {description: 'x their multiplier', default: '0.05'}
+      seconds: {description: 'seconds of the pattern', default: '360'}
+      warmups: {description: 'autothrottle exploration warm-ups', default: '1'}
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+  COLUMNS: ${{ inputs.columns || 'k8s-cpu omni autothrottle' }}
+  TRACE: ${{ inputs.trace || 'diurnal' }}
+  SCALE: ${{ inputs.scale || '0.05' }}
+  SECONDS_OF_TRACE: ${{ inputs.seconds || '360' }}
+  WARMUPS: ${{ inputs.warmups || '1' }}
+permissions:
+  contents: read
+jobs:
+  columns:
+    # Microsoft's Autothrottle test (NSDI '24) at commit d237d7f3d765, ported to one machine only at the layer that
+    # touches it (tools/rivals/autothrottle_port.py); their hotel app, settings, traffic, columns and scoring unchanged;
+    # the Omni column beside theirs on the same lever (tools/rivals/omni_scaler.py). Each column on a fresh deploy.
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact source snapshot (SHA-256 objects)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source/tools source/omnicompass
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Autothrottle at the pinned commit, ported to this machine, with the Omni column
+        run: |
+          set -euo pipefail
+          git clone -q https://github.com/microsoft/autothrottle "$RUNNER_TEMP/at"
+          git -C "$RUNNER_TEMP/at" checkout -q d237d7f3d765ee9ab67bcf4aeb626164a87c6bfa
+          test "$(git -C "$RUNNER_TEMP/at" rev-parse HEAD)" = d237d7f3d765ee9ab67bcf4aeb626164a87c6bfa
+          python3 source/tools/rivals/autothrottle_port.py "$RUNNER_TEMP/at" --omni
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: {python-version: "3.10"}
+      - name: Their Python packages (their pinned list)
+        run: pip install -q -r "$RUNNER_TEMP/at/requirements.txt"
+      - name: A real four-worker Kubernetes on this machine (kind), the front door on port 30001
+        run: |
+          set -euo pipefail
+          printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n- role: worker\n  extraPortMappings:\n  - {containerPort: 30001, hostPort: 30001}\n- role: worker\n- role: worker\n- role: worker\n' > "$RUNNER_TEMP/kind.yaml"
+          kind create cluster --name autothrottle --config "$RUNNER_TEMP/kind.yaml" --wait 180s
+          kubectl get nodes
+      - name: Their four worker daemons, one a worker, each on its own worker's limits
+        run: |
+          set -euo pipefail
+          i=2
+          for n in autothrottle-worker autothrottle-worker2 autothrottle-worker3 autothrottle-worker4; do
+            id=$(docker inspect -f '{{.Id}}' "$n")
+            root="/sys/fs/cgroup/system.slice/docker-$id.scope"
+            if [ ! -d "$root/kubelet.slice" ]; then
+              echo "no kubelet.slice under $root; candidates:"; sudo find /sys/fs/cgroup -maxdepth 4 -type d -name "*$id*" | head; exit 1
+            fi
+            echo "127.0.0.$i autothrottle-$i" | sudo tee -a /etc/hosts
+            sudo env AT_CGROUP_ROOT="$root" AT_BIND="127.0.0.$i" OMNI_SOURCE="$GITHUB_WORKSPACE/source" KUBECONFIG="$HOME/.kube/config" PATH="$PATH" \
+              nohup python3 "$RUNNER_TEMP/at/worker-daemon.py" > "$RUNNER_TEMP/daemon-$i.log" 2>&1 &
+            echo "daemon autothrottle-$i on $n ($root)"
+            i=$((i + 1))
+          done
+          sleep 3; for i in 2 3 4 5; do head -3 "$RUNNER_TEMP/daemon-$i.log"; done
+      - name: The columns, one after another, each on a fresh deploy
+        working-directory: source
+        run: |
+          set +e
+          mkdir -p out
+          for col in $COLUMNS; do
+            echo "=== $col"
+            timeout 300m python3 tools/rivals/autothrottle_bench.py --at-dir "$RUNNER_TEMP/at" --column "$col" --trace "$TRACE" \
+              --scale "$SCALE" --trace-seconds "$SECONDS_OF_TRACE" --warmups "$WARMUPS" --out "out/$col" 2>&1 | tail -40
+            grep -h "Traceback\|Error" "$RUNNER_TEMP"/daemon-*.log | tail -5
+          done
+          { echo "## Autothrottle's hotel test on one GitHub machine: trace $TRACE, scale $SCALE, $SECONDS_OF_TRACE s"; echo;
+            echo "| Column | Processors handed out (their score) | 99th percentile | Within their line (100 ms)? | Requests a second |";
+            echo "|---|---|---|---|---|";
+            for col in $COLUMNS; do python3 -c "import json,sys; r=json.load(open('out/$col/RESULT.json'))['result']; print(f\"| $col | {r['allocation_cores']:.2f} cores | {1000*r['p99_latency_s']:.0f} ms | {'yes' if r['slo_met'] else 'NO'} | {r['average_rps']:.1f} |\")" 2>/dev/null || echo "| $col | did not finish | | | |"; done; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: |
+          mkdir -p source/out/daemons; cp "$RUNNER_TEMP"/daemon-*.log source/out/daemons/ 2>/dev/null || true
+          cp LICENSE NOTICE DISCLOSURES.md source/out/ 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "autothrottle-hotel-${{ github.run_id }}", path: source/out/, retention-days: 90}
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
