@@ -1,0 +1,204 @@
+# SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0
+# Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved.
+# Evaluation and Simulation use only; any commercialization, monetization or other use requires a signed, paid
+# Omni-Compass Enterprise License or, for a pilot, a signed, paid pilot agreement. See LICENSE, NOTICE and DISCLOSURES.md.
+# All patents, copyrights and trademarks filed in the USA. www.omni-compass.com
+"""Self-wiring, commissioning (nineteenth stamp): which of a system's levers move its body, and how they act together.
+
+One mechanism for every system. A plug gives it three hands and nothing else: read a lever, write a lever (the system
+may refuse), and measure the body for a window (the work done and its cost, both positive). The mechanism:
+
+  screen   every lever of a kind it may touch, one notch each way (notches below), native, notch, native, repeated;
+           a lever is kept only where its change clears the noise (the 95% interval of its repeats excludes zero); a
+           sham (native, native, native) shows the machine's own noise beside every row and decides nothing
+  pairs    among the levers that moved most, every pair set both, one, the other and neither, in the order
+           00 10 01 11 11 01 10 00 (a steady drift cancels); the interaction Y11 - Y10 - Y01 + Y00 on the log scale,
+           with its 95% interval, says whether the two help each other, get in each other's way or act apart
+  one      a lever is written only if it still holds what Omni last left there; found otherwise, someone else holds
+  writer   it: the mechanism stops and overwrites nothing (Foreign)
+  back     every lever is handed back to its original value, read back equal, before the mechanism returns
+
+Safety kinds are never screened (the plug names each lever's kind; only SCREEN_KINDS are touched); a memory setting
+is only raised, never lowered and never from 0 ("no limit"). Limit, stated: a pair that does nothing unless both move
+is not seen by the one-at-a-time screen, which keeps only levers that move alone (the pair test then runs among those).
+It decides which levers are worth wiring; whether a step is kept in the running body stays the brain's verdict.
+
+The plugs: tools/lever_audit_v28.py (any server speaking the Redis protocol), omni_v28/commission_kube.py (a field of
+a Kubernetes object, written with a JSON patch that first tests the value it expects).
+"""
+from __future__ import annotations
+
+import math
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from omnicompass.student_t import t95  # noqa: E402
+
+
+def num(v):
+    try:
+        return float(str(v).strip())
+    except (TypeError, ValueError):
+        return None
+
+
+SCREEN_KINDS = ("threads", "batching", "pacing", "layout", "memory")   # protection, measuring and the NEVER kinds: never
+
+
+class Foreign(RuntimeError):
+    """A lever found at a value Omni did not write: someone else holds it; the screen stops and overwrites nothing."""
+
+
+def notches(value, kind):
+    """The neighbours of a setting's value, one step each way: a switch flipped; a small count one up and one down; a
+    larger count or a fraction doubled and halved. A memory setting is only raised, never lowered (that evicts data), and
+    never from 0 (0 means no limit). The server itself refuses a value out of its range; no bound is guessed."""
+    s = str(value).strip().lower()
+    if s in ("yes", "no"):
+        return [] if kind == "memory" else ["no" if s == "yes" else "yes"]
+    v = num(value)
+    if v is None:
+        return []
+    if kind == "memory":
+        if v <= 0:
+            return []
+        return [str(int(v) * 2) if float(v).is_integer() else repr(v * 2.0)]
+    if float(v).is_integer():
+        n = int(v)
+        if n < 8:
+            return [str(n + 1)] + ([str(n - 1)] if n >= 1 else [])
+        return [str(n * 2), str(n // 2)]
+    return [repr(v * 2.0), repr(v / 2.0)]
+
+
+def interval_of(xs):
+    """(mean, low, high) of repeated effects on the log scale, Student's t at n - 1; None below two repeats."""
+    n = len(xs)
+    if n < 2:
+        return None
+    m = sum(xs) / n
+    sd = (sum((x - m) ** 2 for x in xs) / (n - 1)) ** 0.5
+    h = t95(n - 1) * sd / n ** 0.5
+    return (m, m - h, m + h)
+
+
+def clears(iv):
+    return iv is not None and (iv[1] > 0.0 or iv[2] < 0.0)
+
+
+def set_lever(read, write, lever, expect, value):
+    """Write one lever only if it still holds what Omni last left there (one writer); True if the server took it."""
+    if str(read(lever)) != str(expect):
+        raise Foreign(lever)
+    if not write(lever, value):
+        return False
+    return str(read(lever)) == str(value)
+
+
+def screen_lever(read, write, measure, lever, original, notch, reps):
+    """Native, the notch, native, reps times; the notch's change in work and cost against the mean of its two natives."""
+    d = {"work": [], "cost": []}
+    for _ in range(reps):
+        a1 = measure()
+        if not set_lever(read, write, lever, original, notch):
+            if str(read(lever)) != str(original):            # taken partly: put it back, then stop this lever
+                set_lever(read, write, lever, read(lever), original)
+            return {"lever": lever, "notch": notch, "refused": True}
+        try:
+            b = measure()
+        finally:
+            if not set_lever(read, write, lever, notch, original):
+                raise Foreign(lever)
+        a2 = measure()
+        if not (a1 and b and a2):
+            continue
+        for g in d:
+            d[g].append(math.log(b[g]) - (math.log(a1[g]) + math.log(a2[g])) / 2.0)
+    work, cost = interval_of(d["work"]), interval_of(d["cost"])
+    return {"lever": lever, "notch": notch, "refused": False, "repeats": len(d["work"]), "work": work, "cost": cost,
+            "moved": clears(work) or clears(cost),
+            "better": bool(work and cost and ((work[1] > 0.0 and cost[2] < math.log(1.02)) or
+                                               (cost[2] < 0.0 and work[1] > -math.log(1.02))))}
+
+
+def pair_test(read, write, measure, a, b, reps):
+    """Both, one, the other, neither, in the order 00 10 01 11 11 01 10 00 (a fold-over: a steady drift cancels), reps
+    times. On the log scale: each lever's own effect and the interaction Y11 - Y10 - Y01 + Y00 with its 95% interval."""
+    (la, oa, na), (lb, ob, nb) = a, b
+    order = ["00", "10", "01", "11", "11", "01", "10", "00"]
+    cur = {la: oa, lb: ob}
+    rows = {"work": {"A": [], "B": [], "I": []}, "cost": {"A": [], "B": [], "I": []}}
+    try:
+        for _ in range(reps):
+            y = {st: {"work": [], "cost": []} for st in ("00", "10", "01", "11")}
+            for st in order:
+                for lever, on, orig, notch in ((la, st[0], oa, na), (lb, st[1], ob, nb)):
+                    want = notch if on == "1" else orig
+                    if cur[lever] != want:
+                        if not set_lever(read, write, lever, cur[lever], want):
+                            return {"pair": [la, lb], "refused": True}
+                        cur[lever] = want
+                g = measure()
+                if g:
+                    for k in ("work", "cost"):
+                        y[st][k].append(math.log(g[k]))
+            if any(not y[st]["work"] for st in y):
+                continue
+            for k in ("work", "cost"):
+                m = {st: sum(y[st][k]) / len(y[st][k]) for st in y}
+                rows[k]["A"].append((m["10"] + m["11"] - m["00"] - m["01"]) / 2.0)
+                rows[k]["B"].append((m["01"] + m["11"] - m["00"] - m["10"]) / 2.0)
+                rows[k]["I"].append(m["11"] - m["10"] - m["01"] + m["00"])
+    finally:
+        for lever, orig in ((la, oa), (lb, ob)):
+            if cur[lever] != orig:
+                if not set_lever(read, write, lever, cur[lever], orig):
+                    raise Foreign(lever)
+                cur[lever] = orig
+    out = {"pair": [la, lb], "notches": [na, nb], "refused": False}
+    for k in ("work", "cost"):
+        out[k] = {e: interval_of(v) for e, v in rows[k].items()}
+    iw, ic = out["work"]["I"], out["cost"]["I"]
+    helps = (iw and iw[1] > 0.0) or (ic and ic[2] < 0.0)
+    hurts = (iw and iw[2] < 0.0) or (ic and ic[1] > 0.0)
+    out["together"] = ("the runs disagree" if helps and hurts else "help each other" if helps else
+                       "get in each other's way" if hurts else "act apart (no interaction beyond the noise)")
+    return out
+
+
+def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_KINDS):
+    """Step 7 and 8 over the audited levers: every live lever of a kind it may touch, each notch; then the pairs. only:
+    a pattern naming the levers to screen (a shorter run); None screens every lever it may touch. kinds: the kinds the
+    plug allows (a Kubernetes plug names its own: capacity, pacing, size)."""
+    rows = []
+    for x in levers:
+        if not x.get("live") or x["kind"] not in kinds:
+            continue
+        if only and not re.search(only, x["lever"]):
+            continue
+        for notch in notches(x["value"], x["kind"]):
+            rows.append(screen_lever(read, write, measure, x["lever"], x["value"], notch, reps))
+    # the sham: the machine's own noise, native against native, reported beside every lever (it decides nothing)
+    sham = {"work": [], "cost": []}
+    for _ in range(reps):
+        a1, b, a2 = measure(), measure(), measure()
+        if a1 and b and a2:
+            for g in sham:
+                sham[g].append(math.log(b[g]) - (math.log(a1[g]) + math.log(a2[g])) / 2.0)
+    moved = {}
+    for r_ in rows:
+        if r_.get("moved"):
+            size = max(abs(r_["work"][0]) if r_["work"] else 0.0, abs(r_["cost"][0]) if r_["cost"] else 0.0)
+            if r_["lever"] not in moved or size > moved[r_["lever"]][0]:
+                moved[r_["lever"]] = (size, r_["notch"])
+    orig = {x["lever"]: x["value"] for x in levers}
+    top = sorted(moved, key=lambda k: -moved[k][0])[:pairs_k]
+    pair_rows = []
+    for i in range(len(top)):
+        for j in range(i + 1, len(top)):
+            a, b = top[i], top[j]
+            pair_rows.append(pair_test(read, write, measure, (a, orig[a], moved[a][1]), (b, orig[b], moved[b][1]), reps))
+    return {"screened": rows, "sham": {g: interval_of(v) for g, v in sham.items()},
+            "moved": sorted(moved), "pairs": pair_rows}

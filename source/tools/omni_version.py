@@ -59,7 +59,8 @@ V28_DIRS = ("omni_v28/", "cpp/v28/", "v28/")
 # governor
 V28_TOOLS = ("tools/govern_v28.py", "tools/wire_v28.py", "tools/snapshot_v28.py", "tools/discover_v28.py",
              "tools/organism_v28.py", "tools/install_v28.py", "tools/feed_prom_v28.py",
-             "tools/selfwire_v28.py", "tools/lever_audit_v28.py", "tools/govern_valkey_v28.py")
+             "tools/selfwire_v28.py", "tools/lever_audit_v28.py", "tools/govern_valkey_v28.py",
+             "tools/commission_v28.py")   # nineteenth stamp: the commissioning command (its mechanism is in omni_v28/)
 V28_OUTSIDE = ("v28/text_251.csv", "v28/text_251_map.csv",   # the founder's text and its map: a record, not a rule
                "v28/sweep_v28.csv")                            # the sweep (tools/sweep_v28.py): a list of what to build
 

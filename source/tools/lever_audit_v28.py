@@ -24,6 +24,15 @@ speaks the Redis protocol (Valkey, Redis, Dragonfly, Garnet). It runs no benchma
      unused, an upper bound and the cost; or NOT WIRED where no gauge shows a gain (small levers at most).
   6. Wire only a lever with a gain possible (--wire): one notch, the server's own gauges must show it, handed back.
      No gain possible: nothing is wired, every lever stays native and Omni does nothing.
+  7. Screen every lever it may touch (--screen, nineteenth stamp): one notch each way, native, notch, native, repeated;
+     the work (operations a second) and the cost (server processor time per operation) read each time; a lever is kept
+     only where its change clears the noise (the 95% interval of its repeats excludes zero). Safety settings are never
+     touched, a memory ceiling is only raised and never one that means "no limit", and a lever found at a value Omni did
+     not write is left alone and the screen stops (one writer).
+  8. Test the pairs (--pairs K): among the K levers that moved most, every pair set both, one, the other and neither,
+     in a balanced order that cancels drift; the interaction (both, less each alone, plus neither, on the log scale)
+     says whether two levers help each other, get in each other's way or act apart. Limit, stated: a pair that does
+     nothing unless both move is not seen by the one-at-a-time screen (the screen keeps only levers that move alone).
 
   python3 tools/lever_audit_v28.py --port 6379 [--binary PATH] [--window 10] --out DIR
 """
@@ -31,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -40,7 +50,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import redis  # noqa: E402
+try:
+    import redis  # noqa: E402
+except ImportError:          # the screen's logic is tested without a server library; a live run needs it (pip install redis)
+    redis = None
+from omnicompass.student_t import t95  # noqa: E402
 
 # What changing a lever trades, by its name. The first rule that matches wins. Written once, for every server.
 RULES = [
@@ -520,6 +534,20 @@ def wire(r, pid, lever, value, window):
                    else "the notch did not show in the server's own gauges" if not shows else "hand-back failed"}
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# step 7 and 8 (nineteenth stamp): the engine's commissioning mechanism (omni_v28/commission.py), this file its plug for
+# a server speaking the Redis protocol
+from omni_v28.commission import SCREEN_KINDS, Foreign, notches, screen  # noqa: E402,F401
+
+
+def gauges(body):
+    """The two readings every trial compares: the work done and its processor cost, both positive, else None."""
+    ops, cores = body.get("ops_per_s") or 0.0, body.get("server_cores_busy") or 0.0
+    if not (ops > 0.0 and cores > 0.0):
+        return None
+    return {"work": ops, "cost": cores / ops}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--host", default="127.0.0.1")
@@ -528,7 +556,13 @@ def main(argv=None):
     ap.add_argument("--window", type=float, default=10.0)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--wire", action="store_true", help="prove the wire on every lever with a gain possible")
+    ap.add_argument("--screen", action="store_true", help="screen every lever it may touch: one notch each way, A/B/A")
+    ap.add_argument("--reps", type=int, default=3, help="repeats of each screen and pair trial")
+    ap.add_argument("--pairs", type=int, default=0, help="test every pair among the K levers that moved most")
+    ap.add_argument("--only", default=None, help="screen only the levers whose name matches this pattern")
     a = ap.parse_args(argv)
+    if redis is None:
+        ap.error("the Python redis library is needed to read a live server: pip install redis")
     r = redis.Redis(host=a.host, port=a.port, socket_timeout=30)
     srv = info(r, "server")
     pid = int(srv.get("process_id"))
@@ -571,6 +605,19 @@ def main(argv=None):
                 x["wire"] = wire(r, pid, x["lever"], x["value"], min(a.window, 5.0))
                 if x["wire"]["proven"]:
                     wired.append(x["lever"])
+    screened = None
+    if a.screen:
+        win = min(a.window, 5.0)
+
+        def write_(lever, value):
+            try:
+                r.execute_command("CONFIG", "SET", lever, value)
+                return True
+            except redis.exceptions.ResponseError:
+                return False
+
+        screened = screen(levers, lambda lv: config_all(r).get(lv), write_, lambda: gauges(read_body(r, pid, win)),
+                          max(2, a.reps), max(0, a.pairs), a.only)
     a.out.mkdir(parents=True, exist_ok=True)
     summary = {
         "server": {k: str(v) for k, v in srv.items() if k in ("redis_version", "valkey_version", "server_name",
@@ -580,7 +627,7 @@ def main(argv=None):
         "verdicts": {v: sum(1 for x in levers if x["verdict"] == v) for v in ("NO GAIN", "GAIN POSSIBLE", "NOT WIRED")},
         "hidden_settings_found": sorted(hidden), "building": building, "lines": lines1, "product": product,
         "gaps": gaps(body, lines1, building, levers, {**cfg, **hidden}),
-        "body": body, "wired": wired,
+        "body": body, "wired": wired, "screen": screened,
         "decision": (f"WIRE {', '.join(wired)}: a gain is possible and the wire is proven" if wired else
                      "NOTHING TO WIRE: no lever shows unused scope; every lever stays native and Omni does nothing"),
     }
@@ -611,6 +658,21 @@ def main(argv=None):
     print(f"PRODUCT timing (microseconds) {dict(list(product.items())[:4])}")
     for g in summary["gaps"]:
         print(f"GAP {'YES' if g['seen'] else 'no ':3s} {g['gap']}: {g['evidence']}")
+    if screened:
+        fmt = lambda iv: "-" if not iv else f"{100 * (math.exp(iv[0]) - 1):+.1f}% [{100 * (math.exp(iv[1]) - 1):+.1f}, {100 * (math.exp(iv[2]) - 1):+.1f}]"  # noqa: E731
+        print(f"SHAM work {fmt(screened['sham']['work'])} cost {fmt(screened['sham']['cost'])}")
+        for x in screened["screened"]:
+            if x["refused"]:
+                print(f"SCREEN {x['lever']} -> {x['notch']}: refused by the server")
+            else:
+                print(f"SCREEN {x['lever']} -> {x['notch']}: work {fmt(x['work'])} cost {fmt(x['cost'])}"
+                      f"{' MOVED' if x['moved'] else ''}{' BETTER' if x['better'] else ''}")
+        for x in screened["pairs"]:
+            if x["refused"]:
+                print(f"PAIR {x['pair']}: refused")
+            else:
+                print(f"PAIR {x['pair']} at {x['notches']}: interaction work {fmt(x['work']['I'])} cost "
+                      f"{fmt(x['cost']['I'])}: {x['together']}")
     print("DECISION " + summary["decision"])
     return 0
 
