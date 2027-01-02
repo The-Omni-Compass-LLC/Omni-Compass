@@ -60,6 +60,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from omnicompass import master  # noqa: E402
 from omni_v28.brain import BODY, Brain, dump  # noqa: E402
+from omni_v28.realization import StrictBrain  # noqa: E402
 
 # the organs' switch (sixteenth stamp): the engine's proven governors write only while the brain keeps this muscle at one
 # step toward more, tried A/B/A and judged on the body's cost like any wire, re-tested and under the self-check; at zero
@@ -145,6 +146,19 @@ class Feed:
             out.append({"t": float(r["t"]), "p95": float(r["p95_ms"]), "fail": float(r["fail"]), "nodes": int(r["nodes"]),
                         "power_w": float(r["power_w"]), "pending": int(r["pending"]), "pods": int(float(r.get("pods") or 0)),
                         "work": work, "parts": parts})
+            # Optional explicit measured per-window counters; never infer offered
+            # work from completed work or use a modeled proxy for a missing meter.
+            for name in ("offered_work","valid_work"):
+                if r.get(name) not in (None, ""):
+                    try: out[-1][name] = float(r[name])
+                    except ValueError: pass
+            resources = {}
+            for k, v in r.items():
+                if k.startswith("resource_") and v not in (None, ""):
+                    try: resources[k[len("resource_"):]] = float(v)
+                    except ValueError: pass
+            if resources:
+                out[-1]["resource_costs"] = resources
         return out
 
 
@@ -253,8 +267,14 @@ class Governor:
             self.muscles.append({"id": ORGANS, "part": BODY, "silo": ORGANS, "max_more": 1, "max_less": 0})
         self.organ_gate = False
         (self.state / "muscles.json").write_text(json.dumps(self.muscles, indent=1) + "\n")
-        self.brain = Brain(self.muscles, json.loads(a.params))
+        self.brain = self.new_brain()
         self.current = {k: e["original"] for k, e in enumerate(self.snap["entries"])}
+
+    def new_brain(self):
+        params = json.loads(self.a.params)
+        if getattr(self.a, "evidence_resource", ""):
+            return StrictBrain(self.muscles, params, resource=self.a.evidence_resource, resource_limits=json.loads(self.a.evidence_limits))
+        return Brain(self.muscles, params)
 
     def rewire(self, wires):
         """A new set of wires (self-wiring found a change): every setting read again and a new brain. The caller hands every
@@ -375,7 +395,7 @@ class Governor:
             master._ME["rec"]["restore"] = self.restore
             master.heartbeat()
         self.current = {k: e["original"] for k, e in enumerate(self.snap["entries"])}
-        self.brain = Brain(self.muscles, json.loads(self.a.params))
+        self.brain = self.new_brain()
         return not diff
 
     def summary(self, mode):
@@ -388,7 +408,7 @@ class Governor:
 def guard_view(s):
     """The guard's check of one reading (omni_v28/guard.py sane_tick): its own numbers, then each part's, in the parts'
     order; the brain names the response time p95, the guard p95_ms. "" when the body can show it; else why not."""
-    why = G.sane_tick({("p95_ms" if k == "p95" else k): v for k, v in s.items() if k != "parts"})
+    why = G.sane_tick({("p95_ms" if k == "p95" else k): v for k, v in s.items() if k not in ("parts", "resource_costs", "offered_work", "valid_work")})
     if why:
         return why
     for name, part in sorted((s.get("parts") or {}).items()):
@@ -428,6 +448,8 @@ def main():
     ap.add_argument("--from-start", action="store_true", help="read the feed from its first row (an audit replay); never "
                     "writes")
     ap.add_argument("--params", default="{}", help="the brain's settings over its defaults (JSON)")
+    ap.add_argument("--evidence-resource", default="", help="experimental strict evidence mode: requires independently measured offered_work, valid_work and resource_NAME columns; no fallback to legacy")
+    ap.add_argument("--evidence-limits", default="{}", help="JSON map of independently measured per-window resource ceilings; required in strict mode")
     ap.add_argument("--kubectl", default="kubectl")
     ap.add_argument("--guard", choices=["on", "off"], default="on", help="the seal, the arming, the write limits and the "
                     "signed audit chain (omni_v28/guard.py); off only for a replay")
@@ -439,6 +461,11 @@ def main():
     ap.add_argument("--organs", choices=["on", "off"], default="on", help="the engine's proven governors take the knobs "
                     "the wires table gives them (omni_v28/organs.py); off: the ladder brain takes every knob")
     a = ap.parse_args()
+    if a.evidence_resource:
+        try: StrictBrain([],resource=a.evidence_resource,resource_limits=json.loads(a.evidence_limits))
+        except (ValueError,TypeError) as exc: ap.error(str(exc))
+        if a.guard != "on" and not a.from_start:
+            ap.error("strict mode requires the existing guard outside read-only replay")
     if a.from_start and a.mode == "auto":
         ap.error("--from-start replays readings already taken: watch only")
     state = Path(a.state)
@@ -569,6 +596,8 @@ def main():
                 for s in ticks:
                     why = guard_view(s)
                     if why:
+                        if a.evidence_resource:
+                            finish("invalid strict evidence: " + why, 4)
                         g.counts["readings refused"] += 1
                         g.guard.chain.append({"t": s.get("t"), "reading refused": why})
                     else:
@@ -578,13 +607,20 @@ def main():
                 out = g.brain.tick(s)
                 decisions.write(dump(out) + "\n")
                 decisions.flush()
+                if a.evidence_resource and any(e["kind"] == "evidence_hold" for e in out["events"]):
+                    finish("strict evidence refused: " + out["events"][0]["reason"], 4)
                 for e in out["events"]:
                     g.counts[e["kind"]] += 1
                 if writing:
                     for muscle, depth in out["writes"]:
                         if master.is_off():
                             finish("master switch OFF")
+                        failed_before = g.counts["writes_failed"]
+                        refused_before = g.guard.limits.refusals if g.guard is not None else 0
                         g.apply(s["t"], muscle, depth, wlog)
+                        if a.evidence_resource and (g.counts["writes_failed"] > failed_before or
+                                (g.guard is not None and g.guard.limits.refusals > refused_before)):
+                            finish("strict evidence: actuator write refused", 4)
                         if g.guard is not None and g.guard.limits.tripped:
                             finish(f"the guard tripped after {g.guard.limits.refusals} refused writes", 4)
                 if s["t"] >= a.until_s:
@@ -603,3 +639,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
