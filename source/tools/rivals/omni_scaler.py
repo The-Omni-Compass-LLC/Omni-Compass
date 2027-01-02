@@ -29,6 +29,9 @@ import os
 import sys
 
 # --- begin omni scaler ---
+import math  # the inserted block carries its own import: their daemon does not load math
+
+
 class OmniScaler:
     """Omni-Compass on one service's processor limit: the engine's compass law, unchanged (omnicompass/compass_law.py).
     Written into their worker daemon by tools/rivals/autothrottle_port.py --omni."""
