@@ -74,6 +74,45 @@ import discover_v28 as D  # noqa: E402
 ladder = W.ladder          # the wire's steps from native outward (tools/wire_v28.py ladder), the one commissioning tests
 
 
+JOINT = "J28-"            # a joint muscle: a signed pair commissioning proved helps only together, moved as one
+
+
+def joint_id(group):
+    """The joint muscle's name: its wires and their ways, hashed (cpp/v28/omni_wire.cpp joint_id, the same)."""
+    import hashlib
+    text = ",".join(f"{m}{'+' if d > 0 else '-'}" for m, d in sorted(group))
+    return JOINT + hashlib.sha256(text.encode()).hexdigest()[:10]
+
+
+def order_of(v):
+    """A setting's value on one line, to read which way a ladder goes: a switch yes above no, else a plain finite
+    number; None when there is no such order."""
+    t = str(v).strip().lower()
+    if t in ("yes", "true"):
+        return 1.0
+    if t in ("no", "false"):
+        return 0.0
+    if "x" in t or "_" in t:                  # no hexadecimal, no digit separators (the C++ twin reads neither)
+        return None
+    try:
+        x = float(t)
+    except ValueError:
+        return None
+    return x if x == x and x not in (float("inf"), float("-inf")) else None
+
+
+def more_goes_up(ladders, original):
+    """True when the ladder toward "more" raises the value, False when it lowers it, None when neither ladder says."""
+    o = order_of(original)
+    if o is None:
+        return None
+    for d, up in (("more", True), ("less", False)):
+        x = order_of(ladders[d][0]) if ladders[d] else None
+        if x is not None and x != o:
+            return (x > o) == up
+    return None
+
+
 def part_of(wire):
     """A scaled service answers to its application's part; a manager's setting to the whole body."""
     if wire["group"] == "scaled service":
@@ -246,15 +285,65 @@ class Governor:
         self.ladders = {k: {d: ([] if d in self.barred.get(e["muscle_id"], ()) else  # a direction the server refused
                                 ladder(self.wmap[e["muscle_id"]], e["original"], self.snap["copies"], d))
                             for d in ("more", "less")} for k, e in enumerate(self.snap["entries"])}
-        self.muscles = [{"id": m, "part": part_of(self.wmap[m]), "silo": self.wmap[m].get("software", ""),
-                         "max_more": max(len(self.ladders[k]["more"]) for k in entries_of[m]),
-                         "max_less": max(len(self.ladders[k]["less"]) for k in entries_of[m])} for m in order]
+        order = self.join(order)
+        self.muscles = [self.muscle_row(m) for m in order]
         if self.organ_sets:
             self.muscles.append({"id": ORGANS, "part": BODY, "silo": ORGANS, "max_more": 1, "max_less": 0})
         self.organ_gate = False
         (self.state / "muscles.json").write_text(json.dumps(self.muscles, indent=1) + "\n")
         self.brain = Brain(self.muscles, json.loads(a.params))
         self.current = {k: e["original"] for k, e in enumerate(self.snap["entries"])}
+
+    def join(self, order):
+        """The joint wires (the twenty-first stamp): each pair the operator signed as proven to help only together
+        (tools/selfwire_v28.py joint_of) becomes one muscle in the place of its two. One step of it moves every setting
+        of both wires at once, each the way it moved in the trial that proved the pair (a ladder turned around where that
+        way is its "less"); the brain tries and judges it as one. A pair with a wire not governed here (refused, not in
+        the snapshot, or in a joint already), or whose ladders read no order, stays two single muscles."""
+        self.joint, self.swapped = {}, {}
+        used = set()
+        for g in sorted(W.SENSED_JOINT or [], key=lambda g: sorted(map(tuple, g))):
+            mids = [m for m, _ in g]
+            if len(set(mids)) != len(mids) or used & set(mids) or not all(m in self.entries_of for m in mids):
+                continue
+            turn = {}
+            for m, d in g:
+                for k in self.entries_of[m]:
+                    up = more_goes_up(self.ladders[k], self.snap["entries"][k]["original"])
+                    if up is None:
+                        turn = None
+                        break
+                    turn[k] = (d > 0) != up
+                if turn is None:
+                    break
+            if turn is None:
+                continue
+            gid = joint_id(g)
+            for k, t in turn.items():
+                if t:
+                    lad = self.ladders[k]
+                    lad["more"], lad["less"] = lad["less"], lad["more"]
+                self.swapped[k] = t
+            at = min(order.index(m) for m in mids)
+            order = [x for x in order if x not in mids]
+            order.insert(at, gid)
+            self.entries_of[gid] = [k for m in mids for k in self.entries_of[m]]
+            self.joint[gid] = [list(x) for x in sorted(map(tuple, g))]
+            used |= set(mids)
+        return order
+
+    def muscle_row(self, m):
+        ks = self.entries_of[m]
+        if m in self.joint:
+            mids = [x for x, _ in self.joint[m]]
+            parts = {part_of(self.wmap[x]) for x in mids}
+            return {"id": m, "part": parts.pop() if len(parts) == 1 else BODY,
+                    "silo": self.wmap[mids[0]].get("software", ""), "joint": self.joint[m],
+                    "max_more": min(len(self.ladders[k]["more"]) for k in ks),   # every step moves every setting
+                    "max_less": min(len(self.ladders[k]["less"]) for k in ks)}
+        return {"id": m, "part": part_of(self.wmap[m]), "silo": self.wmap[m].get("software", ""),
+                "max_more": max(len(self.ladders[k]["more"]) for k in ks),
+                "max_less": max(len(self.ladders[k]["less"]) for k in ks)}
 
     def rewire(self, wires):
         """A new set of wires (self-wiring found a change): every setting read again and a new brain. The caller hands every
@@ -306,15 +395,26 @@ class Governor:
             return
         # the guard (omni_v28/guard.py): a move away from native is checked again on its own, apart from the brain, before
         # anything is sent; a move toward native, the safe direction, never waits on it
+        # a joint muscle: each of its wires checked as its own (its value, range, commissioning and bars; each write counted
+        # toward the writes a minute), the joint one muscle away from native; every one must pass or nothing is sent
+        members = [m for m, _ in self.joint[muscle]] if muscle in self.joint else [muscle]
         if self.guard is not None:
             if abs(depth) > abs(self.depth_now.get(muscle, 0)):
-                w, k0 = self.wmap[muscle], self.entries_of[muscle][0]
-                why = self.guard.limits.check(time.time(), muscle, depth, self.target(k0, depth), w.get("low"),
-                                              w.get("high"), muscle in self.commissioned, self.barred.get(muscle, set()))
-                if why:
-                    self.counts["guard refused"] += 1
-                    self.guard.chain.append({"t": t, "refused": muscle, "depth": depth, "why": why})
-                    return
+                lim = self.guard.limits
+                before = (list(lim.times), set(lim.off))
+                for m in members:
+                    w, k0 = self.wmap[m], self.entries_of[m][0]
+                    barred = self.barred.get(m, set())
+                    if self.swapped.get(k0):              # its ladders turned around in the joint: so are their bars
+                        barred = {{"more": "less", "less": "more"}[x] for x in barred}
+                    why = lim.check(time.time(), muscle, depth, self.target(k0, depth), w.get("low"), w.get("high"),
+                                    m in self.commissioned, barred)
+                    if why:
+                        lim.times, lim.off = before  # a wire of the joint passed before this one: its count undone
+                        self.counts["guard refused"] += 1
+                        self.guard.chain.append({"t": t, "refused": muscle, "depth": depth, "why": why}
+                                                | ({"wire": m} if m != muscle else {}))
+                        return
             elif depth == 0:
                 self.guard.limits.off.discard(muscle)
         self.depth_now[muscle] = depth
@@ -324,8 +424,9 @@ class Governor:
             new = self.target(k, depth)
             if new == self.current[k]:
                 continue
-            rec = {"t": t, "muscle_id": muscle, "depth": depth, "object": f"{e['namespace']}/{e['name']}",
-                   "from": self.current[k], "to": new, "ok": False, "error": ""}
+            rec = {"t": t, "muscle_id": e["muscle_id"], "depth": depth, "object": f"{e['namespace']}/{e['name']}",
+                   "from": self.current[k], "to": new, "ok": False, "error": ""} | (
+                       {"joint": muscle} if muscle in self.joint else {})
             if not self.record_restore(k):
                 rec["error"] = "hand-back not recorded on disk; not written"
             else:

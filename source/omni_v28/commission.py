@@ -207,7 +207,7 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
                     held.append(lever)
         if held:
             raise Foreign(",".join(held))
-    out = {"pair": [la, lb], "notches": [na, nb], "refused": False, "missing": missing}
+    out = {"pair": [la, lb], "notches": [na, nb], "from": [oa, ob], "refused": False, "missing": missing}
     for k in ("work", "cost"):
         out[k] = {e: interval_of(v) for e, v in rows[k].items()}
     if missing:

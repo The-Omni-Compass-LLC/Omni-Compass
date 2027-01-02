@@ -76,6 +76,125 @@ std::string py_str(const Val& v) {
 }
 bool same_val(const Val& a, const Val& b) { return json(a) == json(b); }
 
+// the twenty-first stamp's joint wires (tools/govern_v28.py order_of, more_goes_up, joint_id: the same). A setting's value
+// on one line, to read which way a ladder goes: a switch yes above no, else a plain finite number; false when no order.
+bool order_of(const Val& v, double& x) {
+  if (v.t == Val::INT) { x = static_cast<double>(v.i); return true; }
+  if (v.t == Val::FLOAT) { x = v.f; return std::isfinite(x); }
+  if (v.t != Val::STR) return false;
+  const size_t a = v.s.find_first_not_of(" \t\r\n\f\v"), b = v.s.find_last_not_of(" \t\r\n\f\v");
+  if (a == std::string::npos) return false;
+  std::string t = v.s.substr(a, b - a + 1);
+  for (auto& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  if (t == "yes" || t == "true") { x = 1.0; return true; }
+  if (t == "no" || t == "false") { x = 0.0; return true; }
+  if (t.find_first_of("x_") != std::string::npos) return false;      // no hexadecimal, no digit separators
+  char* end = nullptr;
+  x = std::strtod(t.c_str(), &end);
+  return end != t.c_str() && *end == '\0' && std::isfinite(x);
+}
+// 1 when the ladder toward "more" raises the value, 0 when it lowers it, -1 when neither ladder says
+int more_goes_up(const std::vector<Val>& more, const std::vector<Val>& less, const Val& original) {
+  double o = 0, x = 0;
+  if (!order_of(original, o)) return -1;
+  if (!more.empty() && order_of(more[0], x) && x != o) return x > o ? 1 : 0;
+  if (!less.empty() && order_of(less[0], x) && x != o) return x < o ? 1 : 0;
+  return -1;
+}
+using Joint = std::vector<std::pair<std::string, int>>;   // a signed pair's wires, each with its way (+1 or -1), sorted
+std::string joint_text(const std::vector<Joint>& joint) {
+  std::vector<std::string> parts;
+  for (auto& g : joint) {
+    std::string t;
+    for (auto& [m, d] : g) t += (t.empty() ? "" : ",") + m + (d > 0 ? "+" : "-");
+    parts.push_back(t);
+  }
+  std::sort(parts.begin(), parts.end());
+  std::string out;
+  for (auto& t : parts) out += (out.empty() ? "" : ";") + t;
+  return out;
+}
+std::string joint_id(const Joint& g) { return "J28-" + sha256_hex(joint_text({g})).substr(0, 10); }
+// a signature's joint wires read (tools/selfwire_v28.py joint_problem, word for word): each a list of at least two distinct
+// signed wires, each with 1 or -1, no wire in two; "" and the groups (each sorted), or why not
+std::string parse_joint(const J* jj, const std::vector<std::string>& signed_list, std::vector<Joint>& jg) {
+  jg.clear();
+  if (!jj) return "";
+  if (jj->t != J::ARR) return "the joint wires are not a list";
+  std::set<std::string> seen, signed_set(signed_list.begin(), signed_list.end());
+  for (auto& g : *jj->a) {
+    Joint grp;
+    bool ok = g.t == J::ARR && g.a->size() >= 2;
+    if (ok) for (auto& x : *g.a) {
+      if (x.t != J::ARR || x.a->size() != 2 || (*x.a)[0].t != J::STR || (*x.a)[1].t != J::INT ||
+          ((*x.a)[1].i != 1 && (*x.a)[1].i != -1)) { ok = false; break; }
+      grp.push_back({(*x.a)[0].s, static_cast<int>((*x.a)[1].i)});
+    }
+    if (!ok) { jg.clear(); return "a joint wire is malformed"; }
+    std::set<std::string> ms;
+    for (auto& md : grp) ms.insert(md.first);
+    bool bad = ms.size() != grp.size();
+    for (auto& m : ms) if (seen.count(m) || !signed_set.count(m)) bad = true;
+    if (bad) { jg.clear(); return "a joint wire names a wire twice, or one not signed"; }
+    seen.insert(ms.begin(), ms.end());
+    std::sort(grp.begin(), grp.end());
+    jg.push_back(grp);
+  }
+  return "";
+}
+// the text the arming key signs (tools/selfwire_v28.py sign_text): the first form while no joint wire is signed, the
+// second (joint wires appended) otherwise
+std::string sensed_text(const std::string& cluster, long long not_after, const std::string& sha, const std::string& joined,
+                        const std::vector<Joint>& jg) {
+  return (jg.empty() ? "omni-v28-sensed:v1:" : "omni-v28-sensed:v2:") + cluster + ":" + std::to_string(not_after) + ":" + sha +
+         ":" + joined + (jg.empty() ? std::string() : ":" + joint_text(jg));
+}
+// the joint wires made muscles (tools/govern_v28.py join, the same): each signed pair proven to help only together takes
+// the place of its two in the order; one step moves every setting of both, each the way it moved in the trial that proved
+// the pair (a ladder turned around where that way is its "less"); a pair with a wire not governed here (not in the order,
+// or in a joint already), or whose ladders read no order, stays two single muscles
+void join_joints(std::vector<std::string>& order, std::map<std::string, std::vector<size_t>>& entries_of,
+                 std::vector<std::vector<Val>>& lad_more, std::vector<std::vector<Val>>& lad_less,
+                 const std::vector<Val>& originals, const std::vector<Joint>& signed_joint,
+                 std::map<std::string, Joint>& joint, std::map<size_t, bool>& swapped) {
+  joint.clear(); swapped.clear();
+  std::vector<Joint> groups = signed_joint;
+  std::sort(groups.begin(), groups.end());
+  std::set<std::string> used;
+  for (auto& g : groups) {
+    std::set<std::string> ms;
+    bool ok = true;
+    for (auto& md : g) { ms.insert(md.first); if (used.count(md.first) || !entries_of.count(md.first)) ok = false; }
+    if (!ok || ms.size() != g.size()) continue;
+    std::map<size_t, bool> turn;
+    for (auto& [mid, d] : g) {
+      for (size_t k : entries_of[mid]) {
+        int up = more_goes_up(lad_more[k], lad_less[k], originals[k]);
+        if (up < 0) { ok = false; break; }
+        turn[k] = (d > 0) != (up == 1);
+      }
+      if (!ok) break;
+    }
+    if (!ok) continue;
+    const std::string gid = joint_id(g);
+    for (auto& [k, t] : turn) {
+      if (t) std::swap(lad_more[k], lad_less[k]);
+      swapped[k] = t;
+    }
+    size_t at = order.size();
+    for (auto& md : g) at = std::min(at, static_cast<size_t>(std::find(order.begin(), order.end(), md.first) - order.begin()));
+    std::vector<std::string> rest;
+    for (auto& x : order) if (!ms.count(x)) rest.push_back(x);
+    rest.insert(rest.begin() + static_cast<long>(at), gid);
+    order = rest;
+    std::vector<size_t> ks;
+    for (auto& md : g) for (size_t k : entries_of[md.first]) ks.push_back(k);
+    entries_of[gid] = ks;
+    joint[gid] = g;
+    used.insert(ms.begin(), ms.end());
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // the cluster
 std::string run(const std::vector<std::string>& argv, int& rc, std::string* err = nullptr) {
@@ -1436,7 +1555,7 @@ int main(int argc, char** argv) {
               kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
   double until_s = INFINITY, stale_s = 60.0, rediscover_s = 300.0;
   bool from_start = false;
-  std::string embed_test, organs = "on", guard_on = "on", arm_key, arm_token_file, cluster_name = "omni", sensed_dir;
+  std::string embed_test, joint_test, organs = "on", guard_on = "on", arm_key, arm_token_file, cluster_name = "omni", sensed_dir;
   int steps = 1;
   double step = 0.1, hold = 10.0;
   for (int k = 1; k < argc; ++k) {
@@ -1453,6 +1572,7 @@ int main(int argc, char** argv) {
     else if (a == "--from-start") from_start = true;
     else if (a == "--rediscover-s") rediscover_s = std::stod(next());
     else if (a == "--embed-test") embed_test = next();
+    else if (a == "--joint-test") joint_test = next();
     else if (a == "--organs") organs = next();
     else if (a == "--guard") guard_on = next(); else if (a == "--arm-key") arm_key = next();
     else if (a == "--arm-token-file") arm_token_file = next(); else if (a == "--cluster") cluster_name = next();
@@ -1462,6 +1582,65 @@ int main(int argc, char** argv) {
   if (from_start && mode == "govern") {
     std::cerr << "omni_wire: --from-start replays readings already taken: govern-watch only\n";
     return 2;
+  }
+  if (!joint_test.empty()) {   // the twins' test of the joint wires (tests/test_stamp21_v28.py): one case a line out
+    std::ifstream in(joint_test); std::stringstream ss; ss << in.rdbuf();
+    J cases = parse(ss.str());
+    for (auto& cs : *cases.a) {
+      auto S = [&](const char* k) { const J* v = cs.get(k); return v && v->t == J::STR ? v->s : std::string(); };
+      std::vector<std::string> signed_list;
+      if (const J* ms = cs.get("muscles"); ms && ms->t == J::ARR) for (auto& x : *ms->a) if (x.t == J::STR) signed_list.push_back(x.s);
+      std::sort(signed_list.begin(), signed_list.end());
+      std::string joined;
+      for (auto& m : signed_list) joined += (joined.empty() ? "" : ",") + m;
+      std::vector<Joint> jg;
+      const std::string problem = parse_joint(cs.get("joint"), signed_list, jg);
+      const J* na = cs.get("not_after");
+      const std::string text = sensed_text(S("cluster"), na ? na->i : 0, S("sha"), joined, jg);
+      std::vector<std::string> order;
+      std::map<std::string, std::vector<size_t>> eo;
+      std::vector<std::vector<Val>> more, less;
+      std::vector<Val> originals;
+      const J* es = cs.get("entries");
+      for (size_t k = 0; es && k < es->a->size(); ++k) {
+        const J& e = (*es->a)[k];
+        const std::string id = e.get("muscle_id")->s;
+        if (!eo.count(id)) order.push_back(id);
+        eo[id].push_back(k);
+        originals.push_back(to_val(e.get("original")));
+        std::vector<Val> lm, ll;
+        for (auto& x : *e.get("more")->a) lm.push_back(to_val(&x));
+        for (auto& x : *e.get("less")->a) ll.push_back(to_val(&x));
+        more.push_back(lm); less.push_back(ll);
+      }
+      std::map<std::string, Joint> joint;
+      std::map<size_t, bool> swapped;
+      if (problem.empty()) join_joints(order, eo, more, less, originals, jg, joint, swapped);
+      std::string o = "{\"problem\":" + jstr(problem) + ",\"text\":" + jstr(text) + ",\"order\":[";
+      for (size_t i = 0; i < order.size(); ++i) o += (i ? "," : "") + jstr(order[i]);
+      o += "],\"joint\":{";
+      bool first = true;
+      for (auto& [gid, g] : joint) {
+        o += std::string(first ? "" : ",") + jstr(gid) + ":[";
+        for (size_t i = 0; i < g.size(); ++i) o += (i ? "," : "") + std::string("[") + jstr(g[i].first) + "," + std::to_string(g[i].second) + "]";
+        o += "]";
+        first = false;
+      }
+      o += "},\"more\":[";
+      for (size_t k = 0; k < more.size(); ++k) {
+        o += std::string(k ? "," : "") + "[";
+        for (size_t i = 0; i < more[k].size(); ++i) o += (i ? "," : "") + jstr(py_str(more[k][i]));
+        o += "]";
+      }
+      o += "],\"less\":[";
+      for (size_t k = 0; k < less.size(); ++k) {
+        o += std::string(k ? "," : "") + "[";
+        for (size_t i = 0; i < less[k].size(); ++i) o += (i ? "," : "") + jstr(py_str(less[k][i]));
+        o += "]";
+      }
+      std::cout << o << "]}\n";
+    }
+    return 0;
   }
   if (!embed_test.empty()) {   // the twins' test of the embedded-document patches (tools/wire_v28_embedtest.py)
     std::ifstream in(embed_test); std::stringstream ss; ss << in.rdbuf();
@@ -1559,6 +1738,7 @@ int main(int argc, char** argv) {
   // enters the governed set, at the start or at any re-wiring; watch, recommend and commission read them all
   const bool may_write = mode == "auto" || mode == "govern" || mode == "govern-watch";
   std::set<std::string> sensed_ok;
+  std::vector<Joint> sensed_joint;         // the pairs among them proven to help only together: each moved as one muscle
   std::string sensed_why;
   size_t sensed_all = 0;
   for (auto& w : all_rows) if (w["group"] == "sensed setting") ++sensed_all;
@@ -1581,14 +1761,16 @@ int main(int argc, char** argv) {
       std::sort(signed_list.begin(), signed_list.end());
       std::string joined;
       for (auto& m : signed_list) joined += (joined.empty() ? "" : ",") + m;
+      std::vector<Joint> jg;
+      const std::string jproblem = parse_joint(sg.get("joint"), signed_list, jg);
+      const std::string stext = sensed_text(cluster_name, not_after, sh && sh->t == J::STR ? sh->s : std::string(), joined, jg);
       if (!c || c->t != J::STR || c->s != cluster_name) sensed_why = "signed for another cluster (" + (c && c->t == J::STR ? c->s : std::string()) + ")";
       else if (static_cast<double>(std::time(nullptr)) > static_cast<double>(not_after)) sensed_why = "the signature has expired";
       else if (!sh || sh->t != J::STR || sh->s != sha256_hex(tables)) sensed_why = "the sensed tables differ from what was signed";
-      else if (!mc || mc->t != J::STR || key.size() < 32 ||
-               !guard::same_digest(guard::hmac_hex(key, "omni-v28-sensed:v1:" + cluster_name + ":" + std::to_string(not_after) +
-                                                        ":" + sh->s + ":" + joined), mc->s))
+      else if (!jproblem.empty()) sensed_why = jproblem;
+      else if (!mc || mc->t != J::STR || key.size() < 32 || !guard::same_digest(guard::hmac_hex(key, stext), mc->s))
         sensed_why = "the signature does not verify with the arming key";
-      else sensed_ok.insert(signed_list.begin(), signed_list.end());
+      else { sensed_ok.insert(signed_list.begin(), signed_list.end()); sensed_joint = jg; }
     }
     size_t n_ok = 0;
     for (auto& w : all_rows) if (w["group"] == "sensed setting" && sensed_ok.count(w["muscle_id"])) ++n_ok;
@@ -1761,6 +1943,8 @@ int main(int argc, char** argv) {
     std::vector<std::string> order;
     std::map<std::string, std::vector<size_t>> entries_of;
     std::vector<std::vector<Val>> lad_more, lad_less;
+    std::map<std::string, Joint> joint;      // a joint muscle and its wires (the twenty-first stamp)
+    std::map<size_t, bool> swapped;          // a setting whose ladders a joint turned around
     std::vector<brain::Muscle> muscles;
     bool organ_gate = false;                  // the organs write only while the brain keeps their switch on
     J pj = parse(params_json);
@@ -1814,18 +1998,47 @@ int main(int argc, char** argv) {
       }
       std::stable_sort(order.begin(), order.end(), [&](const std::string& x, const std::string& y) { return rank[x] < rank[y]; });
       for (size_t k = 0; k < sn.entries.size(); ++k) { lad_more.push_back(ladder(k, "more")); lad_less.push_back(ladder(k, "less")); }
+      // the joint wires (tools/govern_v28.py join, the same): each signed pair proven to help only together becomes one
+      // muscle in the place of its two; one step moves every setting of both, each the way it moved in the trial that
+      // proved the pair (a ladder turned around where that way is its "less"); a pair with a wire not governed here, or
+      // whose ladders read no order, stays two single muscles
+      {
+        std::vector<Val> originals;
+        for (auto& e : sn.entries) originals.push_back(e.original);
+        join_joints(order, entries_of, lad_more, lad_less, originals, sensed_joint, joint, swapped);
+      }
       std::string mj = "[";
       for (auto& id : order) {
-        const Row& w = wmap[id];
         brain::Muscle m;
         m.id = id;
-        m.part = w.at("group") == "scaled service" ? w.at("body").substr(0, w.at("body").find("-NNN/")) : brain::BODY;
-        if (auto sw = w.find("software"); sw != w.end()) m.silo = sw->second;   // the silo: the software the wire belongs to (eleventh stamp, the two layers)
-        for (size_t k : entries_of[id]) {
-          m.max_more = std::max(m.max_more, static_cast<int>(lad_more[k].size()));
-          m.max_less = std::max(m.max_less, static_cast<int>(lad_less[k].size()));
+        std::string jj;
+        if (auto jt = joint.find(id); jt != joint.end()) {
+          std::set<std::string> parts;
+          for (auto& md : jt->second) {
+            const Row& w = wmap[md.first];
+            parts.insert(w.at("group") == "scaled service" ? w.at("body").substr(0, w.at("body").find("-NNN/")) : brain::BODY);
+            jj += std::string(jj.empty() ? "" : ",") + "[" + jstr(md.first) + "," + std::to_string(md.second) + "]";
+          }
+          m.part = parts.size() == 1 ? *parts.begin() : brain::BODY;
+          const Row& w0 = wmap[jt->second.front().first];
+          if (auto sw = w0.find("software"); sw != w0.end()) m.silo = sw->second;
+          bool first = true;
+          for (size_t k : entries_of[id]) {             // every step moves every setting: the shortest ladder bounds it
+            m.max_more = first ? static_cast<int>(lad_more[k].size()) : std::min(m.max_more, static_cast<int>(lad_more[k].size()));
+            m.max_less = first ? static_cast<int>(lad_less[k].size()) : std::min(m.max_less, static_cast<int>(lad_less[k].size()));
+            first = false;
+          }
+        } else {
+          const Row& w = wmap[id];
+          m.part = w.at("group") == "scaled service" ? w.at("body").substr(0, w.at("body").find("-NNN/")) : brain::BODY;
+          if (auto sw = w.find("software"); sw != w.end()) m.silo = sw->second;   // the silo: the software the wire belongs to (eleventh stamp, the two layers)
+          for (size_t k : entries_of[id]) {
+            m.max_more = std::max(m.max_more, static_cast<int>(lad_more[k].size()));
+            m.max_less = std::max(m.max_less, static_cast<int>(lad_less[k].size()));
+          }
         }
         mj += std::string(muscles.empty() ? "" : ",") + "{\"id\":" + jstr(m.id) + ",\"part\":" + jstr(m.part) + ",\"silo\":" + jstr(m.silo) +
+              (jj.empty() ? std::string() : ",\"joint\":[" + jj + "]") +
               ",\"max_more\":" + std::to_string(m.max_more) + ",\"max_less\":" + std::to_string(m.max_less) + "}";
         muscles.push_back(m);
       }
@@ -1886,18 +2099,35 @@ int main(int argc, char** argv) {
       }
       // the guard (cpp/v28/guard.hpp): a move away from native is checked again on its own, apart from the brain, before
       // anything is sent; a move toward native, the safe direction, never waits on it
+      // a joint muscle: each of its wires checked as its own (its value, range, commissioning and bars; each write counted
+      // toward the writes a minute), the joint one muscle away from native; every one must pass or nothing is sent
+      std::vector<std::string> members;
+      if (auto jt = joint.find(id); jt != joint.end()) for (auto& md : jt->second) members.push_back(md.first);
+      else members.push_back(id);
       if (gd) {
         if (std::abs(depth) > std::abs(depth_now[id])) {
-          const size_t k0 = entries_of[id][0];
-          Val tv = target(k0, depth);
-          std::string vt = tv.t == Val::STR ? tv.s : json(tv);
-          std::string why = gd->limits.check(now_s(), id, depth, vt, wmap[id]["low"], wmap[id]["high"],
-                                             commissioned.count(id) > 0, barred.count(id) ? barred[id] : std::set<std::string>{});
-          if (!why.empty()) {
-            counts["guard refused"] += 1;
-            gd->chain.append("\"t\":" + brain::fnum(t) + ",\"refused\":" + jstr(id) + ",\"depth\":" + std::to_string(depth) +
-                             ",\"why\":" + jstr(why));
-            return;
+          const auto times0 = gd->limits.times;
+          const auto off0 = gd->limits.off;
+          for (auto& mid : members) {
+            const size_t k0 = entries_of[mid][0];
+            Val tv = target(k0, depth);
+            std::string vt = tv.t == Val::STR ? tv.s : json(tv);
+            std::set<std::string> bars = barred.count(mid) ? barred[mid] : std::set<std::string>{};
+            if (swapped.count(k0) && swapped[k0]) {   // its ladders turned around in the joint: so are their bars
+              std::set<std::string> turned;
+              for (auto& x : bars) turned.insert(x == "more" ? "less" : "more");
+              bars = turned;
+            }
+            std::string why = gd->limits.check(now_s(), id, depth, vt, wmap[mid]["low"], wmap[mid]["high"],
+                                               commissioned.count(mid) > 0, bars);
+            if (!why.empty()) {
+              gd->limits.times = times0;           // a wire of the joint passed before this one: its count undone
+              gd->limits.off = off0;
+              counts["guard refused"] += 1;
+              gd->chain.append("\"t\":" + brain::fnum(t) + ",\"refused\":" + jstr(id) + ",\"depth\":" + std::to_string(depth) +
+                               ",\"why\":" + jstr(why) + (mid != id ? ",\"wire\":" + jstr(mid) : std::string()));
+              return;
+            }
           }
         } else if (depth == 0) {
           gd->limits.off.erase(id);
@@ -1937,9 +2167,10 @@ int main(int argc, char** argv) {
         counts[ok ? "writes_ok" : "writes_failed"] += 1;
         n_all += 1;
         n_ok += ok ? 1 : 0;
-        wlog << "{\"t\":" << brain::fnum(t) << ",\"muscle_id\":" << jstr(id) << ",\"depth\":" << depth << ",\"object\":"
+        wlog << "{\"t\":" << brain::fnum(t) << ",\"muscle_id\":" << jstr(e.muscle_id) << ",\"depth\":" << depth << ",\"object\":"
              << jstr(e.ns + "/" + e.name) << ",\"from\":" << val_json(before) << ",\"to\":" << val_json(nv)
-             << ",\"ok\":" << (ok ? "true" : "false") << ",\"error\":" << jstr(ok ? "" : err.substr(0, 200)) << "}\n";
+             << ",\"ok\":" << (ok ? "true" : "false") << ",\"error\":" << jstr(ok ? "" : err.substr(0, 200))
+             << (joint.count(id) ? ",\"joint\":" + jstr(id) : std::string()) << "}\n";
         wlog.flush();
       }
       if (gd && n_all > 0)

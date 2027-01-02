@@ -45,6 +45,7 @@ OBJECTS = "wire_objects_v28.csv"     # each wired object kind: its API resource;
 _ROWS = []
 SENSED = None                          # --sensed DIR: the wires self-wiring sensed on this body (tools/selfwire_v28.py)
 SENSED_SIGNED = None                   # in a mode that can write: the sensed muscles the operator signed (None: all read)
+SENSED_JOINT = []                      # the pairs among them commissioning proved help only together: moved as one
 NEEDS = "wire_needs_v28.csv"         # a setting its maker lets be set only beside another field (the companion's path)
 _NEEDS = {}
 COREFILE_DEFAULTS = "corefile_defaults_v28.csv"   # CoreDNS's own values for what a Corefile does not write
@@ -317,12 +318,12 @@ def set_sensed_signed(key_path, cluster):
     """In a mode that can write (now, or after the live switch turns it to AUTO): only the sensed muscles the operator
     signed are governed, the signature checked with the arming key, for this cluster, in date, on the sensed tables
     exactly as signed (tools/selfwire_v28.py signed_muscles); an unsigned one never enters the governed set."""
-    global SENSED_SIGNED
+    global SENSED_SIGNED, SENSED_JOINT
     import selfwire_v28
     from omni_v28 import guard
-    ok, why = (selfwire_v28.signed_muscles(SENSED, guard.read_key(key_path), cluster) if key_path
-               else (set(), "no arming key given: the sensed wires are watched, never written"))
-    SENSED_SIGNED = ok
+    ok, joint, why = (selfwire_v28.signed(SENSED, guard.read_key(key_path), cluster) if key_path
+                      else (set(), [], "no arming key given: the sensed wires are watched, never written"))
+    SENSED_SIGNED, SENSED_JOINT = ok, joint
     total = sum(1 for _ in csv.DictReader((SENSED / "SENSED_WIRES.csv").open()))
     if len(ok) < total:
         print(f"sensed wires: {len(ok)} signed and written, {total - len(ok)} watched only"

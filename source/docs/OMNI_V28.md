@@ -369,6 +369,30 @@ Stated limits: one cluster, one application, one load; a wire proven on at most 
 every object of it (the running brain's verdict judges each move there); the flags that need a restart are not screened;
 no native arm was run and nothing here is a gain. Every result runs again on this stamp.
 
+## 3m. Pairs that help only together, moved together (2 January 2027, the twenty-first stamp)
+
+The founder's order of 2 January 2027 ("keep giving me till it's a complete universal organism"), and the nineteenth
+stamp's own stated limit: a pair commissioning proved helps only together was signed, but the running brain moved its two
+wires one at a time, so the pair's joint effect was tried only when the two sat in different silos. The outside audit's
+branch `audit/v28-whole-organism-20270102` made the same point in its own terms (a joint configuration has its own
+measured response, even where each part alone shows none). The twenty-first stamp governs such a pair as one muscle, in
+both governors (`tools/govern_v28.py`, `cpp/v28/omni_wire.cpp`):
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | Commissioning names where each lever started (`omni_v28/commission.py`) | The pair trial's record carries each lever's own value beside its notch, so the way each moved in the trial that proved the pair is read from the record itself |
+| 2 | Signing (`tools/selfwire_v28.py`) | A pair proven to help each other (the interaction, both less each alone plus neither, clear of the noise) where at least one wire moved nothing alone is signed as a joint wire: its two wires, each with the way it moved (+1 raised, -1 lowered). Two wires that each move the body alone stay single, tried and kept one by one, so neither loses its own move. A wire is in one joint at most. The arming key signs the joint wires with the rest (a second form of the signed text), so a joint wire added to, taken from or turned in a signed file breaks its signature |
+| 3 | Governing (both governors) | A signed joint wire takes the place of its two wires in the brain's list as one muscle (named J28- and a hash of its wires and ways). One step of it moves every setting of both wires at once, each along its own ladder the way it moved in the trial (a ladder turned around where that way is its "less"); the brain tries and judges it A/B/A like any muscle, and hands it back like any. Its steps are bounded by its shorter ladder. A joint with a wire not governed here, or whose values read no order, stays two single muscles |
+| 4 | The guard (both governors) | Each wire of a joint is checked as its own: its value inside its range, commissioned, its barred directions (turned with its ladder), and each write counted toward the writes a minute; the joint counts as one muscle away from native. If any wire fails, nothing of the move is sent and the counts of the wires before it are undone |
+| 5 | The write log | Every write names the wire it wrote and the joint it belongs to, so a check of what was written against what was signed reads the wires themselves |
+
+Both governors build the same joint muscles, the same turned ladders and the same signed text on 400 seeded cases,
+malformed and overlapping joint wires among them (`tests/test_stamp21_v28.py`, the C++ governor's `--joint-test`).
+Stated limits: joints are pairs (the pair trial's limit bounds which pairs are tried, at the first notch only); a joint
+moves both wires by the same number of steps; no live body has yet shown a pair that helps only together (the live run
+of section 3l found none), so the joint has run in the tests and the twins' comparison, not yet on a live body. Every
+result runs again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |

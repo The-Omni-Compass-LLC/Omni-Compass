@@ -45,6 +45,7 @@ import csv
 import hashlib
 import hmac
 import json
+import math
 import re
 import subprocess
 import sys
@@ -83,6 +84,75 @@ def proven(com):
         if (iw and iw[1] > 0.0) or (ic and ic[2] < 0.0):
             pairs.append(sorted(x.split("@", 1)[0] for x in q["pair"]))
     return singles, pairs
+
+
+def toward(notch, orig):
+    """+1 where the trial's notch stood above the setting's own value, -1 below, None where no order is read (a switch
+    reads yes above no; anything else must be a plain number, as every screened setting is)."""
+    from omni_v28.commission import num
+
+    def rank(v):
+        t = str(v).strip().lower()
+        return {"yes": 1.0, "true": 1.0, "no": 0.0, "false": 0.0}.get(t, num(v))
+    a, b = rank(notch), rank(orig)
+    if a is None or b is None or not (math.isfinite(a) and math.isfinite(b)) or a == b:
+        return None
+    return 1 if a > b else -1
+
+
+def joint_of(com):
+    """The pairs the report's own measurements show helping each other, each wire with the way it moved in the trial that
+    proved it ([[wire, 1 or -1], [wire, 1 or -1]], sorted): the twenty-first stamp's joint wires, governed as one muscle,
+    both moved at once, each its own way. Only a pair with a wire that moved nothing alone (it helps only with its
+    partner): two wires that each move the body alone stay single, tried and kept one by one, so neither loses its own
+    move. Two levers of one wire (a wire over a whole type, on two objects) are not a pair; a pair read both ways on
+    different objects is left out (no one way holds); a wire is in one joint at most (the first in sorted order keeps
+    it)."""
+    res = com.get("result") or {}
+    singles, _ = proven(com)
+    found = {}
+    for q in res.get("pairs", []):
+        if q.get("refused") or q.get("missing", 1) != 0 or q.get("together") != "help each other":
+            continue
+        iw, ic = (q.get("work") or {}).get("I"), (q.get("cost") or {}).get("I")
+        if not ((iw and iw[1] > 0.0) or (ic and ic[2] < 0.0)):
+            continue
+        wires = [x.split("@", 1)[0] for x in q.get("pair", [])]
+        ways = [toward(n, o) for n, o in zip(q.get("notches") or [], q.get("from") or [])]
+        if len(wires) != 2 or wires[0] == wires[1] or len(ways) != 2 or None in ways or set(wires) <= singles:
+            continue
+        g = sorted([w, d] for w, d in zip(wires, ways))
+        key = tuple(w for w, _ in g)
+        found[key] = g if found.get(key, g) == g else None
+    out, used = [], set()
+    for key in sorted(found):
+        g = found[key]
+        if g is None or used & set(key):
+            continue
+        used |= set(key)
+        out.append(g)
+    return out
+
+
+def joint_text(joint):
+    return ";".join(sorted(",".join(f"{m}{'+' if d > 0 else '-'}" for m, d in sorted(g)) for g in joint))
+
+
+def joint_problem(joint, muscles):
+    """Why a signature's joint wires cannot be read, or "": each a list of at least two distinct signed wires, each with
+    1 or -1, no wire in two."""
+    if not isinstance(joint, list):
+        return "the joint wires are not a list"
+    seen = set()
+    for g in joint:
+        if not (isinstance(g, list) and len(g) >= 2 and all(isinstance(x, list) and len(x) == 2 and isinstance(x[0], str)
+                                                           and type(x[1]) is int and x[1] in (1, -1) for x in g)):
+            return "a joint wire is malformed"
+        ms = [x[0] for x in g]
+        if len(set(ms)) != len(ms) or seen & set(ms) or not set(ms) <= set(muscles):
+            return "a joint wire names a wire twice, or one not signed"
+        seen |= set(ms)
+    return ""
 
 
 def commission_problems(out, com, key, cluster, now=None):
@@ -358,8 +428,13 @@ def commission(a):
     return 0
 
 
-def sign_text(cluster, not_after, sha, muscles):
-    return f"omni-v28-sensed:v1:{cluster}:{not_after}:{sha}:" + ",".join(sorted(muscles))
+def sign_text(cluster, not_after, sha, muscles, joint=()):
+    """The text the arming key signs: the first form while no joint wire is signed, the second (joint wires appended)
+    otherwise, so a joint wire added to or taken from a signed file breaks its signature."""
+    text = f"omni-v28-sensed:v1:{cluster}:{not_after}:{sha}:" + ",".join(sorted(muscles))
+    if not joint:
+        return text
+    return text.replace(":v1:", ":v2:", 1) + ":" + joint_text(joint)
 
 
 def sign(a):
@@ -385,33 +460,47 @@ def sign(a):
         muscles = [m for m in muscles if m in keep]
         print(f"sign: {len(left)} wires that passed the dry-run moved nothing on the live body (or were not screened): "
               f"left native")
+    joint = [g for g in joint_of(com) if all(m in muscles for m, _ in g)]   # pairs proven only together: moved as one
     not_after = int(time.time() + min(a.hours, 24) * 3600)
-    text = sign_text(a.cluster, not_after, sha, muscles)
+    text = sign_text(a.cluster, not_after, sha, muscles, joint)
     (out / SIGNED).write_text(json.dumps({"cluster": a.cluster, "not_after": not_after, "tables_sha256": sha,
-                                          "muscles": sorted(muscles), "mac": guard.mac(key, text)}, indent=1) + "\n")
-    print(f"sign: {len(muscles)} sensed muscles signed for {a.cluster} until {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(not_after))}")
+                                          "muscles": sorted(muscles), "joint": joint, "mac": guard.mac(key, text)},
+                                         indent=1) + "\n")
+    print(f"sign: {len(muscles)} sensed muscles signed for {a.cluster} until {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(not_after))}"
+          + (f"; {len(joint)} pair(s) of them governed together, as one muscle" if joint else ""))
     return 0
 
 
-def signed_muscles(out, key, cluster, now=None):
-    """The sensed muscles the operator signed for this cluster, if SENSED_SIGNED.json verifies with the arming key, matches
-    the sensed tables byte for byte and is in date; else an empty set and the reason."""
+def signed(out, key, cluster, now=None):
+    """(muscles, joint wires, why): the sensed muscles the operator signed for this cluster and the pairs among them to be
+    moved as one, if SENSED_SIGNED.json verifies with the arming key, matches the sensed tables byte for byte and is in
+    date; else nothing and the reason."""
     from omni_v28 import guard
     out = Path(out)
     p = out / SIGNED
     if not p.exists():
-        return set(), "no signature: the sensed wires are watched, never written"
+        return set(), [], "no signature: the sensed wires are watched, never written"
     s = json.loads(p.read_text())
     if s.get("cluster") != cluster:
-        return set(), f"signed for another cluster ({s.get('cluster')})"
+        return set(), [], f"signed for another cluster ({s.get('cluster')})"
     if (now or time.time()) > s.get("not_after", 0):
-        return set(), "the signature has expired"
+        return set(), [], "the signature has expired"
     if s.get("tables_sha256") != tables_sha(out):
-        return set(), "the sensed tables differ from what was signed"
-    text = sign_text(cluster, s["not_after"], s["tables_sha256"], s["muscles"])
+        return set(), [], "the sensed tables differ from what was signed"
+    joint = s.get("joint", [])
+    why = joint_problem(joint, s.get("muscles", []))
+    if why:
+        return set(), [], why
+    text = sign_text(cluster, s["not_after"], s["tables_sha256"], s["muscles"], joint)
     if not hmac.compare_digest(guard.mac(key, text), s.get("mac", "")):
-        return set(), "the signature does not verify with the arming key"
-    return set(s["muscles"]), ""
+        return set(), [], "the signature does not verify with the arming key"
+    return set(s["muscles"]), joint, ""
+
+
+def signed_muscles(out, key, cluster, now=None):
+    """The sensed muscles the operator signed (signed above), and the reason when none."""
+    ok, _, why = signed(out, key, cluster, now)
+    return ok, why
 
 
 def main():
