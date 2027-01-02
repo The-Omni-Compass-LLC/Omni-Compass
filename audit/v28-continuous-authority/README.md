@@ -1,0 +1,34 @@
+# V28 continuous-authority engineering hardening — 2027-01-02
+Copyright (c) 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. Evaluation and Simulation use only. See LICENSE, NOTICE and DISCLOSURES.md. No commercial, production or external deployment authorization is implied.
+
+This branch extends the whole-organism reference engine. No product benchmark, paid cloud/GPU run, or historical benchmark receipt modification. Original Python and C++ mathematical cores unchanged. The reference transport is SQLite with actual transactional writes, and the test plants' mathematical states and meters are deliberately synthetic.
+
+## Reproduced or identified defects and corrections
+1. Confirmation could accept a null token when no lease existed. Now exact non-null ownership and integer revision are required.
+2. An expired lease could block replay claiming until another reader recovered it. Recovery and claim happen in the same committed transaction; failure is raised after commit so recovery cannot roll back.
+3. Joint individually authorized actions could exceed a shared capacity. A topology-bound ResourceBudget defines a finite linear envelope l <= sum_i w_i q_i <= h with positive declared coefficients. Native state and every enumerated candidate must satisfy every declared envelope; unknown/invalid measurements refuse. This checks explicitly declared constraints, not arbitrary undisclosed nonlinear or physical limits. Candidate enumeration is also bounded for rejected directions.
+4. Inventory topology fingerprints omitted negotiated port protocol/work unit. Edge records now retain both; heterogeneous work units require a separate transformation accounting mechanism, not false conservation. Aggregate cost requires common units; a duplicated physical metric source cannot evade deduplication by changing its unit.
+5. A harmful commissioning observation could be fitted and authorized later. Now commissioning excludes any observed local work/failure/queue/tail/required-meter regression or worse aggregate cost per work; matched neutral results may be calibrated, but runtime still requires strict aggregate improvement.
+6. Observer-returned mutable structures could alias across observations. Matched replay path now detaches observations at capture. Nonfinite signed plan lifetimes and nonfinite aggregate cost are refused.
+7. The whole-organism reference had only apply/measure/restore replay epochs. The extension introduces bounded continuous retained leases with actual transactional renewal and an independent watchdog. No unsupported live-system connector is claimed.
+8. Native-reference and controlled observation signatures now use distinct Ed25519 key pairs. The supervisor holds public keys only. The signed plan explicitly binds both public keys, permitted freshness, and continuous-reference mode; an ordinary replay plan cannot grant continuous authority. Each signed observation binds its role, timestamp, six-state initial vector, complete measured Frame, metric provenance, topology, entitlement, replay and settings. Untrusted, stale or altered observations refuse. Signatures establish identity/integrity, not truth of physical measurements.
+
+## Continuous authority contract
+Let q0 denote the exact native settings snapshot and g a qualified collective action. The reference transport atomically holds q0|g and a lease token with a revision, original native rollback state, and monotonic expiry. The controller never renews authority in the background.
+
+At each epoch:
+- Scope, expiry, independently supervised watchdog health and replay identity must pass.
+- Signed reference and controlled frames must match work, topology, entitlement, time and starting state. For a retained lease, the new initial state must exactly match the previous controlled endpoint and its model time must be contiguous. This is intentionally conservative and requires an independently qualified native comparator.
+- The original core predicts the joint modeled response, and the complete observed six-coordinate residual must fit the declared tolerance. Each node's observed target proximity must not regress; aggregate target proximity and cost per terminal correct work must improve, with no local work/failure/queue/tail or declared directional meter regression.
+- Only then is the exact active lease confirmed and transactionally renewed. The original native rollback snapshot is invariant across renewals, and each renewal advances the fencing revision. Plan lifetime caps renewal. If the chosen collective action changes, restore native and replan in a later independent epoch; do not jump between unqualified intervention configurations.
+- Any loss of authority, watchdog health, measurement authenticity, model continuity, or observed safety restores native. The independent reference watchdog polls expiry even if the controller stops polling, and an EOF on the parent pipe stops/revokes and restores the owned reference store. Health is based on process identity, nonce and a monotonic heartbeat. It does not prove safety if both supervisor and watchdog fail, if the storage disappears, or if unrelated actors bypass the reference store. A clean watchdog close deliberately latches stop.
+- Continuous test callbacks are synthetic native comparator and controlled states; no real-world production native counterfactual or universal causal identification is established. External production connectors remain unauthorized.
+
+## Verification
+The final combined test log and the separately executed integrated watchdog test are preserved in this directory. The added tests attack null confirmation, expired claim, stale renewal, shared capacity, protocol fingerprint, cost units, aliases, harmful commissioning, retained continuous authority, noncontiguous trajectories, missing/stale/forged/tampered observation, replay-only plan escalation, meter regression, independent expiry/parent revocation, and actual watchdog integrated with the online reference supervisor.
+
+Existing whole-organism and C++ numerical tests are included. The continuous authority, telemetry authentication, and transactional runtime are **Python reference code only**; no full C++ twin parity or engine release stamp is claimed. An external system with undocumented interfaces, unqualified physical maps, nontransactional authority or unavailable comparator must remain native. This branch is not a certificate of universal applicability, global optimality, safety or performance.
+
+## Reproduction
+From source/: PYTHONPATH=. python -m unittest discover -s tests -v
+Python 3.12+, Linux /proc and g++; the online observation module additionally needs cryptography with Ed25519 and public_bytes_raw (tested with 50.0.0). No paid infrastructure or vendor API is involved. Do not point reference code at production infrastructure.
