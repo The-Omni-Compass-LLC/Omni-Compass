@@ -28,7 +28,8 @@ commission (nineteenth stamp) moves each wire that passed the dry-run one notch 
        expects). Every wire is handed back. DIR/SENSED_COMMISSIONED.json: the wires that moved, those that moved nothing
        (left native), those it could not screen and why, and the pairs.
 sign   the operator, with the key only the operator holds (the key that arms Omni-Compass, omni_v28/guard.py), signs the
-       wires that passed (and, where the wires were commissioned, only those that moved the body): DIR/SENSED_SIGNED.json names the cluster, an expiry (at most 24 hours), the SHA-256 of
+       wires that passed the dry-run and moved the live body in commissioning (no commissioning, nothing is signed):
+       DIR/SENSED_SIGNED.json names the cluster, an expiry (at most 24 hours), the SHA-256 of
        SENSED_WIRES.csv and SENSED_OBJECTS.csv and the muscles signed, with an HMAC over all of it. The AI never holds the key.
 
 Then tools/wire_v28.py --sensed DIR (watch, recommend, commission, auto) and the governor read the sensed wires beside the
@@ -210,7 +211,7 @@ def commission(a):
     """Screen every wire that passed the dry-run on the live body, then the pairs; SENSED_COMMISSIONED.json."""
     from omnicompass import master
     from omni_v28 import guard
-    from omni_v28.commission import Foreign, feed_window, screen
+    from omni_v28.commission import Foreign, Stopped, feed_window, screen
     from omni_v28.commission_kube import KUBE_KINDS, KubePlug
     out = Path(a.out)
     tried = json.loads((out / TRIED).read_text())
@@ -240,18 +241,19 @@ def commission(a):
     chain = guard.Chain(out / "commission_chain.jsonl", b"")
     measure = getattr(a, "measure", None) or (lambda: feed_window(a.feed, a.window, a.cost))
 
-    def write(lever, value):
-        if master.is_off():
-            raise SystemExit("master switch OFF: commissioning stopped")
-        ok = plug.write(lever, value)
-        chain.append({"muscle": lever, "to": str(value), "taken": ok})
+    def write(lever, value, expect=None):
+        ok = plug.write(lever, value, expect)
+        chain.append({"muscle": lever, "to": str(value), "expected": str(expect), "taken": ok})
         return ok
 
     levers = plug.levers()
     try:
-        res = screen(levers, plug.read, write, measure, max(2, a.reps), max(0, a.pairs), kinds=KUBE_KINDS)
+        res = screen(levers, plug.read, write, measure, max(2, a.reps), max(0, a.pairs), kinds=KUBE_KINDS,
+                     stop=getattr(a, "stop", None) or master.is_off)
     except Foreign as e:
         res = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten", "moved": []}
+    except Stopped as e:
+        res = {"stopped": f"the master switch went OFF at {e}: nothing new tried, every wire handed back", "moved": []}
     for x in levers:
         if not any(r["lever"] == x["lever"] for r in res.get("screened", [])):
             not_screened.append({"muscle_id": x["lever"], "why": f"no step to try from its value {x['value']!r}"})
@@ -276,7 +278,10 @@ def sign(a):
     if tried["tables_sha256"] != sha:
         raise SystemExit("sign: the sensed tables changed after they were tried; try them again first")
     muscles = [m["muscle_id"] for m in tried["muscles"] if m.get("result") == "passed"]
-    if (out / COMMISSIONED).exists():             # commissioned: only the wires that moved the body are signed
+    if not (out / COMMISSIONED).exists():         # the outside audit's finding 6: commissioning is not optional
+        raise SystemExit("sign: the wires have not been commissioned on the live body; commission them first "
+                         "(tools/selfwire_v28.py commission): only wires that move the body are signed")
+    if True:                                      # commissioned: only the wires that moved the body are signed
         com = json.loads((out / COMMISSIONED).read_text())
         if com["tables_sha256"] != sha:
             raise SystemExit("sign: the sensed tables changed after they were commissioned; commission them again")

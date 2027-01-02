@@ -537,7 +537,7 @@ def wire(r, pid, lever, value, window):
 # ---------------------------------------------------------------------------------------------------------------------
 # step 7 and 8 (nineteenth stamp): the engine's commissioning mechanism (omni_v28/commission.py), this file its plug for
 # a server speaking the Redis protocol
-from omni_v28.commission import SCREEN_KINDS, Foreign, notches, screen  # noqa: E402,F401
+from omni_v28.commission import SCREEN_KINDS, Foreign, Stopped, notches, screen  # noqa: E402,F401
 
 
 def gauges(body):
@@ -609,7 +609,9 @@ def main(argv=None):
     if a.screen:
         win = min(a.window, 5.0)
 
-        def write_(lever, value):
+        def write_(lever, value, expect=None):
+            if expect is not None and str(config_all(r).get(lever)) != str(expect):   # a check: the protocol has no test
+                return False
             try:
                 r.execute_command("CONFIG", "SET", lever, value)
                 return True

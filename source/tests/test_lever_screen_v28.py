@@ -30,7 +30,7 @@ class Server:
     def read(self, k):
         return self.cfg[k]
 
-    def write(self, k, v):
+    def write(self, k, v, expect=None):
         if k == "io-threads" and int(v) < 1:
             return False                 # out of range: the server refuses
         self.cfg[k] = str(v)
@@ -61,7 +61,8 @@ class Screen(unittest.TestCase):
         self.assertEqual(L.notches("16", "batching"), ["32", "8"])
         self.assertEqual(L.notches("yes", "pacing"), ["no"])
         self.assertEqual(L.notches("0", "memory"), [])                 # 0 means no limit: never touched
-        self.assertEqual(L.notches("1048576", "memory"), ["2097152"])   # a ceiling only raised
+        self.assertEqual(L.notches("1048576", "memory"), [])            # no declared envelope: memory is not raised
+        self.assertEqual(L.notches("1048576", "memory", envelope=4194304), ["2097152"])   # inside it: only raised
         self.assertEqual(L.notches("abc", "threads"), [])
 
     def test_the_screen_keeps_the_levers_that_move_and_measures_the_pair(self):
@@ -75,10 +76,14 @@ class Screen(unittest.TestCase):
         self.assertEqual([(x["lever"], x["notch"]) for x in refused], [("io-threads", "0")])
         hz = [x for x in out["screened"] if x["lever"] == "hz"]
         self.assertTrue(all(not x["moved"] for x in hz))
-        self.assertEqual(len(out["pairs"]), 1)
-        p = out["pairs"][0]
+        # the two that moved, then hz (moved nothing alone) fills the room left under the pair limit
+        self.assertEqual(len(out["pairs"]), 3)
+        p = next(x for x in out["pairs"] if x["pair"] == ["io-threads", "prefetch-batch-max-size"])
         self.assertAlmostEqual(p["work"]["I"][0], math.log(1.08), places=2)
         self.assertEqual(p["together"], "help each other")
+        for x in out["pairs"]:
+            if "hz" in x["pair"]:
+                self.assertTrue(x["together"].startswith("act apart"))
         self.assertEqual(s.cfg, {"io-threads": "1", "prefetch-batch-max-size": "16", "hz": "10", "maxmemory": "0",
                                  "appendonly": "no"})                    # every lever handed back exactly
 

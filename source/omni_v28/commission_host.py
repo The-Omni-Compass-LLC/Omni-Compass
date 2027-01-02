@@ -36,8 +36,12 @@ class LinuxPlug:
         raw = self._raw(lever)
         return raw.split()[0] if lever == "cpu.max" else raw
 
-    def write(self, lever, value):
+    def write(self, lever, value, expect=None):
+        """The file is read first and left alone if it no longer holds what Omni expects (a check, not an atomic test:
+        the kernel's files have none)."""
         try:
+            if expect is not None and self.read(lever) != str(expect):
+                return False
             text = f"{value} {self._raw('cpu.max').split()[1]}" if lever == "cpu.max" else str(value)
             (self.dir / lever).write_text(text + "\n")
             return True
@@ -61,7 +65,9 @@ class ChipPlug:
     def read(self, lever):
         return str(int(round(self._q()[0])))
 
-    def write(self, lever, value):
+    def write(self, lever, value, expect=None):
+        if expect is not None and self.read(lever) != str(expect):      # a check, not an atomic test
+            return False
         r = self.run([self.smi, "-i", self.i, "-pl", str(value)], capture_output=True, text=True, timeout=20, check=False)
         return r.returncode == 0
 

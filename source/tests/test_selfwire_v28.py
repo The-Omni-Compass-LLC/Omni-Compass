@@ -37,6 +37,8 @@ def sensed_dir(tmp):
             wr.writerow(row)
     (d / S.TRIED).write_text(json.dumps({"tables_sha256": S.tables_sha(d),
                                          "muscles": [{"muscle_id": w["muscle_id"], "result": "passed"}]}))
+    # commissioned on the live body (nineteenth stamp: nothing is signed without it): the wire moved the body
+    (d / S.COMMISSIONED).write_text(json.dumps({"tables_sha256": S.tables_sha(d), "moved": [w["muscle_id"]]}))
     return d, w["muscle_id"]
 
 

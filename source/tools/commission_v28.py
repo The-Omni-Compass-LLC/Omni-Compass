@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from omnicompass import master  # noqa: E402
 from omni_v28 import guard as G  # noqa: E402
-from omni_v28.commission import Foreign, feed_window, screen  # noqa: E402
+from omni_v28.commission import Foreign, Stopped, feed_window, screen  # noqa: E402
 from omni_v28.commission_host import HOST_KINDS, ChipPlug, LinuxPlug  # noqa: E402
 from omni_v28.commission_kube import KUBE_KINDS, KubePlug  # noqa: E402
 
@@ -61,19 +61,19 @@ def main(argv=None):
     a.out.mkdir(parents=True, exist_ok=True)
     chain = G.Chain(a.out / "commission_chain.jsonl", b"")
 
-    def write(lever, value):
-        if master.is_off():
-            raise SystemExit("master switch OFF: commissioning stopped; every lever written so far was handed back")
-        ok = plug.write(lever, value)
-        chain.append({"lever": lever, "to": str(value), "taken": ok})
+    def write(lever, value, expect=None):
+        ok = plug.write(lever, value, expect)
+        chain.append({"lever": lever, "to": str(value), "expected": str(expect), "taken": ok})
         return ok
 
     levers = plug.levers()
     try:
         out = screen(levers, plug.read, write, lambda: feed_window(a.feed, a.window, a.cost), max(2, a.reps),
-                     max(0, a.pairs), kinds=kinds)
+                     max(0, a.pairs), kinds=kinds, stop=master.is_off)
     except Foreign as e:
         out = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten"}
+    except Stopped as e:
+        out = {"stopped": f"the master switch went OFF at {e}: nothing new tried, every lever handed back"}
     (a.out / "COMMISSION.json").write_text(json.dumps({"levers": levers, "result": out}, indent=1))
     print("COMMISSION " + json.dumps({"levers": len(levers), "moved": out.get("moved"), "pairs": len(out.get("pairs", [])),
                                       "stopped": out.get("stopped")}))

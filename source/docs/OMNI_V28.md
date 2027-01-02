@@ -293,11 +293,29 @@ finding a lever and wiring it, and two corrections from the outside audit's bran
 | 5 | Cost per unit of work (both brains) | A batch's machines, energy and measured resources per unit of work are the batch's total over its total work, as a bill is read, never the mean of each tick's own ratio. |
 | 6 | The six equations against a measured body | `tools/realization_v28.py`, the outside audit's own code: advances the original core between two readings of the six states from one named map of a body's meters and returns the gap. A diagnostic; it decides nothing, and no map from a real body's meters to the six states exists yet. |
 
-Stated limits: the one-at-a-time screen does not see two levers that do nothing unless both move; a wire over every
+The outside audit of this stamp's first build (commit d1f4f15, 2 January 2027) reproduced six defects, each now a test
+(`tests/test_stamp19_audit_v28.py`, all six failing on d1f4f15 and passing here):
+
+| # | Defect in d1f4f15 | Fixed |
+|---|---|---|
+| 1 | The Kubernetes write tested the value it had just read again, so a change another controller made after the mechanism's check passed as Omni's own and was overwritten | The plug's write is given the value Omni expects and the patch tests that value; a write refused because the field moved is someone else's lever (the mechanism stops, nothing overwritten) |
+| 2 | The master switch, read inside the write, blocked the hand-back: a notch in place when the switch went OFF stayed | The switch is read before every move and never blocks a hand-back: OFF, the levers already moved are put back, then the mechanism stops |
+| 3 | A memory ceiling was doubled with no limit: the unequal-allowance mistake could return | A memory setting is raised only inside an envelope the operator declares for it; no envelope, no memory step |
+| 4 | A window's rows with no work or a missing reading were dropped, so a window could read better than it was | A row that burned the cost doing no work counts its cost; a missing reading gives no reading, and a lever or pair with any missing reading has no verdict |
+| 5 | Two levers that act only together were never paired | The pairs take the levers that moved most, then, while there is room, levers that moved nothing alone, each at its first ("more") notch |
+| 6 | Signing fell back to the dry-run alone when no commissioning file existed | Signing refuses without commissioning |
+
+Plugs without a test at the source (a Linux control group's files, a card's power limit, the Redis protocol) check the
+value just before writing; that narrows the window another writer could slip into but does not close it, as
+Kubernetes' test does.
+
+Stated limits: a pair that acts only together is found when both levers fit under the pair limit (the limit bounds the
+trials), and at the first notch only; a wire over every
 object of a type, a list item chosen by a selector and a setting inside a document are wired by the wire layer but not
 screened yet; a card's clock ceiling is not offered because the card does not report it back. What is left to the founder:
 the outside audit's one-main-cost verdict (the whole body judged stands, the founder's order of 1 January). Both brains
-decide the same on 1,500 modelled bodies, half of them with the offered-work meter. Every result runs again on this stamp.
+decide the same on 1,500 modelled bodies, half of them with the offered-work meter (agreement of two twins, not proof
+that what they decide is right: the audit's tests check that). Every result runs again on this stamp.
 
 ## 4. The twins, proved before the declaration
 

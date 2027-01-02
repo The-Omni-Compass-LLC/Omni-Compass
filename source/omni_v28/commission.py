@@ -53,10 +53,16 @@ class Foreign(RuntimeError):
     """A lever found at a value Omni did not write: someone else holds it; the screen stops and overwrites nothing."""
 
 
-def notches(value, kind):
+class Stopped(RuntimeError):
+    """The master switch went OFF: nothing new is tried, every lever already moved is handed back first."""
+
+
+def notches(value, kind, envelope=None):
     """The neighbours of a setting's value, one step each way: a switch flipped; a small count one up and one down; a
-    larger count or a fraction doubled and halved. A memory setting is only raised, never lowered (that evicts data), and
-    never from 0 (0 means no limit). The server itself refuses a value out of its range; no bound is guessed."""
+    larger count or a fraction doubled and halved. A memory setting is only raised, never lowered (that evicts data), never
+    from 0 (0 means no limit), and only inside an envelope the operator declared for it (the outside audit's finding 3:
+    more memory for Omni alone is the unequal-allowance mistake); no envelope, no memory step. The server itself refuses
+    a value out of its range; no bound is guessed."""
     s = str(value).strip().lower()
     if s in ("yes", "no"):
         return [] if kind == "memory" else ["no" if s == "yes" else "yes"]
@@ -64,9 +70,11 @@ def notches(value, kind):
     if v is None:
         return []
     if kind == "memory":
-        if v <= 0:
+        cap = num(envelope) if envelope is not None else None
+        if v <= 0 or cap is None or cap <= v:
             return []
-        return [str(int(v) * 2) if float(v).is_integer() else repr(v * 2.0)]
+        t = min(v * 2.0, cap)
+        return [str(int(t)) if float(t).is_integer() else repr(t)]
     if float(v).is_integer():
         n = int(v)
         if n < 8:
@@ -91,18 +99,29 @@ def clears(iv):
 
 
 def set_lever(read, write, lever, expect, value):
-    """Write one lever only if it still holds what Omni last left there (one writer); True if the server took it."""
+    """Write one lever only if it still holds what Omni last left there (one writer); True if the server took it. The
+    plug's write is given the value Omni expects, so a plug that can (Kubernetes) tests it at the source in the same
+    write; a write refused because the lever moved underneath is someone else's lever (Foreign), never a retry."""
     if str(read(lever)) != str(expect):
         raise Foreign(lever)
-    if not write(lever, value):
+    if not write(lever, value, expect):
+        now = str(read(lever))
+        if now not in (str(expect), str(value)):
+            raise Foreign(lever)
         return False
     return str(read(lever)) == str(value)
 
 
-def screen_lever(read, write, measure, lever, original, notch, reps):
-    """Native, the notch, native, reps times; the notch's change in work and cost against the mean of its two natives."""
+def screen_lever(read, write, measure, lever, original, notch, reps, stop=None):
+    """Native, the notch, native, reps times; the notch's change in work and cost against the mean of its two natives.
+    A repeat with a reading missing is counted, and any missing reading leaves the lever without a verdict (the outside
+    audit's finding 4: nothing is dropped). The master switch is read before every move; OFF, the notch is handed back
+    first and then the screen stops (finding 2: stopping never blocks the hand-back)."""
     d = {"work": [], "cost": []}
+    missing = 0
     for _ in range(reps):
+        if stop and stop():
+            raise Stopped(lever)
         a1 = measure()
         if not set_lever(read, write, lever, original, notch):
             if str(read(lever)) != str(original):            # taken partly: put it back, then stop this lever
@@ -113,31 +132,38 @@ def screen_lever(read, write, measure, lever, original, notch, reps):
         finally:
             if not set_lever(read, write, lever, notch, original):
                 raise Foreign(lever)
+        if stop and stop():
+            raise Stopped(lever)
         a2 = measure()
         if not (a1 and b and a2):
+            missing += 1
             continue
         for g in d:
             d[g].append(math.log(b[g]) - (math.log(a1[g]) + math.log(a2[g])) / 2.0)
     work, cost = interval_of(d["work"]), interval_of(d["cost"])
-    return {"lever": lever, "notch": notch, "refused": False, "repeats": len(d["work"]), "work": work, "cost": cost,
-            "moved": clears(work) or clears(cost),
-            "better": bool(work and cost and ((work[1] > 0.0 and cost[2] < math.log(1.02)) or
-                                               (cost[2] < 0.0 and work[1] > -math.log(1.02))))}
+    ok = missing == 0
+    return {"lever": lever, "notch": notch, "refused": False, "repeats": len(d["work"]), "missing": missing,
+            "work": work, "cost": cost, "moved": ok and (clears(work) or clears(cost)),
+            "better": ok and bool(work and cost and ((work[1] > 0.0 and cost[2] < math.log(1.02)) or
+                                                     (cost[2] < 0.0 and work[1] > -math.log(1.02))))}
 
 
-def pair_test(read, write, measure, a, b, reps):
+def pair_test(read, write, measure, a, b, reps, stop=None):
     """Both, one, the other, neither, in the order 00 10 01 11 11 01 10 00 (a fold-over: a steady drift cancels), reps
     times. On the log scale: each lever's own effect and the interaction Y11 - Y10 - Y01 + Y00 with its 95% interval."""
     (la, oa, na), (lb, ob, nb) = a, b
     order = ["00", "10", "01", "11", "11", "01", "10", "00"]
     cur = {la: oa, lb: ob}
     rows = {"work": {"A": [], "B": [], "I": []}, "cost": {"A": [], "B": [], "I": []}}
+    missing = 0
     try:
         for _ in range(reps):
             y = {st: {"work": [], "cost": []} for st in ("00", "10", "01", "11")}
             for st in order:
                 for lever, on, orig, notch in ((la, st[0], oa, na), (lb, st[1], ob, nb)):
                     want = notch if on == "1" else orig
+                    if cur[lever] != want and want != orig and stop and stop():
+                        raise Stopped(lever)
                     if cur[lever] != want:
                         if not set_lever(read, write, lever, cur[lever], want):
                             return {"pair": [la, lb], "refused": True}
@@ -146,6 +172,8 @@ def pair_test(read, write, measure, a, b, reps):
                 if g:
                     for k in ("work", "cost"):
                         y[st][k].append(math.log(g[k]))
+                else:
+                    missing += 1
             if any(not y[st]["work"] for st in y):
                 continue
             for k in ("work", "cost"):
@@ -159,9 +187,12 @@ def pair_test(read, write, measure, a, b, reps):
                 if not set_lever(read, write, lever, cur[lever], orig):
                     raise Foreign(lever)
                 cur[lever] = orig
-    out = {"pair": [la, lb], "notches": [na, nb], "refused": False}
+    out = {"pair": [la, lb], "notches": [na, nb], "refused": False, "missing": missing}
     for k in ("work", "cost"):
         out[k] = {e: interval_of(v) for e, v in rows[k].items()}
+    if missing:
+        out["together"] = "no verdict: a reading was missing"
+        return out
     iw, ic = out["work"]["I"], out["cost"]["I"]
     helps = (iw and iw[1] > 0.0) or (ic and ic[2] < 0.0)
     hurts = (iw and iw[2] < 0.0) or (ic and ic[1] > 0.0)
@@ -170,18 +201,21 @@ def pair_test(read, write, measure, a, b, reps):
     return out
 
 
-def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_KINDS):
+def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_KINDS, stop=None):
     """Step 7 and 8 over the audited levers: every live lever of a kind it may touch, each notch; then the pairs. only:
     a pattern naming the levers to screen (a shorter run); None screens every lever it may touch. kinds: the kinds the
-    plug allows (a Kubernetes plug names its own: capacity, pacing, size)."""
+    plug allows (a Kubernetes plug names its own: capacity, pacing, size). stop: the master switch, read before every move.
+    The pairs: the levers that moved most, then, while there is room under pairs_k, levers that moved nothing alone (the
+    outside audit's finding 5: two levers may act only together), each at the notch that moved it most, else its first
+    ("more") notch."""
     rows = []
     for x in levers:
         if not x.get("live") or x["kind"] not in kinds:
             continue
         if only and not re.search(only, x["lever"]):
             continue
-        for notch in (x.get("notches") or notches(x["value"], x["kind"])):   # a plug may name the device's own steps
-            rows.append(screen_lever(read, write, measure, x["lever"], x["value"], notch, reps))
+        for notch in (x.get("notches") or notches(x["value"], x["kind"], x.get("envelope"))):
+            rows.append(screen_lever(read, write, measure, x["lever"], x["value"], notch, reps, stop))
     # the sham: the machine's own noise, native against native, reported beside every lever (it decides nothing)
     sham = {"work": [], "cost": []}
     for _ in range(reps):
@@ -189,19 +223,33 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
         if a1 and b and a2:
             for g in sham:
                 sham[g].append(math.log(b[g]) - (math.log(a1[g]) + math.log(a2[g])) / 2.0)
-    moved = {}
+
+    def size(r_):
+        return max(abs(r_["work"][0]) if r_.get("work") else 0.0, abs(r_["cost"][0]) if r_.get("cost") else 0.0)
+
+    moved, still = {}, {}
     for r_ in rows:
-        if r_.get("moved"):
-            size = max(abs(r_["work"][0]) if r_["work"] else 0.0, abs(r_["cost"][0]) if r_["cost"] else 0.0)
-            if r_["lever"] not in moved or size > moved[r_["lever"]][0]:
-                moved[r_["lever"]] = (size, r_["notch"])
+        if r_.get("refused"):
+            continue
+        box = moved if r_.get("moved") else still
+        if r_["lever"] not in box or size(r_) > box[r_["lever"]][0]:
+            box[r_["lever"]] = (size(r_), r_["notch"])
+    for lv in moved:
+        still.pop(lv, None)
+    first = {}
+    for r_ in rows:                                  # an unmoved lever goes into the pairs at its first notch
+        if not r_.get("refused") and r_["lever"] not in moved:
+            first.setdefault(r_["lever"], r_["notch"])
     orig = {x["lever"]: x["value"] for x in levers}
     top = sorted(moved, key=lambda k: -moved[k][0])[:pairs_k]
+    top += [k for k in sorted(still) if k not in top][:max(0, pairs_k - len(top))]
+    notch_of = {k: (moved[k][1] if k in moved else first[k]) for k in top}
     pair_rows = []
     for i in range(len(top)):
         for j in range(i + 1, len(top)):
             a, b = top[i], top[j]
-            pair_rows.append(pair_test(read, write, measure, (a, orig[a], moved[a][1]), (b, orig[b], moved[b][1]), reps))
+            pair_rows.append(pair_test(read, write, measure, (a, orig[a], notch_of[a]), (b, orig[b], notch_of[b]), reps,
+                                       stop))
     return {"screened": rows, "sham": {g: interval_of(v) for g, v in sham.items()},
             "moved": sorted(moved), "pairs": pair_rows}
 
@@ -209,23 +257,26 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
 def feed_window(path, seconds, cost="nodes", sleep=time.sleep):
     """The body over one window, from the governor's feed (a CSV the feed appends a row to every tick): the rows added
     while the window ran; the work their mean, the cost the sum of the cost column over the sum of the work (machines
-    per unit of work by default; a measured column, e.g. resource_cpu_seconds or power_w, where the feed has one)."""
+    per unit of work by default; a measured column, e.g. resource_cpu_seconds or power_w, where the feed has one). Nothing
+    is dropped (the outside audit's finding 4): a row that burned the cost doing no work counts its cost; a row with a
+    reading missing, or a window with no rows or no work at all, gives no reading (None), and the trial has no verdict."""
     path = Path(path)
     n0 = sum(1 for _ in path.open()) if path.exists() else 0
     sleep(seconds)
     with path.open() as f:
         rows = list(csv.DictReader(f))[max(0, n0 - 1):]
+    if not rows:
+        return None
     w = c = 0.0
-    n = 0
     for r in rows:
         try:
             wk, ck = float(r["work"]), float(r[cost])
         except (KeyError, TypeError, ValueError):
-            continue
-        if wk > 0.0 and ck >= 0.0:
-            w += wk
-            c += ck
-            n += 1
-    if n == 0 or c <= 0.0:
+            return None
+        if not (math.isfinite(wk) and math.isfinite(ck)) or wk < 0.0 or ck < 0.0:
+            return None
+        w += wk
+        c += ck
+    if w <= 0.0 or c <= 0.0:
         return None
-    return {"work": w / n, "cost": c / w}
+    return {"work": w / len(rows), "cost": c / w}

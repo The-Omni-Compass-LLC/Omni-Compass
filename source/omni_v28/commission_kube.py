@@ -9,8 +9,8 @@ A lever is one field of one Kubernetes object: {"lever": a name, "kind": capacit
 the object's type, "namespace", "name", "pointer": the field as a JSON pointer under /spec or /data}. The plug's hands:
 
   read     kubectl get the object, the field's value as text
-  write    kubectl patch with a JSON patch that first tests the value it expects, then replaces it: the API server itself
-           refuses the write if anyone changed the field since it was read (compare-and-set at the source, tested on
+  write    kubectl patch with a JSON patch that first tests the value Omni expects (the one it last left there), then
+           replaces it: the API server itself refuses the write if anyone changed the field since (compare-and-set at the source, tested on
            the value, not on the object's version, which an autoscaler's status updates change every few seconds)
   measure  the body's work and cost over a window, from the same feed the governor reads (feed_window): the rows the
            feed adds during the window, the work their mean and the cost the window's machines over its work
@@ -76,10 +76,13 @@ class KubePlug:
     def read(self, lever):
         return text_of(at(self._obj(self.knobs[lever]), self.knobs[lever]["pointer"]))
 
-    def write(self, lever, value):
+    def write(self, lever, value, expect=None):
+        """The patch tests the value Omni expects (the outside audit's finding 1: a value read again here would let a
+        change made since the mechanism's check pass as Omni's own); the field's present value only gives the type."""
         x = self.knobs[lever]
         old = at(self._obj(x), x["pointer"])
-        patch = [{"op": "test", "path": x["pointer"], "value": old},
+        want = old if expect is None else typed(expect, old)
+        patch = [{"op": "test", "path": x["pointer"], "value": want},
                  {"op": "replace", "path": x["pointer"], "value": typed(value, old)}]
         r = self.run([self.kubectl, "-n", x["namespace"], "patch", x["resource"], x["name"], "--type=json", "-p",
                       json.dumps(patch, separators=(",", ":"))], capture_output=True, text=True, timeout=30, check=False)
