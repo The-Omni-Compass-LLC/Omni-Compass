@@ -363,7 +363,32 @@ def commission(a):
             continue
         o = objects.get(w["object"], {})
         ptr = field_pointer(o.get("prefix", ""), w["field"]) if not o.get("embed") else None
-        if not (o.get("namespace") and o.get("name")):
+        kind = "pacing" if PACING.search(w["field"]) else "capacity"
+        if o.get("embed") in ("args", "env") and o.get("namespace") and o.get("name"):
+            # a start-up setting (the twenty-second stamp): trying it rolls the workload's pods out, so only where the
+            # operator grants restarts; every write tests the container's whole list at the source
+            if not getattr(a, "restarts", False):
+                not_screened.append({"muscle_id": w["muscle_id"], "why": "a start-up setting: trying it restarts its "
+                                     "workload's pods, and the operator has not granted restarts (--restarts)"})
+            else:
+                knobs.append({"lever": w["muscle_id"], "kind": kind, "form": o["embed"], "resource": o["resource"],
+                              "namespace": o["namespace"], "name": o["name"], "container": o["key"], "item": w["field"]})
+        elif o.get("embed") == "yaml" and o.get("resource") == "configmaps" and o.get("namespace") and o.get("name"):
+            # a setting inside a settings document in a ConfigMap (the twenty-second stamp): the document tested whole at
+            # the source; a program that reads its file only at its start moves nothing, and stays native. Some programs
+            # restart themselves when their file changes (kube-proxy does), so these too only where restarts are granted
+            if not getattr(a, "restarts", False):
+                not_screened.append({"muscle_id": w["muscle_id"], "why": "a setting in a settings file: a program may "
+                                     "restart when its file changes, and the operator has not granted restarts "
+                                     "(--restarts)"})
+            else:
+                knobs.append({"lever": w["muscle_id"], "kind": kind, "form": "doc", "resource": "configmaps",
+                              "namespace": o["namespace"], "name": o["name"], "key": o["key"].partition("@")[0],
+                              "field": w["field"]})
+        elif o.get("embed"):
+            not_screened.append({"muscle_id": w["muscle_id"], "why": f"a setting wired as {o['embed']}: wired by the "
+                                 "wire layer, not screened yet"})
+        elif not (o.get("namespace") and o.get("name")):
             # a wire over every object of a type: screened on its live objects one at a time (at most three, which
             # bounds the trials); each is its own lever, named wire@namespace/name, and the wire counts as moved when
             # any of them moved the body
@@ -382,18 +407,21 @@ def commission(a):
                               "kind": "pacing" if PACING.search(w["field"]) else "capacity",
                               "resource": o["resource"], "namespace": ns, "name": nm, "pointer": ptr})
         elif ptr is None:
-            not_screened.append({"muscle_id": w["muscle_id"], "why": "not one plain field (a list item or a setting in "
-                                 "a document): wired by the wire layer, not screened yet"})
+            not_screened.append({"muscle_id": w["muscle_id"], "why": "not one plain field (a list item chosen by a "
+                                 "selector): wired by the wire layer, not screened yet"})
         else:
-            knobs.append({"lever": w["muscle_id"], "kind": "pacing" if PACING.search(w["field"]) else "capacity",
+            knobs.append({"lever": w["muscle_id"], "kind": kind,
                           "resource": o["resource"], "namespace": o["namespace"], "name": o["name"], "pointer": ptr})
-    plug = KubePlug(knobs, kubectl=a.kubectl, run=run)
+    plug = KubePlug(knobs, kubectl=a.kubectl, run=run, rollout_s=getattr(a, "rollout", 300),
+                    settle_s=getattr(a, "settle", 15.0), doc_settle_s=getattr(a, "doc_settle", 90.0),
+                    sleep=getattr(a, "sleep", None) or time.sleep)
     key = guard.read_key(a.key)                   # the operator's arming key: commissioning writes live, so it is armed
     if (out / CHAIN).exists():
         (out / CHAIN).unlink()                    # a fresh write log for this run: its last line is bound to the report
     chain = guard.Chain(out / CHAIN, key)
     chain.append({"commissioning": "start", "engine": engine, "cluster": a.cluster, "tables_sha256": sha,
-                  "levers": len(knobs)})               # the log always exists, so "nothing to wire" signs cleanly
+                  "levers": len(knobs), "restarts_granted": bool(getattr(a, "restarts", False))})
+    # (the log always exists, so "nothing to wire" signs cleanly; the restart grant is written in it)
     measure = getattr(a, "measure", None) or (lambda: feed_window(a.feed, a.window, a.cost))
 
     def write(lever, value, expect=None):
@@ -416,6 +444,7 @@ def commission(a):
     wire = lambda lv: lv.split("@", 1)[0]               # noqa: E731  (a lever on one object belongs to its wire)
     moved = sorted({wire(x) for x in res.get("moved", [])})
     report = {"tables_sha256": sha, "engine": engine, "cluster": a.cluster, "at": time.time(), "chain_sha": chain.prev,
+              "restarts_granted": bool(getattr(a, "restarts", False)),
               "moved": moved,
               "together": sorted({tuple(sorted(wire(x) for x in pr)) for pr in res.get("together", [])}),
               "moved_nothing": sorted({wire(r["lever"]) for r in res.get("screened", [])} - set(moved)),
@@ -529,6 +558,13 @@ def main():
     p.add_argument("--reps", type=int, default=3)
     p.add_argument("--pairs", type=int, default=4)
     p.add_argument("--cost", default="nodes")
+    p.add_argument("--restarts", action="store_true", help="grant restarts: start-up settings (a container's flags and "
+                   "environment) are tried, each try rolling the workload's pods out, and settings in settings files (a "
+                   "program may restart when its file changes); without it they stay native")
+    p.add_argument("--rollout", type=int, default=300, help="seconds a rollout may take before the try is refused")
+    p.add_argument("--settle", type=float, default=15.0, help="seconds after a rollout before the body is measured")
+    p.add_argument("--doc-settle", type=float, default=90.0, help="seconds after a settings document is written before "
+                   "the body is measured (a mounted file reaches the pods within about a minute)")
     p = sub.add_parser("sign")
     p.add_argument("--out", required=True)
     p.add_argument("--key", required=True, help="the operator's arming key file (the AI never holds it)")

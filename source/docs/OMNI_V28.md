@@ -393,6 +393,28 @@ moves both wires by the same number of steps; no live body has yet shown a pair 
 of section 3l found none), so the joint has run in the tests and the twins' comparison, not yet on a live body. Every
 result runs again on this stamp.
 
+## 3n. Start-up settings, settings files and time values, commissioned (2 January 2027, the twenty-second stamp)
+
+The founder's order of 2 January 2027 ("self-automate, wire and run and attach on all of the meters that would have shown
+can benefit"). Commissioning tried only one plain field of an object; a program's own flags and environment, the settings
+inside its settings file and every setting measured in time were sensed and wired but never tried, so never signed. The
+twenty-second stamp tries them, each written compare-and-set at the source as before:
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | Time values (`omni_v28/commission.py`) | A value such as "30s", "500ms", "2m" or "1h" is doubled and halved in its own unit ("60s", "15s"), never below one of its unit; the unit is read as written, so "1M" (a size) is never a minute. A declared bound holds a time value only in the same unit; a bound in another unit is no bound read, and the value is refused |
+| 2 | Start-up settings (`omni_v28/commission_kube.py`) | A flag ("--name=value") in a container's arguments or a variable in its environment: the patch tests the container's name and its whole list as read, then writes the list with the one item changed, every other item kept; the workload rolls its pods out, and the write is done only when every pod runs the new value (`kubectl rollout status`) and the body has settled. A rollout that does not finish is reported refused and the setting is handed back. A variable read from a secret or a field, or a flag not there, is never moved or added |
+| 3 | Settings files (`omni_v28/commission_kube.py`) | A setting inside a settings document (YAML or JSON) in a ConfigMap key: the patch tests the whole document as read, then writes it with the one line changed by the wire layer's own editor; the hand-back writes the document back byte for byte as first read. The measurement waits for the file to reach the pods |
+| 4 | The operator's grant (`tools/selfwire_v28.py commission --restarts`) | Trying a start-up setting restarts pods, and some programs restart themselves when their settings file changes (kube-proxy does), so both are tried only where the operator grants restarts; the grant is written in the signed write log and the signed report. Without it they stay native, each with the reason |
+
+`tests/test_stamp22_v28.py` holds each part to a modelled API server and body (class S). The live test
+(`v28-e2e-selfwire.yml`) now grants restarts on its test cluster, and its own before-and-after check now reads every
+object of a wire over a whole type: in the run of section 3l it read only named objects, so the autoscaler its two signed
+wires moved was checked by the governor's own read-back (2 settings, 0 not back), not by that second check. Stated limits:
+a flag written as two words ("--name value") or in the container's command is not tried; a settings file in another
+format (CoreDNS's Corefile) is not tried; each try of a start-up setting costs a rollout, so commissioning a body with many
+takes long. Every result runs again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |

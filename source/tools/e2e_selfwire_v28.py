@@ -51,20 +51,38 @@ def run(name, cmd, log, steps, timeout=None):
     return rc
 
 
+def settings_of(resource, j):
+    """An object's settings as compared before and after: its spec and data; a workload's count of copies left out (the
+    autoscaler's own field, which moves with the load)."""
+    spec = j.get("spec")
+    if resource.lower().endswith(".apps") and isinstance(spec, dict):
+        spec = {k: v for k, v in spec.items() if k != "replicas"}
+    return {"spec": spec, "data": j.get("data")}
+
+
 def objects(out, kubectl):
-    """Every object the sensed wires name, as the cluster holds it now (spec or data only)."""
+    """Every object the sensed wires name, as the cluster holds it now (spec or data only): a wire over a whole type
+    names every live object of the type (the second run's check read only named objects, so the autoscaler its two
+    signed wires moved was checked by the governor's own read-back alone)."""
     got = {}
     p = out / "SENSED_OBJECTS.csv"
     if not p.exists():
         return got
     for o in csv.DictReader(p.open()):
-        if not (o.get("namespace") and o.get("name")):
+        if not o.get("resource"):
             continue
-        r = subprocess.run([kubectl, "-n", o["namespace"], "get", o["resource"], o["name"], "-o", "json"],
+        if not (o.get("namespace") and o.get("name")):
+            r = subprocess.run([kubectl, "get", o["resource"].lower(), "-A", "-o", "json"], capture_output=True,
+                               text=True, timeout=60)
+            if r.returncode == 0:
+                for j in json.loads(r.stdout).get("items", []):
+                    md = j.get("metadata", {})
+                    got[f"{o['resource']}/{md.get('namespace', '')}/{md.get('name')}"] = settings_of(o["resource"], j)
+            continue
+        r = subprocess.run([kubectl, "-n", o["namespace"], "get", o["resource"].lower(), o["name"], "-o", "json"],
                            capture_output=True, text=True, timeout=30)
         if r.returncode == 0:
-            j = json.loads(r.stdout)
-            got[f"{o['resource']}/{o['namespace']}/{o['name']}"] = {"spec": j.get("spec"), "data": j.get("data")}
+            got[f"{o['resource']}/{o['namespace']}/{o['name']}"] = settings_of(o["resource"], json.loads(r.stdout))
     return got
 
 
@@ -83,6 +101,8 @@ def main(argv=None):
     ap.add_argument("--reps", type=int, default=2)
     ap.add_argument("--pairs", type=int, default=3)
     ap.add_argument("--govern-s", type=float, default=900.0)
+    ap.add_argument("--restarts", action="store_true", help="grant commissioning restarts (a test cluster: start-up "
+                    "settings and settings files are tried too)")
     a = ap.parse_args(argv)
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -99,7 +119,8 @@ def main(argv=None):
     before = objects(out, a.kubectl)
     run("commission on the live body", sw + ["commission", "--kubectl", a.kubectl, "--out", str(out), "--feed",
         str(Path(a.feed) / "flat.csv"), "--window", str(a.window), "--reps", str(a.reps), "--pairs", str(a.pairs),
-        "--cost", "pods", "--key", str(key), "--cluster", a.cluster], log, steps, 7200)
+        "--cost", "pods", "--key", str(key), "--cluster", a.cluster] + (["--restarts"] if a.restarts else []),
+        log, steps, 7200)
     mid = objects(out, a.kubectl)
     run("sign", sw + ["sign", "--out", str(out), "--key", str(key), "--cluster", a.cluster, "--hours", "6"], log, steps, 120)
     signed = json.loads((out / "SENSED_SIGNED.json").read_text())["muscles"] if (out / "SENSED_SIGNED.json").exists() else []
@@ -130,9 +151,15 @@ def main(argv=None):
            "objects_changed_by_commissioning": sorted(k for k in before if before.get(k) != mid.get(k))}
     rec["passed"] = (all(s["exit"] == 0 for s in steps) and not rec["unsigned_written"] and not diffs)
     (out / "E2E.json").write_text(json.dumps(rec, indent=1) + "\n")
+    rec["objects_checked"] = len(before)
     print("E2E RESULT " + json.dumps({k: rec[k] for k in ("passed", "sensed_wires", "dry_run_passed", "signed",
-                                                          "governor_writes", "unsigned_written",
+                                                          "governor_writes", "unsigned_written", "objects_checked",
                                                           "objects_changed_after_hand_back")}))
+    print("E2E COMMISSIONED " + json.dumps(rec["commissioned"]))
+    gw = out / "gov" / "muscles.json"
+    if gw.exists():
+        print("E2E MUSCLES " + json.dumps([{k: m.get(k) for k in ("id", "joint", "max_more", "max_less")}
+                                           for m in json.loads(gw.read_text())]))
     return 0 if rec["passed"] else 1
 
 

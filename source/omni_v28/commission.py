@@ -46,6 +46,24 @@ def num(v):
         return None
 
 
+# a time value as a program takes it ("30s", "500ms", "2m", "1h"; the twenty-second stamp): its number and its unit, read
+# as written (case kept: "1M" is a size, never a minute); a number with the same suffix steps like a number
+DURATION = re.compile(r"^(\d+(?:\.\d+)?)(ms|s|m|h)$")
+
+
+def magnitude(v):
+    """(number, unit): a plain number with unit "", a time value with its own; (None, None) for anything else."""
+    x = num(v)
+    if x is not None:
+        return x, ""
+    d = DURATION.match(str(v).strip())
+    return (float(d.group(1)), d.group(2)) if d else (None, None)
+
+
+def _with_unit(x, unit):
+    return (str(int(x)) if float(x).is_integer() else repr(x)) + unit
+
+
 SCREEN_KINDS = ("threads", "batching", "pacing", "layout", "memory")   # protection, measuring and the NEVER kinds: never
 
 
@@ -67,6 +85,12 @@ def notches(value, kind, envelope=None):
     if s in ("yes", "no"):
         return [] if kind == "memory" else ["no" if s == "yes" else "yes"]
     v = num(value)
+    d = DURATION.match(str(value).strip()) if v is None and kind != "memory" else None
+    if d:                                       # a time value: doubled and halved in its own unit, never below one of it
+        t, unit = float(d.group(1)), d.group(2)
+        if t <= 0.0:
+            return []
+        return [_with_unit(t * 2.0, unit)] + ([_with_unit(t / 2.0, unit)] if t >= 2.0 else [])
     if v is None or not math.isfinite(v):
         return []
     if kind == "memory":
@@ -240,16 +264,18 @@ def engine_sealed(root=None):
 def within(x, value):
     """A value inside what the operator declared for the lever: a memory setting only raised, and only up to its
     envelope (none declared: not at all); any lever with an envelope never above it, with a floor never below it."""
-    v, base = num(value), num(x.get("value"))
+    (v, unit), base = magnitude(value), num(x.get("value"))
     if v is not None and not math.isfinite(v):
         return False                                   # an infinite or undefined value is never written
     if x.get("kind") == "memory":
+        v = num(value)
         cap = num(x.get("envelope")) if x.get("envelope") is not None else None
         return v is not None and base is not None and cap is not None and base < v <= cap
-    if x.get("envelope") is not None and (v is None or v > num(x["envelope"])):
-        return False
-    if x.get("floor") is not None and (v is None or v < num(x["floor"])):
-        return False
+    for bound, above in (("envelope", True), ("floor", False)):
+        if x.get(bound) is not None:                   # held in the same unit only: a bound in another is no bound read
+            b, bunit = magnitude(x[bound])
+            if v is None or b is None or unit != bunit or (v > b if above else v < b):
+                return False
     return True
 
 

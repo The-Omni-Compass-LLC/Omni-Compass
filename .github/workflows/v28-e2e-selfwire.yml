@@ -15,7 +15,8 @@ jobs:
     # the organism's tables hidden, dry-run them, commission them on the live body (only those that move it are kept),
     # sign with a key made for this test cluster, govern on what was signed, hand everything back, and read every
     # setting again. A test of the mechanism: no native arm, no gain claimed. (Second run: sense reads Kubernetes' own
-    # autoscaler type from its published schema; a wire over a whole type is screened on its live objects.)
+    # autoscaler type from its published schema; a wire over a whole type is screened on its live objects. Fourth run:
+    # restarts granted on this test cluster, so start-up settings and settings files are tried too.)
     if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -91,7 +92,7 @@ jobs:
         working-directory: source
         run: |
           set -o pipefail
-          timeout 220m python3 tools/e2e_selfwire_v28.py --feed out/feed --out out/e2e --window 45 --reps 2 --pairs 3 --govern-s 900 2>&1 | tee out/e2e-run.log
+          timeout 220m python3 tools/e2e_selfwire_v28.py --feed out/feed --out out/e2e --window 45 --reps 2 --pairs 3 --govern-s 900 --restarts 2>&1 | tee out/e2e-run.log
           { echo "## The mechanism end to end"; echo; echo '```'; grep -E "^E2E" out/e2e-run.log | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         working-directory: source
