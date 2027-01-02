@@ -1,0 +1,282 @@
+{
+  "notice": "> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com",
+  "schema_version": 1,
+  "as_of": "2026-12-28",
+  "source_commit": "73a156914153a50a3b3ae95b8a9bf74d3ba7422e9b9edba59c7ee5506db79c67",
+  "engine_version": 28,
+  "engine_fingerprint": "e0fec040e9f902a0b2333c9caa07ec01d49a0b0a241d35f63f225e423a969ec1",
+  "status": "planning_and_evidence_inventory_not_a_benchmark_result",
+  "priorities": {
+    "P0": "proof readiness and causal control",
+    "P1": "highest-value physical and live experiments",
+    "P2": "breadth and scale",
+    "P3": "product transfer and publication"
+  },
+  "tracks": [
+    {
+      "id": "01",
+      "priority": "P0",
+      "name": "Contract and provenance",
+      "evidence_class": "L/S",
+      "source": "source/docs/OMNI_V28_PLAN.md",
+      "status": "source planning inspected",
+      "experiment": "Freeze engine, native versions, host images, workload, seed, Git SHA, configuration and measurement boundaries; verify fingerprint and reproduce release checks.",
+      "acceptance": "Exact manifest, hashes, invocation, release check and raw receipt for each arm; no carry-forward of older results.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "02",
+      "priority": "P0",
+      "name": "Math and mechanism",
+      "evidence_class": "S",
+      "source": "source/docs/OMNI_V28_PLAN.md",
+      "status": "mechanism attribution requires isolation",
+      "experiment": "Use the existing model gate; derive boundedness, dimensions, signs, fixed points, discrete-time stability and counterexamples under explicit assumptions.",
+      "acceptance": "Proof statements with assumptions and tested scope; adversarial saturation, delay, hysteresis, noise, missing gauges; no claim of universal physical law validation.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "03",
+      "priority": "P0",
+      "name": "Python/C++ equivalence and browser",
+      "evidence_class": "S/L",
+      "source": "source/results/organism_v28/BRAIN_PARITY.json",
+      "status": "parity record exists; deployed parity unverified",
+      "experiment": "Replay identical decision inputs against pinned Python and C++ builds, then browser live calculation where supported; distinguish archive playback.",
+      "acceptance": "Per-tick decisions, tolerances fixed in advance, disagreement list, engine/build hashes and browser execution evidence.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "04",
+      "priority": "P0",
+      "name": "Controller ownership and minimum stack",
+      "evidence_class": "L",
+      "source": "source/docs/OMNI_V28_PLAN.md",
+      "status": "architecture correction documented",
+      "experiment": "Inventory actuator/scope writers, native essentials, dependencies, policy precedence, observe-only tools; prune overlapping active writers in both arms.",
+      "acceptance": "Machine-readable writer map, conflict audit, chosen inventory and per-manager CPU/memory cost; each omission justified. Do not count catalog entries as exercised controls.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "05",
+      "priority": "P0",
+      "name": "Scale-out and give-back",
+      "evidence_class": "L/S",
+      "source": "source/results/organism_v28/BENCHMARK_ENGINE.md",
+      "status": "current completed paired proof not established here",
+      "experiment": "Matched demand ramp, spike, decline, idle and repeated spike; KWOK first as model-backed control-plane exercise, then real cluster.",
+      "acceptance": "Raw ticks, workload boundaries, target/actual/ready/pending pods, node count, node-hours, p95, failures, useful work; show active restoration separately from stayed-native.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "06",
+      "priority": "P0",
+      "name": "Causal mechanism and cadence",
+      "evidence_class": "S/L",
+      "source": "source/docs/OMNI_V28_PLAN.md",
+      "status": "causal contribution not isolated here",
+      "experiment": "Stage separate two-arm comparisons with frozen equal cadence, native vs Omni, then predeclared component/cadence counterfactuals as research variants under new version rules; no retuning after result.",
+      "acceptance": "Same seeds/workloads, decisions and outputs, controller overhead, interval per comparison. Timer alone or whole-law superiority is not inferred without isolation.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "07",
+      "priority": "P0",
+      "name": "Evidence intake, failure and uncertainty",
+      "evidence_class": "L/P/S",
+      "source": "EVIDENCE.md",
+      "status": "historical raw receipts available",
+      "experiment": "Prespecify inclusion, useful-work deadline, guardrails, pairing, trial counts and analysis before metering; archive each attempt including invalids.",
+      "acceptance": "Raw per-pair values, estimates, 95% intervals, all failures and exclusions, adverse rows, signed manifest; missing values remain missing.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "08",
+      "priority": "P1",
+      "name": "Physical Intel CPU",
+      "evidence_class": "P",
+      "source": "source/docs/CPU_POWER_PREREGISTRATION.md",
+      "status": "harness documented; qualifying receipt not verified",
+      "experiment": "Dedicated Linux Intel host with accessible package energy counter; CPU-only open workloads, equal demand and quality; verify actor authority and sensor scope.",
+      "acceptance": "Raw joules, useful work, wall time, latency, package temperature, clock, throttle, idle and controller overhead; joules/work with paired interval.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "09",
+      "priority": "P1",
+      "name": "Physical AMD CPU",
+      "evidence_class": "P",
+      "source": "source/docs/CPU_POWER_PREREGISTRATION.md",
+      "status": "qualifying receipt not verified",
+      "experiment": "Repeat on actual AMD host using supported readable energy telemetry or external calibrated meter; no fabricated RAPL readings.",
+      "acceptance": "Same as Intel; exact model, meter calibration/scope, sampling and missing fields. If package meter absent, report wall scope only.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "10",
+      "priority": "P1",
+      "name": "Whole-server electricity",
+      "evidence_class": "P",
+      "source": "source/docs/CPU_POWER_PREREGISTRATION.md",
+      "status": "qualifying wall receipt not verified",
+      "experiment": "Meter AC or documented PDU energy for entire host; include memory, storage, fans and management overhead; verify sensor calibration and boundaries.",
+      "acceptance": "Raw power/time and integrated joules, useful work, energy per work, idle, thermal and safety; package and wall readings not added.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "11",
+      "priority": "P1",
+      "name": "NVIDIA GPU physical",
+      "evidence_class": "P",
+      "source": "EVIDENCE.md",
+      "status": "older physical receipts; current v28 not established",
+      "experiment": "Repeat matched previous GPU workloads on accessible A10/A100, then H100 and Blackwell where approved; same drivers, power caps, model and quality.",
+      "acceptance": "GPU joules, completed validated work, p95, throughput, temperature, clocks, throttling, CPU/host overhead and meter type; no chip-design claim.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "12",
+      "priority": "P1",
+      "name": "CPU+GPU system",
+      "evidence_class": "P/L",
+      "source": "source/results/organism_v28/BENCHMARK_ENGINE.md",
+      "status": "integrated current proof not established",
+      "experiment": "End-to-end inference and training with CPU preparation, memory, transfer, GPU compute and output; measure host and GPU simultaneously.",
+      "acceptance": "Useful tokens/requests or time-to-quality, end-to-end latency, failures, host and device joules, full resource cost; avoid double-counting device energy in wall total.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "13",
+      "priority": "P1",
+      "name": "Azure AKS current version",
+      "evidence_class": "L",
+      "source": "EVIDENCE.md",
+      "status": "v26 historical 30 qualifying pairs; v28 not established",
+      "experiment": "Use matched optimized native vs Omni with same demand, SLO, region, quotas, machines and controller inventory; repeat across load and idle.",
+      "acceptance": "On-time useful responses, full price-model denominator, actual attributable invoice when available, p95/p99, errors, pod waits, node-hours, CPU, recovery.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "14",
+      "priority": "P2",
+      "name": "AWS and GCP",
+      "evidence_class": "L",
+      "source": "source/docs/ORGANISM_GAP_REGISTER.md",
+      "status": "current qualifying receipts not verified",
+      "experiment": "Repeat the same contract on EKS and GKE separately; retain provider-native essential controls; document region and tariffs.",
+      "acceptance": "Provider-specific paired results with invoice/model boundary; no cross-provider extrapolation.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "15",
+      "priority": "P2",
+      "name": "Linux, storage, network",
+      "evidence_class": "L/P",
+      "source": "source/docs/ORGANISM_GAP_REGISTER.md",
+      "status": "coverage and deployment require verification",
+      "experiment": "Run separate native vs Omni tests using upstream fio, iperf3, open CPU builds, memory and database workloads where relevant; separately test combined interference.",
+      "acceptance": "Throughput, tail latency, correctness, errors, resource/energy and useful work; record exact upstream version and license.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "16",
+      "priority": "P2",
+      "name": "Public application benchmarks",
+      "evidence_class": "L/P",
+      "source": "source/docs/PUBLISHED_BENCHMARKS_COUNTED.md",
+      "status": "public benchmark planning exists",
+      "experiment": "Use pinned permitted upstream DeathStarBench, Online Boutique, MLPerf harnesses where applicable and suitable open workload sources for CPU science, compilation, compression and databases; run workloads separately first.",
+      "acceptance": "Record canonical workload/configuration, quality rules and eligibility; no SPEC or MLPerf official score unless compliant with applicable rules. Own suite remains own suite.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "17",
+      "priority": "P2",
+      "name": "HPC, network fabric and distributed compute",
+      "evidence_class": "L/P",
+      "source": "source/docs/ORGANISM_GAP_REGISTER.md",
+      "status": "physical current proof not verified",
+      "experiment": "Slurm where appropriate, MPI/RDMA and distributed workloads; fixed node budget, problem and correctness; actual hardware for fabric claims.",
+      "acceptance": "Time-to-solution, correctness, scaling efficiency, queue, energy and traffic; simulated fabric separated.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "18",
+      "priority": "P2",
+      "name": "Multi-manager alternatives",
+      "evidence_class": "L",
+      "source": "source/docs/OMNI_V28_PLAN.md",
+      "status": "current optimized comparison documented as design",
+      "experiment": "Test each alternative in an appropriate separate matched deployment; retain only required/complementary controls for primary stack.",
+      "acceptance": "Versioned controller ownership and overhead, comparable service and economic metrics; no claims about untested competitors.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "19",
+      "priority": "P2",
+      "name": "Resilience, security and isolation",
+      "evidence_class": "L/S",
+      "source": "source/docs/THREAT_MODEL.md",
+      "status": "threat model exists; production test evidence incomplete",
+      "experiment": "Fault inject controller loss, telemetry delay, API refusal, quota, stale settings and rollout failure; test least privilege and safe restore; use isolated environment.",
+      "acceptance": "Recovery time, errors, settings before/after, failure audit, security findings and residual risks; no forced activation.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "20",
+      "priority": "P2",
+      "name": "Long-horizon system and thermal",
+      "evidence_class": "P/L",
+      "source": "source/docs/ORGANISM_GAP_REGISTER.md",
+      "status": "current metered proof not verified",
+      "experiment": "Sustained idle-to-peak-to-idle workloads with hot/cold conditions within manufacturer limits; separately test cooling coordination where controllable.",
+      "acceptance": "Thermal/time traces, fan or cooling draw where metered, throughput, throttles, availability, cost and recovery; no data-center-wide PUE extrapolation.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "21",
+      "priority": "P2",
+      "name": "Scale and capacity",
+      "evidence_class": "L/P",
+      "source": "source/docs/OMNI_V28_PLAN.md",
+      "status": "facility and fleet outcomes not established",
+      "experiment": "Run matched small/medium/larger actual systems with fixed per-run hardware and workload; report saturation and bottlenecks; no multiplication from muscle counts.",
+      "acceptance": "Scaling curve, work, bill, tail, resource use and failure; capacity and equal-work cost scenarios clearly conditional.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "22",
+      "priority": "P3",
+      "name": "Installation, upgrade, rollback",
+      "evidence_class": "L",
+      "source": "source/docs/PILOT_MANUAL_V28.md",
+      "status": "documentation exists; operational qualification pending",
+      "experiment": "Exercise clean install, uninstall, config migration, privilege audit, version pin and rollback on representative supported targets.",
+      "acceptance": "Reproduction guide, logs, package hashes, failure paths and native restoration receipts.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "23",
+      "priority": "P3",
+      "name": "IP/package and supply chain",
+      "evidence_class": "L",
+      "source": "source/docs/DEPENDENCY_LICENSES.md",
+      "status": "dependency documentation exists; legal ownership review external",
+      "experiment": "Inventory Python/C++ dependencies, build lock, SBOM, provenance, vulnerability scan, third-party notices, reproducible distribution package and IP claim-to-implementation mapping.",
+      "acceptance": "Source and build hashes, unresolved license/security exceptions, reproducible package; no assertion of legal validity or grant.",
+      "accepted_current_result": null
+    },
+    {
+      "id": "24",
+      "priority": "P3",
+      "name": "Website publication and diligence index",
+      "evidence_class": "L",
+      "source": "source/results/WEBSITE_SURFACE_CONTRACT.json",
+      "status": "publication contract exists; new program not deployed",
+      "experiment": "Publish only accepted same-version receipts via existing website contract; keep version history, limitations and failures; verify deployed links, browser and virtual guide after release.",
+      "acceptance": "Pinned raw receipts, claim-to-receipt matrix, legal files and deployed-source verification. No new numbers until evidence exists.",
+      "accepted_current_result": null
+    }
+  ],
+  "notice_end": "> © 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. `SPDX-License-Identifier: LicenseRef-OmniCompass-Evaluation-1.0` All patents, copyrights and trademarks filed in the USA. www.omni-compass.com"
+}

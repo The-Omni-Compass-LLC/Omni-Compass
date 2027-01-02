@@ -6,6 +6,8 @@
 
 [Inspect the software](source/) · [Find results by version](versions/README.md) · [All Azure aggregates](evidence/azure/) · [Recheck the arithmetic](verify_archive.py) · [Raw archive](https://github.com/The-Omni-Compass-LLC/The-Omni-Compass-LLC/tree/31cd48b2a2f29367781c9819fcc4307879abb691)
 
+**Owner-controlled next evidence:** [technical evidence program](OWNER_EVIDENCE_PROGRAM.md) · [machine-readable readiness register](OWNER_EVIDENCE_PROGRAM.json). This planning register introduces no new measured results.
+
 ## 1. Azure AKS · v26 · live software
 
 In East US, on Standard_D2s_v4 nodes, the workload stepped through 2, 4, 6, 8, 10, 12, 16 and 20 requests per second. Native used the existing Kubernetes and cloud controls. The other arm added Omni-Compass. A useful answer was a successful response within 500 ms. The cost denominator priced recorded machine time at list rates. It is not a customer's total cloud invoice.
