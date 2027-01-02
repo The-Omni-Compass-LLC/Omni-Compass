@@ -26,6 +26,7 @@ class AtomicSettings:
             vals TEXT NOT NULL, stopped INTEGER NOT NULL, token TEXT, expiry REAL, baseline TEXT, boot TEXT);
             CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, event TEXT NOT NULL, revision INTEGER NOT NULL, detail TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS runtime_replay(scope TEXT NOT NULL, replay TEXT NOT NULL, PRIMARY KEY(scope,replay));
+            CREATE TABLE IF NOT EXISTS work_history(scope TEXT NOT NULL, item TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY(scope,item));
             CREATE TABLE IF NOT EXISTS lease_pending(token TEXT PRIMARY KEY, revision INTEGER NOT NULL, challenge TEXT NOT NULL UNIQUE);
             CREATE TABLE IF NOT EXISTS lease_clock(id INTEGER PRIMARY KEY CHECK(id=1), last REAL NOT NULL);
             CREATE TABLE IF NOT EXISTS lease_feedback(token TEXT NOT NULL, revision INTEGER NOT NULL, challenge TEXT NOT NULL UNIQUE, evidence TEXT NOT NULL UNIQUE, PRIMARY KEY(token,revision));""")
@@ -105,7 +106,20 @@ class AtomicSettings:
                 cur=self.db.execute("INSERT OR IGNORE INTO lease_pending VALUES(?,?,?)",(token,rev,challenge))
                 ok=cur.rowcount==1
         if not ok:raise Refused("feedback challenge cannot be armed")
-    def renew(self,token,revision,*,ttl,challenge=None,evidence=None):
+    def _history_valid(self,scope,admitted,queued):
+        if any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in [scope,*admitted,*queued]) or len(set(admitted))!=len(admitted) or len(set(queued))!=len(queued) or set(admitted)&set(queued):
+            return False
+        for item in admitted:
+            if self.db.execute("SELECT 1 FROM work_history WHERE scope=? AND item=?",(scope,item)).fetchone():return False
+        for item in queued:
+            row=self.db.execute("SELECT status FROM work_history WHERE scope=? AND item=?",(scope,item)).fetchone()
+            if row is not None and row[0]!="pending":return False
+        return True
+    def check_work_history(self,scope,admitted,queued):
+        with self.tx():
+            ok=self._history_valid(scope,admitted,queued)
+        if not ok:raise Refused("work identity was already admitted or terminal")
+    def renew(self,token,revision,*,ttl,challenge=None,evidence=None,work_epoch=None):
         """Renew only an active, unchanged lease; retain its original baseline."""
         if not valid_value(ttl) or not 0<ttl<=60:raise ValueError("invalid renewal ttl")
         if any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in (challenge,evidence)):
@@ -117,9 +131,15 @@ class AtomicSettings:
             if not stop and owner is not None and isinstance(token,str) and owner==token and type(revision)==int and rev==revision:
                 now=self.clock()
                 if not valid_value(now):raise Refused("invalid monotonic clock")
+                history_ok=True
+                if work_epoch is not None:
+                    scope,admitted,queued,terminal,remaining=(work_epoch[k] for k in ("scope","admitted","queued_before","terminal","queued_after"))
+                    history_ok=(self._history_valid(scope,admitted,queued) and len(set(terminal))==len(terminal) and len(set(remaining))==len(remaining) and not set(terminal)&set(remaining) and set(admitted)|set(queued)==set(terminal)|set(remaining))
                 pending=self.db.execute("SELECT revision,challenge FROM lease_pending WHERE token=?",(token,)).fetchone()
-                cur=self.db.execute("INSERT OR IGNORE INTO lease_feedback(token,revision,challenge,evidence) VALUES(?,?,?,?)",(token,revision,challenge,evidence)) if pending==(revision,challenge) else None
+                cur=self.db.execute("INSERT OR IGNORE INTO lease_feedback(token,revision,challenge,evidence) VALUES(?,?,?,?)",(token,revision,challenge,evidence)) if pending==(revision,challenge) and history_ok else None
                 if cur is not None and cur.rowcount==1:
+                    if work_epoch is not None:
+                        self.db.executemany("INSERT OR REPLACE INTO work_history VALUES(?,?,?)",[(scope,i,"terminal") for i in terminal]+[(scope,i,"pending") for i in remaining])
                     self.db.execute("DELETE FROM lease_pending WHERE token=?",(token,))
                     self.db.execute("UPDATE state SET expiry=?,rev=? WHERE id=1",(now+ttl,rev+1))
                     self.log("lease_renewed",rev+1,{"settings":values,"challenge":challenge,"evidence":evidence})
