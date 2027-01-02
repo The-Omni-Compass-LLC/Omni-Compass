@@ -1764,6 +1764,12 @@ int main(int argc, char** argv) {
     std::vector<brain::Muscle> muscles;
     bool organ_gate = false;                  // the organs write only while the brain keeps their switch on
     J pj = parse(params_json);
+    try {
+      brain::params_from(&pj);             // a locked number of the rule set to another value: refused before any write
+    } catch (const std::exception& e) {
+      std::cerr << e.what() << std::endl;
+      return 2;
+    }
     std::unique_ptr<brain::Brain> b;
     std::map<std::string, long> counts;
     std::map<std::string, std::set<std::string>> barred;    // a direction the API server refused: never stepped

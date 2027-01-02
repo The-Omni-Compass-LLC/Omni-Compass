@@ -131,6 +131,17 @@ class Feed(unittest.TestCase):
                           ("p95_ms", 9e9, "a response time past ten minutes"), ("pods", "lots", "pods is not a number")):
             self.assertEqual(G.sane_tick({**good, k: v}), why, k)
 
+    def test_two_meters_of_work_must_agree(self):
+        """Eighteenth stamp: a believable lie on the body's own work meter shows as a gap to a second meter."""
+        good = {"t": 1, "p95_ms": 120.0, "fail": 0.0, "nodes": 4, "work": 1000.0}
+        self.assertEqual(G.sane_tick(good), "")                                   # one meter: nothing to compare
+        self.assertEqual(G.sane_tick({**good, "work_check": 950.0}), "")          # 5% apart: the same work
+        self.assertEqual(G.sane_tick({**good, "work_check": 1100.0}), "")         # 9.1% of the larger: still inside
+        self.assertEqual(G.sane_tick({**good, "work_check": 1200.0}), "two meters of work disagree")
+        self.assertEqual(G.sane_tick({**good, "work_check": 0.0}), "two meters of work disagree")
+        self.assertEqual(G.sane_tick({**good, "work": 0.0, "work_check": 0.0}), "")
+        self.assertEqual(G.sane_tick({**good, "work": -1.0}), "work is negative")
+
 
 if __name__ == "__main__":
     unittest.main()

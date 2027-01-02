@@ -240,7 +240,7 @@ def sane_tick(tick: dict) -> str:
         if not math.isfinite(x):
             return f"{k} is not finite"
         vals[k] = x
-    for k in ("p95_ms", "alloc_m", "use_m", "power_w", "price_h", *COUNTS):
+    for k in ("p95_ms", "alloc_m", "use_m", "power_w", "price_h", "work", "work_check", *COUNTS):
         if k in vals and vals[k] < 0:
             return f"{k} is negative"
     if "fail" in vals and not 0.0 <= vals["fail"] <= 1.0:
@@ -249,4 +249,11 @@ def sane_tick(tick: dict) -> str:
         return "a response time past ten minutes"
     if "schedulable" in vals and "nodes" in vals and vals["schedulable"] > vals["nodes"]:
         return "more schedulable machines than machines"
+    # two meters of the same work (eighteenth stamp): the body's own count and a second, independent one (the load
+    # generator's, the front door's); a believable lie on one meter shows as a gap between them, and past a tenth the
+    # reading is refused
+    if "work" in vals and "work_check" in vals:
+        top = max(abs(vals["work"]), abs(vals["work_check"]))
+        if top > 0.0 and abs(vals["work"] - vals["work_check"]) > 0.10 * top:
+            return "two meters of work disagree"
     return ""

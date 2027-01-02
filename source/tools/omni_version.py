@@ -54,8 +54,12 @@ STORE_WIRES = ("tools/store_brain.py", "tools/knob_verdict.py")
 # permission rule and the Prometheus reader. The test stack (standard/) and the tests are the harness and stay outside. A version
 # declared before omni-v28 never covered them
 V28_DIRS = ("omni_v28/", "cpp/v28/", "v28/")
+# the hands (eighteenth stamp, 2 January 2027): every program that turns a live knob for the brain is inside the seal, so
+# a changed executor is a changed engine: the self-wiring for caches, the lever audit (its --wire step) and the Valkey
+# governor
 V28_TOOLS = ("tools/govern_v28.py", "tools/wire_v28.py", "tools/snapshot_v28.py", "tools/discover_v28.py",
-             "tools/organism_v28.py", "tools/install_v28.py", "tools/feed_prom_v28.py")
+             "tools/organism_v28.py", "tools/install_v28.py", "tools/feed_prom_v28.py",
+             "tools/selfwire_v28.py", "tools/lever_audit_v28.py", "tools/govern_valkey_v28.py")
 V28_OUTSIDE = ("v28/text_251.csv", "v28/text_251_map.csv",   # the founder's text and its map: a record, not a rule
                "v28/sweep_v28.csv")                            # the sweep (tools/sweep_v28.py): a list of what to build
 

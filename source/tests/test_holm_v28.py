@@ -64,7 +64,9 @@ class Holm(unittest.TestCase):
 
     def test_one_marginal_gain_among_four_costs_is_steady_and_a_clear_gain_stands(self):
         b = Brain([{"id": "w1", "part": "body", "silo": "A", "max_more": 3, "max_less": 3}], {})
-        base = {"machines": (10.0, 0.004), "energy": (5.0, 0.004), "p95": (100.0, 0.004), "fail": (0.01, 0.004)}
+        # four costs of their own (eighteenth stamp: costs that wiggle in exact proportion are one reading, so each has its
+        # own spread here)
+        base = {"machines": (10.0, 0.004), "energy": (5.0, 0.0041), "p95": (100.0, 0.0042), "fail": (0.01, 0.0043)}
         ref = batches(6, **base)
         # a gain of 0.5% in one cost, near the uncorrected edge: clear of zero alone, not after the correction
         marginal = dict(base, machines=(10.0 * 0.995, 0.004))

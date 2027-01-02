@@ -8,8 +8,9 @@
 
   python3 tools/brain_v28_parity.py --cpp BUILD/omni_brain [--cases 1500] [--seed 28] [--out results/organism_v28/BRAIN_PARITY.json]
 
-Each case is a body the brain governs: 1 to 40 wires over a handful of parts, its own settings (settling, batches,
-recheck, allowance), and 150 to 700 ticks of senses. The senses come from a small modelled body that answers the Python
+Each case is a body the brain governs: 1 to 40 wires over a handful of parts, its own clock (settling, batches, recheck,
+alarm; the rule's own numbers are locked in the engine since the eighteenth stamp, and both twins must refuse a run that
+sets one otherwise), and 150 to 700 ticks of senses. The senses come from a small modelled body that answers the Python
 brain's own writes (each wire moves machines and response time its own way per step: some give back machines for free,
 some cost speed, some buy speed with machines), with load that drifts, bursts past the line, pods that wait, ticks that
 go missing and parts that come and go; so trials are kept, refused, re-tested, pulled back, ended by the wall and braked.
@@ -51,9 +52,7 @@ def make_case(rng):
         muscles.append(mu)
     params = {"settle_s": rng.choice([0, 5, 10, 30]), "batch_ticks": rng.choice([1, 2, 3]),
               "batches": rng.choice([2, 3, 4]), "recheck_s": rng.choice([30.0, 60.0, 300.0]),
-              "limit": rng.choice([1.0, 2.0, 3.0]), "tol": rng.choice([0.005, 0.02]), "allow": rng.choice([0.02, 0.05, 1.0]),
-              "part_cushion": rng.choice([0.05, 0.2]), "center": rng.choice([0.3, 0.4, 0.5]),
-              "release": rng.choice([-0.2, -0.05, 0.0]), "settle_floor_s": rng.choice([0.0, 5.0, 10.0]),
+              "limit": rng.choice([1.0, 2.0, 3.0]), "settle_floor_s": rng.choice([0.0, 5.0, 10.0]),
               "settle_cap_s": rng.choice([10.0, 30.0, 60.0, 600.0]), "alarm_s": rng.choice([0.0, 30.0, 120.0, 900.0])}
     # each wire's effect per step (+ toward more capacity): machines and response time
     eff = [{"nodes": rng.choice([0.0, 0.0, 0.5, 1.0, -0.5]), "speed": rng.choice([0.0, -0.03, -0.01, 0.02, 0.05])}
@@ -152,14 +151,28 @@ def main():
                     kinds[e["kind"]] += 1
                     if e["kind"] == "trial":
                         sides[e["side"]] += 1
+    # the eighteenth stamp's lock: a run that sets a rule number otherwise is refused by both twins, before any decision
+    refused = {}
+    with tempfile.TemporaryDirectory(prefix="brainlock") as tmp:
+        tmp = Path(tmp)
+        for k, v in (("center", 0.3), ("cushion", 0.1), ("release", 0.0), ("fail_line", 0.05), ("tol", 0.02),
+                     ("allow", 1.0), ("part_cushion", 0.2)):
+            (tmp / "cfg.json").write_text(json.dumps({"params": {k: v}, "muscles": [{"id": "m", "part": "body"}]}))
+            (tmp / "s.jsonl").write_text('{"t":0,"p95":1,"fail":0,"nodes":1,"work":1}\n')
+            py_r = subprocess.run([sys.executable, "-m", "omni_v28.brain", "--config", str(tmp / "cfg.json")],
+                                  stdin=open(tmp / "s.jsonl"), capture_output=True, text=True, cwd=ROOT)
+            cpp_r = subprocess.run([a.cpp, "--config", str(tmp / "cfg.json")], stdin=open(tmp / "s.jsonl"),
+                                   capture_output=True, text=True)
+            refused[k] = py_r.returncode == 2 and cpp_r.returncode == 2 and not py_r.stdout and not cpp_r.stdout
     rec = {"what": "the omni-v28 brain, Python (omni_v28/brain.py) against C++ (cpp/v28/brain.hpp): every decision line",
            "cases": a.cases, "identical_cases": same, "ticks": ticks, "writes": writes,
            "events": dict(sorted(kinds.items())), "trials_by_side": dict(sorted(sides.items())),
-           "python_command_line_checked_on_cases": min(50, a.cases), "seed": a.seed, "first_difference": first_diff}
+           "python_command_line_checked_on_cases": min(50, a.cases), "seed": a.seed, "first_difference": first_diff,
+           "locked_numbers_refused_by_both": refused}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(rec, indent=1) + "\n")
     print(json.dumps(rec, indent=1))
-    return 0 if same == a.cases else 1
+    return 0 if same == a.cases and all(refused.values()) else 1
 
 
 if __name__ == "__main__":

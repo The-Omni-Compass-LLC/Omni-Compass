@@ -8,7 +8,9 @@
 // compass law (the engine's CompassLaw, omnicompass/compass_law.py, the same arithmetic in the same order) gives each part
 // its force; two layers (eleventh stamp): every silo names its own loudest wire and the top layer moves them all at once
 // as one trial, A B A after a settling time each, judged on the body's cost per piece of work against the A before and the
-// A after alike; a whole is kept only with a GAIN somewhere, no LOSS anywhere and nothing shown worse past the 2% verdict,
+// A after alike; a whole is kept when the whole body is better (the mean change over every cost, each reading counted once,
+// past the 0.5% floor, its own 95% upper bound below zero; seventeenth and eighteenth stamps), a GAIN survives Holm, failures
+// never rise, no part is harmed past its cushion and no cost is missing from a phase,
 // and a whole refused is halved and each half tried again, down to one wire; a trial whose load moved is not judged; kept
 // steps re-tested together; at the body's wall the trial ends and every give-back walks back one step a tick; a part at its
 // own line ends only a trial with a wire of that part. tools/brain_v28_parity.py proves the two twins decide the same, tick for tick.
@@ -20,6 +22,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -49,9 +52,19 @@ inline double num(const J* v, double dflt = 0.0) {
   return dflt;
 }
 
+// the rule's own numbers (eighteenth stamp, the founder's order of 2 January 2027): a run may set its line and its clock,
+// never what counts as better or how much worse is allowed; a locked number set to another value is refused
 inline Params params_from(const J* p) {
   Params o;
   if (!p || p->t != J::OBJ) return o;
+  const Params engine;
+  std::pair<const char*, double> locked[] = {
+      {"center", engine.center}, {"cushion", engine.cushion}, {"release", engine.release},
+      {"fail_line", engine.fail_line}, {"tol", engine.tol}, {"allow", engine.allow}, {"part_cushion", engine.part_cushion}};
+  for (auto& [k, v] : locked)
+    if (const J* x = p->get(k))
+      if (num(x, v) != v)
+        throw std::runtime_error(std::string("locked in the engine (eighteenth stamp): ") + k + " refused");
   std::pair<const char*, double*> keys[] = {
       {"slo_ms", &o.slo_ms}, {"center", &o.center}, {"cushion", &o.cushion}, {"tau_s", &o.tau_s},
       {"tick_s", &o.tick_s}, {"release", &o.release}, {"fail_line", &o.fail_line}, {"settle_s", &o.settle_s},
@@ -99,6 +112,26 @@ inline std::optional<Stats> log_stats(const std::vector<std::optional<double>>& 
   double s = 0.0;
   for (double x : ls) s += (x - m) * (x - m);
   return Stats{m, s / static_cast<double>(ls.size() - 1), ls.size()};
+}
+
+// two costs whose logs differ by one constant in every batch, to this much, are one reading (eighteenth stamp)
+constexpr double SAME = 1e-9;
+using Series = std::vector<std::optional<double>>;
+// true if two costs move in exact proportion: read in the same batches, their logs one constant apart in all of them
+inline bool same_reading(const Series& s, const Series& t) {
+  bool any = false;
+  double lo = 0.0, hi = 0.0;
+  for (size_t i = 0; i < s.size() && i < t.size(); ++i) {
+    if (s[i].has_value() != t[i].has_value()) return false;
+    if (!s[i]) continue;
+    double d = *s[i] - *t[i];
+    if (!any) { lo = hi = d; any = true; }
+    else {
+      if (d < lo) lo = d;
+      if (d > hi) hi = d;
+    }
+  }
+  return any && hi - lo <= SAME;
 }
 
 // (d, se2, df): the change in mean log cost, its squared standard error (infinite where a side has one sample) and the
@@ -252,8 +285,10 @@ class Brain {
   // "failed"; no part LOSS beyond its cushion (the wall, in tick, ends any trial whose body reaches its line)
   using Pair = std::pair<const std::vector<Cost>*, const std::vector<Cost>*>;
   Judgement judge(const std::vector<Pair>& pairs) const {
+    // eighteenth stamp (2 January 2027): a cost read in one phase and missing from another gives no verdict; the same
+    // reading twice counts once; failures never rise; the whole body's mean change must pass the floor and its own 95%
+    // upper bound (the mean of the costs' errors, the fewest degrees of freedom among them) must be below zero
     double tau = std::log(1.0 + P.tol), cush = std::log(1.0 + P.part_cushion);
-    std::vector<std::vector<double>> est;             // each body cost's estimate against each reference, in key order
     std::vector<std::set<std::string>> sets;
     for (auto& pr : pairs)
       for (const std::vector<Cost>* side : {pr.first, pr.second}) {
@@ -261,14 +296,26 @@ class Brain {
         for (auto& b : *side) for (auto& [k, _] : b) ks.insert(k);
         sets.push_back(ks);
       }
-    Judgement j{true, {}, {}};
-    bool gain = false;
-    std::map<std::string, double> ps;
-    for (auto& k : sets[0]) {
+    std::set<std::string> uni, inter;
+    for (auto& ks : sets) uni.insert(ks.begin(), ks.end());
+    for (auto& k : uni) {
       bool everywhere = true;
       for (auto& ks : sets) if (!ks.count(k)) { everywhere = false; break; }
-      if (!everywhere || (!k.empty() && k[0] == '~')) continue;
+      if (everywhere) inter.insert(k);
+    }
+    Judgement j{true, {}, {}};
+    bool gain = false;
+    for (auto& k : uni)
+      if (!inter.count(k) && !(!k.empty() && k[0] == '~')) { j.harm.push_back("missing " + k); j.ok = false; }
+    std::map<std::string, double> ps;
+    std::vector<std::vector<double>> est, se;
+    std::vector<std::pair<std::string, Series>> counted;
+    std::map<std::string, std::string> copy_of;
+    std::vector<std::vector<int>> dfs;
+    for (auto& k : inter) {
+      if (!k.empty() && k[0] == '~') continue;
       std::vector<std::tuple<double, double, double>> ivs;
+      std::vector<Welch> ws;
       bool none = false;
       double pk = -INFINITY;
       for (auto& pr : pairs) {
@@ -278,17 +325,21 @@ class Brain {
         auto iv = interval(a, b);
         if (!iv) { none = true; continue; }
         ivs.push_back(*iv);
+        ws.push_back(*welch(a, b));
         pk = std::max(pk, lower_p(a, b));
       }
-      if (none) continue;
+      if (none) { j.harm.push_back("missing " + k); j.ok = false; continue; }
       if (k.find(':') != std::string::npos) {
         bool h = false;
         for (auto& iv : ivs) if (std::get<1>(iv) > cush) h = true;
+        if (k.rfind("failed:", 0) == 0)
+          for (auto& iv : ivs) if (std::get<0>(iv) > 0.0) h = true;
         if (h) { j.harm.push_back(k); j.ok = false; }
         continue;
       }
       bool loss = false, all_gain = true;
-      std::vector<double> e;
+      std::vector<double> e, sek;
+      std::vector<int> dfk;
       for (auto& iv : ivs) {
         if (std::get<1>(iv) > 0.0) loss = true;
         if (!(std::get<2>(iv) < 0.0)) all_gain = false;
@@ -298,28 +349,61 @@ class Brain {
       Reading r{w, {}};
       for (auto& iv : ivs) { r.bounds.push_back(std::get<1>(iv)); r.bounds.push_back(std::get<2>(iv)); }
       j.body.push_back({k, r});
-      ps[k] = pk;                                    // better against both references: the larger p (F2)
+      if (k == "failed") {
+        bool rose = false;
+        for (auto& iv : ivs) if (std::get<0>(iv) > 0.0) rose = true;
+        if (rose) { j.harm.push_back("failed rose"); j.ok = false; }   // failures never rise, by any amount
+      }
+      Series series;                                   // the cost's log in every batch of every phase, in one fixed order
+      for (auto& pr : pairs)
+        for (const std::vector<Cost>* side : {pr.first, pr.second})
+          for (auto& x : *side) {
+            auto it = x.find(k);
+            series.push_back(it != x.end() && it->second > 0.0 ? std::optional<double>(std::log(it->second)) : std::nullopt);
+          }
+      const std::string* twin = nullptr;
+      for (auto& [j, c] : counted) if (same_reading(series, c)) { twin = &j; break; }
+      if (twin) { copy_of[k] = *twin; continue; }      // the same reading twice (e.g. energy copying machines): once
+      counted.push_back({k, series});
+      ps[k] = pk;                                      // better against both references: the larger p (F2)
+      for (auto& wv : ws) { sek.push_back(std::sqrt(wv.se2)); dfk.push_back(wv.df); }
       est.push_back(e);
-      if (k == "failed" && w == "LOSS") j.ok = false;  // failures are never traded for anything
+      se.push_back(sek);
+      dfs.push_back(dfk);
     }
-    // the whole body: the mean change over every body cost read, against each reference
-    std::vector<double> whole;
+    // the whole body: the mean change over the costs counted and its own 95% upper bound, against each reference
+    std::vector<double> whole, upper;
     if (!est.empty())
       for (size_t q = 0; q < pairs.size(); ++q) {
-        double sum = 0.0;
-        for (auto& e : est) sum += e[q];
-        whole.push_back(sum / static_cast<double>(est.size()));
+        double m = 0.0, er = 0.0;
+        int df = 0;
+        bool first = true;
+        for (size_t c = 0; c < est.size(); ++c) {
+          m += est[c][q];
+          er += se[c][q];
+          df = first ? dfs[c][q] : std::min(df, dfs[c][q]);
+          first = false;
+        }
+        m = m / static_cast<double>(est.size());
+        er = er / static_cast<double>(est.size());
+        whole.push_back(m);
+        upper.push_back(std::isinf(er) ? INFINITY : m + omnicompass::t95(df) * er);
       }
-    bool whole_better = !whole.empty();
-    for (double w : whole) if (!(w < -tau)) whole_better = false;
-    if (!whole_better) j.ok = false;
-    if (!whole.empty()) j.body.push_back({"~whole", Reading{whole_better ? "GAIN" : "STEADY", whole}});
-    // a GAIN stands only where Holm's correction across every body cost read here also rejects "no better" (fifteenth
-    // stamp, the referee audit's finding F2); a LOSS is read uncorrected
+    bool better = !whole.empty();
+    for (double w : whole) if (!(w < -tau)) better = false;
+    for (double u : upper) if (!(u < 0.0)) better = false;
+    if (!better) j.ok = false;
+    if (!whole.empty()) {
+      std::vector<double> wb = whole;
+      wb.insert(wb.end(), upper.begin(), upper.end());
+      j.body.push_back({"~whole", Reading{better ? "GAIN" : "STEADY", wb}});
+    }
+    // a GAIN stands only where Holm's correction across every body cost counted here also rejects "no better"
     auto passed = holm(ps, HOLM_ALPHA);
     for (auto& [k, r] : j.body)
       if (!k.empty() && k[0] != '~' && r.word == "GAIN") {
-        if (passed.count(k)) gain = true;
+        auto c = copy_of.find(k);                      // a copy stands or falls with the cost it copies
+        if (passed.count(c == copy_of.end() ? k : c->second)) gain = true;
         else r.word = "STEADY";
       }
     j.ok = j.ok && gain;

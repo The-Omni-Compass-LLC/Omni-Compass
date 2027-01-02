@@ -33,7 +33,14 @@ int main(int argc, char** argv) {
   std::stringstream ss;
   ss << in.rdbuf();
   J cfg = parse(ss.str());
-  brain::Brain b(brain::muscles_from(cfg.get("muscles")), brain::params_from(cfg.get("params")));
+  brain::Params params;
+  try {
+    params = brain::params_from(cfg.get("params"));
+  } catch (const std::exception& e) {   // a locked number of the rule set to another value: refused, nothing decided
+    std::cerr << e.what() << "\n";
+    return 2;
+  }
+  brain::Brain b(brain::muscles_from(cfg.get("muscles")), params);
   std::string line;
   std::ios::sync_with_stdio(false);
   while (std::getline(std::cin, line)) {

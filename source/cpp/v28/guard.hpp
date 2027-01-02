@@ -9,6 +9,7 @@
 // of the tables against the release's fingerprint. Off is always allowed and needs nothing; on, and every write, need proof.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -102,11 +103,17 @@ inline std::string sane_tick(const std::vector<std::pair<std::string, std::strin
     if (!std::isfinite(x)) return k + " is not finite";
     v[k] = x;
   }
-  for (const char* k : {"p95_ms", "alloc_m", "use_m", "power_w", "price_h", "nodes", "schedulable", "pending", "pods", "writes", "jobs"})
+  for (const char* k : {"p95_ms", "alloc_m", "use_m", "power_w", "price_h", "work", "work_check", "nodes", "schedulable", "pending",
+                        "pods", "writes", "jobs"})
     if (v.count(k) && v[k] < 0) return std::string(k) + " is negative";
   if (v.count("fail") && !(v["fail"] >= 0.0 && v["fail"] <= 1.0)) return "the failed share is outside 0..1";
   if (v.count("p95_ms") && v["p95_ms"] > 600000) return "a response time past ten minutes";
   if (v.count("schedulable") && v.count("nodes") && v["schedulable"] > v["nodes"]) return "more schedulable machines than machines";
+  // two meters of the same work (eighteenth stamp): a gap past a tenth between them refuses the reading
+  if (v.count("work") && v.count("work_check")) {
+    double top = std::max(std::fabs(v["work"]), std::fabs(v["work_check"]));
+    if (top > 0.0 && std::fabs(v["work"] - v["work_check"]) > 0.10 * top) return "two meters of work disagree";
+  }
   return "";
 }
 

@@ -40,11 +40,16 @@ brain says which way, from what the body shows, under the rules of docs/OMNI_V4_
                  correlation): GAIN, STEADY or LOSS; a GAIN must also pass Holm's correction across the body costs read
                  at once (one-sided, 2.5% for the family), so one cost among several cannot pass for a gain on noise; a
                  LOSS is read at full sensitivity, uncorrected
-  keep           a step is kept only if it shows a GAIN somewhere and no LOSS anywhere, against the A before and the A
-                 after alike (a load that drifts across the trial cannot pass for a gain), every body cost's estimated
-                 change within +0.5% and its 95% upper bound within +2% (the 2% verdict), and no part's own response time
-                 or failed share reads LOSS beyond its cushion (5%): nothing is made worse to make something else better,
-                 and where the brain cannot show an improvement the wire stays native
+  keep           (seventeenth and eighteenth stamps, the founder's orders of 1 and 2 January 2027) the whole body is judged:
+                 a step is kept when the mean change over every body cost (log scale, each reading counted once) is better
+                 than the 0.5% floor and its own 95% upper bound is below zero, against the A before and the A after alike
+                 (a load that drifts across the trial cannot pass for a gain); a GAIN somewhere survives Holm's correction;
+                 failures never rise; no part's own response time or failed share reads LOSS beyond its cushion (5%); a
+                 cost read in one phase and missing from another gives no verdict. One cost may be given up for the whole,
+                 never failures, never a part past its cushion; where the brain cannot show the whole better, the wire
+                 stays native
+  locked         (eighteenth stamp) the rule's own numbers (center, cushions, release, the failure line, the floor, the
+                 part cushion) are the engine's: a run that sets any of them to another value is refused
   load moved     a trial whose B ran at a load (work served) outside the span of its two A's, widened by 2%, is not
                  judged at all: the reaction cannot be told from the load's; the wire stays where it stood
   nothing        every kept step is re-tested after the recheck time (one step back toward native, A B A again); it stays
@@ -121,6 +126,35 @@ def log_stats(xs):
     for x in ls:
         s += (x - m) * (x - m)
     return m, s / (n - 1), n
+
+
+SAME = 1e-9   # two costs whose logs differ by one constant in every batch, to this much, are one reading (eighteenth stamp)
+
+
+def log_series(pairs, k):
+    """A cost's log in every batch of every phase of a trial, in one fixed order (None where it was not read)."""
+    return [math.log(b[k]) if b.get(k) is not None and b[k] > 0.0 else None
+            for pair in pairs for side in pair for b in side]
+
+
+def same_reading(s, t):
+    """True if two costs move in exact proportion: read in the same batches, their logs one constant apart in all of
+    them (energy that is machines times a fixed power, for one). Counting both would count one reading twice."""
+    lo = hi = None
+    for x, y in zip(s, t):
+        if (x is None) != (y is None):
+            return False
+        if x is None:
+            continue
+        d = x - y
+        if lo is None:
+            lo = hi = d
+        else:
+            if d < lo:
+                lo = d
+            if d > hi:
+                hi = d
+    return lo is not None and hi - lo <= SAME
 
 
 def welch(ref, got):
@@ -217,10 +251,25 @@ def dump(v):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# the rule's own numbers (eighteenth stamp, the founder's order of 2 January 2027: the purpose and the limits are locked in
+# the engine; a run may set its line and its clock, never what counts as better or how much worse is allowed)
+LOCKED = ("center", "cushion", "release", "fail_line", "tol", "allow", "part_cushion")
+
+
+def locked_params(params):
+    """The run's settings over the engine's; a locked number set to anything but the engine's own is refused (the
+    governor then never starts and everything stays native)."""
+    out = dict(PARAMS)
+    for k, v in (params or {}).items():
+        if k in LOCKED and float(v) != float(PARAMS[k]):
+            raise ValueError(f"locked in the engine (eighteenth stamp): {k} is {PARAMS[k]}, {v} refused")
+        out[k] = v
+    return out
+
+
 class Brain:
     def __init__(self, muscles, params=None):
-        self.P = dict(PARAMS)
-        self.P.update(params or {})
+        self.P = locked_params(params)
         self.ms = muscles                       # [{"id", "part", "silo", "max_more", "max_less"}], the table's order
         n = len(muscles)
         self.depth = [0] * n                    # the kept step: + toward more capacity, - toward less, 0 native
@@ -265,48 +314,86 @@ class Brain:
         the same sign every time, every interval clear of zero; a load that drifts across the trial lifts one A and
         not the other, so it cannot pass for a gain).
         keep (seventeenth stamp, the founder's order of 1 January 2027: the whole system is judged, and one cost may be
-        given up for the good of the whole): the whole body better, its mean change over every body cost read (equal
-        weights, log scale: the geometric mean of the cost ratios) past the 0.5% floor against both references; a GAIN
-        somewhere that Holm's correction keeps; failures never traded (no LOSS on "failed"); no part LOSS beyond its
-        cushion. A cost that worsens stays inside the body's band: the wall ends any trial that reaches it (tick)."""
+        given up for the good of the whole; eighteenth stamp, 2 January 2027: the whole's own confidence, nothing
+        silent, failures never rising, nothing counted twice): every cost read in one phase is read in every phase (a
+        cost missing anywhere gives no verdict and the wire stays where it stood); a cost that moves in exact proportion
+        to one already counted (its log one constant apart in every batch) is the same reading twice and counts once; the whole body better, its mean change over
+        the costs counted (log scale: the geometric mean of the cost ratios) past the 0.5% floor and its own 95% upper
+        bound below zero, against both references (the bound's error the mean of the costs' errors and its degrees of
+        freedom the fewest among them, valid whatever the costs' correlation); a GAIN somewhere that Holm's correction
+        keeps; failures never rising, the body's or any part's (any rise in the estimate refuses the step); no part LOSS
+        beyond its cushion. A cost that worsens stays inside the body's band: the wall ends any trial that reaches it."""
         tau = math.log(1.0 + self.P["tol"])
         cush = math.log(1.0 + self.P["part_cushion"])
         sets = [{k for b in side for k in b} for pair in pairs for side in pair]
-        keys = sorted(set.intersection(*sets))
-        body, harm, ps, est = {}, [], {}, {}
+        union, inter = set.union(*sets), set.intersection(*sets)
+        keys = sorted(inter)
+        body, harm, ps, est, se, dfs, counted, copy_of = {}, [], {}, {}, {}, {}, [], {}
         gain, ok = False, True
+        for k in sorted(union - inter):
+            if not k.startswith("~"):
+                harm.append("missing " + k)         # read in one phase, missing in another: no verdict
+                ok = False
         for k in keys:
             if k.startswith("~"):
                 continue
+            ws = [welch([b.get(k) for b in ref], [b.get(k) for b in got]) for ref, got in pairs]
             ivs = [interval([b.get(k) for b in ref], [b.get(k) for b in got]) for ref, got in pairs]
             if any(iv is None for iv in ivs):
+                harm.append("missing " + k)
+                ok = False
                 continue
             if ":" in k:
-                if any(iv[1] > cush for iv in ivs):
+                if any(iv[1] > cush for iv in ivs) or (k.startswith("failed:") and any(iv[0] > 0.0 for iv in ivs)):
                     harm.append(k)
                     ok = False
                 continue
             loss = any(iv[1] > 0.0 for iv in ivs)
             reading = "LOSS" if loss else ("GAIN" if all(iv[2] < 0.0 for iv in ivs) else "STEADY")
             body[k] = [reading] + [x for iv in ivs for x in (iv[1], iv[2])]
+            if k == "failed" and any(iv[0] > 0.0 for iv in ivs):
+                harm.append("failed rose")              # failures never rise, by any amount
+                ok = False
+            series = log_series(pairs, k)
+            twin = next((j for j, c in counted if same_reading(series, c)), None)
+            if twin is not None:
+                copy_of[k] = twin                       # the same reading twice (e.g. energy copying machines): once
+                continue
+            counted.append((k, series))
             # better against both references: the larger of the two p-values (fifteenth stamp, the referee audit's finding F2)
-            ps[k] = max(lower_p([b.get(k) for b in ref], [b.get(k) for b in got]) for ref, got in pairs)
+            ps[k] = max(lower_p([b2.get(k) for b2 in ref], [b2.get(k) for b2 in got]) for ref, got in pairs)
             est[k] = [iv[0] for iv in ivs]
-            if k == "failed" and reading == "LOSS":
-                ok = False                              # failures are never traded for anything
-        # the whole body: the mean change over every body cost read, against each reference
-        whole = [sum(est[k][j] for k in est) / len(est) for j in range(len(pairs))] if est else []
-        if not whole or not all(w < -tau for w in whole):
+            se[k] = [math.sqrt(w[1]) for w in ws]
+            dfs[k] = [w[2] for w in ws]
+        # the whole body: the mean change over the costs counted, and its own 95% upper bound, against each reference
+        whole, upper = [], []
+        n = len(est)
+        for j in range(len(pairs)):
+            if n == 0:
+                break
+            m = 0.0
+            e = 0.0
+            df = None
+            for k in est:
+                m += est[k][j]
+                e += se[k][j]
+                df = dfs[k][j] if df is None else min(df, dfs[k][j])
+            m = m / n
+            e = e / n
+            whole.append(m)
+            upper.append(math.inf if math.isinf(e) else m + t95(df) * e)
+        better = bool(whole) and all(w < -tau for w in whole) and all(u < 0.0 for u in upper)
+        if not better:
             ok = False
         if whole:
-            body["~whole"] = ["GAIN" if all(w < -tau for w in whole) else "STEADY"] + whole
-        # a GAIN stands only where Holm's correction across every body cost read here also rejects "no better"
+            body["~whole"] = ["GAIN" if better else "STEADY"] + whole + upper
+        # a GAIN stands only where Holm's correction across every body cost counted here also rejects "no better"
         passed = holm(ps)
         for k, r in body.items():
             if k.startswith("~"):
                 continue
             if r[0] == "GAIN":
-                if k in passed:
+                if copy_of.get(k, k) in passed:         # a copy stands or falls with the cost it copies
                     gain = True
                 else:
                     r[0] = "STEADY"
@@ -610,7 +697,11 @@ def main(argv=None):
     ap.add_argument("--config", required=True, help='{"params": {...}, "muscles": [{"id", "part", "silo", "max_more", "max_less"}]}')
     a = ap.parse_args(argv)
     cfg = json.loads(Path(a.config).read_text())
-    brain = Brain(cfg["muscles"], cfg.get("params"))
+    try:
+        brain = Brain(cfg["muscles"], cfg.get("params"))
+    except ValueError as e:                     # a locked number of the rule set to another value: refused
+        print(e, file=sys.stderr)
+        return 2
     out = sys.stdout
     for line in sys.stdin:
         line = line.strip()

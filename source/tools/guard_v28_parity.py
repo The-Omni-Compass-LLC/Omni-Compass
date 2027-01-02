@@ -65,10 +65,18 @@ def cases(n: int, rng: random.Random, tmp: Path) -> list:
               "jobs", "price_h"]
     for k in range(n):
         tick = [["t", str(rng.randrange(1000))]]
+        clean = rng.random() < 0.3                   # readings that pass the other checks, so the two work meters decide
         for f in fields:
             v = rng.choice([str(rng.randrange(0, 100)), str(rng.uniform(0, 1)), "-1", "nan", "inf", "x", "1e9",
                             str(rng.randrange(0, 20))])
+            if clean:
+                v = {"fail": "0.01", "schedulable": "0", "p95_ms": "120"}.get(f, str(rng.randrange(0, 100)))
             tick.append([f, v])
+        if rng.random() < 0.6:                       # the eighteenth stamp's two meters of work, near, at and past a tenth
+            w = rng.choice([0.0, 1.0, 100.0, 12345.678, -3.0])
+            tick.append(["work", repr(w)])
+            if rng.random() < 0.9:
+                tick.append(["work_check", repr(w * rng.choice([1.0, 0.95, 0.9, 0.899, 1.1, 1.12, 0.5, 0.0]))])
         out.append({"op": "sane", "tick": tick})
     # an audit chain, then edited, cut and extended
     key = "k" * 40
