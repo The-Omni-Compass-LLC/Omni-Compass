@@ -146,5 +146,99 @@ class Twins(unittest.TestCase):
         self.assertTrue(ok, json.dumps(diff)[:3000])
 
 
+class OrganObjectByObject(unittest.TestCase):
+    """The organ's grant, object by object: the signed floor and ceiling wires over the autoscaler type stay the ladder
+    brain's on every autoscaler outside the grant, and are the organ's on those in it while the organs are on; both twins
+    walk the same autoscalers the same way (tools/wire_v28.py organ_holds, cpp/v28/omni_wire.cpp ORGAN_HOLDS)."""
+
+    @staticmethod
+    def rows():
+        import selfwire_v28 as S
+        made = [S.to_wire({"where": f"HorizontalPodAutoscaler (horizontalpodautoscalers.autoscaling, v2) {f}",
+                           "object": "horizontalpodautoscalers.autoscaling", "field": f, "type": "integer",
+                           "moves": "capacity", "more_capacity_guess": "+", "native_value": n,
+                           "range": {"low": 1, "high": 50}, "acts_now": True})
+                for f, n in (("spec.minReplicas", 2), ("spec.maxReplicas", 10))]
+        wires = [m[0] for m in made]
+        objects = list({json.dumps(m[1], sort_keys=True): m[1] for m in made}.values())
+        return wires, objects
+
+    @staticmethod
+    def hpa(ns, name, lo, hi):
+        return {"metadata": {"namespace": ns, "name": name},
+                "spec": {"minReplicas": lo, "maxReplicas": hi,
+                         "scaleTargetRef": {"kind": "Deployment", "name": name}}}
+
+    def py_walk(self, cs):
+        import wire_v28 as W
+        saved = (list(W._ROWS), list(W._CLAIMS), W.SENSED, W.TABLES, W.SENSED_ORGANS, W.ORGANS_ON)
+        items = cs["items"]
+
+        class Stub:
+            def items(self, resource, namespace="", name="", fresh=False):
+                return items.get(resource, [])
+        try:
+            W._ROWS[:] = cs["objects_rows"]
+            W._CLAIMS[:] = []
+            W.SENSED, W.TABLES = None, ()
+            W.SENSED_ORGANS, W.ORGANS_ON = {"k8s": cs["grant"]}, cs["organs"] == "on"
+            snap = W.snapshot(Stub(), cs["rows"])
+        finally:
+            W._ROWS[:], W._CLAIMS[:] = saved[0], saved[1]
+            W.SENSED, W.TABLES, W.SENSED_ORGANS, W.ORGANS_ON = saved[2:]
+        entries, refused = snap["entries"], snap["refused"]
+        return {"entries": [[e["muscle_id"], e["namespace"], e["name"], e["field"]] for e in entries],
+                "refused": [[r["muscle_id"], r["why"]] for r in refused]}
+
+    def test_the_brain_keeps_the_wire_outside_the_grant(self):
+        wires, objects = self.rows()
+        hpas = [self.hpa("t25-a", "web", 2, 10), self.hpa("t25-a", "api", 1, 8), self.hpa("t25-b", "web", 3, 12)]
+        cs = {"rows": wires, "objects_rows": objects, "items": {"horizontalpodautoscalers.autoscaling": hpas},
+              "grant": ["t25-a/web"], "organs": "on"}
+        got = self.py_walk(cs)
+        names = {(e[1], e[2]) for e in got["entries"]}
+        self.assertEqual(names, {("t25-a", "api"), ("t25-b", "web")})      # the granted one is the organ's
+        got = self.py_walk(dict(cs, organs="off"))
+        self.assertEqual({(e[1], e[2]) for e in got["entries"]},
+                         {("t25-a", "web"), ("t25-a", "api"), ("t25-b", "web")})   # organs off: all the brain's
+
+    def test_both_twins_walk_the_autoscalers_the_same(self):
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_stamp21_v28 import cpp_binary
+        exe = cpp_binary()
+        if exe is None:
+            self.skipTest("no C++ compiler")
+        wires, objects = self.rows()
+        rng = random.Random(25)
+        cases = []
+        for _ in range(200):
+            hpas = [self.hpa(f"t25-{rng.choice('abc')}", f"s{k}", rng.randint(1, 3), rng.randint(4, 20))
+                    for k in range(rng.randint(0, 6))]
+            names = sorted({f'{h["metadata"]["namespace"]}/{h["metadata"]["name"]}' for h in hpas})
+            grant = sorted(rng.sample(names, rng.randint(0, len(names)))) + \
+                (["t25-z/absent"] if rng.random() < 0.2 else [])
+            cases.append({"rows": wires, "objects_rows": objects, "grant": grant,
+                          "organs": rng.choice(["on", "on", "off"]),
+                          "items": {"horizontalpodautoscalers.autoscaling": hpas}})
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "cases.json"
+            f.write_text(json.dumps(cases))
+            import subprocess
+            r = subprocess.run([str(exe), "--holds-test", str(f)], capture_output=True, text=True, timeout=600)
+        self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+        got = [json.loads(x) for x in r.stdout.splitlines() if x.strip()]
+        self.assertEqual(len(got), len(cases))
+        held = kept = 0
+        for cs, cc in zip(cases, got):
+            py = self.py_walk(cs)
+            self.assertEqual(py, cc, json.dumps({"case": cs["grant"], "python": py, "cpp": cc})[:2000])
+            kept += len(py["entries"])
+            held += sum(1 for h in cs["items"]["horizontalpodautoscalers.autoscaling"]
+                        if cs["organs"] == "on" and f'{h["metadata"]["namespace"]}/{h["metadata"]["name"]}' in cs["grant"])
+        self.assertGreater(held, 50)
+        self.assertGreater(kept, 100)
+
+
 if __name__ == "__main__":
     unittest.main()

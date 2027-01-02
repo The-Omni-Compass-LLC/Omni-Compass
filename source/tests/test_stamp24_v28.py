@@ -142,12 +142,23 @@ class TheOrgan(unittest.TestCase):
         return d, mn, mx, wires
 
     def test_the_signed_autoscaler_is_the_organs_and_leaves_the_brain(self):
+        # the twenty-fifth stamp: the floor wire stays the brain's, and leaves it on the signed autoscaler only
         with tempfile.TemporaryDirectory() as tmp:
             _, mn, _, wires = self.granted_wires(tmp)
             brain, organs = O.split(wires)
-            self.assertEqual([w["muscle_id"] for w in brain], [])                 # the floor left the brain
+            self.assertEqual([w["muscle_id"] for w in brain], [mn])
             self.assertEqual([w["organ_hpa"] for w in organs["k8s"]], ["shop/web"])
-            self.assertTrue(O.covered(next(w for w in wires if w["muscle_id"] == mn)))
+            floor = next(w for w in wires if w["muscle_id"] == mn)
+            self.assertTrue(O.covered(floor))
+            saved = (W.SENSED_ORGANS, W.ORGANS_ON)
+            try:
+                W.SENSED_ORGANS, W.ORGANS_ON = {"k8s": ["shop/web"]}, True
+                self.assertTrue(W.organ_holds(floor, {"metadata": {"namespace": "shop", "name": "web"}}))
+                self.assertFalse(W.organ_holds(floor, {"metadata": {"namespace": "shop", "name": "other"}}))
+                W.ORGANS_ON = False
+                self.assertFalse(W.organ_holds(floor, {"metadata": {"namespace": "shop", "name": "web"}}))
+            finally:
+                W.SENSED_ORGANS, W.ORGANS_ON = saved
 
     def test_the_organ_writes_only_the_copies_of_the_signed_autoscalers(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -201,6 +212,7 @@ class TheOrgan(unittest.TestCase):
 
     def test_the_constants_are_one(self):
         self.assertEqual((O.ORGAN_HPA_TYPE, O.ORGAN_FIELDS), (S.ORGAN_HPA_TYPE, S.ORGAN_FIELDS))
+        self.assertEqual((W.ORGAN_HPA_TYPE, W.ORGAN_FIELDS), (S.ORGAN_HPA_TYPE, S.ORGAN_FIELDS))
         self.assertEqual(O.ORGAN_GROUP, W.ORGAN_GROUP)
         cpp = (ROOT / "cpp" / "v28" / "omni_wire.cpp").read_text()
         self.assertIn('const std::string ORGAN_HPA_TYPE = "sensed horizontalpodautoscalers.autoscaling";', cpp)

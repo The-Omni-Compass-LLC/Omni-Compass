@@ -59,7 +59,8 @@ def organ_of(wire):
 
 def split(wires):
     """(the ladder brain's wires, {organ: its wires}). Where an autoscaler was signed to the Kubernetes organ, the signed
-    floor and ceiling of copies it takes over are the organ's: one field, one writer."""
+    floor and ceiling of copies it takes over are the organ's on that autoscaler: one field, one writer, object by object
+    (tools/wire_v28.py organ_holds; the twenty-fifth stamp). The same wire stays the brain's on every other autoscaler."""
     brain, organs = [], {}
     for w in wires:
         o = organ_of(w)
@@ -67,8 +68,6 @@ def split(wires):
             organs.setdefault(o, []).append(w)
         else:
             brain.append(w)
-    if any(w.get("group") == ORGAN_GROUP for w in organs.get("k8s", [])):
-        brain = [w for w in brain if not covered(w)]
     return brain, organs
 
 

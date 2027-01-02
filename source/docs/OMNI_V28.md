@@ -458,7 +458,8 @@ twenty-fourth stamp hands the organ what self-wiring proves:
 A correction to the consensus audit's own words: the map from a body's meters to the six states exists
 (`omnicompass/adapter.py` `assimilate`: the queue, the load, power, heat, drift and conflicts give E, U, I_U, S and B); what
 had never been done is to test it against live readings, which the live check now does. Stated limits: only autoscalers of
-Deployments; the organ's decision a minute is slow beside the brain's trials, so the brain may leave the switch off in a
+Deployments (one of another kind signed is left native; the twenty-fifth stamp, section 3r, keeps every autoscaler
+outside the grant wired by the brain); the organ's decision a minute is slow beside the brain's trials, so the brain may leave the switch off in a
 short run (the six states still evolve and are recorded while the organ watches); one test cluster. Every result runs
 again on this stamp.
 
@@ -494,6 +495,19 @@ In the 100,000 cases every case ended with each of Omni's writes handed back, or
 cases). Stated limits: the plugs that talk to a live system (Kubernetes, a host, the Redis protocol) stay in Python, and
 the live commissioning runs the Python twin; the C++ twin is proved on the modelled body. `tests/test_stamp25_v28.py`.
 Every result runs again on this stamp.
+
+## 3r. The organ's autoscalers, object by object (2 January 2027, the twenty-fifth stamp)
+
+A floor or ceiling of copies that self-wiring senses is one wire over the whole autoscaler type. The twenty-fourth stamp
+took the signed wire from the ladder brain on every autoscaler once any of them was signed to the six-state organ, and the
+organ runs only on those signed; every other autoscaler's floor and ceiling were left native, wired by nobody. The
+twenty-fifth stamp gives the grant object by object, as a wire that names its object already claims that object's field:
+with the organs on, a signed autoscaler's floor and ceiling are the organ's; the same wires stay the brain's on every
+other autoscaler; with the organs off they are the brain's everywhere (`tools/wire_v28.py` `organ_holds`;
+`cpp/v28/omni_wire.cpp` `ORGAN_HOLDS`; `omni_v28/organs.py` `split`). Both twins walk the same autoscalers the same way on
+200 seeded clusters, signed and unsigned, organs on and off, and the test fails when the C++ check is taken out
+(`tests/test_stamp25_v28.py`). The live test now also fails if the brain writes a signed autoscaler's floor or ceiling
+while the organs are on (`tools/e2e_selfwire_v28.py`).
 
 ## 4. The twins, proved before the declaration
 

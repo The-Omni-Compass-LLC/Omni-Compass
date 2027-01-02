@@ -47,6 +47,10 @@ SENSED = None                          # --sensed DIR: the wires self-wiring sen
 SENSED_SIGNED = None                   # in a mode that can write: the sensed muscles the operator signed (None: all read)
 SENSED_JOINT = []                      # the pairs among them commissioning proved help only together: moved as one
 SENSED_ORGANS = {}                     # the autoscalers the operator signed to the six-state organ: {"k8s": [ns/name]}
+ORGANS_ON = True                       # the organs on (tools/govern_v28.py --organs): the granted autoscalers are theirs
+# the fields of a signed autoscaler the organ takes over (omni_v28/organs.py, tools/selfwire_v28.py: the same)
+ORGAN_HPA_TYPE = "sensed horizontalpodautoscalers.autoscaling"
+ORGAN_FIELDS = ("spec.minReplicas", "spec.maxReplicas")
 NEEDS = "wire_needs_v28.csv"         # a setting its maker lets be set only beside another field (the companion's path)
 _NEEDS = {}
 COREFILE_DEFAULTS = "corefile_defaults_v28.csv"   # CoreDNS's own values for what a Corefile does not write
@@ -113,6 +117,18 @@ def claimed():
             if wh and wh["name"] and not wh["name"].startswith("~") and wh["namespace"] != "*":
                 _CLAIMS[0].add((wh["resource"], wh["namespace"], wh["name"], w["field"]))
     return _CLAIMS[0]
+
+
+def organ_holds(w, o):
+    """The twenty-fifth stamp: a floor or ceiling of copies on an autoscaler the operator signed to the six-state organ is
+    the organ's while the organs are on, object by object; the same wire stays the ladder brain's on every autoscaler
+    outside the grant (the twenty-fourth stamp took it from the brain on all of them, and those were left unwired).
+    The C++ twin: the grant's claims beside the wires' own (cpp/v28/omni_wire.cpp build_claims)."""
+    if not ORGANS_ON or w.get("group") != "sensed setting" or w.get("object") != ORGAN_HPA_TYPE \
+            or w.get("field") not in ORGAN_FIELDS:
+        return False
+    md = o.get("metadata", {})
+    return f'{md.get("namespace", "")}/{md.get("name", "")}' in set((SENSED_ORGANS or {}).get("k8s", []))
 
 
 def embed_of(wh, field):
@@ -287,6 +303,8 @@ def objects_for(cluster, w):
         elif not wh["name"] and (wh["resource"], o["metadata"].get("namespace", ""), o["metadata"]["name"],
                                  w["field"]) in claimed():
             continue                                        # that field of that object is another wire's own
+        elif not wh["name"] and organ_holds(w, o):
+            continue                                        # the six-state organ's, by the operator's signed grant
         md = o["metadata"]
         ns = md.get("namespace", "")
         if w["group"] == "scaled service":                  # one service's own object, in every copy

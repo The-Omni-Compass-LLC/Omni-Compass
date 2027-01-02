@@ -227,6 +227,7 @@ class Governor:
         the rest to the ladder brain. An organ whose knobs changed is built again (it was stopped by the hand-back)."""
         # an autoscaler signed to the six-state organ (the twenty-fourth stamp) is the organ's only with the organs on;
         # with them off its row is dropped and the signed floor and ceiling of copies stay the ladder brain's
+        W.ORGANS_ON = self.a.organs == "on"     # the granted autoscalers' floor and ceiling: the organ's, else the brain's
         brain, organ_wires = O.split(wires) if self.a.organs == "on" else \
             ([w for w in wires if w.get("group") != O.ORGAN_GROUP], {})
         sets = {k: sorted(w["muscle_id"] for w in v) for k, v in organ_wires.items()}

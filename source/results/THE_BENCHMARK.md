@@ -8,7 +8,7 @@ One engine. Every scenario. Every receipt. Nothing on this page asks to be belie
 
 ## 1. The one engine
 
-**omni-v28**, digest `7d8102b3d1f2af05`, 111 files under its fingerprint (`OMNI_V28.json`), the same engine in Python and, for its 18 sealed mechanisms, in C++ held to the Python to the last bit (`results/SEAL.json`). The same governor runs on every place below; what differs per place is the wire to it.
+**omni-v28**, digest `9f63af3760ef09ba`, 111 files under its fingerprint (`OMNI_V28.json`), the same engine in Python and, for its 18 sealed mechanisms, in C++ held to the Python to the last bit (`results/SEAL.json`). The same governor runs on every place below; what differs per place is the wire to it.
 
 ## 2. Every scenario on real machines
 

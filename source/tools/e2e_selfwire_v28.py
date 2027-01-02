@@ -174,6 +174,12 @@ def main(argv=None):
         name = w[3] if len(w) > 3 else ""
         if not (verb in ("patch", "annotate") and kind in ("hpa", "horizontalpodautoscaler") and f"{ns}/{name}" in grant):
             outside.append(w)
+    # one writer, object by object (the twenty-fifth stamp): with the organs on, the brain never writes a granted
+    # autoscaler's floor or ceiling of copies (the organ's), while the same wires stay the brain's on every other one
+    covered = {w["muscle_id"] for w in sensed if w.get("object") == "sensed horizontalpodautoscalers.autoscaling"
+               and w.get("field") in ("spec.minReplicas", "spec.maxReplicas")}
+    brain_on_granted = [w for w in writes if a.organs == "on" and w.get("muscle_id") in covered
+                        and w.get("object") in grant] if grant else []
     import six_state_live_v28 as L
     switch = Counter()
     dl = out / "gov" / "decisions.jsonl"
@@ -185,8 +191,10 @@ def main(argv=None):
         except ValueError:
             continue
     rec["organ"] = {"granted": sorted(grant), "writes": len(organ_writes), "outside_grant": outside,
+                    "brain_wrote_granted": brain_on_granted,
                     "switch_events": dict(switch), "six_states": L.check(L.records(audit)) if audit.exists() else None}
-    rec["passed"] = (all(s["exit"] == 0 for s in steps) and not rec["unsigned_written"] and not diffs and not outside)
+    rec["passed"] = (all(s["exit"] == 0 for s in steps) and not rec["unsigned_written"] and not diffs and not outside
+                     and not brain_on_granted)
     (out / "E2E.json").write_text(json.dumps(rec, indent=1) + "\n")
     rec["objects_checked"] = len(before)
     print("E2E RESULT " + json.dumps({k: rec[k] for k in ("passed", "sensed_wires", "dry_run_passed", "signed",

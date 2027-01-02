@@ -305,6 +305,9 @@ const std::map<std::string, std::string>* where(const std::map<std::string, std:
 // (resource, namespace, name, field) of every setting a wire names its object for: that wire's own, and a kind's general
 // wire leaves that field of that object alone, so no setting is reached by two muscles (tools/wire_v28.py claimed)
 std::set<std::string> CLAIMS;
+// the autoscalers signed to the six-state organ, while the organs are on: their floor and ceiling of copies are the
+// organ's, object by object, on the signed floor and ceiling wires only (tools/wire_v28.py organ_holds; twenty-fifth stamp)
+std::set<std::string> ORGAN_HOLDS;
 std::string claim_key(const std::string& res, const std::string& ns, const std::string& name, const std::string& field) {
   return res + "\t" + ns + "\t" + name + "\t" + field;
 }
@@ -845,6 +848,9 @@ Snapshot take(Cluster& cl, const std::vector<Row>& wires) {
         continue;
       } else if (wh.at("name").empty() && CLAIMS.count(claim_key(res, meta(o, "namespace"), meta(o, "name"), w.at("field")))) {
         continue;                 // that field of that object is another wire's own
+      } else if (wh.at("name").empty() && w.at("group") == "sensed setting" && w.at("object") == ORGAN_HPA_TYPE &&
+                 organ_field(w.at("field")) && ORGAN_HOLDS.count(meta(o, "namespace") + "/" + meta(o, "name"))) {
+        continue;                 // the six-state organ's, by the operator's signed grant
       }
       if (w.at("group") == "scaled service") {
         const std::string body = w.at("body");
@@ -1594,7 +1600,7 @@ int main(int argc, char** argv) {
               kubectl = "kubectl", handback_path, feed_dir, params_json = "{}", mode_file;
   double until_s = INFINITY, stale_s = 60.0, rediscover_s = 300.0;
   bool from_start = false;
-  std::string embed_test, joint_test, organs = "on", guard_on = "on", arm_key, arm_token_file, cluster_name = "omni", sensed_dir;
+  std::string embed_test, joint_test, holds_test, organs = "on", guard_on = "on", arm_key, arm_token_file, cluster_name = "omni", sensed_dir;
   int steps = 1;
   double step = 0.1, hold = 10.0;
   for (int k = 1; k < argc; ++k) {
@@ -1612,6 +1618,7 @@ int main(int argc, char** argv) {
     else if (a == "--rediscover-s") rediscover_s = std::stod(next());
     else if (a == "--embed-test") embed_test = next();
     else if (a == "--joint-test") joint_test = next();
+    else if (a == "--holds-test") holds_test = next();
     else if (a == "--organs") organs = next();
     else if (a == "--guard") guard_on = next(); else if (a == "--arm-key") arm_key = next();
     else if (a == "--arm-token-file") arm_token_file = next(); else if (a == "--cluster") cluster_name = next();
@@ -1621,6 +1628,45 @@ int main(int argc, char** argv) {
   if (from_start && mode == "govern") {
     std::cerr << "omni_wire: --from-start replays readings already taken: govern-watch only\n";
     return 2;
+  }
+  if (!holds_test.empty()) {   // the twins' test of the organ's grant, object by object (tests/test_stamp25_v28.py)
+    std::ifstream in(holds_test); std::stringstream ss; ss << in.rdbuf();
+    J cases = parse(ss.str());
+    auto rows_of = [](const J* a) {
+      std::vector<Row> out;
+      if (a && a->t == J::ARR)
+        for (auto& r : *a->a) {
+          Row m;
+          for (auto& [k, v] : *r.o) m[k] = v.t == J::STR ? v.s : dump(v);
+          out.push_back(m);
+        }
+      return out;
+    };
+    for (auto& cs : *cases.a) {
+      OBJECT_ROWS = rows_of(cs.get("objects_rows"));
+      std::vector<Row> rows = rows_of(cs.get("rows"));
+      build_claims(rows);
+      ORGAN_HOLDS.clear();
+      const J* on = cs.get("organs");
+      if (on && on->t == J::STR && on->s == "on")
+        if (const J* g = cs.get("grant"); g && g->t == J::ARR)
+          for (auto& x : *g->a) ORGAN_HOLDS.insert(x.s);
+      Cluster cl{"/bin/false", {}};
+      if (const J* it = cs.get("items"); it && it->t == J::OBJ)
+        for (auto& [res, arr] : *it->o) cl.cache[res] = *arr.a;
+      Snapshot sn = take(cl, rows);
+      std::string o = "{\"entries\":[";
+      for (size_t k = 0; k < sn.entries.size(); ++k) {
+        const Entry& e = sn.entries[k];
+        o += (k ? "," : "") + std::string("[") + jstr(e.muscle_id) + "," + jstr(e.ns) + "," + jstr(e.name) + "," +
+             jstr(e.field) + "]";
+      }
+      o += "],\"refused\":[";
+      for (size_t k = 0; k < sn.refused.size(); ++k)
+        o += (k ? "," : "") + std::string("[") + jstr(sn.refused[k].first) + "," + jstr(sn.refused[k].second) + "]";
+      std::cout << o << "]}\n";
+    }
+    return 0;
   }
   if (!joint_test.empty()) {   // the twins' test of the joint wires (tests/test_stamp21_v28.py): one case a line out
     std::ifstream in(joint_test); std::stringstream ss; ss << in.rdbuf();
@@ -1834,6 +1880,13 @@ int main(int argc, char** argv) {
                 << (sensed_why.empty() ? std::string(" (not among those signed)") : " (" + sensed_why + ")") << std::endl;
   }
   build_claims(all_rows);
+  // an autoscaler signed to the six-state organ (omni_v28/organs.py, tools/wire_v28.py organ_holds): with the organs on,
+  // the signed floor and ceiling of copies are the organ's on that autoscaler, object by object, claimed as a wire that
+  // names its object claims it; the same wire stays the ladder brain's on every autoscaler outside the grant (the
+  // twenty-fifth stamp: the twenty-fourth took it from the brain on all of them, and those were left unwired)
+  const bool organ_granted = organs == "on" && !sensed_organs.empty();
+  ORGAN_HOLDS.clear();
+  if (organ_granted) ORGAN_HOLDS.insert(sensed_organs.begin(), sensed_organs.end());
   auto chosen = [&](Row& w, const std::set<std::string>& ms) {
     if (w["group"] == "sensed setting")
       return ms.count("sensed") && where(w) && (!may_write || sensed_ok.count(w["muscle_id"]));
@@ -1841,16 +1894,10 @@ int main(int argc, char** argv) {
     if (w["object"].rfind("HorizontalPodAutoscaler", 0) == 0) key = "hpa";   // every wire on the HPA objects: the pod scaler's
     return ms.count(key) > 0 && where(w);
   };
-  // an autoscaler signed to the six-state organ (omni_v28/organs.py split and covered): with the organs on, the signed
-  // floor and ceiling of copies it takes over are the organ's, never the ladder brain's
-  const bool organ_granted = organs == "on" && !sensed_organs.empty();
-  auto organ_covered = [&](Row& w) {
-    return organ_granted && w["group"] == "sensed setting" && w["object"] == ORGAN_HPA_TYPE && organ_field(w["field"]);
-  };
   auto wires_for = [&](const std::set<std::string>& ms) {
     std::vector<Row> out;
     for (auto& w : all_rows)
-      if (!organ_of(w) && chosen(w, ms) && !(ms.count("sensed") && organ_covered(w))) out.push_back(w);
+      if (!organ_of(w) && chosen(w, ms)) out.push_back(w);
     return out;
   };
   // the organs have knobs among the managers wired (the Python: omni_v28/organs.py split of the same wires)
