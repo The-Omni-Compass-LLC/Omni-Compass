@@ -177,6 +177,26 @@ class DocumentSettings(unittest.TestCase):
         self.assertTrue(p.write("L-dworkers", "4", "8"))                     # handed back byte for byte, spacing too
         self.assertEqual(api.objs[("shop", "configmaps", "web-cfg")]["data"]["server.yaml"], DOC)
 
+    def test_two_settings_of_one_file_tried_together_leave_it_byte_for_byte(self):
+        api = Api()
+        p, _ = plug(api, [DOCK, DOCW])
+        p.levers()
+        res = C.pair_test(p.read, p.write, lambda: {"work": 100.0, "cost": 1.0}, ("L-dworkers", "4", "8"),
+                          ("L-flush", "30s", "60s"), 2)
+        self.assertFalse(res["refused"])
+        self.assertEqual(api.objs[("shop", "configmaps", "web-cfg")]["data"]["server.yaml"], DOC)
+
+    def test_another_writers_line_in_the_file_is_kept(self):
+        api = Api()
+        p, _ = plug(api, [DOCK, DOCW])
+        p.levers()
+        self.assertTrue(p.write("L-dworkers", "8", "4"))
+        cm = api.objs[("shop", "configmaps", "web-cfg")]["data"]
+        cm["server.yaml"] = cm["server.yaml"].replace("level: info", "level: debug")     # someone else, in between
+        self.assertTrue(p.write("L-dworkers", "4", "8"))
+        self.assertIn("level: debug", api.objs[("shop", "configmaps", "web-cfg")]["data"]["server.yaml"])
+        self.assertIn("workers: 4", api.objs[("shop", "configmaps", "web-cfg")]["data"]["server.yaml"])
+
     def test_a_document_changed_underneath_is_never_overwritten(self):
         api = Api()
         p, _ = plug(api, [DOCK])

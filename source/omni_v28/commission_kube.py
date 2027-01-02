@@ -135,6 +135,17 @@ class KubePlug:
             self.doc_native.setdefault((x["namespace"], x["name"], x["key"]), text)
         return NOT_SET if text is None else yaml_get(text, yaml_keys(x["field"]))
 
+    @staticmethod
+    def _rebuild(native, mine, values):
+        """The document as first read with each of Omni's settings in it at the value given (a setting at its first-read
+        value leaves its line untouched)."""
+        text = native
+        for k in sorted(mine):
+            keys = yaml_keys(mine[k]["field"])
+            if text is not None and values[k] != text_of(yaml_get(native, keys)):
+                text = yaml_set(text, keys, values[k])
+        return text
+
     def read(self, lever):
         x = self.knobs[lever]
         return text_of(self._value(x, self._obj(x)))
@@ -168,9 +179,18 @@ class KubePlug:
             cur = yaml_get(text, keys) if text is not None else NOT_SET
             new_text = yaml_set(text, keys, str(value)) if cur != NOT_SET and text_of(cur) == str(expect) else None
             native = self.doc_native.get((x["namespace"], x["name"], x["key"]))
-            if new_text is not None and native is not None and str(value) == text_of(yaml_get(native, keys)) \
-                    and text == yaml_set(native, keys, str(expect)):
-                new_text = native            # handed back: the document exactly as it was, not re-edited
+            if new_text is not None and native is not None:
+                # while the document holds nothing but the first read with Omni's own settings in it, it is written as
+                # that first read with Omni's settings as they will stand: every setting handed back leaves its line as
+                # it was, spacing and comments too, and the whole document back byte for byte when all are; a change by
+                # anyone else in the file keeps the plain one-line edit, which never writes over it
+                mine = {k: y for k, y in self.knobs.items() if y.get("form") == "doc" and
+                        (y["namespace"], y["name"], y["key"]) == (x["namespace"], x["name"], x["key"])}
+                now = {k: (str(expect) if k == lever else text_of(yaml_get(text, yaml_keys(y["field"]))))
+                       for k, y in mine.items()}
+                want = dict(now, **{lever: str(value)})
+                if text == self._rebuild(native, mine, now):
+                    new_text = self._rebuild(native, mine, want)
             if new_text is None:
                 return False
             ptr = "/data/" + esc(x["key"])

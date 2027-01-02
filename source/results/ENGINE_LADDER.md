@@ -34,7 +34,7 @@ Every version of the engine, in order, read from the repository's own records (`
 | omni-v25 | 3 Nov 21:00 | `cf56fc0a7b707452` | 65 | [V25_VS_V24.md](model_gate/V25_VS_V24.md): STEADY 104 | 92 | GAIN 605, LOSS 518, power given 264, the runs disagree 247, STEADY 640 |
 | omni-v26 | 7 Nov 14:31 | `75d3c22eed4473b9` | 65 | [V26_VS_V25.md](model_gate/V26_VS_V25.md): STEADY 104 | 78 | GAIN 509, LOSS 392, power given 255, the runs disagree 260, STEADY 551 |
 | omni-v27 | 15 Nov 18:30 | `34548e45437a05bd` | 65 | [V27_VS_V26.md](model_gate/V27_VS_V26.md): GAIN 7, LOSS 15, power given 20, STEADY 62 | 13 | GAIN 68, LOSS 42, power given 24, the runs disagree 22, STEADY 71 |
-| omni-v28 | 2 January 2027, morning (New York) | `5e37a12db9876000` | 109 | [V28_VS_V27.md](model_gate/V28_VS_V27.md): STEADY 104 | 0 | none |
+| omni-v28 | 2 January 2027, morning (New York) | `98654885e0a6a6ae` | 109 | [V28_VS_V27.md](model_gate/V28_VS_V27.md): STEADY 104 | 0 | none |
 
 ## What each version changed, and why
 
