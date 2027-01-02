@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from omnicompass import master  # noqa: E402
 from omni_v28 import guard as G  # noqa: E402
-from omni_v28.commission import Foreign, Stopped, feed_window, screen  # noqa: E402
+from omni_v28.commission import Foreign, Stopped, engine_sealed, feed_window, screen  # noqa: E402
 from omni_v28.commission_host import HOST_KINDS, ChipPlug, LinuxPlug  # noqa: E402
 from omni_v28.commission_kube import KUBE_KINDS, KubePlug  # noqa: E402
 
@@ -52,6 +52,9 @@ def main(argv=None):
                     help="the most a lever may be set to (a memory lever is raised only inside its envelope)")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
+    engine, unsealed = engine_sealed()
+    if unsealed:
+        ap.error(f"the engine's commissioning code differs from its fingerprint ({', '.join(unsealed)}): nothing is written")
     if a.plug == "kube":
         if not a.knobs:
             ap.error("--plug kube needs --knobs")
@@ -83,7 +86,7 @@ def main(argv=None):
         out = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten"}
     except Stopped as e:
         out = {"stopped": f"the master switch went OFF at {e}: nothing new tried, every lever handed back"}
-    (a.out / "COMMISSION.json").write_text(json.dumps({"levers": levers, "result": out}, indent=1))
+    (a.out / "COMMISSION.json").write_text(json.dumps({"engine": engine, "levers": levers, "result": out}, indent=1))
     print("COMMISSION " + json.dumps({"levers": len(levers), "moved": out.get("moved"), "pairs": len(out.get("pairs", [])),
                                       "together": out.get("together"), "stopped": out.get("stopped"),
                                       "refused": out.get("refused")}))

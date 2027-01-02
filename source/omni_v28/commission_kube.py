@@ -67,6 +67,9 @@ class KubePlug:
                 raise ValueError(f"{x.get('lever')}: only a field under /spec or /data is a lever")
             if x["lever"] in self.knobs:
                 raise ValueError(f"{x['lever']}: named twice")
+            target = (x["resource"], x["namespace"], x["name"], x["pointer"])
+            if any((y["resource"], y["namespace"], y["name"], y["pointer"]) == target for y in self.knobs.values()):
+                raise ValueError(f"{x['lever']}: the same field is already another lever")
             self.knobs[x["lever"]] = x
         self.kubectl, self.run = kubectl, run
 
@@ -81,10 +84,14 @@ class KubePlug:
     def write(self, lever, value, expect=None):
         """The patch tests the value Omni expects (the outside audit's finding 1: a value read again here would let a
         change made since the mechanism's check pass as Omni's own); the field's present value only gives the type."""
+        if expect is None:
+            raise ValueError("a write names the value it expects: never one read again here")
         x = self.knobs[lever]
-        old = at(self._obj(x), x["pointer"])
-        want = old if expect is None else typed(expect, old)
-        patch = [{"op": "test", "path": x["pointer"], "value": want},
+        obj = self._obj(x)
+        old = at(obj, x["pointer"])
+        want = typed(expect, old)
+        ident = ([{"op": "test", "path": "/metadata/uid", "value": x["uid"]}] if x.get("uid") else [])
+        patch = ident + [{"op": "test", "path": x["pointer"], "value": want},
                  {"op": "replace", "path": x["pointer"], "value": typed(value, old)}]
         r = self.run([self.kubectl, "-n", x["namespace"], "patch", x["resource"], x["name"], "--type=json", "-p",
                       json.dumps(patch, separators=(",", ":"))], capture_output=True, text=True, timeout=30, check=False)

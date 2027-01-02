@@ -165,5 +165,55 @@ class Findings2(unittest.TestCase):
                 S.sign(SimpleNamespace(out=str(out), key=str(k), cluster="c2", hours=1))
 
 
+class FromTheAuditsOwnBranch(unittest.TestCase):
+    """Points the outside audit's own candidate (branch audit/v28-stamp19-hardening-20270101) caught beyond its report."""
+
+    def test_no_infinite_or_undefined_value_is_stepped_written_or_read(self):
+        self.assertEqual(C.notches("inf", "threads"), [])
+        self.assertFalse(C.within({"kind": "threads", "value": "1"}, "inf"))
+        self.assertFalse(C.good({"work": float("inf"), "cost": 1.0}))
+        self.assertFalse(C.good({"work": 1.0, "cost": float("nan")}))
+
+    def test_a_refused_write_is_never_repaired_over_someone_elses_value(self):
+        class Racy(Store):
+            def write(self, k, v, expect=None):
+                self.writes.append((k, str(v)))
+                self.cfg[k] = "9"                                        # refused; someone else set 9 meanwhile
+                return False
+        s = Racy(x=1)
+        with self.assertRaises(C.Foreign):
+            C.screen_lever(s.read, s.write, lambda: {"work": 1.0, "cost": 1.0}, "x", "1", "2", 2)
+        self.assertEqual(s.cfg["x"], "9")
+        self.assertEqual(s.writes, [("x", "2")])                         # no second write over the 9
+
+    def test_a_kubernetes_write_names_what_it_expects_and_one_field_is_one_lever(self):
+        p = KubePlug([{"lever": "a", "kind": "capacity", "resource": "hpa", "namespace": "n", "name": "w",
+                       "pointer": "/spec/minReplicas"}], run=Api())
+        with self.assertRaises(ValueError):
+            p.write("a", "3")
+        with self.assertRaises(ValueError):
+            KubePlug([{"lever": "a", "kind": "capacity", "resource": "hpa", "namespace": "n", "name": "w",
+                       "pointer": "/spec/minReplicas"},
+                      {"lever": "b", "kind": "capacity", "resource": "hpa", "namespace": "n", "name": "w",
+                       "pointer": "/spec/minReplicas"}], run=Api())
+
+    def test_the_redis_audit_writes_nothing_without_sole_control(self):
+        import lever_audit_v28 as R
+        live, why = R.live_test(None, "hz", "10")                          # no server touched at all
+        self.assertIsNone(live)
+        self.assertIn("sole control", why)
+
+    def test_commissioning_refuses_an_engine_whose_code_is_not_the_sealed_one(self):
+        digest, bad = C.engine_sealed()
+        self.assertEqual(bad, [])                                         # this checkout: sealed
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for f in C.ENGINE_FILES:
+                (root / f).parent.mkdir(parents=True, exist_ok=True)
+                (root / f).write_text("changed")
+            (root / "OMNI_V28.json").write_text((ROOT / "OMNI_V28.json").read_text())
+            self.assertEqual(sorted(C.engine_sealed(root)[1]), sorted(C.ENGINE_FILES))
+
+
 if __name__ == "__main__":
     unittest.main()

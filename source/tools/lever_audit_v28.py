@@ -151,8 +151,12 @@ def dedupe(cfg):
     return out
 
 
-def live_test(r, name, value):
-    """Write the setting's own value back to it: the server answers whether it takes it while running."""
+def live_test(r, name, value, exclusive=False):
+    """Write the setting's own value back to it: the server answers whether it takes it while running. Even that write
+    could land over another writer's change (the protocol has no test in the same write), so it is made only with sole
+    control granted (--exclusive); otherwise the lever's liveness is left unknown and nothing is written."""
+    if not exclusive:
+        return None, "not tested: writing even its own value back needs sole control (--exclusive)"
     try:
         r.execute_command("CONFIG", "SET", name, value)
         return True, "takes a change while running"
@@ -565,6 +569,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if redis is None:
         ap.error("the Python redis library is needed to read a live server: pip install redis")
+    if (a.wire or a.screen) and not a.exclusive:
+        ap.error("--wire and --screen write live settings over a protocol that cannot test a value in the same write: "
+                 "the operator must grant sole control (--exclusive)")
     r = redis.Redis(host=a.host, port=a.port, socket_timeout=30)
     srv = info(r, "server")
     pid = int(srv.get("process_id"))
@@ -581,7 +588,7 @@ def main(argv=None):
         if k in NEVER:
             live, why = None, "not written"
         else:
-            live, why = live_test(r, name, value)
+            live, why = live_test(r, name, value, a.exclusive)
         verdict, reason = judge(name, k, value, bool(live), body, cfg)
         levers.append({"lever": name, "kind": k, "value": value, "live": live, "live_answer": why,
                        "verdict": verdict, "reason": reason})
@@ -590,7 +597,7 @@ def main(argv=None):
         if k in NEVER:
             live, why = None, "not written"
         else:
-            live, why = live_test(r, name, value)
+            live, why = live_test(r, name, value, a.exclusive)
         verdict, reason = judge(name, k, value, bool(live), body, cfg)
         levers.append({"lever": name, "kind": k, "value": value, "live": live, "live_answer": why,
                        "verdict": verdict, "reason": reason + " (hidden: not in the server's own list)"})

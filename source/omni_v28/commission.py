@@ -67,7 +67,7 @@ def notches(value, kind, envelope=None):
     if s in ("yes", "no"):
         return [] if kind == "memory" else ["no" if s == "yes" else "yes"]
     v = num(value)
-    if v is None:
+    if v is None or not math.isfinite(v):
         return []
     if kind == "memory":
         cap = num(envelope) if envelope is not None else None
@@ -81,6 +81,12 @@ def notches(value, kind, envelope=None):
             return [str(n + 1)] + ([str(n - 1)] if n >= 1 else [])
         return [str(n * 2), str(n // 2)]
     return [repr(v * 2.0), repr(v / 2.0)]
+
+
+def good(m):
+    """A reading the mechanism may use: work and cost both present, finite and above zero; anything else is missing."""
+    return bool(m) and all(isinstance(m.get(k), (int, float)) and math.isfinite(m[k]) and m[k] > 0.0
+                           for k in ("work", "cost"))
 
 
 def interval_of(xs):
@@ -128,8 +134,11 @@ def screen_lever(read, write, measure, lever, original, notch, reps, stop=None):
             raise Stopped(lever)
         a1 = measure()
         if not set_lever(read, write, lever, original, notch, stop):
-            if str(read(lever)) != str(original):            # taken partly: put it back, then stop this lever
-                set_lever(read, write, lever, read(lever), original)
+            now = str(read(lever))
+            if now == str(notch):                  # reported refused yet taken: handed back from the notch Omni wrote
+                set_lever(read, write, lever, notch, original)
+            elif now != str(original):             # neither: someone else's value, never written over
+                raise Foreign(lever)
             return {"lever": lever, "notch": notch, "refused": True}
         try:
             b = measure()
@@ -139,7 +148,7 @@ def screen_lever(read, write, measure, lever, original, notch, reps, stop=None):
         if stop and stop():
             raise Stopped(lever)
         a2 = measure()
-        if not (a1 and b and a2):
+        if not (good(a1) and good(b) and good(a2)):
             missing += 1
             continue
         for g in d:
@@ -171,7 +180,7 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
                             return {"pair": [la, lb], "refused": True}
                         cur[lever] = want
                 g = measure()
-                if g:
+                if good(g):
                     for k in ("work", "cost"):
                         y[st][k].append(math.log(g[k]))
                 else:
@@ -212,10 +221,28 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
     return out
 
 
+ENGINE_FILES = ("omni_v28/commission.py", "omni_v28/commission_kube.py", "omni_v28/commission_host.py",
+                "omni_v28/guard.py", "tools/selfwire_v28.py", "tools/commission_v28.py")
+
+
+def engine_sealed(root=None):
+    """(the engine's digest, the commissioning files that differ from it): a run of an engine whose commissioning code
+    is not the sealed one is refused, and every report names the engine that made it."""
+    import hashlib
+    import json
+    root = Path(root) if root else Path(__file__).resolve().parents[1]
+    fp = json.loads((root / "OMNI_V28.json").read_text())
+    bad = [f for f in ENGINE_FILES
+           if not (root / f).exists() or hashlib.sha256((root / f).read_bytes()).hexdigest() != fp["files"].get(f)]
+    return fp.get("digest", ""), bad
+
+
 def within(x, value):
     """A value inside what the operator declared for the lever: a memory setting only raised, and only up to its
     envelope (none declared: not at all); any lever with an envelope never above it, with a floor never below it."""
     v, base = num(value), num(x.get("value"))
+    if v is not None and not math.isfinite(v):
+        return False                                   # an infinite or undefined value is never written
     if x.get("kind") == "memory":
         cap = num(x.get("envelope")) if x.get("envelope") is not None else None
         return v is not None and base is not None and cap is not None and base < v <= cap
@@ -269,7 +296,7 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
     sham = {"work": [], "cost": []}
     for _ in range(reps):
         a1, b, a2 = measure(), measure(), measure()
-        if a1 and b and a2:
+        if good(a1) and good(b) and good(a2):
             for g in sham:
                 sham[g].append(math.log(b[g]) - (math.log(a1[g]) + math.log(a2[g])) / 2.0)
 

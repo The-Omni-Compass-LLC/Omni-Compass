@@ -317,6 +317,15 @@ now a test (`tests/test_stamp19_audit2_v28.py`, failing on a608425 and passing h
 | 5 | A pair proven to help only together was found but never signed, so the running governor could not use it | Both wires of a pair proven to help together are signed |
 | 6 | A commissioning report with a bare list of claims and no measurements was accepted for signing | Commissioning is armed with the operator's key and signs its report and its write log; signing checks the key's signature, the tables, the cluster, that it is less than a day old, that the write log is intact and the one named, and that every wire or pair claimed is shown by the report's own measurements; one claim added by hand is refused |
 
+The outside audit's own candidate (branch `audit/v28-stamp19-hardening-20270101`, built on a608425) caught four more,
+taken in here with tests (`tests/test_stamp19_audit2_v28.py`, class FromTheAuditsOwnBranch): the Redis audit's liveness
+test wrote a setting's own value back, which could land over another writer's change (now made only with sole control
+granted, and `--wire` and `--screen` refuse without it); an infinite or undefined value could be stepped or read
+(never now); a write reported refused was "repaired" over whatever value stood (now only from the notch Omni wrote, and a
+value Omni did not leave is never written over); and commissioning did not check that its own code was the sealed engine
+(commissioning and signing now refuse an engine whose commissioning files differ from its fingerprint, and every report
+names the engine that made it). A Kubernetes write must name the value it expects, and one field is one lever.
+
 Stated limits: a pair that acts only together is found when both levers fit under the pair limit (the limit bounds the
 trials), and at the first notch only; the running brain moves two wires of one silo one at a time, so a signed pair on
 one object is tried together only when its wires sit in different silos; the Linux, card and Redis plugs act only with

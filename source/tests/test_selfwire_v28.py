@@ -45,7 +45,9 @@ def sensed_dir(tmp):
     chain.append({"muscle": w["muscle_id"], "to": "4", "expected": "8", "taken": True})
     row = {"lever": w["muscle_id"], "notch": "8", "refused": False, "repeats": 3, "missing": 0,
            "work": [0.1, 0.08, 0.12], "cost": [-0.05, -0.07, -0.03], "moved": True, "better": True}
-    rep = {"tables_sha256": S.tables_sha(d), "cluster": "c1", "at": time.time(), "chain_sha": chain.prev,
+    from omni_v28.commission import engine_sealed
+    rep = {"tables_sha256": S.tables_sha(d), "engine": engine_sealed()[0], "cluster": "c1", "at": time.time(),
+           "chain_sha": chain.prev,
            "moved": [w["muscle_id"]], "together": [], "moved_nothing": [], "not_screened": [],
            "result": {"screened": [row], "pairs": [], "moved": [w["muscle_id"]]}}
     rep["mac"] = guard.mac(key, S.canonical(rep))

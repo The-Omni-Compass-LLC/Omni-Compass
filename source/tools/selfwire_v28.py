@@ -95,6 +95,10 @@ def commission_problems(out, com, key, cluster, now=None):
     if not hmac.compare_digest(guard.mac(key, canonical(body)), str(com.get("mac", ""))):
         return ["the report is not signed by an armed commissioning run (its mac does not verify with the arming key)"]
     why = []
+    from omni_v28.commission import engine_sealed
+    engine, unsealed = engine_sealed()
+    if unsealed or com.get("engine") != engine:
+        why.append("the report was not made by this sealed engine")
     if com.get("tables_sha256") != tables_sha(out):
         why.append("the sensed tables changed after commissioning")
     if com.get("cluster") != cluster:
@@ -267,9 +271,13 @@ def commission(a):
     """Screen every wire that passed the dry-run on the live body, then the pairs; SENSED_COMMISSIONED.json."""
     from omnicompass import master
     from omni_v28 import guard
-    from omni_v28.commission import Foreign, Stopped, feed_window, screen
+    from omni_v28.commission import Foreign, Stopped, engine_sealed, feed_window, screen
     from omni_v28.commission_kube import KUBE_KINDS, KubePlug
     out = Path(a.out)
+    engine, unsealed = engine_sealed()
+    if unsealed:
+        raise SystemExit(f"commission: the engine's commissioning code differs from its fingerprint ({', '.join(unsealed)}): "
+                         "an unsealed engine writes nothing")
     tried = json.loads((out / TRIED).read_text())
     sha = tables_sha(out)
     if tried["tables_sha256"] != sha:
@@ -317,7 +325,8 @@ def commission(a):
         if not any(r["lever"] == x["lever"] for r in res.get("screened", [])):
             not_screened.append({"muscle_id": x["lever"], "why": f"no step to try from its value {x['value']!r}"})
     moved = sorted(res.get("moved", []))
-    report = {"tables_sha256": sha, "cluster": a.cluster, "at": time.time(), "chain_sha": chain.prev, "moved": moved,
+    report = {"tables_sha256": sha, "engine": engine, "cluster": a.cluster, "at": time.time(), "chain_sha": chain.prev,
+              "moved": moved,
               "together": res.get("together", []),
               "moved_nothing": sorted({r["lever"] for r in res.get("screened", [])} - set(moved)),
               "not_screened": not_screened, "result": res}
