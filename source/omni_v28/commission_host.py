@@ -37,19 +37,11 @@ class LinuxPlug:
         return raw.split()[0] if lever == "cpu.max" else raw
 
     def write(self, lever, value, expect=None):
-        """The file is read first and left alone if it no longer holds what Omni expects (a check, not an atomic test:
-        the kernel's files have none)."""
-        try:
-            if expect is not None and self.read(lever) != str(expect):
-                return False
-            text = f"{value} {self._raw('cpu.max').split()[1]}" if lever == "cpu.max" else str(value)
-            (self.dir / lever).write_text(text + "\n")
-            return True
-        except (OSError, IndexError):
-            return False
+        """Read-only until an exclusive kernel authority is independently established."""
+        return False
 
     def levers(self):
-        return [{"lever": f, "kind": k, "value": self.read(f), "live": True}
+        return [{"lever": f, "kind": k, "value": self.read(f), "live": False, "status": "read_only_no_exclusive_authority"}
                 for f, k in self.FILES.items() if (self.dir / f).exists()]
 
 
@@ -66,13 +58,11 @@ class ChipPlug:
         return str(int(round(self._q()[0])))
 
     def write(self, lever, value, expect=None):
-        if expect is not None and self.read(lever) != str(expect):      # a check, not an atomic test
-            return False
-        r = self.run([self.smi, "-i", self.i, "-pl", str(value)], capture_output=True, text=True, timeout=20, check=False)
-        return r.returncode == 0
+        """NVML/nvidia-smi has no atomic compare-and-set for power limits."""
+        return False
 
     def levers(self):
         cur, lo, hi = self._q()
         steps = sorted({int(round(min(hi, cur * 1.1))), int(round(max(lo, cur * 0.9)))} - {int(round(cur))})
-        return [{"lever": "power_limit", "kind": "power", "value": str(int(round(cur))), "live": True,
+        return [{"lever": "power_limit", "kind": "power", "value": str(int(round(cur))), "live": False, "status": "read_only_no_exclusive_authority",
                  "notches": [str(s) for s in steps]}]
