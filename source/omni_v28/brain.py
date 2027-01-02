@@ -82,6 +82,10 @@ from omnicompass.student_t import coverage, t95  # noqa: E402  the engine's Stud
 Z95 = 1.96
 HOLM_ALPHA = 0.025      # the family's one-sided error for the gains read at once (fifteenth stamp, the referee audit's finding F2)
 BODY = "body"
+# the guard's own limit, known to the brain (the twenty-second stamp): at most this share of the muscles away from native
+# at once, never less than one (omni_v28/guard.py OFF_NATIVE_SHARE, cpp/v28/guard.hpp Limits: the same). The guard
+# refuses a write past it and trips after three refusals; the brain never asks for one
+OFF_SHARE = 0.5
 PARAMS = {
     "slo_ms": 500.0,        # the line (the plant's SLO)
     "center": 0.5,          # the balance point: the band's middle, the compass law's own (eleventh stamp; 0.3 before)
@@ -669,9 +673,21 @@ class Brain:
             f = self._force(i, F, F_body)
             return f > 0.0 if side == "spend" else (calm and f < 0.0)
 
+        cap = max(1, int(len(self.ms) * OFF_SHARE))          # the guard's limit on muscles away from native
+        away = [sum(1 for d in self.depth if d != 0)]
+
+        def room(i, d1):
+            # a step that takes a native muscle away from native fits only while the count stays within the limit
+            if self.depth[i] != 0 or d1 == 0:
+                return True
+            if away[0] >= cap:
+                return False
+            away[0] += 1
+            return True
+
         mem = []
         while self.queue and not mem:                        # the halves of a whole the body refused come first
-            mem = [m for m in self.queue.pop(0) if still(m)]
+            mem = [m for m in self.queue.pop(0) if still(m) and room(m[0], m[2])]
         if not mem:                                          # then every kept step due its recheck, together
             for i in range(len(self.ms)):
                 d = self.depth[i]
@@ -699,7 +715,9 @@ class Brain:
                 b = best.get(silo)
                 if b is None or cand[0] > b[0] or (cand[0] == b[0] and self.last_trial[i] < b[1]):
                     best[silo] = (cand[0], self.last_trial[i], i, cand[1], cand[2])
-            mem = sorted([b[2], self.depth[b[2]], b[4], b[3]] for b in best.values())
+            # loudest first (then the one tried longest ago, then the table's order) while the guard's limit has room
+            picks = [b for b in sorted(best.values(), key=lambda b: (-b[0], b[1], b[2])) if room(b[2], b[4])]
+            mem = sorted([b[2], self.depth[b[2]], b[4], b[3]] for b in picks)
         if not mem:
             return
         sides = {m[3] for m in mem}

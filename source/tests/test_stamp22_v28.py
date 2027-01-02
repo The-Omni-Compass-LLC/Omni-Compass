@@ -306,5 +306,39 @@ class SelfWiring(unittest.TestCase):
         self.assertTrue(start["restarts_granted"])
 
 
+class TheBrainKnowsTheGuardsLimit(unittest.TestCase):
+    """The third live run (GitHub run 53267803792, the twenty-first stamp): two signed wires, each its own silo; the brain moved both in one
+    trial while one was kept, the guard (at most half the muscles away from native: one of two) refused three writes and
+    tripped, and everything was handed back. The brain now never asks for a move the guard would refuse."""
+
+    def test_the_shares_are_one_number(self):
+        from omni_v28 import brain as B, guard as Gd
+        self.assertEqual(B.OFF_SHARE, Gd.OFF_NATIVE_SHARE)
+        self.assertIn("inline constexpr double OFF_SHARE = 0.5;", (ROOT / "cpp/v28/brain.hpp").read_text())
+        self.assertIn("double share = 0.5", (ROOT / "cpp/v28/guard.hpp").read_text())
+
+    def test_two_wires_in_two_silos_never_trip_the_guard(self):
+        from omni_v28.brain import Brain
+        from omni_v28 import guard as Gd
+        for n in (1, 2, 3, 5):
+            ms = [{"id": f"w{k}", "part": "body", "silo": f"s{k}", "max_more": 2, "max_less": 2} for k in range(n)]
+            b = Brain(ms, {"settle_s": 0, "batch_ticks": 1, "batches": 3, "recheck_s": 1e9, "alarm_s": 1e9})
+            lim = Gd.Limits(n, writes_per_min=10 ** 6)
+            depth, t, most = {m["id"]: 0 for m in ms}, 0.0, 0
+            for _ in range(3000):
+                spent = sum(1 for d in depth.values() if d > 0)
+                p95 = 470.0 * (1.0 - 0.08 * spent) * (1.0 + 0.002 * ((int(t) // 5) % 3 - 1))
+                out = b.tick({"t": t, "p95": p95, "fail": 0.0, "pending": 0, "pods": 200, "work": 1000.0,
+                              "nodes": 20.0 + spent, "power_w": 2000.0})
+                for m, d in out["writes"]:
+                    if abs(d) > abs(depth[m]) or d == 0:
+                        self.assertEqual(lim.check(t, m, d, 1, None, None, True, set()), "", (n, m, d))
+                    depth[m] = d
+                most = max(most, sum(1 for d in depth.values() if d != 0))
+                t += 5.0
+            self.assertLessEqual(most, max(1, int(n * 0.5)))
+            self.assertEqual(lim.refusals, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

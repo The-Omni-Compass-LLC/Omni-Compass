@@ -58,8 +58,11 @@ class OwnClock(unittest.TestCase):
         self.assertGreater(max(waits), 240.0)
 
     def test_a_trial_of_several_wires_waits_for_its_slowest(self):
-        b = Brain([one("A", "m1"), one("B", "m2")], CLOCK)
-        b.settle = [30.0, 200.0]
+        # two wires that cannot move give the guard's limit room for both (the twenty-second stamp: at most half the
+        # wires away from native at once)
+        still = [dict(one("R", f"still{k}"), max_more=0, max_less=0) for k in range(2)]
+        b = Brain([one("A", "m1"), one("B", "m2")] + still, CLOCK)
+        b.settle = [30.0, 200.0, 30.0, 30.0]
         out = b.tick({"t": 0.0, "p95": 400.0, "fail": 0.0, "pending": 0, "pods": 100, "work": 100.0, "nodes": 10.0,
                       "power_w": 1000.0})
         trial = [e for e in out["events"] if e["kind"] == "trial"][0]

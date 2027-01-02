@@ -18,12 +18,16 @@ from omni_v28.brain import Brain  # noqa: E402
 FAST = {"settle_s": 0, "batch_ticks": 1, "batches": 2, "recheck_s": 1e9}
 
 
-def muscles():
+def muscles(room=3):
+    """Five wires in four silos, and (the twenty-second stamp) room: wires that cannot move, which only raise the count
+    the guard's limit is taken from (at most half the wires away from native at once), so the four silos fit in one
+    whole as the eleventh stamp moves them; with no room the limit binds (test_the_guards_limit_bounds_the_whole)."""
     return [{"id": "a1", "part": "body", "silo": "A", "max_more": 3, "max_less": 0},
             {"id": "a2", "part": "body", "silo": "A", "max_more": 3, "max_less": 0},
             {"id": "b1", "part": "body", "silo": "B", "max_more": 3, "max_less": 0},
             {"id": "w1", "part": "web", "silo": "C", "max_more": 3, "max_less": 0},
-            {"id": "lone", "part": "body", "max_more": 3, "max_less": 0}]
+            {"id": "lone", "part": "body", "max_more": 3, "max_less": 0}] + [
+           {"id": f"still{k}", "part": "body", "silo": "R", "max_more": 0, "max_less": 0} for k in range(room)]
 
 
 def senses(t, depth, web_p95=400.0, body_p95=400.0, cost_per_step=1.0):
@@ -56,6 +60,15 @@ class TwoLayers(unittest.TestCase):
         self.assertEqual(trials[0]["muscles"], ["a1", "b1", "w1", "lone"])
         self.assertEqual(trials[0]["side"], "spend")
 
+    def test_the_guards_limit_bounds_the_whole(self):
+        """Five wires that can move, no room: the guard lets two be away from native at once, so the whole is the two
+        loudest silos' wires (the third live run: the brain asked for more, the guard refused and tripped)."""
+        b = Brain(muscles(room=0), FAST)
+        seen = run(b, 400)
+        for e in [e for e in seen if e["kind"] == "trial"]:
+            self.assertLessEqual(len(e["muscles"]), 2)
+        self.assertLessEqual(sum(1 for d in b.depth if d != 0), 2)
+
     def test_a_refused_whole_is_halved(self):
         b = Brain(muscles(), FAST)
         seen = run(b, 60)
@@ -71,7 +84,7 @@ class TwoLayers(unittest.TestCase):
         self.assertTrue({("a1",), ("b1",), ("w1",), ("lone",)} <= refused)
         # then silo A names its next wire of its own
         self.assertIn(("a2",), refused)
-        self.assertEqual(b.depth, [0, 0, 0, 0, 0])
+        self.assertEqual(b.depth[:5], [0, 0, 0, 0, 0])
 
     def test_one_part_at_its_line_ends_only_its_own_trial(self):
         b = Brain([m for m in muscles() if m["part"] == "body"], FAST)
@@ -98,7 +111,7 @@ class TwoLayers(unittest.TestCase):
         b = Brain(muscles(), FAST)
         seen = run(b, 8, cost_per_step=-1.0)                     # every step gives machines back: the whole pays
         self.assertEqual([e["muscles"] for e in seen if e["kind"] == "keep"], [["a1", "b1", "w1", "lone"]])
-        self.assertEqual(b.depth, [1, 0, 1, 1, 1])
+        self.assertEqual(b.depth[:5], [1, 0, 1, 1, 1])
 
 
 if __name__ == "__main__":

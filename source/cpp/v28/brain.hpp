@@ -37,6 +37,9 @@ namespace brain {
 constexpr double Z95 = 1.96;
 constexpr double HOLM_ALPHA = 0.025;   // the family's one-sided error for the gains read at once (fifteenth stamp, F2)
 inline const std::string BODY = "body";
+// the guard's own limit, known to the brain (the twenty-second stamp; omni_v28/brain.py OFF_SHARE, the guard's
+// Limits share): at most this share of the muscles away from native at once, never less than one
+inline constexpr double OFF_SHARE = 0.5;
 
 struct Params {
   double slo_ms = 500.0, center = 0.5, cushion = 0.05, tau_s = 60.0, tick_s = 5.0, release = -0.2, fail_line = 0.01,
@@ -700,11 +703,21 @@ class Brain {
       double f = force(static_cast<size_t>(m.i), F, F_body);
       return m.side == "spend" ? f > 0.0 : (calm && f < 0.0);
     };
+    const size_t cap = std::max<size_t>(1, static_cast<size_t>(ms.size() * OFF_SHARE));   // the guard's limit
+    size_t away = 0;
+    for (int d : depth) away += d != 0 ? 1 : 0;
+    auto room = [&](int i, int d1) {
+      // a step that takes a native muscle away from native fits only while the count stays within the limit
+      if (depth[static_cast<size_t>(i)] != 0 || d1 == 0) return true;
+      if (away >= cap) return false;
+      ++away;
+      return true;
+    };
     std::vector<Mem> mem;
     while (!queue.empty() && mem.empty()) {             // the halves of a whole the body refused come first
       std::vector<Mem> q = queue.front();
       queue.erase(queue.begin());
-      for (auto& m : q) if (still(m)) mem.push_back(m);
+      for (auto& m : q) if (still(m) && room(m.i, m.d1)) mem.push_back(m);
     }
     if (mem.empty()) {                                  // then every kept step due its recheck, together
       for (size_t i = 0; i < ms.size(); ++i) {
@@ -734,7 +747,15 @@ class Brain {
         if (it == best.end() || u > it->second.u || (u == it->second.u && last_trial[i] < it->second.l))
           best[silo] = Best{u, last_trial[i], static_cast<int>(i), std::get<1>(*cand), std::get<2>(*cand)};
       }
-      for (auto& kv : best) mem.push_back({kv.second.i, depth[kv.second.i], kv.second.d1, kv.second.side});
+      // loudest first (then the one tried longest ago, then the table's order) while the guard's limit has room
+      std::vector<Best> order;
+      for (auto& kv : best) order.push_back(kv.second);
+      std::sort(order.begin(), order.end(), [](const Best& x, const Best& y) {
+        if (x.u != y.u) return x.u > y.u;
+        if (x.l != y.l) return x.l < y.l;
+        return x.i < y.i;
+      });
+      for (auto& b : order) if (room(b.i, b.d1)) mem.push_back({b.i, depth[b.i], b.d1, b.side});
       std::sort(mem.begin(), mem.end(), [](const Mem& x, const Mem& y) { return x.i < y.i; });
     }
     if (mem.empty()) return;
