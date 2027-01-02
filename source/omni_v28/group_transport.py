@@ -25,7 +25,10 @@ class AtomicSettings:
         self.db.executescript("""CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY CHECK(id=1), rev INTEGER NOT NULL,
             vals TEXT NOT NULL, stopped INTEGER NOT NULL, token TEXT, expiry REAL, baseline TEXT, boot TEXT);
             CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, event TEXT NOT NULL, revision INTEGER NOT NULL, detail TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS runtime_replay(scope TEXT NOT NULL, replay TEXT NOT NULL, PRIMARY KEY(scope,replay));""")
+            CREATE TABLE IF NOT EXISTS runtime_replay(scope TEXT NOT NULL, replay TEXT NOT NULL, PRIMARY KEY(scope,replay));
+            CREATE TABLE IF NOT EXISTS lease_pending(token TEXT PRIMARY KEY, revision INTEGER NOT NULL, challenge TEXT NOT NULL UNIQUE);
+            CREATE TABLE IF NOT EXISTS lease_clock(id INTEGER PRIMARY KEY CHECK(id=1), last REAL NOT NULL);
+            CREATE TABLE IF NOT EXISTS lease_feedback(token TEXT NOT NULL, revision INTEGER NOT NULL, challenge TEXT NOT NULL UNIQUE, evidence TEXT NOT NULL UNIQUE, PRIMARY KEY(token,revision));""")
         with self.tx():
             if not self.db.execute("SELECT 1 FROM state WHERE id=1").fetchone():
                 if not isinstance(native,dict) or not native or not all(isinstance(k,str) and k and valid_value(v) for k,v in native.items()):raise ValueError("finite native settings required")
@@ -49,9 +52,14 @@ class AtomicSettings:
         rev,v,stop,token,expiry,base=self.row()
         boot=self.db.execute("SELECT boot FROM state WHERE id=1").fetchone()[0]
         now=self.clock()
-        if token is not None and (stop or boot!=self.boot_id or not valid_value(now) or not valid_value(expiry) or now>=expiry):
+        last=self.db.execute("SELECT last FROM lease_clock WHERE id=1").fetchone()
+        if token is not None and (stop or boot!=self.boot_id or not valid_value(now) or not valid_value(expiry) or now>=expiry or last is None or now<last[0]):
             self.db.execute("UPDATE state SET rev=?,vals=?,token=NULL,expiry=NULL,baseline=NULL,boot=NULL WHERE id=1",(rev+1,encode(base)))
-            self.log("recovered",rev+1,{"reason":"stop" if stop else "boot_changed" if boot!=self.boot_id else "expired","native":base})
+            self.db.execute("DELETE FROM lease_pending")
+            self.db.execute("DELETE FROM lease_clock")
+            self.log("recovered",rev+1,{"reason":"stop" if stop else "boot_changed" if boot!=self.boot_id else "expiry_or_invalid_clock","native":base})
+        elif token is not None:
+            self.db.execute("INSERT OR REPLACE INTO lease_clock VALUES(1,?)",(now,))
     def snapshot(self):
         with self.tx():
             self._recover()
@@ -69,6 +77,7 @@ class AtomicSettings:
                 if not valid_value(now):raise Refused("invalid monotonic clock")
                 token=secrets.token_hex(24)
                 self.db.execute("UPDATE state SET rev=?,vals=?,token=?,expiry=?,baseline=?,boot=? WHERE id=1",(rev+1,encode(desired),token,now+ttl,encode(v),self.boot_id))
+                self.db.execute("INSERT OR REPLACE INTO lease_clock VALUES(1,?)",(now,))
                 self.log("group_applied",rev+1,{"before":v,"after":desired})
                 result=token,rev+1
         # Do not raise inside the transaction after expiry restoration: that
@@ -84,9 +93,23 @@ class AtomicSettings:
                 self.log("group_verified",rev,{"settings":v})
                 ok=True
         if not ok:raise Refused("authority expired, stop or ownership changed")
-    def renew(self,token,revision,*,ttl):
+    def arm_feedback(self,token,revision,challenge):
+        """Record a single challenge under the current lease revision."""
+        if not isinstance(challenge,str) or len(challenge)!=64 or any(c not in "0123456789abcdef" for c in challenge):
+            raise Refused("invalid feedback challenge")
+        ok=False
+        with self.tx():
+            self._recover()
+            rev,_,stop,owner,_,_=self.row()
+            if not stop and owner is not None and isinstance(token,str) and owner==token and type(revision)==int and revision==rev:
+                cur=self.db.execute("INSERT OR IGNORE INTO lease_pending VALUES(?,?,?)",(token,rev,challenge))
+                ok=cur.rowcount==1
+        if not ok:raise Refused("feedback challenge cannot be armed")
+    def renew(self,token,revision,*,ttl,challenge=None,evidence=None):
         """Renew only an active, unchanged lease; retain its original baseline."""
         if not valid_value(ttl) or not 0<ttl<=60:raise ValueError("invalid renewal ttl")
+        if any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in (challenge,evidence)):
+            raise Refused("fresh feedback challenge and evidence required")
         result=None
         with self.tx():
             self._recover()
@@ -94,9 +117,13 @@ class AtomicSettings:
             if not stop and owner is not None and isinstance(token,str) and owner==token and type(revision)==int and rev==revision:
                 now=self.clock()
                 if not valid_value(now):raise Refused("invalid monotonic clock")
-                self.db.execute("UPDATE state SET expiry=?,rev=? WHERE id=1",(now+ttl,rev+1))
-                self.log("lease_renewed",rev+1,{"settings":values})
-                result=rev+1
+                pending=self.db.execute("SELECT revision,challenge FROM lease_pending WHERE token=?",(token,)).fetchone()
+                cur=self.db.execute("INSERT OR IGNORE INTO lease_feedback(token,revision,challenge,evidence) VALUES(?,?,?,?)",(token,revision,challenge,evidence)) if pending==(revision,challenge) else None
+                if cur is not None and cur.rowcount==1:
+                    self.db.execute("DELETE FROM lease_pending WHERE token=?",(token,))
+                    self.db.execute("UPDATE state SET expiry=?,rev=? WHERE id=1",(now+ttl,rev+1))
+                    self.log("lease_renewed",rev+1,{"settings":values,"challenge":challenge,"evidence":evidence})
+                    result=rev+1
         if result is None:raise Refused("lease cannot be renewed")
         return result
     def restore(self,token):
@@ -106,6 +133,8 @@ class AtomicSettings:
             rev,v,stop,owner,_,base=self.row()
             if owner is not None and owner==token:
                 self.db.execute("UPDATE state SET rev=?,vals=?,token=NULL,expiry=NULL,baseline=NULL,boot=NULL WHERE id=1",(rev+1,encode(base)))
+                self.db.execute("DELETE FROM lease_pending")
+                self.db.execute("DELETE FROM lease_clock")
                 self.log("restored",rev+1,{"native":base})
                 result=rev+1
         if result is None:raise Refused("no owned lease; inspect current state")
