@@ -255,6 +255,29 @@ resource channel (`resource_costs` in a window's senses, written as `resource_<n
 Dragonfly harness feeds with server CPU seconds, now has its C++ twin. Both twins decide the same on 1,500 modelled
 bodies (635,109 ticks, `results/organism_v28/BRAIN_PARITY.json`). Every result runs again on this stamp.
 
+## 3j. The whole body's own confidence, nothing silent (2 January 2027, the eighteenth stamp)
+
+An outside audit of the seventeenth stamp named four weak points in the keep rule, and three more holes were named beside
+them; the founder's order of 2 January 2027 ("fix. Fix.") closed all seven, in both twins:
+
+| # | Weak point in the seventeenth stamp | The eighteenth stamp |
+|---|---|---|
+| 1 | The same reading counted twice: with no power meter, energy is machines times a fixed power, so machines weighed double in the whole | A cost that moves in exact proportion to one already counted (its log one constant apart, to 10⁻⁹, in every batch of every phase) counts once, in the whole and in Holm's family; it is still read and shown, and stands or falls with the cost it copies |
+| 2 | A cost read in one phase and missing from another was dropped without a word | No verdict: the trial is refused with `missing <cost>` in its event, and the wire stays where it stood |
+| 3 | Failures were protected only by their 95% bound (no LOSS), so a small rise inside the noise could pass | Failures never rise: any rise in the estimate, the body's or any part's, refuses the step, with `failed rose` (or the part's cost) in the event |
+| 4 | The whole body was judged on its point estimate | The whole body must pass the 0.5% floor **and** its own 95% upper bound must be below zero, against both references; the bound's error is the mean of the counted costs' errors and its degrees of freedom the fewest among them, valid whatever the costs' correlation (`~whole` carries the two changes and the two bounds) |
+| 5 | A run could override the rule's own numbers (`self.P.update(params)`) | Locked in the engine: center, cushion, release, fail_line, tol, allow, part_cushion. A run that sets one to another value is refused before any decision (both twins exit 2; the C++ governor refuses before any write). A run still sets its line (`slo_ms`) and its clock |
+| 6 | The guard refused only impossible readings; a believable lie on the work meter passed | A second, independent work meter (`work_check`, e.g. the load generator's or the front door's count): a gap past a tenth between the two refuses the reading ("two meters of work disagree"); work may not be negative |
+| 7 | The programs that turn live knobs for the brain sat outside the engine's seal | Sealed: `tools/selfwire_v28.py`, `tools/lever_audit_v28.py` and `tools/govern_valkey_v28.py` are in the fingerprint, so a changed executor is a changed engine |
+
+What this stamp does not change: the costs still carry equal weights in the whole (a cost that moves its own way, even if
+correlated with another, counts once each); a primary objective such as work per dollar with the governor's own use
+counted is a different rule and waits for the founder's word. Tests: `tests/test_stamp18_v28.py` (each of the seven,
+with the seventeenth stamp's verdict shown beside the eighteenth's) and `tests/test_guard_v28.py`. Both brains decide
+the same on 1,500 modelled bodies and both refuse all seven locked numbers (`tools/brain_v28_parity.py`,
+`results/organism_v28/BRAIN_PARITY.json`); both guards on every reading of their twin check (`tools/guard_v28_parity.py`).
+Every result runs again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |

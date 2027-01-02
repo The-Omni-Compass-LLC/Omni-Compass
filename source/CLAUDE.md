@@ -1488,6 +1488,14 @@ already answered.
   replaces "nothing anywhere pushed to a LOSS to move one thing to a GAIN" below. Written into the engine as the
   seventeenth stamp of omni-v28 (`docs/OMNI_V28.md`, section 3i).
 
+## Order of 2 January 2027 (the whole's own confidence, nothing silent)
+
+- "Fix. Fix." The four weak points an outside audit named in the seventeenth stamp and the three holes named beside them
+  are closed as the eighteenth stamp of omni-v28 (`docs/OMNI_V28.md`, section 3j): a copy of a reading counts once; a
+  cost missing from a phase gives no verdict; failures never rise by any amount; the whole body must be better with its
+  own 95% confidence; the rule's numbers are locked in the engine; a second work meter must agree within a tenth; the
+  programs that turn live knobs are inside the seal.
+
 ## Orders of 10 October (afternoon)
 
 - The reflex rule is the whole mechanism: a trial runs to its full measurement and is never ended by the calm it causes;
