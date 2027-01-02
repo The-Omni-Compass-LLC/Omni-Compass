@@ -9,7 +9,7 @@ observer. The included fixture is synthetic and exercises mechanism semantics.
 from dataclasses import dataclass, asdict, field
 from itertools import combinations, product
 from collections import defaultdict
-import hashlib, hmac, math, time
+import hashlib, hmac, math, time, copy
 from omnicompass.core import State, Params, control_command, U_AUTHORITY, PARAMETER_RANGES
 from omni_v28.group_realization import digest, canonical, sha, predict, infer_action, Reading, discover, Control
 from omni_v28.group_transport import Refused, valid_value
@@ -21,12 +21,15 @@ class Node:
     layer: str
     state_map: str
     cost_meter: str
+    cost_unit: str="declared_cost_unit"
 
 @dataclass(frozen=True)
 class Edge:
     id: str
     source: str
     destination: str
+    protocol: str="declared"
+    work_unit: str="declared"
 
 @dataclass(frozen=True)
 class Knob:
@@ -52,12 +55,20 @@ class MeterReading:
     unit: str
 
 @dataclass(frozen=True)
+class ResourceBudget:
+    id: str
+    weights: tuple  # tuples (setting identity, positive capacity coefficient)
+    lower: float
+    upper: float
+
+@dataclass(frozen=True)
 class Topology:
     nodes: tuple
     edges: tuple
     knobs: tuple
     entitlement: str
     meters: tuple=()
+    budgets: tuple=()
 
     def validate(self):
         n={x.id:x for x in self.nodes}
@@ -65,16 +76,23 @@ class Topology:
             raise Refused("invalid topology or entitlement")
         if any(not x.id or not x.organism or not x.layer or not sha(x.state_map) or not x.cost_meter for x in self.nodes):
             raise Refused("missing node identity, map or meter")
+        if len({x.cost_unit for x in self.nodes})!=1 or not all(x.cost_unit for x in self.nodes):raise Refused("incompatible aggregate cost units")
         if len({x.cost_meter for x in self.nodes})!=len(n):
             raise Refused("duplicate cost attribution; disjoint meter ownership required")
         if len({e.id for e in self.edges})!=len(self.edges) or any(not e.id or e.source not in n or e.destination not in n or e.source==e.destination for e in self.edges):
             raise Refused("invalid dependency edge")
+        if any(not e.protocol or not e.work_unit for e in self.edges) or len({e.work_unit for e in self.edges})>1:raise Refused("heterogeneous work units need explicit transformation accounting")
         if len({k.control.id for k in self.knobs})!=len(self.knobs) or any(k.node not in n or not k.resource for k in self.knobs):
             raise Refused("invalid control ownership")
-        if len({m.id for m in self.meters})!=len(self.meters) or len({(m.source,m.unit) for m in self.meters})!=len(self.meters):
+        if len({m.id for m in self.meters})!=len(self.meters) or len({m.source for m in self.meters})!=len(self.meters):
             raise Refused("duplicate declared meter or physical signal")
         if any(not m.id or m.node not in n or not m.source or not m.unit or m.family not in {"productivity","speed","reliability","economics","preservation","security","autonomy"} or m.direction not in {"increase","decrease","equal","diagnostic"} or type(m.required)!=bool for m in self.meters):
             raise Refused("invalid metric schema")
+        ids={k.control.id for k in self.knobs}
+        if len({b.id for b in self.budgets})!=len(self.budgets):raise Refused("duplicate resource budget")
+        for b in self.budgets:
+            if not b.id or not b.weights or len({k for k,w in b.weights})!=len(b.weights) or any(k not in ids or not valid_value(w) or w<=0 for k,w in b.weights) or not all(valid_value(x) for x in (b.lower,b.upper)) or b.lower>b.upper:
+                raise Refused("invalid resource budget")
         return n
 
     def fingerprint(self):
@@ -95,7 +113,7 @@ class Advertisement:
     knobs: tuple
     meters: tuple
 
-def assemble_inventory(advertisements,expected_nodes,entitlement):
+def assemble_inventory(advertisements,expected_nodes,entitlement,budgets=()):
     """Automatically assemble the declared organism from unordered, typed
     endpoint advertisements. Trusted discovery agent must authenticate origin
     and establish the expected inventory; absent/unadvertised equipment is
@@ -123,10 +141,21 @@ def assemble_inventory(advertisements,expected_nodes,entitlement):
         (src,out),(dst,inp)=sorted(ports,key=lambda a:a[1].direction,reverse=True)
         if (out.protocol,out.work_unit)!=(inp.protocol,inp.work_unit):
             raise Refused("incompatible link protocol or work unit")
-        edges.append(Edge(channel,src,dst))
+        edges.append(Edge(channel,src,dst,out.protocol,out.work_unit))
     t=Topology(tuple(sorted((a.node for a in reports),key=lambda n:n.id)),tuple(edges),
-               tuple(sorted(knobs,key=lambda k:k.control.id)),entitlement,tuple(sorted(meters,key=lambda m:m.id)))
+               tuple(sorted(knobs,key=lambda k:k.control.id)),entitlement,tuple(sorted(meters,key=lambda m:m.id)),tuple(sorted(budgets,key=lambda b:b.id)))
     t.validate();return t
+
+def check_budgets(topology,settings):
+    for b in topology.budgets:
+        try:v=math.fsum(settings[k]*w for k,w in b.weights if valid_value(settings[k]))
+        except (KeyError,OverflowError,ValueError):raise Refused("invalid resource budget reading")
+        if any(k not in settings or not valid_value(settings[k]) for k,w in b.weights) or not math.isfinite(v) or not b.lower<=v<=b.upper:
+            raise Refused("joint resource budget violated: "+b.id)
+
+def within_budgets(topology,settings):
+    try:check_budgets(topology,settings);return True
+    except Refused:return False
 
 def candidates(topology,native,approved,*,budget,max_order):
     """Discover bounded connected groups, including cross-organism groups.
@@ -134,7 +163,7 @@ def candidates(topology,native,approved,*,budget,max_order):
     Budget truncation is explicit. Full coverage is never inferred from the
     tested subset. Physical resource aliases cannot be written twice.
     """
-    nodes=topology.validate()
+    nodes=topology.validate();check_budgets(topology,native)
     if type(budget)!=int or not 1<=budget<=10000 or type(max_order)!=int or not 1<=max_order<=12:
         raise Refused("invalid search budget/order")
     by_id={k.control.id:k for k in topology.knobs}
@@ -164,7 +193,7 @@ def candidates(topology,native,approved,*,budget,max_order):
             if x in comp:continue
             comp[x]=n;stack.extend(adjacency[x]-comp.keys())
     keys=sorted(vals)
-    groups=[];seen_groups=set();examined=0;truncated=False;alias_rejections=0
+    groups=[];seen_groups=set();examined=0;truncated=False;alias_rejections=0;budget_rejections=0
     # Enumerate combinations per connected component, rather than all global
     # combinations. Bound examined combinations independently of emitted groups.
     components=defaultdict(list)
@@ -184,6 +213,7 @@ def candidates(topology,native,approved,*,budget,max_order):
         for choose in (min,max):
             g={k:choose(vals[k]) for k in ks};sig=canonical(g)
             if sig in seen_groups:continue
+            if not within_budgets(topology,native|g):budget_rejections+=1;continue
             if len(groups)>=budget:truncated=True;break
             groups.append(g);seen_groups.add(sig)
         if truncated:break
@@ -196,15 +226,18 @@ def candidates(topology,native,approved,*,budget,max_order):
                 if len({by_id[k].resource for k in ks})!=size:
                     alias_rejections+=1;continue
                 for vs in product(*(vals[k] for k in ks)):
+                    examined+=1
+                    if examined>max(1000,10*budget):truncated=True;break
                     g=dict(zip(ks,vs));sig=canonical(g)
                     if sig in seen_groups:continue
+                    if not within_budgets(topology,native|g):budget_rejections+=1;continue
                     if len(groups)>=budget:truncated=True;break
                     groups.append(g);seen_groups.add(sig)
                 if truncated:break
             if truncated:break
         if truncated:break
     return {"inventory":inventory,"groups":groups,"examined_combinations":examined,
-            "alias_rejections":alias_rejections,"budget_truncated":truncated,
+            "alias_rejections":alias_rejections,"resource_budget_rejections":budget_rejections,"budget_truncated":truncated,
             "order_limited":max_order<len(keys),"max_order":max_order,"budget":budget,"structural_group_modes":"whole component, organism, layer; coherent directions only",
             "coverage":"declared topology only; unobserved controls/components unknown"}
 
@@ -297,7 +330,7 @@ def matched(t,a,b,native,desired,dt):
     if any((a.nodes[k].admitted,a.nodes[k].queued_before)!=(b.nodes[k].admitted,b.nodes[k].queued_before) for k in a.nodes):
         raise Refused("unequal external offered work or starting queues")
 
-def safety(a,b,topology=None):
+def safety(a,b,topology=None,*,strict_gain=True):
     """No local loss of completed work, no local increase in failures, queue,
     or tail latency, cost per globally accountable completed work strictly lower.
     This deliberately conservative policy is not a statistical performance claim.
@@ -316,7 +349,9 @@ def safety(a,b,topology=None):
             if m.direction=="equal" and y.value!=x.value:return False
     work_a=sum(x.succeeded for x in a.nodes.values());work_b=sum(x.succeeded for x in b.nodes.values())
     if work_a<=0 or work_b<=0:return False
-    return sum(x.cost for x in b.nodes.values())/work_b < sum(x.cost for x in a.nodes.values())/work_a
+    try:ca=math.fsum(x.cost for x in a.nodes.values());cb=math.fsum(x.cost for x in b.nodes.values())
+    except OverflowError:return False
+    return math.isfinite(ca) and math.isfinite(cb) and ca>0 and cb>0 and (cb/work_b<ca/work_a if strict_gain else cb/work_b<=ca/work_a)
 
 def validate_model(p,dt,scales,tol,spread):
     if not valid_value(dt) or not 0<dt<=.1 or len(scales)!=6 or not all(valid_value(v) and v>0 for v in scales) or not valid_value(tol) or not 0<tol<=.1 or not valid_value(spread) or not 0<spread<=U_AUTHORITY:
@@ -381,17 +416,20 @@ def commission(t,transport,approved,replays,observer,*,p,dt,scales,tol,spread,bu
         for replay in replays:
             snap=transport.snapshot()
             if snap["values"]!=native or snap["stopped"] or snap["leased"]:raise Refused("native changed")
-            initial,a=observer(replay,native)
+            initial,a=copy.deepcopy(observer(replay,dict(native)))
             validate_frame(t,a,native,dt)
             if a.replay!=replay or transport.snapshot()!=snap:raise Refused("native observation race")
             tok,rev=transport.begin(snap,native|g,ttl=ttl)
             try:
-                initial_b,b=observer(replay,native|g)
+                initial_b,b=copy.deepcopy(observer(replay,native|g))
                 if initial_b!=initial or b.replay!=replay:raise Refused("nonidentical initial state/replay")
                 matched(t,a,b,native,native|g,dt)
+                if not safety(a,b,t,strict_gain=False):
+                    rejected.append({"changes":g,"reason":"commissioning safety regression"});break
                 transport.confirm(tok,rev)
                 rows.append((initial,a,b))
             finally:restore_owned(transport,tok,native)
+        if len(rows)!=len(replays):continue
         try:mappings.append(fit_vector(t,g,rows,p=p,dt=dt,scales=scales,tol=tol,spread=spread,native=native))
         except Refused as e:rejected.append({"changes":g,"reason":str(e)})
     return {"topology":t.fingerprint(),"native":native,"params":digest(asdict(p)),"dt":dt,"scales":list(scales),"tol":tol,
@@ -415,11 +453,12 @@ class Supervisor:
 
     def check(self,envelope):
         if set(envelope)!={"plan","mac"}:raise Refused("invalid envelope")
-        plan=envelope["plan"]
+        plan=copy.deepcopy(envelope["plan"])
         if not hmac.compare_digest(str(envelope["mac"]),hmac.new(self.key,("omni-collective:v1:"+canonical(plan)).encode(),hashlib.sha256).hexdigest()):
             raise Refused("plan signature invalid")
         r=plan["report"]
-        if plan["engine"]!=self.engine or not plan["issued"]<=self.clock()<plan["expires"] or r["topology"]!=self.t.fingerprint() or r["params"]!=digest(asdict(self.p)):
+        now=self.clock()
+        if not all(valid_value(v) for v in (now,plan["issued"],plan["expires"])) or not plan["issued"]<plan["expires"]<=plan["issued"]+3600 or plan["engine"]!=self.engine or not plan["issued"]<=now<plan["expires"] or r["topology"]!=self.t.fingerprint() or r["params"]!=digest(asdict(self.p)):
             raise Refused("expired or wrong plan scope")
         validate_model(self.p,r["dt"],r["scales"],r["tol"],1)
         return plan,r
@@ -429,7 +468,7 @@ class Supervisor:
         self.transport.claim_replay(digest({"topology":self.t.fingerprint(),"entitlement":self.t.entitlement}),replay)
         native=r["native"];snap=self.transport.snapshot()
         if snap["stopped"] or snap["leased"] or snap["values"]!=native:raise Refused("native unavailable")
-        initial,a=observer(replay,native)
+        initial,a=copy.deepcopy(observer(replay,dict(native)))
         validate_frame(self.t,a,native,r["dt"]);initial_states(self.t,initial,a.initial)
         if a.replay!=replay or self.transport.snapshot()!=snap:raise Refused("native observation race")
         commands={k:control_command(State(*x),self.p,a.start,1)[0] for k,x in initial.items()}
@@ -454,7 +493,7 @@ class Supervisor:
         if lifetime<=0:raise Refused("expired before lease")
         token,rev=self.transport.begin(snap,native|g["changes"],ttl=lifetime)
         try:
-            start,b=observer(replay,native|g["changes"])
+            start,b=copy.deepcopy(observer(replay,native|g["changes"]))
             if start!=initial:raise Refused("runtime initial state changed")
             matched(self.t,a,b,native,native|g["changes"],r["dt"])
             residual=max(abs(v-w)/s for k in pr for v,w,s in zip(pr[k],b.nodes[k].state,r["scales"]))
