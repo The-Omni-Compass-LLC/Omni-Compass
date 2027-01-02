@@ -28,9 +28,11 @@ a Kubernetes object, written with a JSON patch that first tests the value it exp
 """
 from __future__ import annotations
 
+import csv
 import math
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -178,7 +180,7 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
             continue
         if only and not re.search(only, x["lever"]):
             continue
-        for notch in notches(x["value"], x["kind"]):
+        for notch in (x.get("notches") or notches(x["value"], x["kind"])):   # a plug may name the device's own steps
             rows.append(screen_lever(read, write, measure, x["lever"], x["value"], notch, reps))
     # the sham: the machine's own noise, native against native, reported beside every lever (it decides nothing)
     sham = {"work": [], "cost": []}
@@ -202,3 +204,28 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
             pair_rows.append(pair_test(read, write, measure, (a, orig[a], moved[a][1]), (b, orig[b], moved[b][1]), reps))
     return {"screened": rows, "sham": {g: interval_of(v) for g, v in sham.items()},
             "moved": sorted(moved), "pairs": pair_rows}
+
+
+def feed_window(path, seconds, cost="nodes", sleep=time.sleep):
+    """The body over one window, from the governor's feed (a CSV the feed appends a row to every tick): the rows added
+    while the window ran; the work their mean, the cost the sum of the cost column over the sum of the work (machines
+    per unit of work by default; a measured column, e.g. resource_cpu_seconds or power_w, where the feed has one)."""
+    path = Path(path)
+    n0 = sum(1 for _ in path.open()) if path.exists() else 0
+    sleep(seconds)
+    with path.open() as f:
+        rows = list(csv.DictReader(f))[max(0, n0 - 1):]
+    w = c = 0.0
+    n = 0
+    for r in rows:
+        try:
+            wk, ck = float(r["work"]), float(r[cost])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if wk > 0.0 and ck >= 0.0:
+            w += wk
+            c += ck
+            n += 1
+    if n == 0 or c <= 0.0:
+        return None
+    return {"work": w / n, "cost": c / w}

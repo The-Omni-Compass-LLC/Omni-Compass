@@ -19,11 +19,13 @@ Only fields under /spec or /data are levers; a pointer anywhere else is refused 
 """
 from __future__ import annotations
 
-import csv
 import json
 import subprocess
-import time
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from omni_v28.commission import feed_window  # noqa: E402,F401  (the feed reader every plug shares)
 
 KUBE_KINDS = ("capacity", "pacing", "size", "threads", "batching")
 
@@ -85,28 +87,3 @@ class KubePlug:
 
     def levers(self):
         return [{"lever": k, "kind": x["kind"], "value": self.read(k), "live": True} for k, x in sorted(self.knobs.items())]
-
-
-def feed_window(path, seconds, cost="nodes", sleep=time.sleep):
-    """The body over one window, from the governor's feed (a CSV the feed appends a row to every tick): the rows added
-    while the window ran; the work their mean, the cost the sum of the cost column over the sum of the work (machines
-    per unit of work by default; a measured resource column, e.g. resource_cpu_seconds, where the feed has one)."""
-    path = Path(path)
-    n0 = sum(1 for _ in path.open()) if path.exists() else 0
-    sleep(seconds)
-    with path.open() as f:
-        rows = list(csv.DictReader(f))[max(0, n0 - 1):]
-    w = c = 0.0
-    n = 0
-    for r in rows:
-        try:
-            wk, ck = float(r["work"]), float(r[cost])
-        except (KeyError, TypeError, ValueError):
-            continue
-        if wk > 0.0 and ck >= 0.0:
-            w += wk
-            c += ck
-            n += 1
-    if n == 0 or c <= 0.0:
-        return None
-    return {"work": w / n, "cost": c / w}

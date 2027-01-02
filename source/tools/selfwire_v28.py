@@ -8,6 +8,7 @@
 
   python3 tools/selfwire_v28.py sense --kubectl K --out DIR [--manuals FOLDER]
   python3 tools/selfwire_v28.py try   --kubectl K --out DIR
+  python3 tools/selfwire_v28.py commission --kubectl K --out DIR --feed FEED.csv [--window 60] [--reps 3] [--pairs 4]
   python3 tools/selfwire_v28.py sign  --out DIR --key OPERATOR_KEY --cluster NAME [--hours 24]
 
 sense  reads the body it sits on, never a list made for it: the managers the organism's tables know (discovery wires
@@ -20,8 +21,14 @@ try    reads each sensed wire's present value through the wire layer (nothing wr
        to the API server as a server-side dry-run: the object, the field, the permission, the schema and the cluster's
        own admission all judge it, and nothing changes. DIR/SENSED_TRIED.json: passed, refused (left native) or barred
        one way.
+commission (nineteenth stamp) moves each wire that passed the dry-run one notch each way on the live body, native, notch,
+       native, repeated, reading the body's work and cost from the governor's own feed, and keeps only the wires whose
+       change clears the noise; then tests the pairs among the wires that moved most (the engine's mechanism,
+       omni_v28/commission.py, through its Kubernetes plug, which writes with a patch that first tests the value it
+       expects). Every wire is handed back. DIR/SENSED_COMMISSIONED.json: the wires that moved, those that moved nothing
+       (left native), those it could not screen and why, and the pairs.
 sign   the operator, with the key only the operator holds (the key that arms Omni-Compass, omni_v28/guard.py), signs the
-       wires that passed: DIR/SENSED_SIGNED.json names the cluster, an expiry (at most 24 hours), the SHA-256 of
+       wires that passed (and, where the wires were commissioned, only those that moved the body): DIR/SENSED_SIGNED.json names the cluster, an expiry (at most 24 hours), the SHA-256 of
        SENSED_WIRES.csv and SENSED_OBJECTS.csv and the muscles signed, with an HMAC over all of it. The AI never holds the key.
 
 Then tools/wire_v28.py --sensed DIR (watch, recommend, commission, auto) and the governor read the sensed wires beside the
@@ -49,6 +56,8 @@ sys.path.insert(0, str(ROOT))
 import unseen_v28 as U  # noqa: E402
 
 WIRES, OBJECTS, TRIED, SIGNED = "SENSED_WIRES.csv", "SENSED_OBJECTS.csv", "SENSED_TRIED.json", "SENSED_SIGNED.json"
+COMMISSIONED = "SENSED_COMMISSIONED.json"
+PACING = re.compile(r"(second|period|window|interval|delay|timeout|duration|backoff)", re.I)
 WIRE_COLS = ["muscle_id", "group", "software", "body", "object", "field", "unit", "native_default", "low", "high",
              "more_capacity", "write_as", "found_by", "in_stack_today", "engine_wire_today", "kin_in_tower", "restore", "note"]
 OBJECT_COLS = ["object", "body", "resource", "namespace", "name", "prefix", "embed", "key"]
@@ -170,6 +179,91 @@ def try_(a):
     return 0
 
 
+def field_pointer(prefix, field):
+    """A sensed wire's field as a JSON pointer, or None where it is not one plain field (a list item chosen by a
+    selector, a setting inside a document): those are wired by the wire layer, not screened yet."""
+    segs, cur, depth = [], "", 0
+    for ch in field:
+        if ch == "{":
+            depth += 1
+            continue
+        if ch == "}":
+            depth -= 1
+            continue
+        if ch == "." and depth == 0:
+            segs.append(cur)
+            cur = ""
+            continue
+        cur += ch
+    segs.append(cur)
+    if any("[" in g or not g for g in segs):
+        return None
+    esc = [g.replace("~", "~0").replace("/", "~1") for g in segs]
+    if prefix == "data.":
+        return "/data/" + "/".join(esc)
+    if prefix == "" and segs[0] in ("spec", "data"):
+        return "/" + "/".join(esc)
+    return None
+
+
+def commission(a):
+    """Screen every wire that passed the dry-run on the live body, then the pairs; SENSED_COMMISSIONED.json."""
+    from omnicompass import master
+    from omni_v28 import guard
+    from omni_v28.commission import Foreign, feed_window, screen
+    from omni_v28.commission_kube import KUBE_KINDS, KubePlug
+    out = Path(a.out)
+    tried = json.loads((out / TRIED).read_text())
+    sha = tables_sha(out)
+    if tried["tables_sha256"] != sha:
+        raise SystemExit("commission: the sensed tables changed after they were tried; try them again first")
+    if (out / SIGNED).exists():
+        raise SystemExit("commission: the wires are already signed; commission before the operator signs")
+    passed = {m["muscle_id"] for m in tried["muscles"] if m.get("result") == "passed"}
+    objects = {o["object"]: o for o in csv.DictReader((out / OBJECTS).open())}
+    knobs, not_screened = [], []
+    for w in csv.DictReader((out / WIRES).open()):
+        if w["muscle_id"] not in passed:
+            continue
+        o = objects.get(w["object"], {})
+        ptr = field_pointer(o.get("prefix", ""), w["field"]) if not o.get("embed") else None
+        if not (o.get("namespace") and o.get("name")):
+            not_screened.append({"muscle_id": w["muscle_id"], "why": "a wire over every object of a type: screened one "
+                                 "object at a time, not yet"})
+        elif ptr is None:
+            not_screened.append({"muscle_id": w["muscle_id"], "why": "not one plain field (a list item or a setting in "
+                                 "a document): wired by the wire layer, not screened yet"})
+        else:
+            knobs.append({"lever": w["muscle_id"], "kind": "pacing" if PACING.search(w["field"]) else "capacity",
+                          "resource": o["resource"], "namespace": o["namespace"], "name": o["name"], "pointer": ptr})
+    plug = KubePlug(knobs, kubectl=a.kubectl, run=getattr(a, "run", None) or subprocess.run)
+    chain = guard.Chain(out / "commission_chain.jsonl", b"")
+    measure = getattr(a, "measure", None) or (lambda: feed_window(a.feed, a.window, a.cost))
+
+    def write(lever, value):
+        if master.is_off():
+            raise SystemExit("master switch OFF: commissioning stopped")
+        ok = plug.write(lever, value)
+        chain.append({"muscle": lever, "to": str(value), "taken": ok})
+        return ok
+
+    levers = plug.levers()
+    try:
+        res = screen(levers, plug.read, write, measure, max(2, a.reps), max(0, a.pairs), kinds=KUBE_KINDS)
+    except Foreign as e:
+        res = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten", "moved": []}
+    for x in levers:
+        if not any(r["lever"] == x["lever"] for r in res.get("screened", [])):
+            not_screened.append({"muscle_id": x["lever"], "why": f"no step to try from its value {x['value']!r}"})
+    moved = sorted(res.get("moved", []))
+    (out / COMMISSIONED).write_text(json.dumps({"tables_sha256": sha, "moved": moved,
+        "moved_nothing": sorted({r["lever"] for r in res.get("screened", [])} - set(moved)),
+        "not_screened": not_screened, "result": res}, indent=1) + "\n")
+    print(f"commission: {len(knobs)} wires screened on the live body, {len(moved)} moved it, "
+          f"{len(not_screened)} not screened{'; ' + res['stopped'] if res.get('stopped') else ''}")
+    return 0
+
+
 def sign_text(cluster, not_after, sha, muscles):
     return f"omni-v28-sensed:v1:{cluster}:{not_after}:{sha}:" + ",".join(sorted(muscles))
 
@@ -182,6 +276,14 @@ def sign(a):
     if tried["tables_sha256"] != sha:
         raise SystemExit("sign: the sensed tables changed after they were tried; try them again first")
     muscles = [m["muscle_id"] for m in tried["muscles"] if m.get("result") == "passed"]
+    if (out / COMMISSIONED).exists():             # commissioned: only the wires that moved the body are signed
+        com = json.loads((out / COMMISSIONED).read_text())
+        if com["tables_sha256"] != sha:
+            raise SystemExit("sign: the sensed tables changed after they were commissioned; commission them again")
+        left = sorted(set(muscles) - set(com["moved"]))
+        muscles = [m for m in muscles if m in set(com["moved"])]
+        print(f"sign: {len(left)} wires that passed the dry-run moved nothing on the live body (or were not screened): "
+              f"left native")
     not_after = int(time.time() + min(a.hours, 24) * 3600)
     key = guard.read_key(a.key)
     text = sign_text(a.cluster, not_after, sha, muscles)
@@ -228,13 +330,21 @@ def main():
     p = sub.add_parser("try")
     p.add_argument("--kubectl", default="kubectl")
     p.add_argument("--out", required=True)
+    p = sub.add_parser("commission")
+    p.add_argument("--kubectl", default="kubectl")
+    p.add_argument("--out", required=True)
+    p.add_argument("--feed", required=True, help="the governor's feed CSV (work and cost every tick)")
+    p.add_argument("--window", type=float, default=60.0)
+    p.add_argument("--reps", type=int, default=3)
+    p.add_argument("--pairs", type=int, default=4)
+    p.add_argument("--cost", default="nodes")
     p = sub.add_parser("sign")
     p.add_argument("--out", required=True)
     p.add_argument("--key", required=True, help="the operator's arming key file (the AI never holds it)")
     p.add_argument("--cluster", required=True)
     p.add_argument("--hours", type=float, default=24.0)
     a = ap.parse_args()
-    return {"sense": sense, "try": try_, "sign": sign}[a.cmd](a)
+    return {"sense": sense, "try": try_, "commission": commission, "sign": sign}[a.cmd](a)
 
 
 if __name__ == "__main__":
