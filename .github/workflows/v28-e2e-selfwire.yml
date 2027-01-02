@@ -92,7 +92,7 @@ jobs:
         working-directory: source
         run: |
           set -o pipefail
-          timeout 220m python3 tools/e2e_selfwire_v28.py --feed out/feed --out out/e2e --window 45 --reps 2 --pairs 3 --govern-s 900 --restarts 2>&1 | tee out/e2e-run.log
+          timeout 220m python3 tools/e2e_selfwire_v28.py --feed out/feed --out out/e2e --window 45 --reps 2 --pairs 3 --govern-s 1800 --restarts --organs on 2>&1 | tee out/e2e-run.log
           { echo "## The mechanism end to end"; echo; echo '```'; grep -E "^E2E" out/e2e-run.log | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         working-directory: source

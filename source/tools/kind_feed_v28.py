@@ -43,7 +43,10 @@ def main(argv=None):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     files = {"ticks.csv": "t,p95_ms,fail,nodes,power_w,pending,pods\n", "apps.csv": "t,app,served_m,p95_ms,fail\n",
-             "flat.csv": "t,work,pods,nodes,p95_ms\n"}
+             "flat.csv": "t,work,pods,nodes,p95_ms\n",
+             # the response-time file the six-state organ reads (omni_controller/muscles.py latency_window): one row a
+             # second of the load's own meter, its 95th percentile, ok when the second served anything (twenty-fourth stamp)
+             "latency.csv": "elapsed_seconds,latency_ms,ok\n"}
     for name, head in files.items():
         (out / name).write_text(head)
     t0, seen, off = time.time(), -1, 0
@@ -63,6 +66,10 @@ def main(argv=None):
         rows = [r for r in rows if r["t"] > seen]
         if rows:
             seen = max(r["t"] for r in rows)
+        if rows:
+            with (out / "latency.csv").open("a") as f:
+                for r in rows:
+                    f.write(f"{r['t']},{r['p95_ms']},{1 if r['ok'] else 0}\n")
         ok, fail = sum(r["ok"] for r in rows), sum(r["fail"] for r in rows)
         p95 = max([r["p95_ms"] for r in rows if r["ok"]] or [0.0])    # the tick's worst second, never an average
         try:

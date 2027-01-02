@@ -461,13 +461,65 @@ def commission(a):
     return 0
 
 
-def sign_text(cluster, not_after, sha, muscles, joint=()):
+# the six-state organ (the twenty-fourth stamp): the engine's Kubernetes governor (omni_controller/controller.py, the
+# Governor of omnicompass/adapter.py over the six-state core omnicompass/core.py) takes an autoscaler whose pod-count
+# wires commissioning proved move the live body; the operator's signature names each autoscaler it may write
+ORGAN_HPA_TYPE = "sensed horizontalpodautoscalers.autoscaling"
+ORGAN_FIELDS = ("spec.minReplicas", "spec.maxReplicas")
+ORGAN_NAME = re.compile(r"^[a-z0-9]([-a-z0-9.]*[a-z0-9])?/[a-z0-9]([-a-z0-9.]*[a-z0-9])?$")
+
+
+def organ_covered(wires, muscles):
+    """The signed wires the organ takes over from the ladder brain: an autoscaler's floor and ceiling of copies."""
+    return sorted(m for m, w in wires.items() if m in muscles and w.get("object") == ORGAN_HPA_TYPE
+                  and w.get("field") in ORGAN_FIELDS)
+
+
+def organ_grant(com, covered):
+    """{"k8s": [namespace/name, ...]}: each live autoscaler on which a covered wire moved the body in commissioning, by the
+    report's own measurements (every repeat read, the 95% interval of work or cost clear of zero the right way)."""
+    hpas = set()
+    for r in (com.get("result") or {}).get("screened", []):
+        lever = r.get("lever", "")
+        if "@" not in lever or lever.split("@", 1)[0] not in covered:
+            continue
+        if r.get("refused") or not r.get("moved") or r.get("missing", 1) != 0 or (r.get("repeats") or 0) < 2:
+            continue
+        if any(iv and len(iv) == 3 and (iv[1] > 0.0 or iv[2] < 0.0) for iv in (r.get("work"), r.get("cost"))):
+            name = lever.split("@", 1)[1]
+            if ORGAN_NAME.fullmatch(name):
+                hpas.add(name)
+    return {"k8s": sorted(hpas)} if hpas else {}
+
+
+def organs_text(organs):
+    return ";".join(f"{k}=" + ",".join(sorted(v)) for k, v in sorted(organs.items()) if v)
+
+
+def organs_problem(organs, covered):
+    """Why a signature's organ grant cannot be read, or "": only the Kubernetes organ, each autoscaler named once as
+    namespace/name, and only beside a signed floor or ceiling of copies it takes over."""
+    if not isinstance(organs, dict) or set(organs) - {"k8s"}:
+        return "the organ grant is malformed"
+    names = organs.get("k8s", [])
+    if not isinstance(names, list) or not all(isinstance(x, str) and ORGAN_NAME.fullmatch(x) for x in names) \
+            or len(set(names)) != len(names):
+        return "the organ grant is malformed"
+    if names and not covered:
+        return "an organ grant with no signed floor or ceiling of copies under it"
+    return ""
+
+
+def sign_text(cluster, not_after, sha, muscles, joint=(), organs=None):
     """The text the arming key signs: the first form while no joint wire is signed, the second (joint wires appended)
-    otherwise, so a joint wire added to or taken from a signed file breaks its signature."""
+    otherwise, so a joint wire added to or taken from a signed file breaks its signature; an organ grant is appended
+    after them (the twenty-fourth stamp), so an autoscaler added to or taken from it breaks the signature too."""
     text = f"omni-v28-sensed:v1:{cluster}:{not_after}:{sha}:" + ",".join(sorted(muscles))
-    if not joint:
-        return text
-    return text.replace(":v1:", ":v2:", 1) + ":" + joint_text(joint)
+    if joint:
+        text = text.replace(":v1:", ":v2:", 1) + ":" + joint_text(joint)
+    if organs and organs_text(organs):
+        text += ":organs:" + organs_text(organs)
+    return text
 
 
 def sign(a):
@@ -494,40 +546,59 @@ def sign(a):
         print(f"sign: {len(left)} wires that passed the dry-run moved nothing on the live body (or were not screened): "
               f"left native")
     joint = [g for g in joint_of(com) if all(m in muscles for m, _ in g)]   # pairs proven only together: moved as one
+    with (out / WIRES).open() as f:
+        wires = {w["muscle_id"]: w for w in csv.DictReader(f)}
+    covered = organ_covered(wires, muscles)
+    organs = {} if getattr(a, "no_organs", False) else organ_grant(com, covered)
     not_after = int(time.time() + min(a.hours, 24) * 3600)
-    text = sign_text(a.cluster, not_after, sha, muscles, joint)
+    text = sign_text(a.cluster, not_after, sha, muscles, joint, organs)
     (out / SIGNED).write_text(json.dumps({"cluster": a.cluster, "not_after": not_after, "tables_sha256": sha,
-                                          "muscles": sorted(muscles), "joint": joint, "mac": guard.mac(key, text)},
-                                         indent=1) + "\n")
+                                          "muscles": sorted(muscles), "joint": joint, "organs": organs,
+                                          "mac": guard.mac(key, text)}, indent=1) + "\n")
     print(f"sign: {len(muscles)} sensed muscles signed for {a.cluster} until {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(not_after))}"
           + (f"; {len(joint)} pair(s) of them governed together, as one muscle" if joint else ""))
+    if organs:
+        print(f"sign: the six-state Kubernetes organ signed onto {len(organs['k8s'])} autoscaler(s) "
+              f"({', '.join(organs['k8s'])}): their copies and processor target, under the brain's switch")
     return 0
 
 
-def signed(out, key, cluster, now=None):
-    """(muscles, joint wires, why): the sensed muscles the operator signed for this cluster and the pairs among them to be
-    moved as one, if SENSED_SIGNED.json verifies with the arming key, matches the sensed tables byte for byte and is in
-    date; else nothing and the reason."""
+def signed_full(out, key, cluster, now=None):
+    """(muscles, joint wires, organ grant, why): the sensed muscles the operator signed for this cluster, the pairs among
+    them to be moved as one and the autoscalers given to the six-state organ, if SENSED_SIGNED.json verifies with the
+    arming key, matches the sensed tables byte for byte and is in date; else nothing and the reason."""
     from omni_v28 import guard
     out = Path(out)
     p = out / SIGNED
     if not p.exists():
-        return set(), [], "no signature: the sensed wires are watched, never written"
+        return set(), [], {}, "no signature: the sensed wires are watched, never written"
     s = json.loads(p.read_text())
     if s.get("cluster") != cluster:
-        return set(), [], f"signed for another cluster ({s.get('cluster')})"
+        return set(), [], {}, f"signed for another cluster ({s.get('cluster')})"
     if (now or time.time()) > s.get("not_after", 0):
-        return set(), [], "the signature has expired"
+        return set(), [], {}, "the signature has expired"
     if s.get("tables_sha256") != tables_sha(out):
-        return set(), [], "the sensed tables differ from what was signed"
+        return set(), [], {}, "the sensed tables differ from what was signed"
     joint = s.get("joint", [])
     why = joint_problem(joint, s.get("muscles", []))
     if why:
-        return set(), [], why
-    text = sign_text(cluster, s["not_after"], s["tables_sha256"], s["muscles"], joint)
+        return set(), [], {}, why
+    organs = s.get("organs", {})
+    with (out / WIRES).open() as f:
+        wires = {w["muscle_id"]: w for w in csv.DictReader(f)}
+    why = organs_problem(organs, organ_covered(wires, set(s.get("muscles", []))))
+    if why:
+        return set(), [], {}, why
+    text = sign_text(cluster, s["not_after"], s["tables_sha256"], s["muscles"], joint, organs)
     if not hmac.compare_digest(guard.mac(key, text), s.get("mac", "")):
-        return set(), [], "the signature does not verify with the arming key"
-    return set(s["muscles"]), joint, ""
+        return set(), [], {}, "the signature does not verify with the arming key"
+    return set(s["muscles"]), joint, {k: list(v) for k, v in organs.items() if v}, ""
+
+
+def signed(out, key, cluster, now=None):
+    """(muscles, joint wires, why): signed_full without the organ grant."""
+    ok, joint, _, why = signed_full(out, key, cluster, now)
+    return ok, joint, why
 
 
 def signed_muscles(out, key, cluster, now=None):
@@ -576,6 +647,8 @@ def main():
     p.add_argument("--key", required=True, help="the operator's arming key file (the AI never holds it)")
     p.add_argument("--cluster", required=True)
     p.add_argument("--hours", type=float, default=24.0)
+    p.add_argument("--no-organs", action="store_true", help="sign the wires only: no autoscaler given to the six-state "
+                   "Kubernetes organ")
     a = ap.parse_args()
     return {"sense": sense, "try": try_, "commission": commission, "sign": sign}[a.cmd](a)
 

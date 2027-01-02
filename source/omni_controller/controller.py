@@ -56,6 +56,7 @@ from omni_controller.muscles import Muscles, add_args as add_muscle_args, run_op
 from omni_controller.capacity import HostCpuSampler, bounded_replica_cap, kind_replica_ceiling, one_host
 
 ANNOTATION = "omnicompass.io/original-target-utilization"
+SIX = ("E", "U", "I_U", "S", "B", "B_dot")      # the six states of omnicompass/core.py, in its order
 RELEASE_PERIOD_S = 60.0   # the pool gives back at most one machine a minute (v7: a rate in time, not in decisions)
 ADD_PERIOD_S = 60.0       # omni-v16: and adds at most --max-node-step machines a minute past the scheduling floor
 LAND_S = 60.0             # omni-v16: a command is given a minute to land before proprioception lets it go
@@ -1663,6 +1664,7 @@ class Controller:
         obs["slo_clean"] = (not guarded) or (not blind.get("latency", False) and len(self.lp_hist) >= n_clear
                                              and all(x == 0.0 for x in self.lp_hist[-n_clear:]))
         self.g.nodes = self.rec_n; self.g.current_cap = 1.0
+        x_before, t_before = self.g.x, self.g.t      # the six states before this decision (the twenty-fourth stamp's record)
         d = self.g.step(obs, 0)
         floor = max(int(math.ceil(s["req_m"] * (1.0 + self.a.headroom) / per_node)) if s["req_m"] > 0 else self.a.min_nodes, int(math.ceil(s["used_m"] / per_node)))
         rec_n = max(self.a.min_nodes, min(self._max_nodes(s), max(self.rec_n + int(d["node_delta"]), floor)))
@@ -1847,7 +1849,15 @@ class Controller:
                                        "rollback_authorized": bool(d["rollback_authorized"]),
                                        "thermal": round(obs["thermal"], 3), "security_block": obs["security_block"],
                                        "power_stress": round(power_stress, 3), "latency_p95_ms": p95,
-                                       "queue_ratio": round(obs["queue_ratio"], 3), "slo_clean": obs["slo_clean"]}, "mode": self.a.mode})
+                                       "queue_ratio": round(obs["queue_ratio"], 3), "slo_clean": obs["slo_clean"],
+                                       # the twenty-fourth stamp: the six states before and after, the engine's clock and
+                                       # every meter the Governor read, so the core can be replayed against the live body
+                                       # (tools/six_state_live_v28.py); a record only, nothing reads it to decide
+                                       "six_states": {"before": {k: getattr(x_before, k) for k in SIX},
+                                                      "after": {k: getattr(self.g.x, k) for k in SIX},
+                                                      "t_before": t_before, "period_s": self.g.period_s,
+                                                      "observed": {k: v for k, v in obs.items()
+                                                                   if isinstance(v, (bool, int, float))}}}, "mode": self.a.mode})
         if self.a.mode in ("target", "nodepool") and getattr(self.a, "strict_replicas", False):
             self.strict_step(s, obs)
             self.m.push(d, obs)

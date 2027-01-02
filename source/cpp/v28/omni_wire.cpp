@@ -149,6 +149,45 @@ std::string sensed_text(const std::string& cluster, long long not_after, const s
   return (jg.empty() ? "omni-v28-sensed:v1:" : "omni-v28-sensed:v2:") + cluster + ":" + std::to_string(not_after) + ":" + sha +
          ":" + joined + (jg.empty() ? std::string() : ":" + joint_text(jg));
 }
+// the six-state organ's grant (the twenty-fourth stamp; tools/selfwire_v28.py ORGAN_HPA_TYPE, ORGAN_FIELDS, ORGAN_NAME,
+// organs_problem, organs_text, word for word): the autoscalers the operator signed to the Kubernetes organ
+const std::string ORGAN_HPA_TYPE = "sensed horizontalpodautoscalers.autoscaling";
+bool organ_field(const std::string& f) { return f == "spec.minReplicas" || f == "spec.maxReplicas"; }
+bool organ_part(const std::string& x) {
+  if (x.empty()) return false;
+  auto alnum = [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'); };
+  for (char c : x) if (!alnum(c) && c != '-' && c != '.') return false;
+  return alnum(x.front()) && alnum(x.back());
+}
+bool organ_name(const std::string& x) {
+  size_t k = x.find('/');
+  return k != std::string::npos && x.find('/', k + 1) == std::string::npos && organ_part(x.substr(0, k)) &&
+         organ_part(x.substr(k + 1));
+}
+std::string parse_organs(const J* og, bool covered, std::vector<std::string>& hpas) {
+  hpas.clear();
+  if (!og) return "";
+  if (og->t != J::OBJ) return "the organ grant is malformed";
+  for (auto& kv : *og->o) if (kv.first != "k8s") return "the organ grant is malformed";
+  const J* k8s = og->get("k8s");
+  if (!k8s) return "";
+  if (k8s->t != J::ARR) return "the organ grant is malformed";
+  std::set<std::string> seen;
+  for (auto& x : *k8s->a) {
+    if (x.t != J::STR || !organ_name(x.s) || seen.count(x.s)) { hpas.clear(); return "the organ grant is malformed"; }
+    seen.insert(x.s);
+    hpas.push_back(x.s);
+  }
+  if (!hpas.empty() && !covered) { hpas.clear(); return "an organ grant with no signed floor or ceiling of copies under it"; }
+  std::sort(hpas.begin(), hpas.end());
+  return "";
+}
+std::string organs_text(const std::vector<std::string>& hpas) {
+  std::string t;
+  for (auto& h : hpas) t += (t.empty() ? "k8s=" : ",") + h;
+  return t;
+}
+
 // the joint wires made muscles (tools/govern_v28.py join, the same): each signed pair proven to help only together takes
 // the place of its two in the order; one step moves every setting of both, each the way it moved in the trial that proved
 // the pair (a ladder turned around where that way is its "less"); a pair with a wire not governed here (not in the order,
@@ -1596,7 +1635,11 @@ int main(int argc, char** argv) {
       std::vector<Joint> jg;
       const std::string problem = parse_joint(cs.get("joint"), signed_list, jg);
       const J* na = cs.get("not_after");
-      const std::string text = sensed_text(S("cluster"), na ? na->i : 0, S("sha"), joined, jg);
+      const J* cv = cs.get("covered");
+      std::vector<std::string> og;
+      const std::string oproblem = parse_organs(cs.get("organs"), cv && cv->t == J::BOOL && cv->b, og);
+      const std::string text = sensed_text(S("cluster"), na ? na->i : 0, S("sha"), joined, jg) +
+                               (og.empty() ? std::string() : ":organs:" + organs_text(og));
       std::vector<std::string> order;
       std::map<std::string, std::vector<size_t>> eo;
       std::vector<std::vector<Val>> more, less;
@@ -1616,7 +1659,7 @@ int main(int argc, char** argv) {
       std::map<std::string, Joint> joint;
       std::map<size_t, bool> swapped;
       if (problem.empty()) join_joints(order, eo, more, less, originals, jg, joint, swapped);
-      std::string o = "{\"problem\":" + jstr(problem) + ",\"text\":" + jstr(text) + ",\"order\":[";
+      std::string o = "{\"problem\":" + jstr(problem) + ",\"organ_problem\":" + jstr(oproblem) + ",\"text\":" + jstr(text) + ",\"order\":[";
       for (size_t i = 0; i < order.size(); ++i) o += (i ? "," : "") + jstr(order[i]);
       o += "],\"joint\":{";
       bool first = true;
@@ -1739,6 +1782,7 @@ int main(int argc, char** argv) {
   const bool may_write = mode == "auto" || mode == "govern" || mode == "govern-watch";
   std::set<std::string> sensed_ok;
   std::vector<Joint> sensed_joint;         // the pairs among them proven to help only together: each moved as one muscle
+  std::vector<std::string> sensed_organs;  // the autoscalers signed to the six-state organ (the twenty-fourth stamp)
   std::string sensed_why;
   size_t sensed_all = 0;
   for (auto& w : all_rows) if (w["group"] == "sensed setting") ++sensed_all;
@@ -1763,14 +1807,25 @@ int main(int argc, char** argv) {
       for (auto& m : signed_list) joined += (joined.empty() ? "" : ",") + m;
       std::vector<Joint> jg;
       const std::string jproblem = parse_joint(sg.get("joint"), signed_list, jg);
-      const std::string stext = sensed_text(cluster_name, not_after, sh && sh->t == J::STR ? sh->s : std::string(), joined, jg);
+      bool covered = false;                  // a signed floor or ceiling of copies the organ would take over
+      {
+        std::set<std::string> sl(signed_list.begin(), signed_list.end());
+        for (auto& w : all_rows)
+          if (w["group"] == "sensed setting" && sl.count(w["muscle_id"]) && w["object"] == ORGAN_HPA_TYPE && organ_field(w["field"]))
+            covered = true;
+      }
+      std::vector<std::string> og;
+      const std::string oproblem = parse_organs(sg.get("organs"), covered, og);
+      const std::string stext = sensed_text(cluster_name, not_after, sh && sh->t == J::STR ? sh->s : std::string(), joined, jg) +
+                                (og.empty() ? std::string() : ":organs:" + organs_text(og));
       if (!c || c->t != J::STR || c->s != cluster_name) sensed_why = "signed for another cluster (" + (c && c->t == J::STR ? c->s : std::string()) + ")";
       else if (static_cast<double>(std::time(nullptr)) > static_cast<double>(not_after)) sensed_why = "the signature has expired";
       else if (!sh || sh->t != J::STR || sh->s != sha256_hex(tables)) sensed_why = "the sensed tables differ from what was signed";
       else if (!jproblem.empty()) sensed_why = jproblem;
+      else if (!oproblem.empty()) sensed_why = oproblem;
       else if (!mc || mc->t != J::STR || key.size() < 32 || !guard::same_digest(guard::hmac_hex(key, stext), mc->s))
         sensed_why = "the signature does not verify with the arming key";
-      else { sensed_ok.insert(signed_list.begin(), signed_list.end()); sensed_joint = jg; }
+      else { sensed_ok.insert(signed_list.begin(), signed_list.end()); sensed_joint = jg; sensed_organs = og; }
     }
     size_t n_ok = 0;
     for (auto& w : all_rows) if (w["group"] == "sensed setting" && sensed_ok.count(w["muscle_id"])) ++n_ok;
@@ -1786,14 +1841,21 @@ int main(int argc, char** argv) {
     if (w["object"].rfind("HorizontalPodAutoscaler", 0) == 0) key = "hpa";   // every wire on the HPA objects: the pod scaler's
     return ms.count(key) > 0 && where(w);
   };
+  // an autoscaler signed to the six-state organ (omni_v28/organs.py split and covered): with the organs on, the signed
+  // floor and ceiling of copies it takes over are the organ's, never the ladder brain's
+  const bool organ_granted = organs == "on" && !sensed_organs.empty();
+  auto organ_covered = [&](Row& w) {
+    return organ_granted && w["group"] == "sensed setting" && w["object"] == ORGAN_HPA_TYPE && organ_field(w["field"]);
+  };
   auto wires_for = [&](const std::set<std::string>& ms) {
     std::vector<Row> out;
     for (auto& w : all_rows)
-      if (!organ_of(w) && chosen(w, ms)) out.push_back(w);
+      if (!organ_of(w) && chosen(w, ms) && !(ms.count("sensed") && organ_covered(w))) out.push_back(w);
     return out;
   };
   // the organs have knobs among the managers wired (the Python: omni_v28/organs.py split of the same wires)
   auto organs_wired = [&](const std::set<std::string>& ms) {
+    if (organ_granted && ms.count("sensed")) return true;
     for (auto& w : all_rows)
       if (organ_of(w) && w["group"] != "sensed setting" && chosen(w, ms)) return true;
     return false;
@@ -2202,6 +2264,9 @@ int main(int argc, char** argv) {
       const char* py = std::getenv("OMNI_PYTHON") ? std::getenv("OMNI_PYTHON") : "python3";
       std::vector<std::string> av = {py, "-m", "omni_v28.organs", "run", "--state", state, "--kubectl", kubectl, "--feed",
                                      feed_dir, "--managers", ms, "--mode", m};
+      if (organ_granted) {                   // the signed organ grant, verified again by the supervisor itself
+        av.insert(av.end(), {"--sensed", sensed_dir, "--arm-key", arm_key, "--cluster", cluster_name});
+      }
       pid_t pid = fork();
       if (pid == 0) {
         if (chdir(root_dir.c_str()) != 0) _exit(2);

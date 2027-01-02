@@ -225,7 +225,10 @@ class Governor:
     def split(self, wires):
         """The knobs the wires table gives an organ (the engine's proven governors, omni_v28/organs.py) go to that organ;
         the rest to the ladder brain. An organ whose knobs changed is built again (it was stopped by the hand-back)."""
-        brain, organ_wires = O.split(wires) if self.a.organs == "on" else (wires, {})
+        # an autoscaler signed to the six-state organ (the twenty-fourth stamp) is the organ's only with the organs on;
+        # with them off its row is dropped and the signed floor and ceiling of copies stay the ladder brain's
+        brain, organ_wires = O.split(wires) if self.a.organs == "on" else \
+            ([w for w in wires if w.get("group") != O.ORGAN_GROUP], {})
         sets = {k: sorted(w["muscle_id"] for w in v) for k, v in organ_wires.items()}
         if sets != self.organ_sets:
             self.organs_to(None, "the organs' knobs changed")

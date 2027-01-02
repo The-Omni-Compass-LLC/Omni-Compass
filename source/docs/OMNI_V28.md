@@ -439,6 +439,29 @@ tries not begun are named in the report, each "the time budget ran out before it
 test gives commissioning a budget an hour inside its own limit (`tools/e2e_selfwire_v28.py --commission-budget`). Every
 result runs again on this stamp.
 
+## 3p. The six-state organ in the self-wiring (2 January 2027, the twenty-fourth stamp)
+
+The founder's order of 2 January 2027 ("wire the six states"), from the consensus audit of the twenty-third stamp: the
+six-state core (`omnicompass/core.py`: E, U, I_U, S, B, B_dot) drove the Kubernetes and chip organs, but never a knob
+self-wiring sensed; those went to the compass-law brain, and the live self-wiring tests ran with the organs off. The
+twenty-fourth stamp hands the organ what self-wiring proves:
+
+| # | Part | What it does |
+|---|---|---|
+| 1 | The grant, signed (`tools/selfwire_v28.py sign`) | Each live autoscaler on which a floor or ceiling of copies moved the body in commissioning, by the report's own measurements, is signed to the six-state Kubernetes organ; the arming key signs the list with the wires, so an autoscaler added to or taken from it breaks the signature; a grant with no signed floor or ceiling under it, or a name that is not namespace/name, is refused. `--no-organs` signs the wires alone |
+| 2 | The organ on the granted autoscalers only (`omni_v28/organs.py`) | The engine's Kubernetes organ (`omni_controller/controller.py`, driven by `omnicompass/adapter.py` over the six-state core) runs on exactly those autoscalers, with the engine's own law: each autoscaler's processor target set from the six-state demand, which the states I_U and E give. Every other muscle is left native: no machine lever, no pod resized, no clock, power, rollout or batch written. It watches (observe) until the brain's organ switch is kept, and hands everything back on the hand-back, as every organ |
+| 3 | One writer (`omni_v28/organs.py split`, both governors) | The signed floor and ceiling of copies the organ takes over leave the ladder brain; with the organs off, the grant is dropped and they stay the brain's |
+| 4 | Both governors (`tools/govern_v28.py`, `tools/wire_v28.py`, `cpp/v28/omni_wire.cpp`) | Both verify the grant word for word and hand over the same wires; the C++ governor's organ supervisor verifies the grant again itself. Both read the grant the same on 300 seeded cases, malformed ones among them (`tests/test_stamp24_v28.py`) |
+| 5 | The six states, recorded and replayed (`omni_controller/controller.py`, `tools/six_state_live_v28.py`) | Every decision the organ records the six states before and after and every meter its Governor read. The live check replays the core on those meters (it must give the states the organ wrote: the six-state evolution is what decided) and sets the state the equations carried to the next decision against what the meters then showed, beside standing still. A diagnostic: it decides nothing and certifies neither the map nor the equations |
+| 6 | The live test (`tools/e2e_selfwire_v28.py`, `tools/kind_feed_v28.py`) | Runs with the organs on for 30 minutes of governing; the feed writes the response-time file the organ reads; the test passes only if the organ wrote nothing but its granted autoscalers, and it prints the grant, the organ's writes, the brain's verdicts on the organ switch and the six-state check, with each signed wire's field by name |
+
+A correction to the consensus audit's own words: the map from a body's meters to the six states exists
+(`omnicompass/adapter.py` `assimilate`: the queue, the load, power, heat, drift and conflicts give E, U, I_U, S and B); what
+had never been done is to test it against live readings, which the live check now does. Stated limits: only autoscalers of
+Deployments; the organ's decision a minute is slow beside the brain's trials, so the brain may leave the switch off in a
+short run (the six states still evolve and are recorded while the organ watches); one test cluster. Every result runs
+again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |

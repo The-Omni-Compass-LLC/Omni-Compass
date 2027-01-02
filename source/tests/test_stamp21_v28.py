@@ -268,7 +268,7 @@ def py_case(cs):
     text = S.sign_text(cs["cluster"], cs["not_after"], cs["sha"], muscles, joint)
     entries = [{"muscle_id": e["muscle_id"], "namespace": "n", "name": "o", "original": e["original"]} for e in cs["entries"]]
     g, order = governor(entries, [(e["more"], e["less"]) for e in cs["entries"]], joint if not why else [])
-    return {"problem": why, "text": text, "order": order,
+    return {"problem": why, "organ_problem": "", "text": text, "order": order,
             "joint": {gid: g.joint[gid] for gid in sorted(g.joint)},
             "more": [[str(v) for v in g.ladders[k]["more"]] for k in range(len(entries))],
             "less": [[str(v) for v in g.ladders[k]["less"]] for k in range(len(entries))]}

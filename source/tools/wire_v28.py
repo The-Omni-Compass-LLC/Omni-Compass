@@ -46,6 +46,7 @@ _ROWS = []
 SENSED = None                          # --sensed DIR: the wires self-wiring sensed on this body (tools/selfwire_v28.py)
 SENSED_SIGNED = None                   # in a mode that can write: the sensed muscles the operator signed (None: all read)
 SENSED_JOINT = []                      # the pairs among them commissioning proved help only together: moved as one
+SENSED_ORGANS = {}                     # the autoscalers the operator signed to the six-state organ: {"k8s": [ns/name]}
 NEEDS = "wire_needs_v28.csv"         # a setting its maker lets be set only beside another field (the companion's path)
 _NEEDS = {}
 COREFILE_DEFAULTS = "corefile_defaults_v28.csv"   # CoreDNS's own values for what a Corefile does not write
@@ -202,7 +203,29 @@ def wires_for(managers):
             key = "hpa"
         if key in managers and where(w) is not None:
             out.append(w)
+    if "sensed" in managers:
+        out += organ_rows(SENSED_ORGANS)
     return out
+
+
+ORGAN_GROUP = "sensed organ"
+
+
+def organ_rows(organs):
+    """The twenty-fourth stamp: each autoscaler the operator signed to the six-state organ, as one row the organs take
+    (omni_v28/organs.py: its engine_wire_today gives it to the Kubernetes organ, its organ_hpa names the autoscaler). With
+    the organs off these rows are dropped and the signed wires stay the ladder brain's."""
+    import hashlib
+    rows = []
+    for hpa in sorted((organs or {}).get("k8s", [])):
+        rows.append({"muscle_id": "K28-" + hashlib.sha256(hpa.encode()).hexdigest()[:10], "group": ORGAN_GROUP,
+                     "software": "the six-state Kubernetes organ (omni_controller/controller.py), signed",
+                     "body": hpa, "object": "HorizontalPodAutoscaler", "field": "the replicas muscle",
+                     "engine_wire_today": "yes (omni-v27 replicas wire)", "organ_hpa": hpa, "restore": RESTORE_ORGAN})
+    return rows
+
+
+RESTORE_ORGAN = "the organ's own hand-back on SIGTERM and its --restore-only, as every organ's"
 
 
 class Cluster:
@@ -318,12 +341,12 @@ def set_sensed_signed(key_path, cluster):
     """In a mode that can write (now, or after the live switch turns it to AUTO): only the sensed muscles the operator
     signed are governed, the signature checked with the arming key, for this cluster, in date, on the sensed tables
     exactly as signed (tools/selfwire_v28.py signed_muscles); an unsigned one never enters the governed set."""
-    global SENSED_SIGNED, SENSED_JOINT
+    global SENSED_SIGNED, SENSED_JOINT, SENSED_ORGANS
     import selfwire_v28
     from omni_v28 import guard
-    ok, joint, why = (selfwire_v28.signed(SENSED, guard.read_key(key_path), cluster) if key_path
-                      else (set(), [], "no arming key given: the sensed wires are watched, never written"))
-    SENSED_SIGNED, SENSED_JOINT = ok, joint
+    ok, joint, organs, why = (selfwire_v28.signed_full(SENSED, guard.read_key(key_path), cluster) if key_path
+                              else (set(), [], {}, "no arming key given: the sensed wires are watched, never written"))
+    SENSED_SIGNED, SENSED_JOINT, SENSED_ORGANS = ok, joint, organs
     total = sum(1 for _ in csv.DictReader((SENSED / "SENSED_WIRES.csv").open()))
     if len(ok) < total:
         print(f"sensed wires: {len(ok)} signed and written, {total - len(ok)} watched only"

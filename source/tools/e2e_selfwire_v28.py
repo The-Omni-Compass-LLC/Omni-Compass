@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from collections import Counter
 import json
 import os
 import secrets
@@ -101,6 +102,8 @@ def main(argv=None):
     ap.add_argument("--reps", type=int, default=2)
     ap.add_argument("--pairs", type=int, default=3)
     ap.add_argument("--govern-s", type=float, default=900.0)
+    ap.add_argument("--organs", choices=["on", "off"], default="on", help="the six-state organ takes the autoscalers "
+                    "signed to it (the twenty-fourth stamp); off: the ladder brain alone")
     ap.add_argument("--commission-budget", type=float, default=4800.0, help="seconds after which commissioning begins "
                     "no new try (every try begun runs to its end and hands back; the step's own limit is an hour more)")
     ap.add_argument("--restarts", action="store_true", help="grant commissioning restarts (a test cluster: start-up "
@@ -130,7 +133,7 @@ def main(argv=None):
     run("govern on what was signed", [py, "tools/govern_v28.py", "--managers", "sensed", "--sensed", str(out), "--feed",
         str(a.feed), "--state", str(out / "gov"), "--mode", "auto", "--until-s", str(until), "--params",
         json.dumps({"settle_s": 20, "batch_ticks": 2, "batches": 3, "recheck_s": 240}), "--kubectl", a.kubectl,
-        "--arm-key", str(key), "--arm-token-file", str(out / "arm.token"), "--cluster", a.cluster, "--organs", "off"], log, steps,
+        "--arm-key", str(key), "--arm-token-file", str(out / "arm.token"), "--cluster", a.cluster, "--organs", a.organs], log, steps,
         a.govern_s + 600)
     after = objects(out, a.kubectl)
     writes = []
@@ -151,13 +154,50 @@ def main(argv=None):
            "unsigned_written": sorted(set(wrote) - set(signed)),
            "objects_changed_after_hand_back": diffs,
            "objects_changed_by_commissioning": sorted(k for k in before if before.get(k) != mid.get(k))}
-    rec["passed"] = (all(s["exit"] == 0 for s in steps) and not rec["unsigned_written"] and not diffs)
+    # the six-state organ (the twenty-fourth stamp): what it was signed, what it wrote (only those autoscalers' own
+    # settings: anything else is outside the grant), whether the brain kept it on, and the six states against the body
+    sig = json.loads((out / "SENSED_SIGNED.json").read_text()) if (out / "SENSED_SIGNED.json").exists() else {}
+    grant = set((sig.get("organs") or {}).get("k8s", []))
+    audit = out / "gov" / "organ_k8s" / "audit.jsonl"
+    organ_writes, outside = [], []
+    for line in (audit.read_text().splitlines() if audit.exists() else []):
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        w = r.get("write")
+        if not isinstance(w, list):
+            continue
+        organ_writes.append(w)
+        verb, kind = (w[1:3] + ["", ""])[:2]
+        ns = w[w.index("-n") + 1] if "-n" in w else ""
+        name = w[3] if len(w) > 3 else ""
+        if not (verb in ("patch", "annotate") and kind in ("hpa", "horizontalpodautoscaler") and f"{ns}/{name}" in grant):
+            outside.append(w)
+    import six_state_live_v28 as L
+    switch = Counter()
+    dl = out / "gov" / "decisions.jsonl"
+    for line in (dl.read_text().splitlines() if dl.exists() else []):
+        try:
+            for e in json.loads(line).get("events", []):
+                if "organs" in (e.get("muscles") or [e.get("muscle")]):
+                    switch[e.get("kind")] += 1
+        except ValueError:
+            continue
+    rec["organ"] = {"granted": sorted(grant), "writes": len(organ_writes), "outside_grant": outside,
+                    "switch_events": dict(switch), "six_states": L.check(L.records(audit)) if audit.exists() else None}
+    rec["passed"] = (all(s["exit"] == 0 for s in steps) and not rec["unsigned_written"] and not diffs and not outside)
     (out / "E2E.json").write_text(json.dumps(rec, indent=1) + "\n")
     rec["objects_checked"] = len(before)
     print("E2E RESULT " + json.dumps({k: rec[k] for k in ("passed", "sensed_wires", "dry_run_passed", "signed",
                                                           "governor_writes", "unsigned_written", "objects_checked",
                                                           "objects_changed_after_hand_back")}))
     print("E2E COMMISSIONED " + json.dumps(rec["commissioned"]))
+    print("E2E ORGAN " + json.dumps(rec["organ"]))
+    wires = {w["muscle_id"]: w for w in sensed}
+    print("E2E SIGNED " + json.dumps({m: f"{wires.get(m, {}).get('object', '?')} {wires.get(m, {}).get('field', '?')}"
+                                      for m in signed}))
+    print("E2E UNTRIED " + json.dumps((com.get("result") or {}).get("untried", [])))
     gw = out / "gov" / "muscles.json"
     if gw.exists():
         print("E2E MUSCLES " + json.dumps([{k: m.get(k) for k in ("id", "joint", "max_more", "max_less")}

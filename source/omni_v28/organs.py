@@ -38,6 +38,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ORGAN_OF = {"replicas": "k8s", "chip": "chip"}
+# the twenty-fourth stamp: an autoscaler self-wiring proved and the operator signed to the organ (tools/wire_v28.py
+# organ_rows) takes the organ with every muscle but the copies left native, and the signed floor and ceiling of copies it
+# takes over leave the ladder brain (tools/selfwire_v28.py ORGAN_HPA_TYPE, ORGAN_FIELDS: the same)
+ORGAN_GROUP = "sensed organ"
+ORGAN_HPA_TYPE = "sensed horizontalpodautoscalers.autoscaling"
+ORGAN_FIELDS = ("spec.minReplicas", "spec.maxReplicas")
+NATIVE_BUT_COPIES = "machines,cpu,clock,gpu,rollout,batch,rightsize,coldstart,contain,cooling"   # controller.MUSCLES less replicas
 K8S_BEAT_S = 60.0       # a decision a minute (the pace receipts above)
 CHIP_BEAT_S = 2.0       # scripts/gpu_paired.sh: INTERVAL=2
 SLO_MS = 500.0          # the plant's line (standard/plant.py SLO_MS), the rigs' SLO_MS
@@ -51,7 +58,8 @@ def organ_of(wire):
 
 
 def split(wires):
-    """(the ladder brain's wires, {organ: its wires})."""
+    """(the ladder brain's wires, {organ: its wires}). Where an autoscaler was signed to the Kubernetes organ, the signed
+    floor and ceiling of copies it takes over are the organ's: one field, one writer."""
     brain, organs = [], {}
     for w in wires:
         o = organ_of(w)
@@ -59,7 +67,14 @@ def split(wires):
             organs.setdefault(o, []).append(w)
         else:
             brain.append(w)
+    if any(w.get("group") == ORGAN_GROUP for w in organs.get("k8s", [])):
+        brain = [w for w in brain if not covered(w)]
     return brain, organs
+
+
+def covered(w):
+    """A sensed wire the signed organ takes over: an autoscaler's floor or ceiling of copies."""
+    return w.get("group") == "sensed setting" and w.get("object") == ORGAN_HPA_TYPE and w.get("field") in ORGAN_FIELDS
 
 
 class Organ:
@@ -129,6 +144,8 @@ class KubeOrgan(Organ):
     def __init__(self, state, wires, kubectl, feed, beat_s=K8S_BEAT_S, slo_ms=SLO_MS, worker_sel="", env=None):
         super().__init__(state, wires, env)
         self.kubectl, self.feed, self.beat_s, self.slo_ms, self.worker_sel = kubectl, Path(feed), beat_s, slo_ms, worker_sel
+        # the autoscalers the operator signed to this organ (the twenty-fourth stamp); none: the wires table's services
+        self.granted = sorted({w["organ_hpa"] for w in wires if w.get("organ_hpa")})
 
     def _get(self, *args):
         out = subprocess.run([self.kubectl, *args], capture_output=True, text=True, env=self.env, timeout=300)
@@ -138,7 +155,16 @@ class KubeOrgan(Organ):
 
     def sensed(self):
         """The services whose autoscaler the wires table gives this organ, as they stand in the cluster (ns/deployment):
-        a body "boutique-NNN/adservice" is the HPA adservice in every copy's namespace boutique-001, boutique-002, ..."""
+        a body "boutique-NNN/adservice" is the HPA adservice in every copy's namespace boutique-001, boutique-002, ...
+        Signed autoscalers (the twenty-fourth stamp): exactly those named, each as the Deployment it scales."""
+        if self.granted:
+            out = set()
+            for h in json.loads(self._get("get", "hpa", "-A", "-o", "json")).get("items", []):
+                ns, name = h["metadata"]["namespace"], h["metadata"]["name"]
+                ref = ((h.get("spec") or {}).get("scaleTargetRef") or {})
+                if f"{ns}/{name}" in self.granted and ref.get("kind", "Deployment") == "Deployment" and ref.get("name"):
+                    out.add(f"{ns}/{ref['name']}")
+            return sorted(out)
         pats = []
         for w in self.wires:
             body = w.get("body", "")
@@ -181,6 +207,8 @@ class KubeOrgan(Organ):
             return False
 
     def commands(self, writing):
+        if self.granted:
+            return self._granted_commands(writing)
         if self.base is None:
             sensed = self.sensed()
             if not sensed:
@@ -206,6 +234,29 @@ class KubeOrgan(Organ):
             (self.dir / "sensed.txt").write_text("\n".join(sensed) + "\n")
         mode = "nodepool" if writing else "observe"
         return [(self.base + ["--mode", mode], self.base + ["--mode", "nodepool", "--restore-only"])]
+
+    def _granted_commands(self, writing):
+        """The organ on the autoscalers the operator signed, and on nothing else: the engine's own governor law (the
+        Governor of omnicompass/adapter.py over the six-state core: its demand from the states I_U and E sets each
+        autoscaler's processor target, its pod reflex the floor of copies), every other muscle left native (no machine
+        lever, no pod resized, no clock, power, rollout or batch written), in target mode; observe while watching. An
+        autoscaler that scales anything but a Deployment is not taken."""
+        if self.base is None:
+            sensed = self.sensed()
+            if not sensed:
+                self._note({"idle": "none of the signed autoscalers is in the cluster as signed"})
+                return []
+            self.env.update(KUBECTL=self.kubectl)
+            self.base = [sys.executable, "-m", "omni_controller.controller", "--kubectl", self.kubectl, "--active-nodes-only",
+                         "--interval", f"{self.beat_s:g}", "--floor-interval", "5", "--reflex-window-s", "15",
+                         "--sensed", ",".join(sensed), "--latency-file", str(self.feed / "latency.csv"),
+                         "--app-latency-file", str(self.feed / "apps.csv"), "--slo-ms", f"{self.slo_ms:g}",
+                         "--law", "governor", "--native", NATIVE_BUT_COPIES,
+                         "--audit", str(self.dir / "audit.jsonl"), "--kill-file", str(self.dir / "kill")]
+            (self.dir / "sensed.txt").write_text("\n".join(sensed) + "\n")
+            self._note({"granted": self.granted, "taken": sensed, "native": NATIVE_BUT_COPIES})
+        mode = "target" if writing else "observe"
+        return [(self.base + ["--mode", mode], self.base + ["--mode", "target", "--restore-only"])]
 
 
 class ChipOrgan(Organ):
@@ -259,9 +310,15 @@ def run(argv=None):
     ap.add_argument("--feed", required=True)
     ap.add_argument("--managers", required=True, help="the managers the governor wires, comma separated")
     ap.add_argument("--mode", choices=["write", "watch"], default="watch")
+    ap.add_argument("--sensed", default="", help="the self-wiring directory whose signed organ grant the organs take")
+    ap.add_argument("--arm-key", default="", help="the operator's arming key (the grant is verified with it again here)")
+    ap.add_argument("--cluster", default="omni")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(ROOT / "tools"))
     import wire_v28 as W  # noqa: E402
+    if a.sensed:                            # the signed organ grant, verified here again (the C++ governor's child)
+        W.SENSED = Path(a.sensed)
+        W.set_sensed_signed(a.arm_key or None, a.cluster)
     _, organ_wires = split(W.wires_for(set(m for m in a.managers.split(",") if m)))
     if a.cmd == "plan":                     # what the governor hands to the organs, read only
         print(json.dumps({k: sorted(w["muscle_id"] for w in v) for k, v in organ_wires.items()}))
