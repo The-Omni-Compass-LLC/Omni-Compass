@@ -1,0 +1,106 @@
+name: V28 self-wiring end to end on a live Kubernetes, nobody naming a knob
+on:
+  push:
+    paths: ['.github/workflows/v28-e2e-selfwire.yml']
+  workflow_dispatch:
+env:
+  OMNI_NOTICE: '© 2026 Dubra Software Inc. / The Omni-Compass LLC. All rights reserved. **Evaluation and Simulation use only.** Any commercial use, commercialization, monetization, production use, redistribution or hosted service of any part of Omni-Compass requires a signed, paid Omni-Compass Enterprise License, or, for a pilot, a signed, paid pilot agreement for the systems and dates it names, from Dubra Software Inc. / The Omni-Compass LLC. Every copy, export, report and printout carries this notice with `LICENSE`, `NOTICE` and `DISCLOSURES.md`. All patents, copyrights and trademarks filed in the USA. www.omni-compass.com'
+permissions:
+  contents: read
+jobs:
+  e2e:
+    # The mechanism's whole chain on a real Kubernetes (kind, three machines) with a real application (the Kubernetes
+    # project's own autoscaling example, php-apache) under its own autoscaler and a stepped load: sense the knobs with
+    # the organism's tables hidden, dry-run them, commission them on the live body (only those that move it are kept),
+    # sign with a key made for this test cluster, govern on what was signed, hand everything back, and read every
+    # setting again. A test of the mechanism: no native arm, no gain claimed.
+    if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Legal notice at the top of this job's report
+        run: printf '> %s\n\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
+      - name: Checkout exact source snapshot (SHA-256 objects)
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256
+          git fetch -q --no-tags --no-recurse-submodules --depth=1 --filter=blob:none "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git sparse-checkout init --cone
+          git sparse-checkout set source
+          git checkout -q --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: A real Kubernetes (kind), three machines, the application's front door on port 30080
+        run: |
+          set -euo pipefail
+          printf 'kind: Cluster\napiVersion: kind.x-k8s.io/v1alpha4\nnodes:\n- role: control-plane\n- role: worker\n  extraPortMappings:\n  - {containerPort: 30080, hostPort: 30080}\n- role: worker\n' > "$RUNNER_TEMP/kind.yaml"
+          kind create cluster --name e2e --config "$RUNNER_TEMP/kind.yaml" --wait 180s
+          kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.7.2/components.yaml
+          kubectl -n kube-system patch deployment metrics-server --type=json -p '[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+          kubectl -n kube-system rollout status deployment/metrics-server --timeout=180s
+      - name: The application under its own autoscaler (the Kubernetes project's walkthrough, as published)
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/app.yaml" <<'YAML'
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata: {name: php-apache}
+          spec:
+            selector: {matchLabels: {app: php-apache}}
+            template:
+              metadata: {labels: {app: php-apache}}
+              spec:
+                containers:
+                - name: php-apache
+                  image: registry.k8s.io/hpa-example
+                  ports: [{containerPort: 80}]
+                  resources: {limits: {cpu: 500m}, requests: {cpu: 200m}}
+          ---
+          apiVersion: v1
+          kind: Service
+          metadata: {name: php-apache}
+          spec:
+            type: NodePort
+            selector: {app: php-apache}
+            ports: [{port: 80, targetPort: 80, nodePort: 30080}]
+          ---
+          apiVersion: autoscaling/v2
+          kind: HorizontalPodAutoscaler
+          metadata: {name: php-apache}
+          spec:
+            scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: php-apache}
+            minReplicas: 1
+            maxReplicas: 10
+            metrics:
+            - type: Resource
+              resource: {name: cpu, target: {type: Utilization, averageUtilization: 50}}
+          YAML
+          kubectl apply -f "$RUNNER_TEMP/app.yaml"
+          kubectl rollout status deployment/php-apache --timeout=180s
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:30080/ >/dev/null && break; sleep 2; done
+      - name: The stepped load and the live feed (real meters only)
+        working-directory: source
+        run: |
+          set -euo pipefail
+          mkdir -p out/feed
+          nohup python3 tools/loadgen_v28.py --url http://127.0.0.1:30080/ --steps 4,8,12,8,12,16 --step-s 120 --out out/stats.jsonl > out/loadgen.log 2>&1 &
+          nohup python3 tools/kind_feed_v28.py --stats out/stats.jsonl --app php-apache --out out/feed > out/feed.log 2>&1 &
+          sleep 60; tail -3 out/feed/ticks.csv
+      - name: The mechanism, end to end
+        working-directory: source
+        run: |
+          set -o pipefail
+          timeout 220m python3 tools/e2e_selfwire_v28.py --feed out/feed --out out/e2e --window 45 --reps 2 --pairs 3 --govern-s 900 2>&1 | tee out/e2e-run.log
+          { echo "## The mechanism end to end"; echo; echo '```'; grep -E "^E2E" out/e2e-run.log | cut -c1-600; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        working-directory: source
+        run: |
+          rm -f out/e2e/arm.key out/e2e/arm.token
+          kubectl get hpa,deploy,pods -A -o wide > out/cluster-at-end.txt 2>&1 || true
+          cp ../LICENSE ../NOTICE ../DISCLOSURES.md out/ 2>/dev/null || true
+          cd out && find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: "e2e-selfwire-${{ github.run_id }}", path: source/out/, retention-days: 90}
+      - name: Legal notice at the end of this job's report
+        if: always()
+        run: printf '\n---\n\n*%s*\n' "$OMNI_NOTICE" >> "$GITHUB_STEP_SUMMARY"
