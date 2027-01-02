@@ -363,7 +363,7 @@ The second run (GitHub run 53258695589, commit 0260c0e), every step on the live 
 | Sign | 2 signed: the autoscaler's floor and ceiling of copies (`spec.minReplicas`, `spec.maxReplicas`); 10 left native |
 | Govern (armed, 15 minutes) | 10 writes, all on the 2 signed wires |
 | Hand-back | 2 settings, 2 written back, 0 failed, 0 not back |
-| Read again | no setting Omni did not sign was written; no object differs from its reading before the run |
+| Read again | no setting Omni did not sign was written; the objects this second check read were as before the run, but it read only objects named one by one, not the autoscaler the two signed wires moved (a wire over a whole type): that one was checked by the governor's own read-back above (section 3n corrects the check) |
 
 Stated limits: one cluster, one application, one load; a wire proven on at most three objects of a type is governed on
 every object of it (the running brain's verdict judges each move there); the flags that need a restart are not screened;
