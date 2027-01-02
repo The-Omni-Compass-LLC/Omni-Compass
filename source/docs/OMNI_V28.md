@@ -462,6 +462,39 @@ Deployments; the organ's decision a minute is slow beside the brain's trials, so
 short run (the six states still evolve and are recorded while the organ watches); one test cluster. Every result runs
 again on this stamp.
 
+## 3q. Commissioning in both twins (2 January 2027, the twenty-fifth stamp)
+
+The consensus audit of the twenty-third stamp graded the twins "partly": commissioning, the step that proves which
+levers move the body before anything is wired, ran in Python alone. The twenty-fifth stamp writes its C++ twin
+(`cpp/v28/commission.hpp`, `cpp/v28/commission_main.cpp`), line for line: the screen (native, notch, native, repeated; a
+lever kept only where the 95% interval of its repeats excludes zero), the sham beside it, the pairs (the fold-over
+00 10 01 11 11 01 10 00 and the interaction on the log scale), one writer, the master switch read before every move,
+every write held to the lever's declared envelope, memory only raised, time values stepped in their own unit, the
+deadline. To agree to the last bit it sums as Python's `sum()` sums (Neumaier's compensated sum from Python 3.12), writes
+numbers as Python's `repr` writes them, exact integers included, and calls the C library's `pow`, `log` and `exp` at run
+time as Python does (the compiler had turned `pow(x, 2)` into `x * x`, which differs from the library's in the last bit
+on one of 600 seeded cases).
+
+Both twins on 100,000 seeded cases, on a modelled body (class S) both model the same way: every answer equal, every
+write in the same order (1,853,800 writes), every interval to the last bit. The cases reached 30,528 pair tests, 4,436
+levers held by someone else, 12,750 master-switch stops and 8,093 tries past the deadline
+(`tools/commission_v28_parity.py`, `results/organism_v28/COMMISSION_PARITY.json`). Five mistakes planted in the C++
+twin (the compensated sum off, the 2% line at 3%, the fold-over order changed, one hand-back removed, the interval's
+n - 1 read as n) were each caught.
+
+Building the twin showed three faults in the Python original, put right in both:
+
+| # | Fault | Now |
+|---|---|---|
+| 1 | In the pair test, a write the system reported refused yet took was left in place | Omni's own value, handed back with the rest |
+| 2 | A hand-back the system refused was reported as someone else's value ("left alone, nothing overwritten"), and on one path (a trial write reported refused yet taken) not reported at all | Named as Omni's own value left behind (`HandBack`: the lever and the value it holds); the commissioning step exits with an error (3), so the operator hands it back |
+| 3 | A trial value the plug named that the lever already held was written | Recorded as "the lever already holds it: nothing to try" |
+
+In the 100,000 cases every case ended with each of Omni's writes handed back, or with the one left behind named (9
+cases). Stated limits: the plugs that talk to a live system (Kubernetes, a host, the Redis protocol) stay in Python, and
+the live commissioning runs the Python twin; the C++ twin is proved on the modelled body. `tests/test_stamp25_v28.py`.
+Every result runs again on this stamp.
+
 ## 4. The twins, proved before the declaration
 
 | Check | Result |
@@ -471,6 +504,7 @@ again on this stamp.
 | Discovery | 502 of 502 cases identical (the 1,385 tables) |
 | Governor feed test | 7 of 7 cases |
 | The governor live over every wired manager | 112 of 112 decisions identical; the kill switch 0 failed, 0 not back |
+| Commissioning (the twenty-fifth stamp) | 100,000 of 100,000 seeded cases identical; 1,853,800 writes in the same order |
 
 ## 5. How the stamp changes
 

@@ -71,6 +71,13 @@ class Foreign(RuntimeError):
     """A lever found at a value Omni did not write: someone else holds it; the screen stops and overwrites nothing."""
 
 
+class HandBack(Foreign):
+    """Omni's own value could not be handed back (the twenty-fifth stamp, shown by building the C++ twin): the system
+    refused the write back to the lever's original and the lever still holds the value Omni wrote, named here. Never
+    someone else's value; the mechanism stops and says so, and the operator hands it back. A Foreign: every caller that
+    stops on someone else's lever stops on this too, and names it apart."""
+
+
 class Stopped(RuntimeError):
     """The master switch went OFF: nothing new is tried, every lever already moved is handed back first."""
 
@@ -146,6 +153,19 @@ def set_lever(read, write, lever, expect, value, stop=None):
     return str(read(lever)) == str(value)
 
 
+def hand_back(read, write, lever, at, original):
+    """Omni's value (at) back to the lever's original, proved by reading it back. Taken though reported refused: back.
+    Refused, the lever still at Omni's value: HandBack, naming it. Anything else: someone else's value (Foreign)."""
+    if set_lever(read, write, lever, at, original):
+        return
+    now = str(read(lever))
+    if now == str(original):
+        return
+    if now == str(at):
+        raise HandBack(f"{lever} (held at {at})")
+    raise Foreign(lever)
+
+
 def screen_lever(read, write, measure, lever, original, notch, reps, stop=None):
     """Native, the notch, native, reps times; the notch's change in work and cost against the mean of its two natives.
     A repeat with a reading missing is counted, and any missing reading leaves the lever without a verdict (the outside
@@ -160,15 +180,14 @@ def screen_lever(read, write, measure, lever, original, notch, reps, stop=None):
         if not set_lever(read, write, lever, original, notch, stop):
             now = str(read(lever))
             if now == str(notch):                  # reported refused yet taken: handed back from the notch Omni wrote
-                set_lever(read, write, lever, notch, original)
+                hand_back(read, write, lever, notch, original)
             elif now != str(original):             # neither: someone else's value, never written over
                 raise Foreign(lever)
             return {"lever": lever, "notch": notch, "refused": True}
         try:
             b = measure()
         finally:
-            if not set_lever(read, write, lever, notch, original):
-                raise Foreign(lever)
+            hand_back(read, write, lever, notch, original)
         if stop and stop():
             raise Stopped(lever)
         a2 = measure()
@@ -201,6 +220,13 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
                     want = notch if on == "1" else orig
                     if cur[lever] != want:
                         if not set_lever(read, write, lever, cur[lever], want, stop if want != orig else None):
+                            # the twenty-fifth stamp, shown by building the C++ twin: a write reported refused yet taken is
+                            # Omni's own and handed back below, as the screen of one lever hands it back
+                            now = str(read(lever))
+                            if now == str(want):
+                                cur[lever] = want
+                            elif now != str(cur[lever]):       # neither: someone else's value, never written over
+                                raise Foreign(lever)
                             return {"pair": [la, lb], "refused": True}
                         cur[lever] = want
                 g = measure()
@@ -219,18 +245,19 @@ def pair_test(read, write, measure, a, b, reps, stop=None):
     finally:
         # every lever handed back on its own: one held by someone else never leaves the other moved (the outside
         # audit's second pass, finding 3); those that could not be handed back are named after all were tried
-        held = []
+        held, back = [], False
         for lever, orig in ((la, oa), (lb, ob)):
             if cur[lever] != orig:
                 try:
-                    if set_lever(read, write, lever, cur[lever], orig):
-                        cur[lever] = orig
-                    else:
-                        held.append(lever)
+                    hand_back(read, write, lever, cur[lever], orig)
+                    cur[lever] = orig
+                except HandBack as e:
+                    held.append(str(e))
+                    back = True
                 except Foreign:
                     held.append(lever)
         if held:
-            raise Foreign(",".join(held))
+            raise (HandBack if back else Foreign)(",".join(held))
     out = {"pair": [la, lb], "notches": [na, nb], "from": [oa, ob], "refused": False, "missing": missing}
     for k in ("work", "cost"):
         out[k] = {e: interval_of(v) for e, v in rows[k].items()}
@@ -319,6 +346,10 @@ def screen(levers, read, write, measure, reps, pairs_k, only=None, kinds=SCREEN_
         if only and not re.search(only, x["lever"]):
             continue
         for notch in (x.get("notches") or notches(x["value"], x["kind"], x.get("envelope"))):
+            if str(notch) == str(x["value"]):           # a trial value the lever already holds: nothing to try
+                rows.append({"lever": x["lever"], "notch": notch, "refused": True,
+                             "why": "the lever already holds it: nothing to try"})
+                continue
             if not within(x, notch):
                 rows.append({"lever": x["lever"], "notch": notch, "refused": True,
                              "why": "outside the envelope declared for this lever"})

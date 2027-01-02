@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from omnicompass import master  # noqa: E402
 from omni_v28 import guard as G  # noqa: E402
-from omni_v28.commission import Foreign, Stopped, engine_sealed, feed_window, screen  # noqa: E402
+from omni_v28.commission import Foreign, HandBack, Stopped, engine_sealed, feed_window, screen  # noqa: E402
 from omni_v28.commission_host import HOST_KINDS, ChipPlug, LinuxPlug  # noqa: E402
 from omni_v28.commission_kube import KUBE_KINDS, KubePlug  # noqa: E402
 
@@ -82,6 +82,9 @@ def main(argv=None):
     try:
         out = screen(levers, plug.read, write, lambda: feed_window(a.feed, a.window, a.cost), max(2, a.reps),
                      max(0, a.pairs), kinds=kinds, stop=master.is_off, atomic=plug.atomic, exclusive=a.exclusive)
+    except HandBack as e:                              # Omni's own value the system would not take back
+        out = {"stopped": f"{e}: the system refused Omni's hand-back; the value named is Omni's: hand it back by "
+                          "hand", "hand_back_refused": str(e)}
     except Foreign as e:
         out = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten"}
     except Stopped as e:
@@ -90,7 +93,7 @@ def main(argv=None):
     print("COMMISSION " + json.dumps({"levers": len(levers), "moved": out.get("moved"), "pairs": len(out.get("pairs", [])),
                                       "together": out.get("together"), "stopped": out.get("stopped"),
                                       "refused": out.get("refused")}))
-    return 0
+    return 3 if out.get("hand_back_refused") else 0   # a value of Omni's left in the system: the operator must act
 
 
 if __name__ == "__main__":

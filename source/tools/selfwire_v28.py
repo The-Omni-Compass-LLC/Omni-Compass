@@ -341,7 +341,7 @@ def commission(a):
     """Screen every wire that passed the dry-run on the live body, then the pairs; SENSED_COMMISSIONED.json."""
     from omnicompass import master
     from omni_v28 import guard
-    from omni_v28.commission import Foreign, Stopped, engine_sealed, feed_window, screen
+    from omni_v28.commission import Foreign, HandBack, Stopped, engine_sealed, feed_window, screen
     from omni_v28.commission_kube import KUBE_KINDS, KubePlug
     out = Path(a.out)
     engine, unsealed = engine_sealed()
@@ -435,6 +435,9 @@ def commission(a):
         res = screen(levers, plug.read, write, measure, max(2, a.reps), max(0, a.pairs), kinds=KUBE_KINDS,
                      stop=getattr(a, "stop", None) or master.is_off,
                      deadline=(time.time() + budget) if budget else None)
+    except HandBack as e:                              # Omni's own value the system would not take back
+        res = {"stopped": f"{e}: the system refused Omni's hand-back; the value named is Omni's: hand it back by "
+                          "hand", "hand_back_refused": str(e), "moved": []}
     except Foreign as e:
         res = {"stopped": f"{e}: found at a value Omni did not write; left alone, nothing overwritten", "moved": []}
     except Stopped as e:
@@ -458,7 +461,7 @@ def commission(a):
     print(f"commission: {len(knobs)} wires screened on the live body, {len(moved)} moved it alone, "
           f"{len(report['together'])} pairs help each other, "
           f"{len(not_screened)} not screened{'; ' + res['stopped'] if res.get('stopped') else ''}")
-    return 0
+    return 3 if res.get("hand_back_refused") else 0   # a value of Omni's left in the system: the operator must act
 
 
 # the six-state organ (the twenty-fourth stamp): the engine's Kubernetes governor (omni_controller/controller.py, the
