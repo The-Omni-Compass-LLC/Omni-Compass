@@ -118,9 +118,52 @@ def kubectl_json(kubectl, *args):
     return json.loads(r.stdout)
 
 
+# Kubernetes' own types that carry settings an operator tunes (the nineteenth stamp's live test: with the organism's
+# tables hidden, the autoscaler itself must be read like any other type). Their schema is the one the API server
+# publishes (OpenAPI v3), read as a custom type's is.
+BUILTINS = (("horizontalpodautoscalers.autoscaling", "HorizontalPodAutoscaler", "apis/autoscaling/v2",
+             "io.k8s.api.autoscaling.v2.HorizontalPodAutoscaler"),
+            ("poddisruptionbudgets.policy", "PodDisruptionBudget", "apis/policy/v1",
+             "io.k8s.api.policy.v1.PodDisruptionBudget"))
+
+
+def resolve(node, schemas, depth=0, seen=()):
+    """A schema with its references written in place (depth-limited, a reference already open is left as an object)."""
+    if depth > 14:
+        return {"type": "object"}
+    if isinstance(node, list):
+        return [resolve(x, schemas, depth + 1, seen) for x in node]
+    if not isinstance(node, dict):
+        return node
+    if "$ref" in node or (len(node.get("allOf", [])) == 1 and "$ref" in node["allOf"][0]):
+        ref = node.get("$ref") or node["allOf"][0]["$ref"]
+        name = ref.rsplit("/", 1)[-1]
+        if name in seen or name not in schemas:
+            return {"type": "object", "description": node.get("description", "")}
+        out = resolve(schemas[name], schemas, depth + 1, seen + (name,))
+        extra = {k: v for k, v in node.items() if k not in ("$ref", "allOf")}
+        return {**out, **extra}
+    return {k: resolve(v, schemas, depth + 1, seen) for k, v in node.items()}
+
+
 def collect(kubectl="kubectl"):
     """Everything this reads, with list and get only."""
     facts = {"crds": [], "objects": {}, "controllers": [], "configmaps": []}
+    for name, kind, path, key in BUILTINS:
+        try:
+            doc = json.loads(subprocess.run([kubectl, "get", "--raw", "/openapi/v3/" + path], capture_output=True,
+                                            text=True, timeout=60, check=True).stdout)
+        except (subprocess.SubprocessError, json.JSONDecodeError, OSError):
+            continue
+        schemas = (doc.get("components") or {}).get("schemas") or {}
+        if key not in schemas:
+            continue
+        facts["crds"].append({"name": name, "kind": kind, "builtin": True,
+                              "versions": [{"name": path.rsplit("/", 1)[-1], "served": True, "storage": True,
+                                            "schema": resolve(schemas[key], schemas)}]})
+        items = kubectl_json(kubectl, "get", name, "-A").get("items", [])[:MAX_OBJECTS]
+        facts["objects"][name] = [{"namespace": o["metadata"].get("namespace", ""), "name": o["metadata"]["name"],
+                                   "spec": o.get("spec", {})} for o in items]
     for c in kubectl_json(kubectl, "get", "crd").get("items", []):
         name = c["metadata"]["name"]
         vers = [{"name": v["name"], "served": v.get("served", False), "storage": v.get("storage", False),

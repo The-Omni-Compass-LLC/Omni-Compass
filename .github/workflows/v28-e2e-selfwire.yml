@@ -13,7 +13,8 @@ jobs:
     # project's own autoscaling example, php-apache) under its own autoscaler and a stepped load: sense the knobs with
     # the organism's tables hidden, dry-run them, commission them on the live body (only those that move it are kept),
     # sign with a key made for this test cluster, govern on what was signed, hand everything back, and read every
-    # setting again. A test of the mechanism: no native arm, no gain claimed.
+    # setting again. A test of the mechanism: no native arm, no gain claimed. (Second run: sense reads Kubernetes' own
+    # autoscaler type from its published schema; a wire over a whole type is screened on its live objects.)
     if: github.repository == 'The-Omni-Compass-LLC/Omni-Compass'
     runs-on: ubuntu-24.04
     timeout-minutes: 240

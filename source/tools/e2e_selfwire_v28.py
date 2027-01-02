@@ -44,7 +44,8 @@ def run(name, cmd, log, steps, timeout=None):
         rc, text = 124, f"{e.stdout or ''}{e.stderr or ''}\n(timed out)"
     with open(log, "a") as f:
         f.write(f"===== {name}: {' '.join(map(str, cmd))}\n{text}\n")
-    tail = [ln for ln in text.strip().splitlines() if ln.strip()][-3:]
+    tail = [ln for ln in text.strip().splitlines() if ln.strip() and "©" not in ln and "omni-compass.com" not in ln
+            and "Evaluation and Simulation" not in ln][-4:]
     steps.append({"step": name, "exit": rc, "seconds": round(time.time() - t0, 1), "said": tail})
     print(f"E2E {name}: exit {rc} in {time.time() - t0:.0f} s; {' | '.join(tail)[:400]}", flush=True)
     return rc

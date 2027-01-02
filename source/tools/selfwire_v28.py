@@ -74,14 +74,14 @@ def proven(com):
         if r.get("refused") or not r.get("moved") or r.get("missing", 1) != 0 or (r.get("repeats") or 0) < 2:
             continue
         if any(iv and len(iv) == 3 and (iv[1] > 0.0 or iv[2] < 0.0) for iv in (r.get("work"), r.get("cost"))):
-            singles.add(r["lever"])
+            singles.add(r["lever"].split("@", 1)[0])
     pairs = []
     for q in res.get("pairs", []):
         if q.get("refused") or q.get("missing", 1) != 0 or q.get("together") != "help each other":
             continue
         iw, ic = (q.get("work") or {}).get("I"), (q.get("cost") or {}).get("I")
         if (iw and iw[1] > 0.0) or (ic and ic[2] < 0.0):
-            pairs.append(sorted(q["pair"]))
+            pairs.append(sorted(x.split("@", 1)[0] for x in q["pair"]))
     return singles, pairs
 
 
@@ -286,6 +286,7 @@ def commission(a):
         raise SystemExit("commission: the wires are already signed; commission before the operator signs")
     passed = {m["muscle_id"] for m in tried["muscles"] if m.get("result") == "passed"}
     objects = {o["object"]: o for o in csv.DictReader((out / OBJECTS).open())}
+    run = getattr(a, "run", None) or subprocess.run
     knobs, not_screened = [], []
     for w in csv.DictReader((out / WIRES).open()):
         if w["muscle_id"] not in passed:
@@ -293,19 +294,36 @@ def commission(a):
         o = objects.get(w["object"], {})
         ptr = field_pointer(o.get("prefix", ""), w["field"]) if not o.get("embed") else None
         if not (o.get("namespace") and o.get("name")):
-            not_screened.append({"muscle_id": w["muscle_id"], "why": "a wire over every object of a type: screened one "
-                                 "object at a time, not yet"})
+            # a wire over every object of a type: screened on its live objects one at a time (at most three, which
+            # bounds the trials); each is its own lever, named wire@namespace/name, and the wire counts as moved when
+            # any of them moved the body
+            live = []
+            if ptr is not None and o.get("resource"):
+                r = run([a.kubectl, "get", o["resource"], "-A", "-o", "json"], capture_output=True, text=True,
+                        timeout=30, check=False)
+                if r.returncode == 0:
+                    live = [(i["metadata"].get("namespace", ""), i["metadata"]["name"])
+                            for i in json.loads(r.stdout).get("items", [])][:3]
+            if ptr is None or not live:
+                not_screened.append({"muscle_id": w["muscle_id"], "why": "a wire over every object of a type with no "
+                                     "live object of it, or not one plain field"})
+            for ns, nm in live:
+                knobs.append({"lever": f"{w['muscle_id']}@{ns}/{nm}",
+                              "kind": "pacing" if PACING.search(w["field"]) else "capacity",
+                              "resource": o["resource"], "namespace": ns, "name": nm, "pointer": ptr})
         elif ptr is None:
             not_screened.append({"muscle_id": w["muscle_id"], "why": "not one plain field (a list item or a setting in "
                                  "a document): wired by the wire layer, not screened yet"})
         else:
             knobs.append({"lever": w["muscle_id"], "kind": "pacing" if PACING.search(w["field"]) else "capacity",
                           "resource": o["resource"], "namespace": o["namespace"], "name": o["name"], "pointer": ptr})
-    plug = KubePlug(knobs, kubectl=a.kubectl, run=getattr(a, "run", None) or subprocess.run)
+    plug = KubePlug(knobs, kubectl=a.kubectl, run=run)
     key = guard.read_key(a.key)                   # the operator's arming key: commissioning writes live, so it is armed
     if (out / CHAIN).exists():
         (out / CHAIN).unlink()                    # a fresh write log for this run: its last line is bound to the report
     chain = guard.Chain(out / CHAIN, key)
+    chain.append({"commissioning": "start", "engine": engine, "cluster": a.cluster, "tables_sha256": sha,
+                  "levers": len(knobs)})               # the log always exists, so "nothing to wire" signs cleanly
     measure = getattr(a, "measure", None) or (lambda: feed_window(a.feed, a.window, a.cost))
 
     def write(lever, value, expect=None):
@@ -323,12 +341,14 @@ def commission(a):
         res = {"stopped": f"the master switch went OFF at {e}: nothing new tried, every wire handed back", "moved": []}
     for x in levers:
         if not any(r["lever"] == x["lever"] for r in res.get("screened", [])):
-            not_screened.append({"muscle_id": x["lever"], "why": f"no step to try from its value {x['value']!r}"})
-    moved = sorted(res.get("moved", []))
+            not_screened.append({"muscle_id": x["lever"].split("@", 1)[0],
+                                 "why": f"no step to try from its value {x['value']!r}"})
+    wire = lambda lv: lv.split("@", 1)[0]               # noqa: E731  (a lever on one object belongs to its wire)
+    moved = sorted({wire(x) for x in res.get("moved", [])})
     report = {"tables_sha256": sha, "engine": engine, "cluster": a.cluster, "at": time.time(), "chain_sha": chain.prev,
               "moved": moved,
-              "together": res.get("together", []),
-              "moved_nothing": sorted({r["lever"] for r in res.get("screened", [])} - set(moved)),
+              "together": sorted({tuple(sorted(wire(x) for x in pr)) for pr in res.get("together", [])}),
+              "moved_nothing": sorted({wire(r["lever"]) for r in res.get("screened", [])} - set(moved)),
               "not_screened": not_screened, "result": res}
     report["mac"] = guard.mac(key, canonical(report))
     (out / COMMISSIONED).write_text(json.dumps(report, indent=1) + "\n")

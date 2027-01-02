@@ -32,6 +32,9 @@ class Api:
         self.before_patch = None
 
     def __call__(self, args, **kw):
+        if args[1] == "get" and "-A" in args:              # kubectl get RESOURCE -A -o json
+            items = [{"metadata": {"namespace": n, "name": m}, **o} for (n, r, m), o in self.objs.items() if r == args[2]]
+            return SimpleNamespace(returncode=0, stdout=json.dumps({"items": items}), stderr="")
         ns, verb, res, name = args[2], args[3], args[4], args[5]
         o = self.objs[(ns, res, name)]
         if verb == "get":
