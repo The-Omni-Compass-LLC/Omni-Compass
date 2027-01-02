@@ -6,7 +6,8 @@ The reference comparator is an independent observed native twin or equivalent
 qualified causal evaluation. A fabricated/predicted comparator is not evidence.
 No actual external device adapter is supplied by this module.
 """
-import copy, math
+import copy, math, secrets
+from omni_v28.work_identity import validate_work, match_work, queues
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from omni_v28.observation_auth import verify
 from omni_v28.collective_organism import (Supervisor, Refused, digest, canonical, sha,
@@ -20,7 +21,7 @@ def online_authority(reference_public,controlled_public,max_observation_age):
     if not valid_value(max_observation_age) or not 0<max_observation_age<=60:raise Refused("invalid observation age")
     return {"reference_key":digest(reference_public.public_bytes_raw().hex()),
             "controlled_key":digest(controlled_public.public_bytes_raw().hex()),
-            "max_observation_age":max_observation_age,"mode":"continuous_reference_only"}
+            "max_observation_age":max_observation_age,"mode":"continuous_reference_challenge_v2"}
 
 class OnlineSupervisor(Supervisor):
     """Keep an exact collective action active across contiguous verified epochs.
@@ -41,8 +42,17 @@ class OnlineSupervisor(Supervisor):
         self.active=None
         self.previous=None
         self.plan_identity=None
+        self.last_wall=None
+
+    def now(self):
+        current=self.clock()
+        if not valid_value(current) or (self.last_wall is not None and current<self.last_wall):
+            raise Refused("invalid or regressed authority clock")
+        self.last_wall=current
+        return current
 
     def check(self,envelope):
+        self.now()
         plan,r=super().check(envelope)
         if r.get("online_authority")!=self.authority_scope:
             raise Refused("signed plan does not authorize continuous mode and observer identities")
@@ -51,8 +61,13 @@ class OnlineSupervisor(Supervisor):
     def close(self):
         if self.active is not None:
             token,revision,native,group=self.active
-            self.active=None;self.previous=None;self.plan_identity=None
             restore_owned(self.transport,token,native)
+            self.active=None;self.previous=None;self.plan_identity=None
+
+    def require_plan(self,envelope,identity):
+        plan,r=self.check(envelope)
+        if digest(plan)!=identity:raise Refused("signed plan changed during epoch")
+        return plan,r
 
     def _rank(self,r,initial,a):
         commands={k:control_command(State(*x),self.p,a.start,1)[0] for k,x in initial.items()}
@@ -70,8 +85,8 @@ class OnlineSupervisor(Supervisor):
         return min(scores,key=lambda q:q[:2]) if scores else None
 
     def step(self,envelope,replay,reference,observe,*,ttl=5):
-        """reference(replay, native) -> SignedObservation of native Frame.
-        observe(replay, actual_settings) -> SignedObservation of controlled Frame.
+        """reference(replay, native, challenge) -> signed native Frame.
+        observe(replay, actual_settings, challenge) -> signed controlled Frame.
         Calls must supply matching starting vector, replay and clock; on a retained
         lease they must also continue the previous actual state/time exactly.
         Caller is responsible for independently qualified comparator provenance.
@@ -93,12 +108,15 @@ class OnlineSupervisor(Supervisor):
                 token,rev,base,group=self.active
                 if snap["stopped"] or not snap["leased"] or snap["rev"]!=rev or snap["values"]!=native|group:raise Refused("active authority no longer valid")
                 self.transport.claim_owned_replay(token,rev,scope,replay)
-            initial,a=verify(self.reference_public,reference(replay,dict(native)),"native_reference",self.clock(),self.max_observation_age)
+            ref_challenge=digest({"nonce":secrets.token_hex(32),"role":"native_reference","plan":identity,"revision":snap["rev"],"replay":replay})
+            ref_observation=copy.deepcopy(reference(replay,dict(native),ref_challenge))
+            initial,a=verify(self.reference_public,ref_observation,"native_reference",self.now(),self.max_observation_age,ref_challenge)
             validate_frame(self.t,a,native,r["dt"]);initial_states(self.t,initial,a.initial)
+            validate_work(self.t,a,a.work_proof)
             if a.replay!=replay or self.transport.snapshot()!=snap:raise Refused("native reference identity or authority race")
             if self.previous is not None:
-                prior_end,prior_state=self.previous
-                if not math.isclose(a.start,prior_end,abs_tol=1e-9,rel_tol=0) or initial!=prior_state:
+                prior_end,prior_state,prior_queues=self.previous
+                if not math.isclose(a.start,prior_end,abs_tol=1e-9,rel_tol=0) or initial!=prior_state or queues(a.work_proof,False)!=prior_queues:
                     raise Refused("noncontiguous actual state/time")
             ranked=self._rank(r,initial,a)
             if ranked is None:
@@ -108,30 +126,38 @@ class OnlineSupervisor(Supervisor):
                 # Do not move between untested actuator states. Return directly
                 # to native, next independent epoch may acquire a different group.
                 self.close();return {"status":"native_restored_replan"}
-            self.check(envelope)
+            self.require_plan(envelope,identity)
+            # Recheck reference freshness after potentially expensive ranking.
+            verify(self.reference_public,ref_observation,"native_reference",self.now(),self.max_observation_age,ref_challenge)
             if not self.watchdog_alive():raise Refused("watchdog lost before authority")
-            lifetime=min(ttl,plan["expires"]-self.clock())
+            lifetime=min(ttl,plan["expires"]-self.now())
             if lifetime<=0:raise Refused("plan expired")
             if self.active is None:
                 token,rev=self.transport.begin(snap,native|g["changes"],ttl=lifetime)
                 self.active=(token,rev,native,dict(g["changes"]));self.plan_identity=identity
             else:token,rev,_,_=self.active
-            start,b=verify(self.controlled_public,observe(replay,native|g["changes"]),"controlled",self.clock(),self.max_observation_age)
+            challenge=digest({"nonce":secrets.token_hex(32),"role":"controlled","plan":identity,"revision":rev,"replay":replay,"reference":ref_challenge})
+            self.transport.arm_feedback(token,rev,challenge)
+            ctrl_observation=copy.deepcopy(observe(replay,native|g["changes"],challenge))
+            start,b=verify(self.controlled_public,ctrl_observation,"controlled",self.now(),self.max_observation_age,challenge)
             if start!=initial:raise Refused("controlled observation started from another state")
             matched(self.t,a,b,native,native|g["changes"],r["dt"])
+            validate_work(self.t,b,b.work_proof);match_work(a.work_proof,b.work_proof)
             residual=max(abs(v-w)/s for k in pr for v,w,s in zip(pr[k],b.nodes[k].state,r["scales"]))
             local=all(state_distance(b.nodes[k].state)<=state_distance(a.nodes[k].state) for k in initial)
             better=sum(state_distance(b.nodes[k].state) for k in initial)<sum(state_distance(a.nodes[k].state) for k in initial)
             if not (residual<=r["tol"] and local and better and safety(a,b,self.t)):
                 self.close();return {"status":"native_restored_rejected","residual":residual}
-            self.check(envelope)
+            self.require_plan(envelope,identity)
+            verify(self.reference_public,ref_observation,"native_reference",self.now(),self.max_observation_age,ref_challenge)
+            verify(self.controlled_public,ctrl_observation,"controlled",self.now(),self.max_observation_age,challenge)
             if not self.watchdog_alive():raise Refused("watchdog lost before renewal")
-            lifetime=min(ttl,plan["expires"]-self.clock())
+            lifetime=min(ttl,plan["expires"]-self.now())
             if lifetime<=0:raise Refused("plan expired before renewal")
             self.transport.confirm(token,rev)
-            rev=self.transport.renew(token,rev,ttl=lifetime)
+            rev=self.transport.renew(token,rev,ttl=lifetime,challenge=challenge,evidence=digest({"reference":ref_observation.signature,"controlled":ctrl_observation.signature,"plan":identity,"replay":replay}))
             self.active=(token,rev,native,dict(g["changes"]))
-            self.previous=(b.end,{k:tuple(v.state) for k,v in b.nodes.items()})
+            self.previous=(b.end,{k:tuple(v.state) for k,v in b.nodes.items()},queues(b.work_proof,True))
             return {"status":"verified_continuous_epoch","changes":dict(g["changes"]),"residual":residual,"revision":rev}
         except BaseException:
             self.close()
