@@ -24,7 +24,8 @@ class AtomicSettings:
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript("""CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY CHECK(id=1), rev INTEGER NOT NULL,
             vals TEXT NOT NULL, stopped INTEGER NOT NULL, token TEXT, expiry REAL, baseline TEXT, boot TEXT);
-            CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, event TEXT NOT NULL, revision INTEGER NOT NULL, detail TEXT NOT NULL);""")
+            CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, event TEXT NOT NULL, revision INTEGER NOT NULL, detail TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS runtime_replay(scope TEXT NOT NULL, replay TEXT NOT NULL, PRIMARY KEY(scope,replay));""")
         with self.tx():
             if not self.db.execute("SELECT 1 FROM state WHERE id=1").fetchone():
                 if not isinstance(native,dict) or not native or not all(isinstance(k,str) and k and valid_value(v) for k,v in native.items()):raise ValueError("finite native settings required")
@@ -109,6 +110,18 @@ class AtomicSettings:
                 self.log("external",rev+1,{"values":desired})
                 ok=True
         if not ok:raise Refused("exclusive group lease, stop or invalid state")
+    def claim_replay(self,scope,replay):
+        """Durable replay fence for the reference authority domain.
+        Persists across supervisor/process restart; no guesses about remote stores.
+        """
+        if any(not isinstance(x,str) or len(x)!=64 or any(c not in "0123456789abcdef" for c in x) for x in (scope,replay)):
+            raise Refused("invalid replay identity")
+        with self.tx():
+            rev,_,stop,token,_,_=self.row()
+            if stop or token is not None:raise Refused("replay fence not available")
+            cur=self.db.execute("INSERT OR IGNORE INTO runtime_replay(scope,replay) VALUES(?,?)",(scope,replay))
+            if cur.rowcount!=1:raise Refused("runtime replay already consumed")
+            self.log("replay_claimed",rev,{"scope":scope,"replay":replay})
     def events(self):
         return self.db.execute("SELECT event,revision,detail FROM audit ORDER BY seq").fetchall()
     def close(self):self.db.close()
